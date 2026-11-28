@@ -147,6 +147,13 @@ export function stripHtml(text: string): string {
     .replace(/\n{3,}/g, '\n\n');
 }
 
+const SOURCE_LINE = /^Fonte:\s*(https?:\/\/\S+)\s*$/m;
+
+/** Páginas do TDN salvas pelo Hub trazem a linha `Fonte: <url>`; ela vira o link de origem quando o frontmatter não define. */
+export function extractSourceUrl(body: string): string | undefined {
+  return SOURCE_LINE.exec(body.slice(0, 400))?.[1];
+}
+
 /** Monta o item de ingestão de um arquivo; `null` se o caminho não é um documento da base. */
 export function buildIngestItem(
   relPath: string,
@@ -168,7 +175,7 @@ export function buildIngestItem(
     title: str('title') ?? deriveTitle(body, fileName),
     content: body.trim(),
     source,
-    sourceUrl: str('sourceUrl'),
+    sourceUrl: str('sourceUrl') ?? extractSourceUrl(body),
     module: str('module') ?? classification.module,
     version: str('version') ?? version,
     category: classification.category,
