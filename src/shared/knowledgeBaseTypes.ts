@@ -134,6 +134,11 @@ export interface KbDivergencePair {
   status: 'aligned' | 'review' | 'diverges';
   onlyInCode: string[];
   onlyInTdn: string[];
+  /** O que foi contado como compartilhado (até 30). Servidores mais antigos não enviam. */
+  sharedItems?: string[];
+  /** Campos de envelope/paginação/erro padrão só de um lado: não entram na nota, mas nunca somem. */
+  informativeOnlyInCode?: string[];
+  informativeOnlyInTdn?: string[];
 }
 
 export interface KbDivergenceReport {
