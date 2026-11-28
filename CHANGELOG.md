@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.78.1] - 2026-11-28
+### Alterado
+- **Base de Conhecimento: link de origem das páginas do TDN**: ao importar, a linha `Fonte: <url>` no começo da página do TDN passa a ser o link de origem do documento (o frontmatter `sourceUrl`, quando existe, continua valendo). As respostas do chat e as tools `kb_*` passam a mostrar o link para abrir a página original.
+
 ## [1.78.0] - 2026-11-28
 ### Adicionado
 - **Base de Conhecimento compartilhada (Agile Space)**: em *Configurações → IA & LLM* informe a URL e a chave de API do servidor e a pasta do clone do prompt-hub. *Testar conexão* confere o acesso e *Importar prompt-hub* envia a documentação das APIs Java, as páginas do TDN, os prompts e as skills em lotes; o servidor só grava o que mudou.

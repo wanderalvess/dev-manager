@@ -6,6 +6,7 @@ import {
   classifyDocPath,
   dedentIndentedMarkdown,
   deriveTitle,
+  extractSourceUrl,
   parseFrontmatter,
   stripHtml
 } from './knowledgeBaseDocs';
@@ -124,6 +125,21 @@ describe('stripHtml', () => {
     const prompt = buildIngestItem('prompts/p.md', '<div>oi</div>', 'v1');
     expect(tdn?.content).toBe('oi');
     expect(prompt?.content).toBe('<div>oi</div>');
+  });
+});
+
+describe('extractSourceUrl', () => {
+  it('lê a linha Fonte do início da página do TDN e a usa como sourceUrl', () => {
+    const body = 'Fonte: https://tdn.totvs.com/pages/viewpage.action?pageId=683349868\n\nObjetivo\ntexto';
+    expect(extractSourceUrl(body)).toBe('https://tdn.totvs.com/pages/viewpage.action?pageId=683349868');
+    const item = buildIngestItem('docs/Documentações TDN/TDN X.txt', body, 'v1');
+    expect(item?.sourceUrl).toBe('https://tdn.totvs.com/pages/viewpage.action?pageId=683349868');
+  });
+
+  it('ignora Fonte fora do começo e o frontmatter tem prioridade', () => {
+    expect(extractSourceUrl('x'.repeat(500) + '\nFonte: https://a.com')).toBeUndefined();
+    const item = buildIngestItem('prompts/p.md', '---\nsourceUrl: https://fm.com\n---\nFonte: https://a.com\ncorpo', 'v1');
+    expect(item?.sourceUrl).toBe('https://fm.com');
   });
 });
 
