@@ -19,7 +19,8 @@ const rootNodeModules = path.join(repoRoot, 'node_modules');
 // require() dinâmico de binário por plataforma quebram quando inlineados pelo bundler.
 // O `7z-wasm` não é nativo, mas o WshUpdateService o resolve em runtime (require.resolve) e o roda num processo filho:
 // precisa existir como pasta ao lado do bundle, não dentro dele.
-const NATIVE_EXTERNALS = ['oracledb', 'fastembed', 'onnxruntime-node', '7z-wasm'];
+// O `@anush008/tokenizers` é nativo e o KnowledgeBaseEmbedder (embeddings da Base de Conhecimento) o importa direto.
+const NATIVE_EXTERNALS = ['oracledb', 'fastembed', 'onnxruntime-node', '@anush008/tokenizers', '7z-wasm'];
 
 function readJson(file) {
   return JSON.parse(fs.readFileSync(file, 'utf-8'));

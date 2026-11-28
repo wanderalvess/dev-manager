@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.78.2] - 2026-11-28
+### Corrigido
+- **Pacote do servidor MCP no build do instalador**: o `build:electron` falhava ao gerar a pasta `mcp/` ("No loader is configured for .node files") porque o `@anush008/tokenizers`, usado pelos embeddings da Base de Conhecimento, não estava na lista de módulos nativos do empacotador. O build avisava e seguia, então o `mcp/` e o `LEIA-ME.txt` podiam sair sem o servidor MCP completo. A 1.78.1 não foi publicada por causa disso.
+
 ## [1.78.1] - 2026-11-28
 ### Alterado
 - **Base de Conhecimento: link de origem das páginas do TDN**: ao importar, a linha `Fonte: <url>` no começo da página do TDN passa a ser o link de origem do documento (o frontmatter `sourceUrl`, quando existe, continua valendo). As respostas do chat e as tools `kb_*` passam a mostrar o link para abrir a página original.
