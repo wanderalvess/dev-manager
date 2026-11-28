@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.79.0] - 2026-11-28
+### Adicionado
+- **Divergências código × TDN**: na página *Documentação*, a aba *Divergências código × TDN* lista cada documento de código ligado a uma página do TDN, do mais divergente ao mais alinhado, com a similaridade e filtro por status (*Diverge*, *Revisar*, *Alinhado*). Cada par mostra o que existe **só no código**, o que existe **só no TDN** (rotas em destaque), o que é comum e o link da página do TDN. A comparação é por nomes de rotas, campos e tabelas, não pelo sentido do texto: confira os itens antes de concluir que algo está errado.
+- **Campos padrão de resposta sempre visíveis**: campos de envelope, paginação e erro (`detailedmessage`, `hasnext`, `data`, `page`...) que existem só de um lado aparecem numa lista à parte, fora da nota, para que um campo de erro que o TDN documenta e o código não devolve não passe despercebido. Os documentos de código sem página do TDN ligada ficam numa lista recolhida.
+
 ## [1.78.2] - 2026-11-28
 ### Corrigido
 - **Pacote do servidor MCP no build do instalador**: o `build:electron` falhava ao gerar a pasta `mcp/` ("No loader is configured for .node files") porque o `@anush008/tokenizers`, usado pelos embeddings da Base de Conhecimento, não estava na lista de módulos nativos do empacotador. O build avisava e seguia, então o `mcp/` e o `LEIA-ME.txt` podiam sair sem o servidor MCP completo. A 1.78.1 não foi publicada por causa disso.

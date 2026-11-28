@@ -8,6 +8,7 @@ import { DOCS_TOUR_STEPS, DOCS_TOUR_STORAGE_KEY } from '../components/onboarding
 import { DocsHeaderPanel } from '../components/docs/DocsHeaderPanel';
 import { DocsModeSwitch, type DocsMode } from '../components/docs/DocsModeSwitch';
 import { KbChatPanel } from '../components/docs/KbChatPanel';
+import { KbDivergencePanel } from '../components/docs/KbDivergencePanel';
 import { DocsSearchBar } from '../components/docs/DocsSearchBar';
 import { DocsEmptyIndex } from '../components/docs/DocsEmptyIndex';
 import { DocsSearchResults } from '../components/docs/DocsSearchResults';
@@ -62,6 +63,15 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
   const hasIndex = !!status && status.totalChunks > 0;
   const filteredFiles = filterDocFiles(status?.files || [], search.sourceFilter, fileFilter);
   const openModelHelp = () => setShowModelHelp(true);
+
+  if (mode === 'divergences') {
+    return (
+      <div className="h-full flex flex-col px-4 py-3 md:px-5 md:py-4 space-y-3 overflow-hidden">
+        <DocsModeSwitch mode={mode} onChange={setMode} />
+        <KbDivergencePanel />
+      </div>
+    );
+  }
 
   if (mode === 'shared') {
     return (

@@ -32,6 +32,14 @@ export function getKnowledgeBaseFaq(): FaqItem[] {
             ajuda a busca a acertar. Se a chave do motor de IA estiver inválida, o chat mostra o erro do provedor.
           </p>
           <p>
+            A aba <strong className="text-foreground">Documentação → Divergências código × TDN</strong> compara cada documento de código com a
+            página do TDN ligada a ele (pelo <code className="font-mono text-primary font-bold">related-map.yml</code> do prompt-hub), pelos nomes de
+            rotas, campos e tabelas. <strong className="text-foreground">Diverge</strong>, <strong className="text-foreground">Revisar</strong> e
+            <strong className="text-foreground"> Alinhado</strong> são só um guia: o sistema não entende o sentido do texto, então confira os itens
+            apontados. Campos padrão de resposta (como <code className="font-mono text-primary font-bold">detailedmessage</code>) ficam numa lista
+            informativa, fora da nota, mas sempre visíveis.
+          </p>
+          <p>
             <strong className="text-foreground">Gerar embeddings</strong> deixa a busca mais esperta (entende sinônimos, como &quot;gravar&quot; e
             &quot;salvar&quot;). Na primeira vez o Hub pergunta e baixa o modelo multilíngue (cerca de 135 MB, do huggingface.co);
             depois ele roda offline. Clique de novo sempre que importar documentos novos.

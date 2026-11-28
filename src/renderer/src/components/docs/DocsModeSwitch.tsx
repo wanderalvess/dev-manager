@@ -1,10 +1,11 @@
 import React from 'react';
 
-export type DocsMode = 'local' | 'shared';
+export type DocsMode = 'local' | 'shared' | 'divergences';
 
 const OPTIONS: Array<{ id: DocsMode; label: string }> = [
   { id: 'local', label: 'Documentação local' },
-  { id: 'shared', label: 'Base compartilhada (APIs Java + TDN)' }
+  { id: 'shared', label: 'Base compartilhada (APIs Java + TDN)' },
+  { id: 'divergences', label: 'Divergências código × TDN' }
 ];
 
 interface DocsModeSwitchProps {
