@@ -12,6 +12,7 @@ export function registerKnowledgeBaseHandlers(ctx: IpcContext): void {
   ipcMain.handle('kb:search', (_, request: KbSearchRequest) => knowledgeBaseService.search(request));
   ipcMain.handle('kb:ask', (_, params: KbAskParams) => knowledgeBaseService.ask(params));
   ipcMain.handle('kb:chat', (_, request: KbChatRequest) => knowledgeBaseService.chat(request));
+  ipcMain.handle('kb:test-copilot', () => knowledgeBaseService.testCopilot());
   ipcMain.handle('kb:divergences', (_, module?: string, limit?: number) =>
     knowledgeBaseService.divergences(module, limit)
   );

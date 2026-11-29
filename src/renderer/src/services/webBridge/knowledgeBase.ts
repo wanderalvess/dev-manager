@@ -21,6 +21,7 @@ export function createKnowledgeBaseApi({ apiFetch, wsManager }: BridgeDeps) {
     kbSearch: (request: KbSearchRequest) => post<KbSearchResponse>('/api/knowledge-base/search', request),
     kbAsk: (params: KbAskParams) => post<KbAskResponse>('/api/knowledge-base/ask', params),
     kbChat: (request: KbChatRequest) => post<KbChatResponse>('/api/knowledge-base/chat', request),
+    kbTestCopilot: () => post<{ ok: true; reply: string }>('/api/knowledge-base/test-copilot', {}),
     kbDivergences: (module?: string, limit?: number) => {
       const q = new URLSearchParams();
       if (module) q.set('module', module);

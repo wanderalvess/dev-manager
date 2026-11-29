@@ -4,6 +4,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.80.0] - 2026-11-29
+### Adicionado
+- **Chat da Base de Conhecimento com o GitHub Copilot CLI**: em *Configurações → IA & LLM → Base de Conhecimento*, *Quem escreve a resposta do chat* ganhou a opção **GitHub Copilot CLI (usa a sua licença do Copilot)**, para quem não tem chave de API de nenhum provedor. O Hub passa os trechos da base ao `copilot` e mostra a resposta com as fontes `[n]`. Instale com `npm install -g @github/copilot` e rode `copilot login` uma vez; o botão *Testar Copilot CLI* confere o executável e o login. O caminho do executável e o modelo são opcionais.
+
+### Segurança
+- O Copilot CLI roda só para escrever texto: as ferramentas do agente (terminal, criação e edição de arquivos, web) ficam desligadas, ele não faz perguntas ao usuário e não lê as instruções do diretório. O prompt vai pela entrada padrão, nunca na linha de comando, e o caminho do executável e o modelo são validados. O Hub não guarda nenhuma credencial do Copilot: a autenticação é a do próprio CLI. Os trechos da base são enviados ao Copilot.
+
 ## [1.79.0] - 2026-11-28
 ### Adicionado
 - **Divergências código × TDN**: na página *Documentação*, a aba *Divergências código × TDN* lista cada documento de código ligado a uma página do TDN, do mais divergente ao mais alinhado, com a similaridade e filtro por status (*Diverge*, *Revisar*, *Alinhado*). Cada par mostra o que existe **só no código**, o que existe **só no TDN** (rotas em destaque), o que é comum e o link da página do TDN. A comparação é por nomes de rotas, campos e tabelas, não pelo sentido do texto: confira os itens antes de concluir que algo está errado.

@@ -6,6 +6,7 @@ import { formatEmbeddingsProgress, formatImportSummary, friendlyKbError, kbKeyPl
 import { showToast } from '../../ToastHost';
 import { requestConfirm } from '../../ui/confirmService';
 import { SETTINGS_GHOST_BUTTON_CLASS, SETTINGS_INPUT_CLASS } from '../SettingsCard';
+import { KbChatEngineFields } from './KbChatEngineFields';
 
 interface KnowledgeBaseCardProps {
   settings: AppSettings;
@@ -136,6 +137,8 @@ export const KnowledgeBaseCard: React.FC<KnowledgeBaseCardProps> = ({ settings, 
           )}
         </div>
       </label>
+
+      <KbChatEngineFields kb={kb} onChange={update} />
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={SETTINGS_GHOST_BUTTON_CLASS} disabled={busy !== null} onClick={() => run('test')}>
