@@ -18,6 +18,7 @@ export const knowledgeBaseApi = {
   kbSearch: (request: KbSearchRequest): Promise<KbSearchResponse> => ipcRenderer.invoke('kb:search', request),
   kbAsk: (params: KbAskParams): Promise<KbAskResponse> => ipcRenderer.invoke('kb:ask', params),
   kbChat: (request: KbChatRequest): Promise<KbChatResponse> => ipcRenderer.invoke('kb:chat', request),
+  kbTestCopilot: (): Promise<{ ok: true; reply: string }> => ipcRenderer.invoke('kb:test-copilot'),
   kbDivergences: (module?: string, limit?: number): Promise<KbDivergenceReport> =>
     ipcRenderer.invoke('kb:divergences', module, limit),
   kbImport: (version?: string): Promise<KbImportSummary> => ipcRenderer.invoke('kb:import', version),

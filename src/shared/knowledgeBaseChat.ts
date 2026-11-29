@@ -22,6 +22,12 @@ export function trimHistory(history: readonly KbChatTurn[] | undefined): KbChatT
     .map((t) => ({ role: t.role, content: t.content.slice(0, MAX_TURN_CHARS) }));
 }
 
+/** Junta as mensagens em um único texto, para motores que recebem só um prompt (ex.: Copilot CLI). */
+export function messagesToPrompt(messages: ReadonlyArray<{ role: string; content: string }>): string {
+  const label: Record<string, string> = { system: 'INSTRUÇÕES', user: 'USUÁRIO', assistant: 'ASSISTENTE' };
+  return messages.map((m) => `## ${label[m.role] ?? m.role.toUpperCase()}\n${m.content}`).join('\n\n');
+}
+
 /** Mensagens para o LLM: prompt do servidor (já com as fontes [n]) + regras do Hub + histórico + a pergunta. */
 export function buildChatMessages(
   ask: Pick<KbAskResponse, 'systemPrompt' | 'userPrompt' | 'mixedSources'>,

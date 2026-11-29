@@ -28,6 +28,7 @@ export function createKnowledgeBaseRouter(
   router.post('/search', safe(async (req, res) => void res.json(await service.search(req.body ?? {}))));
   router.post('/ask', safe(async (req, res) => void res.json(await service.ask(req.body ?? {}))));
   router.post('/chat', safe(async (req, res) => void res.json(await service.chat(req.body ?? {}))));
+  router.post('/test-copilot', safe(async (_req, res) => void res.json(await service.testCopilot())));
   router.get(
     '/divergences',
     safe(async (req, res) => {

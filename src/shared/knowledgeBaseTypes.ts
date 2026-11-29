@@ -159,6 +159,12 @@ export interface KnowledgeBaseSettings {
   apiKey?: string;
   /** Pasta local do prompt-hub (clone) usada pelo importador. */
   sourcePath?: string;
+  /** Quem escreve a resposta do chat: o motor de IA configurado no Hub (padrão) ou o GitHub Copilot CLI. */
+  chatEngine?: 'llm' | 'copilot-cli';
+  /** Caminho do executável do Copilot CLI; vazio usa `copilot` do PATH. */
+  copilotCommand?: string;
+  /** Modelo do Copilot (ex.: claude-sonnet-5.5); vazio usa o padrão dele. */
+  copilotModel?: string;
 }
 
 /** Uma mensagem anterior da conversa, enviada ao chat para manter o contexto. */

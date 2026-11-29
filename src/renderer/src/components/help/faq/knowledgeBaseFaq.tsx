@@ -32,6 +32,14 @@ export function getKnowledgeBaseFaq(): FaqItem[] {
             ajuda a busca a acertar. Se a chave do motor de IA estiver inválida, o chat mostra o erro do provedor.
           </p>
           <p>
+            <strong className="text-foreground">Sem chave de API de IA?</strong> Em Configurações → IA &amp; LLM → Base de Conhecimento, escolha{' '}
+            <strong className="text-foreground">GitHub Copilot CLI</strong> em &quot;Quem escreve a resposta do chat&quot;. Instale com{' '}
+            <code className="font-mono text-primary font-bold">npm install -g @github/copilot</code> e rode{' '}
+            <code className="font-mono text-primary font-bold">copilot login</code> uma vez no terminal; o botão{' '}
+            <strong className="text-foreground">Testar Copilot CLI</strong> confere tudo. O Copilot só escreve texto (as ferramentas do agente ficam
+            desligadas) e os trechos da base são enviados a ele.
+          </p>
+          <p>
             A aba <strong className="text-foreground">Documentação → Divergências código × TDN</strong> compara cada documento de código com a
             página do TDN ligada a ele (pelo <code className="font-mono text-primary font-bold">related-map.yml</code> do prompt-hub), pelos nomes de
             rotas, campos e tabelas. <strong className="text-foreground">Diverge</strong>, <strong className="text-foreground">Revisar</strong> e

@@ -1,7 +1,7 @@
 import path from 'path';
 import type { ConfigService } from '../ConfigService';
 import type { LlmService } from '../LlmService';
-import { buildChatMessages, KB_NOT_FOUND_ANSWER } from '../../../shared/knowledgeBaseChat';
+import { buildChatMessages, KB_NOT_FOUND_ANSWER, messagesToPrompt } from '../../../shared/knowledgeBaseChat';
 import { isSafeLocalPath } from '../../utils/security';
 import type {
   KbAskResponse,
@@ -11,6 +11,7 @@ import type {
   KbSearchRequest,
   KbSearchResponse
 } from '../../../shared/knowledgeBaseTypes';
+import { runCopilot, type SpawnFn } from './copilotCli';
 import { KnowledgeBaseClient, type KbAskParams } from './KnowledgeBaseClient';
 import { KnowledgeBaseEmbedder, type EmbedderProgress } from './KnowledgeBaseEmbedder';
 import {
@@ -40,7 +41,8 @@ export class KnowledgeBaseService {
 
   constructor(
     private readonly configService: ConfigService,
-    private readonly llmService?: Pick<LlmService, 'chat'>
+    private readonly llmService?: Pick<LlmService, 'chat'>,
+    private readonly spawnFn?: SpawnFn
   ) {}
 
   private getEmbedder(): KnowledgeBaseEmbedder {
@@ -97,7 +99,9 @@ export class KnowledgeBaseService {
   async chat(req: KbChatRequest): Promise<KbChatResponse> {
     const question = req.question?.trim() ?? '';
     if (!question) throw new Error('A pergunta não pode estar vazia.');
-    if (!this.llmService) throw new Error('O motor de IA não está disponível neste modo.');
+    const kb = this.configService.getSettings().knowledgeBase;
+    const useCopilot = kb?.chatEngine === 'copilot-cli';
+    if (!useCopilot && !this.llmService) throw new Error('O motor de IA não está disponível neste modo.');
 
     const ask = await this.ask({
       question,
@@ -109,11 +113,17 @@ export class KnowledgeBaseService {
     const base = { mixedSources: ask.mixedSources, citations: ask.citations, mode: ask.mode };
     if (!ask.answerable) return { ...base, answer: KB_NOT_FOUND_ANSWER, answerable: false };
 
-    const reply = await this.llmService.chat({
-      messages: buildChatMessages(ask, req.history),
-      temperature: 0.2,
-      source: 'kb-chat'
-    });
+    const messages = buildChatMessages(ask, req.history);
+    if (useCopilot) {
+      const text = await runCopilot(
+        messagesToPrompt(messages),
+        { command: kb?.copilotCommand, model: kb?.copilotModel },
+        this.spawnFn
+      );
+      return { ...base, answer: text, answerable: true, provider: 'GitHub Copilot CLI', model: kb?.copilotModel || undefined };
+    }
+
+    const reply = await this.llmService!.chat({ messages, temperature: 0.2, source: 'kb-chat' });
     return {
       ...base,
       answer: reply.text,
@@ -122,6 +132,17 @@ export class KnowledgeBaseService {
       model: reply.model,
       usageWarning: reply.usageWarning
     };
+  }
+
+  /** Confere o Copilot CLI das configurações com uma pergunta curta; devolve a resposta ou lança o erro com o que fazer. */
+  async testCopilot(): Promise<{ ok: true; reply: string }> {
+    const kb = this.configService.getSettings().knowledgeBase;
+    const reply = await runCopilot(
+      'Responda apenas com a palavra OK.',
+      { command: kb?.copilotCommand, model: kb?.copilotModel, timeoutMs: 60_000 },
+      this.spawnFn
+    );
+    return { ok: true, reply: reply.slice(0, 200) };
   }
 
   divergences(module?: string, limit?: number): Promise<KbDivergenceReport> {
