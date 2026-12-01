@@ -17,6 +17,7 @@ import type {
 import type { HttpEnvironment, HttpKeyValueItem, HttpMethod } from '../../../../shared/httpClientTypes';
 import type { DatabaseConnectionConfig } from '../../../../shared/types';
 import type { EvidenceStepPatch } from '../../../../preload/evidenceApi';
+import { acquireEvidenceDisplayStream } from '../../utils/evidenceCapture';
 
 const errorText = (err: unknown): string =>
   err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(err);
@@ -205,7 +206,7 @@ export function useEvidence(isActive: boolean) {
   const startRecording = async () => {
     if (!session || !sourceId || recording) return;
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({ audio: false, video: true });
+      const stream = await acquireEvidenceDisplayStream(navigator.mediaDevices, sourceId);
       const sessionId = session.id;
       const chunks: Blob[] = [];
       const preferredMime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) =>
