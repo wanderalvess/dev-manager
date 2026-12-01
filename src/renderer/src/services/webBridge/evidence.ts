@@ -24,6 +24,7 @@ export function createEvidenceApi() {
     evidenceDeleteBlock: desktopOnly,
     evidenceReport: desktopOnly,
     evidenceGetImage: () => Promise.resolve(null),
+    evidenceGetVideo: () => Promise.resolve(null),
     evidenceSaveImage: () => Promise.resolve(false),
     evidenceOpenFolder: () => Promise.resolve(false),
     evidenceOpenFile: () => Promise.resolve(false),
