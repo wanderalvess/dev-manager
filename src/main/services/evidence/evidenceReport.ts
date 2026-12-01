@@ -1,3 +1,4 @@
+import { applyReportOptions, type EvidenceReportOptions } from '../../../shared/evidenceReportOptions';
 import {
   BLOCK_KIND_LABEL,
   LINK_KIND_LABEL,
@@ -46,10 +47,10 @@ const CSS = `
   .verdict{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;color:#fff}
   .passed{background:#15803d}.failed{background:#b91c1c}.pending{background:#6b7280}
   .step{border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin:12px 0;page-break-inside:avoid}
-  .step img{max-width:100%;border:1px solid #e5e7eb;border-radius:4px;margin-top:8px}
+  .step img{max-width:100%;border:1px solid #e5e7eb;border-radius:4px}
   .field{font-size:13px;margin:4px 0}.field b{color:#374151}
   table.summary{border-collapse:collapse;margin:8px 0;font-size:13px}table.summary td{padding:2px 14px 2px 0}
-  .shot{position:relative;display:inline-block;max-width:100%}.shot img{display:block}
+  .shot{position:relative;display:inline-block;max-width:100%;margin-top:8px}.shot img{display:block}
   .mark{position:absolute;width:30px;height:30px;transform:translate(-50%,-50%);border:3px solid #dc2626;background:rgba(220,38,38,.15);border-radius:50%}
   .blocks{margin-top:10px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0;align-items:start}.pair.one{grid-template-columns:1fr}
   .block{border:1px solid #e5e7eb;border-radius:6px;overflow:hidden;min-width:0;page-break-inside:avoid}
@@ -105,8 +106,15 @@ const renderBlocks = (blocks: EvidenceSession['steps'][number]['blocks']): strin
 };
 
 /** Relatório HTML autocontido (imagens embutidas): dá para abrir, imprimir em PDF ou anexar como está. */
-export function buildEvidenceHtml(session: EvidenceSession, images: ReadonlyMap<string, string>, layout: EvidenceReportLayout = 'document'): string {
-  if (layout === 'slides') return buildSlidesHtml(session, images);
+export function buildEvidenceHtml(
+  rawSession: EvidenceSession,
+  images: ReadonlyMap<string, string>,
+  layout: EvidenceReportLayout = 'document',
+  options?: EvidenceReportOptions
+): string {
+  const resolved = applyReportOptions(rawSession, options);
+  const { session, includeMeta, includeSummary, includeVideos } = resolved;
+  if (layout === 'slides') return buildSlidesHtml(session, images, { includeMeta, includeSummary, includeVideos });
   const summary = summarizeEvidence(session.steps);
   const kind = session.kind === 'qa' ? 'Evidência de teste' : 'Evidência de desenvolvimento';
 
@@ -124,40 +132,56 @@ export function buildEvidenceHtml(session: EvidenceSession, images: ReadonlyMap<
     })
     .join('\n');
 
-  const videos = session.videos.length
-    ? `<h2>Gravações</h2><ul>${session.videos.map((v) => `<li>${esc(v)}</li>`).join('')}</ul>`
-    : '';
-
-  return `<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(session.task || session.title)} - ${esc(kind)}</title><style>${CSS}</style></head>
-<body>
-<h1>${esc(session.title || session.task)}</h1>
-<div class="muted">${esc(kind)} · gerado pelo Hub Manager em ${esc(formatDate(new Date().toISOString()))}</div>
-<div class="meta">
+  const metaHtml = includeMeta
+    ? `<div class="meta">
   <div><b>Tarefa:</b> ${esc(session.task) || '-'}</div>
   <div><b>Resultado:</b> <span class="verdict ${summary.verdict}">${RESULT_LABEL[summary.verdict]}</span></div>
   <div><b>Responsável:</b> ${esc(session.tester) || '-'}</div>
   <div><b>Início:</b> ${esc(formatDate(session.createdAt))}</div>
   <div style="grid-column:1/-1"><b>Ambiente:</b> ${multiline(session.environment) || '-'}</div>
   ${renderLinks(session)}
-</div>
-<table class="summary"><tr><td>Passos: <b>${summary.total}</b></td><td>Aprovados: <b>${summary.passed}</b></td><td>Reprovados: <b>${summary.failed}</b></td><td>Pendentes: <b>${summary.pending}</b></td></tr></table>
+</div>`
+    : '';
+
+  const summaryHtml = includeSummary
+    ? `<table class="summary"><tr><td>Passos: <b>${summary.total}</b></td><td>Aprovados: <b>${summary.passed}</b></td><td>Reprovados: <b>${summary.failed}</b></td><td>Pendentes: <b>${summary.pending}</b></td></tr></table>`
+    : '';
+
+  const videos =
+    includeVideos && session.videos.length
+      ? `<h2>Gravações</h2><ul>${session.videos.map((v) => `<li>${esc(v)}</li>`).join('')}</ul>`
+      : '';
+
+  return `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(session.task || session.title)} - ${esc(kind)}</title><style>${CSS}</style></head>
+<body>
+<h1>${esc(session.title || session.task)}</h1>
+<div class="muted">${esc(kind)} · gerado pelo Hub Manager em ${esc(formatDate(new Date().toISOString()))}</div>
+${metaHtml}
+${summaryHtml}
 ${steps || '<p class="muted">Nenhum passo registrado.</p>'}
 ${videos}
 </body></html>`;
 }
 
 /** Apresentação: capa, um slide por passo (print + provas) e fechamento. Em PDF sai paisagem, uma página por slide. */
-function buildSlidesHtml(session: EvidenceSession, images: ReadonlyMap<string, string>): string {
+function buildSlidesHtml(
+  session: EvidenceSession,
+  images: ReadonlyMap<string, string>,
+  flags: { includeMeta: boolean; includeSummary: boolean; includeVideos: boolean }
+): string {
   const summary = summarizeEvidence(session.steps);
   const kind = session.kind === 'qa' ? 'Evidência de teste' : 'Evidência de desenvolvimento';
+  const coverMeta = flags.includeMeta
+    ? `<div class="meta"><div><b>Tarefa:</b> ${esc(session.task) || '-'}</div><div><b>Resultado:</b> <span class="verdict ${summary.verdict}">${RESULT_LABEL[summary.verdict]}</span></div>
+  <div><b>Responsável:</b> ${esc(session.tester) || '-'}</div><div><b>Data:</b> ${esc(formatDate(session.createdAt))}</div>
+  <div style="grid-column:1/-1"><b>Ambiente:</b> ${multiline(session.environment) || '-'}</div>
+  ${renderLinks(session)}</div>`
+    : '';
   const cover = `<section class="slide cover">
   <div class="muted">${esc(kind)}</div>
   <h1>${esc(session.title || session.task)}</h1>
-  <div class="meta"><div><b>Tarefa:</b> ${esc(session.task) || '-'}</div><div><b>Resultado:</b> <span class="verdict ${summary.verdict}">${RESULT_LABEL[summary.verdict]}</span></div>
-  <div><b>Responsável:</b> ${esc(session.tester) || '-'}</div><div><b>Data:</b> ${esc(formatDate(session.createdAt))}</div>
-  <div style="grid-column:1/-1"><b>Ambiente:</b> ${multiline(session.environment) || '-'}</div>
-  ${renderLinks(session)}</div>
+  ${coverMeta}
 </section>`;
 
   const slides = session.steps
@@ -173,12 +197,14 @@ function buildSlidesHtml(session: EvidenceSession, images: ReadonlyMap<string, s
     })
     .join('\n');
 
-  const closing = `<section class="slide cover">
+  const closing = flags.includeSummary
+    ? `<section class="slide cover">
   <h1>Resumo</h1>
   <table class="summary"><tr><td>Passos: <b>${summary.total}</b></td><td>Aprovados: <b>${summary.passed}</b></td><td>Reprovados: <b>${summary.failed}</b></td><td>Pendentes: <b>${summary.pending}</b></td></tr></table>
   <p><span class="verdict ${summary.verdict}">${RESULT_LABEL[summary.verdict]}</span></p>
-  ${session.videos.length ? `<p class="muted">Gravações: ${session.videos.map(esc).join(', ')}</p>` : ''}
-</section>`;
+  ${flags.includeVideos && session.videos.length ? `<p class="muted">Gravações: ${session.videos.map(esc).join(', ')}</p>` : ''}
+</section>`
+    : '';
 
   return `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(session.task || session.title)} - apresentação</title><style>${CSS}${SLIDES_CSS}</style></head>

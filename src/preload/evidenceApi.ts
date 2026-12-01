@@ -1,4 +1,5 @@
 import { ipcRenderer } from 'electron';
+import type { EvidenceReportOptions } from '../shared/evidenceReportOptions';
 import {
   EVIDENCE_AUTO_EVENT,
   EVIDENCE_HOTKEY_EVENT,
@@ -45,8 +46,8 @@ export const evidenceApi = {
     ipcRenderer.invoke('evidence:update-block', id, stepId, blockId, patch),
   evidenceDeleteBlock: (id: string, stepId: string, blockId: string): Promise<EvidenceSession> =>
     ipcRenderer.invoke('evidence:delete-block', id, stepId, blockId),
-  evidenceReport: (id: string, withPdf: boolean, layout?: EvidenceReportLayout): Promise<EvidenceReportFiles> =>
-    ipcRenderer.invoke('evidence:report', id, withPdf, layout),
+  evidenceReport: (id: string, withPdf: boolean, layout?: EvidenceReportLayout, options?: EvidenceReportOptions): Promise<EvidenceReportFiles> =>
+    ipcRenderer.invoke('evidence:report', id, withPdf, layout, options),
   evidenceGetImage: (id: string, name: string): Promise<string | null> => ipcRenderer.invoke('evidence:get-image', id, name),
   evidenceSaveImage: (id: string, name: string, dataUrl: string): Promise<boolean> => ipcRenderer.invoke('evidence:save-image', id, name, dataUrl),
   evidenceOpenFolder: (id?: string): Promise<boolean> => ipcRenderer.invoke('evidence:open-folder', id),

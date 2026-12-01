@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import type { AppSettings } from '../../shared/types';
+import type { EvidenceReportOptions } from '../../shared/evidenceReportOptions';
 import {
   EVIDENCE_BLOCK_KINDS,
   EVIDENCE_BLOCK_MAX_CHARS,
@@ -371,12 +372,17 @@ export class EvidenceService {
     return images;
   }
 
-  async generateReport(id: string, withPdf: boolean, layout: EvidenceReportLayout = 'document'): Promise<EvidenceReportFiles> {
+  async generateReport(
+    id: string,
+    withPdf: boolean,
+    layout: EvidenceReportLayout = 'document',
+    options?: EvidenceReportOptions
+  ): Promise<EvidenceReportFiles> {
     const session = this.get(id);
     const dir = this.dirOf(id);
     const base = EVIDENCE_REPORT_FILE[layout] ?? EVIDENCE_REPORT_FILE.document;
     const html = path.join(dir, `${base}.html`);
-    fs.writeFileSync(html, buildEvidenceHtml(session, this.embedImages(session), layout === 'slides' ? 'slides' : 'document'), 'utf-8');
+    fs.writeFileSync(html, buildEvidenceHtml(session, this.embedImages(session), layout === 'slides' ? 'slides' : 'document', options), 'utf-8');
     if (!withPdf) return { html };
     const pdf = path.join(dir, `${base}.pdf`);
     fs.writeFileSync(pdf, await this.deps.renderPdf(html));

@@ -1,5 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'child_process';
-import { EVIDENCE_KEYS, escapeSendKeys, type EvidenceAction, type EvidenceWindowRef } from '../../../shared/evidenceTypes';
+import { EVIDENCE_KEYS, escapeSendKeys, type EvidenceAction, type EvidenceMarker, type EvidenceWindowRef } from '../../../shared/evidenceTypes';
 
 // Automação de mouse/teclado no Windows sem módulo nativo: um PowerShell com P/Invoke em user32.
 // O gravador só lê o ESTADO DOS BOTÕES DO MOUSE (nunca o teclado), então nada digitado é capturado.
@@ -12,12 +12,17 @@ using System.Runtime.InteropServices;
 using System.Text;
 public struct PT { public int X; public int Y; }
 public struct RC { public int L; public int T; public int R; public int B; }
+[StructLayout(LayoutKind.Sequential)]
+public struct MI { public int cbSize; public RC rcMonitor; public RC rcWork; public uint dwFlags; }
 public delegate bool EnumProc(IntPtr h, IntPtr l);
 public static class W {
   [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int k);
   [DllImport("user32.dll")] public static extern bool GetCursorPos(out PT p);
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+  [DllImport("user32.dll")] public static extern IntPtr MonitorFromPoint(PT p, uint flags);
+  [DllImport("user32.dll")] public static extern bool GetMonitorInfo(IntPtr h, ref MI mi);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, UIntPtr e);
   [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(PT p);
   [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint f);
@@ -28,6 +33,25 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
 
+  // Per-Monitor DPI Aware v2 (-4): garante pixels físicos reais em qualquer monitor/escala (igual ao Electron).
+  public static void EnableDpi() {
+    try {
+      if (SetProcessDpiAwarenessContext(new IntPtr(-4))) return;
+    } catch {}
+    try { SetProcessDPIAware(); } catch {}
+  }
+  // Retângulo físico do monitor que contém o ponto (mesma escala de GetCursorPos): "L<TAB>T<TAB>W<TAB>H".
+  public static string MonitorRect(int x, int y) {
+    PT p = new PT(); p.X = x; p.Y = y;
+    IntPtr hm = MonitorFromPoint(p, 2);
+    if (hm == IntPtr.Zero) return "";
+    MI mi = new MI(); mi.cbSize = Marshal.SizeOf(typeof(MI));
+    if (!GetMonitorInfo(hm, ref mi)) return "";
+    int w = mi.rcMonitor.R - mi.rcMonitor.L;
+    int h = mi.rcMonitor.B - mi.rcMonitor.T;
+    if (w <= 0 || h <= 0) return "";
+    return mi.rcMonitor.L + "\\t" + mi.rcMonitor.T + "\\t" + w + "\\t" + h;
+  }
   public static string Title(IntPtr h) { StringBuilder sb = new StringBuilder(256); GetWindowText(h, sb, 256); return sb.ToString().Replace("\\t", " "); }
   public static string Proc(IntPtr h) {
     int pid; GetWindowThreadProcessId(h, out pid);
@@ -62,7 +86,7 @@ public static class W {
 const WATCH_SCRIPT = `
 Add-Type -TypeDefinition @'${TYPES}
 '@
-[W]::SetProcessDPIAware() | Out-Null
+[W]::EnableDpi()
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 $was = @{ 1 = $false; 2 = $false }
 while ($true) {
@@ -72,6 +96,11 @@ while ($true) {
       $p = New-Object PT
       [W]::GetCursorPos([ref]$p) | Out-Null
       $o = @{ b = $b; x = $p.X; y = $p.Y }
+      $m = [W]::MonitorRect($p.X, $p.Y)
+      if ($m) {
+        $mf = $m.Split([char]9)
+        $o.ml = [int]$mf[0]; $o.mt = [int]$mf[1]; $o.mw = [int]$mf[2]; $o.mh = [int]$mf[3]
+      }
       $d = [W]::Describe($p.X, $p.Y)
       if ($d) {
         $f = $d.Split([char]9)
@@ -89,7 +118,7 @@ const REPLAY_SCRIPT = `
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -TypeDefinition @'${TYPES}
 '@
-[W]::SetProcessDPIAware() | Out-Null
+[W]::EnableDpi()
 [Console]::InputEncoding = [System.Text.Encoding]::UTF8
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 [Console]::Out.WriteLine('ready'); [Console]::Out.Flush()
@@ -130,24 +159,57 @@ const psArgs = (script: string): string[] => [
   Buffer.from(script, 'utf16le').toString('base64')
 ];
 
+export interface RawClickMonitor {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 export interface RawClick {
   button: 'left' | 'right';
   /** Pixels físicos da área de trabalho virtual; negativos em monitores à esquerda/acima do principal. */
   x: number;
   y: number;
+  /** Retângulo do monitor no mesmo espaço de coordenadas de GetCursorPos (imune a divergências de DPI). */
+  monitor?: RawClickMonitor;
   /** Janela sob o cursor, quando o Windows soube dizer qual era. */
   win?: EvidenceWindowRef;
 }
 
-/** Interpreta uma linha do gravador: `click {"b":1,"x":10,"y":20,"p":"chrome",...}` (ou o formato antigo `click 1 10 20`). */
+/** Calcula a posição normalizada (0..1) do marcador sobre o print, priorizando o retângulo reportado pelo próprio GetMonitorInfo. */
+export function computeClickMarker(click: Pick<RawClick, 'x' | 'y' | 'monitor'>, fallbackDisplay: RawClickMonitor): EvidenceMarker | undefined {
+  const rect = click.monitor && click.monitor.width > 0 && click.monitor.height > 0 ? click.monitor : fallbackDisplay;
+  if (rect.width <= 0 || rect.height <= 0) return undefined;
+  const x = (click.x - rect.x) / rect.width;
+  const y = (click.y - rect.y) / rect.height;
+  return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : undefined;
+}
+
+/** Interpreta uma linha do gravador: `click {"b":1,"x":10,"y":20,"ml":0,"mt":0,"mw":1920,"mh":1080,"p":"chrome",...}` (ou o formato antigo `click 1 10 20`). */
 export function parseClickLine(line: string): RawClick | null {
   const legacy = /^click (\d) (-?\d+) (-?\d+)\s*$/.exec(line);
   if (legacy) return { button: legacy[1] === '2' ? 'right' : 'left', x: Number(legacy[2]), y: Number(legacy[3]) };
   if (!line.startsWith('click {')) return null;
   try {
-    const o = JSON.parse(line.slice(6)) as { b?: number; x?: number; y?: number; p?: string; ti?: string; dx?: number; dy?: number };
+    const o = JSON.parse(line.slice(6)) as {
+      b?: number;
+      x?: number;
+      y?: number;
+      ml?: number;
+      mt?: number;
+      mw?: number;
+      mh?: number;
+      p?: string;
+      ti?: string;
+      dx?: number;
+      dy?: number;
+    };
     if (typeof o.x !== 'number' || typeof o.y !== 'number') return null;
     const click: RawClick = { button: o.b === 2 ? 'right' : 'left', x: Math.round(o.x), y: Math.round(o.y) };
+    if (typeof o.ml === 'number' && typeof o.mt === 'number' && typeof o.mw === 'number' && typeof o.mh === 'number' && o.mw > 0 && o.mh > 0) {
+      click.monitor = { x: Math.round(o.ml), y: Math.round(o.mt), width: Math.round(o.mw), height: Math.round(o.mh) };
+    }
     if (o.p && typeof o.dx === 'number' && typeof o.dy === 'number') {
       click.win = { process: o.p, title: o.ti ?? '', dx: Math.round(o.dx), dy: Math.round(o.dy) };
     }

@@ -71,6 +71,26 @@ describe('buildEvidenceHtml', () => {
     expect(html).toContain('video-01.webm');
   });
 
+  it('respeita opções de personalização do relatório (ocultar seções, reordenar passos e editar textos)', () => {
+    const html = buildEvidenceHtml(makeSession(), new Map([['step-01.png', 'data:image/png;base64,AAA']]), 'document', {
+      title: 'Título Editado',
+      includeMeta: false,
+      includeSummary: false,
+      includeVideos: false,
+      steps: [
+        { id: 's2', included: true, title: 'Salvar primeiro', actual: 'Texto editado' },
+        { id: 's1', included: true, includeScreenshot: false }
+      ]
+    });
+    expect(html).toContain('<h1>Título Editado</h1>');
+    expect(html).not.toContain('class="meta"');
+    expect(html).not.toContain('class="summary"');
+    expect(html).not.toContain('video-01.webm');
+    expect(html).not.toContain('data:image/png;base64,AAA');
+    expect(html.indexOf('Salvar primeiro')).toBeLessThan(html.indexOf('Abrir tela'));
+    expect(html).toContain('Texto editado');
+  });
+
   it('avisa quando não há passos', () => {
     expect(buildEvidenceHtml(makeSession({ steps: [], videos: [] }), new Map())).toContain('Nenhum passo registrado');
   });

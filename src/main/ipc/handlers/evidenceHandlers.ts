@@ -1,6 +1,7 @@
 import { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, net, screen, session, shell } from 'electron';
 import crypto from 'crypto';
 import path from 'path';
+import type { EvidenceReportOptions } from '../../../shared/evidenceReportOptions';
 import {
   EVIDENCE_AUTO_EVENT,
   EVIDENCE_HOTKEY,
@@ -18,7 +19,7 @@ import {
   type EvidenceStep
 } from '../../../shared/evidenceTypes';
 import { EvidenceService } from '../../services/EvidenceService';
-import { InputReplayer, startClickWatcher } from '../../services/evidence/inputAutomation';
+import { InputReplayer, computeClickMarker, startClickWatcher, type RawClickMonitor } from '../../services/evidence/inputAutomation';
 import { safeSend } from '../../utils/ipcSend';
 import type { IpcContext } from '../ipcContext';
 
@@ -68,7 +69,10 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
 
   // O app nega todas as permissões por padrão; a gravação usa getDisplayMedia, atendido aqui só para a janela principal.
   session.defaultSession.setDisplayMediaRequestHandler((request, callback) => {
-    const foreignFrame = !!request.frame && request.frame.processId !== mainWindow.webContents.mainFrame.processId;
+    const foreignFrame =
+      !!request.frame &&
+      !mainWindow.isDestroyed() &&
+      request.frame.processId !== mainWindow.webContents.mainFrame.processId;
     if (foreignFrame) {
       console.warn('[evidence] captura de tela recusada: frame externo');
       return callback({});
@@ -143,8 +147,8 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     service.deleteBlock(requireId(id), String(stepId), String(blockId))
   );
 
-  ipcMain.handle('evidence:report', (_, id: string, withPdf: boolean, layout?: EvidenceReportLayout) =>
-    service.generateReport(requireId(id), !!withPdf, layout === 'slides' ? 'slides' : 'document')
+  ipcMain.handle('evidence:report', (_, id: string, withPdf: boolean, layout?: EvidenceReportLayout, options?: EvidenceReportOptions) =>
+    service.generateReport(requireId(id), !!withPdf, layout === 'slides' ? 'slides' : 'document', options)
   );
   ipcMain.handle('evidence:open-folder', async (_, id?: string) => {
     const target = id ? service.getSessionDir(requireId(id)) : service.getRootDir();
@@ -200,8 +204,28 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     return source.thumbnail.toPNG();
   };
 
-  /** Monitor que contém um ponto em pixels físicos (clique gravado). */
-  const displayAtPhysicalPoint = (x: number, y: number) => screen.getDisplayNearestPoint(screen.screenToDipPoint({ x, y }));
+  /** Monitor que contém o clique: usa o retângulo físico reportado pelo Windows quando disponível para evitar desvio de DPI/borda. */
+  const displayForClick = (x: number, y: number, monitor?: RawClickMonitor): Electron.Display => {
+    if (monitor) {
+      const all = screen.getAllDisplays();
+      let best: Electron.Display | undefined;
+      let bestScore = Number.POSITIVE_INFINITY;
+      for (const d of all) {
+        const px = displayPixels(d);
+        const score =
+          Math.abs(px.x - monitor.x) +
+          Math.abs(px.y - monitor.y) +
+          Math.abs(px.width - monitor.width) +
+          Math.abs(px.height - monitor.height);
+        if (score < bestScore) {
+          bestScore = score;
+          best = d;
+        }
+      }
+      if (best) return best;
+    }
+    return screen.getDisplayNearestPoint(screen.screenToDipPoint({ x, y }));
+  };
 
   const stopWatcher = () => {
     watcher?.stop();
@@ -220,12 +244,11 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
         queue = queue
           .then(async () => {
             await sleep(CLICK_SETTLE_MS);
-            // O print é do monitor onde o clique aconteceu; o marcador é relativo a esse monitor.
-            const display = displayAtPhysicalPoint(click.x, click.y);
+            // O print é do monitor onde o clique aconteceu; o marcador usa o mesmo retângulo físico do GetCursorPos.
+            const display = displayForClick(click.x, click.y, click.monitor);
             const px = displayPixels(display);
             const png = await captureDisplayPng(display);
-            const fx = (click.x - px.x) / px.width;
-            const fy = (click.y - px.y) / px.height;
+            const marker = computeClickMarker(click, px);
             const action = {
               id: crypto.randomUUID(),
               type: 'click' as const,
@@ -236,7 +259,7 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
             };
             const updated = service.addStep(sessionId, png, undefined, {
               actions: [action],
-              marker: fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1 ? { x: fx, y: fy } : undefined
+              marker
             });
             safeSend(mainWindow, EVIDENCE_AUTO_EVENT, updated);
           })

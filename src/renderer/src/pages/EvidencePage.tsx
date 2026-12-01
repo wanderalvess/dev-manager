@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Camera, ClipboardList, FileText, MousePointerClick, FolderOpen, NotebookPen, Play, Presentation, Save, Send, Square, Trash2, Video } from 'lucide-react';
+import { Camera, ClipboardList, FileText, MousePointerClick, FolderOpen, NotebookPen, Play, Presentation, Save, Send, SlidersHorizontal, Square, Trash2, Video } from 'lucide-react';
 import { EVIDENCE_HOTKEY, RESULT_LABEL, guessJiraKey, parseHttpRequestText, summarizeEvidence, type EvidenceJiraIssue, type EvidenceKind, type EvidenceResult, type EvidenceSession } from '../../../shared/evidenceTypes';
 import type { ApiSuggestion } from '../components/evidence/StepBlocks';
 import { JiraPublishModal } from '../components/evidence/JiraPublishModal';
 import { PrDescriptionModal } from '../components/evidence/PrDescriptionModal';
+import { ReportCustomizeModal } from '../components/evidence/ReportCustomizeModal';
 import { SessionDetails } from '../components/evidence/SessionDetails';
 import { StepCard, type AfterCaptureMode } from '../components/evidence/StepCard';
 
@@ -129,6 +130,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
   const { session } = ev;
   const [publishing, setPublishing] = useState(false);
   const [prDescription, setPrDescription] = useState(false);
+  const [customizingReport, setCustomizingReport] = useState(false);
   const [stepTitle, setStepTitle] = useState('');
   // Mesma preferência de Configurações > Qualidade: lida ao abrir a tela e gravada ao mudar aqui.
   const [afterCapture, setAfterCapture] = useState<AfterCaptureMode>('ask');
@@ -150,6 +152,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
   useEffect(() => {
     setPublishing(false);
     setPrDescription(false);
+    setCustomizingReport(false);
   }, [session?.id]);
 
   const summary = session ? summarizeEvidence(session.steps) : null;
@@ -367,6 +370,15 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   <button type="button" className={BTN} disabled={ev.busy} title="Resumo em Markdown (até 4000 caracteres) para colar na descrição do pull request" onClick={() => setPrDescription(true)}>
                     <ClipboardList className="w-3.5 h-3.5" /> Descrição do PR
                   </button>
+                  <button
+                    type="button"
+                    className={BTN}
+                    disabled={ev.busy}
+                    title="Escolher seções, passos, prints e provas, reordenar passos e editar textos antes de gerar o relatório"
+                    onClick={() => setCustomizingReport(true)}
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" /> Personalizar relatório…
+                  </button>
                   <span className="text-xs text-muted-foreground">Passos e provas já são gravados a cada alteração.</span>
                 </div>
                 <details className="text-xs">
@@ -392,6 +404,17 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
               </div>
 
               {prDescription && <PrDescriptionModal session={session} onClose={() => setPrDescription(false)} />}
+
+              {customizingReport && (
+                <ReportCustomizeModal
+                  session={session}
+                  busy={ev.busy}
+                  onClose={() => setCustomizingReport(false)}
+                  onGenerate={async (withPdf, layout, opts) => {
+                    await ev.report(withPdf, layout, opts);
+                  }}
+                />
+              )}
 
               {publishing && (
                 <JiraPublishModal

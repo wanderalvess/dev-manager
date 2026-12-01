@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { EvidenceReportOptions } from '../../../../shared/evidenceReportOptions';
 import { formatHttpExchange, formatQueryTable, isReadOnlySql } from '../../../../shared/evidenceTypes';
 import type {
   EvidenceAction,
@@ -207,7 +208,10 @@ export function useEvidence(isActive: boolean) {
       const stream = await navigator.mediaDevices.getDisplayMedia({ audio: false, video: true });
       const sessionId = session.id;
       const chunks: Blob[] = [];
-      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      const preferredMime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) =>
+        typeof MediaRecorder.isTypeSupported === 'function' ? MediaRecorder.isTypeSupported(m) : m === 'video/webm'
+      );
+      const recorder = preferredMime ? new MediaRecorder(stream, { mimeType: preferredMime }) : new MediaRecorder(stream);
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) chunks.push(e.data);
       };
@@ -242,10 +246,10 @@ export function useEvidence(isActive: boolean) {
     []
   );
 
-  const report = (withPdf: boolean, layout: EvidenceReportLayout = 'document') =>
+  const report = (withPdf: boolean, layout: EvidenceReportLayout = 'document', options?: EvidenceReportOptions) =>
     session &&
     run(async () => {
-      const files = await api.evidenceReport(session.id, withPdf, layout);
+      const files = await api.evidenceReport(session.id, withPdf, layout, options);
       info(`${layout === 'slides' ? 'Apresentação' : 'Relatório'} gerado: ${files.pdf ?? files.html}`);
       await api.evidenceOpenFile(session.id, withPdf ? 'pdf' : 'html', layout);
     });
