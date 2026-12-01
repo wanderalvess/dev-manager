@@ -84,7 +84,7 @@ export const SystemHealthCharts: React.FC<SystemHealthChartsProps> = ({
                   fontSize: '12px',
                   color: 'var(--theme-foreground)'
                 }}
-                formatter={(value, name) => [`${value ?? 0}%`, name === 'cpuPercent' ? 'CPU' : 'Memória']}
+                formatter={(value: any, name: any) => [`${value ?? 0}%`, name === 'cpuPercent' ? 'CPU' : 'Memória']}
               />
               <Area
                 type="monotone"
@@ -140,7 +140,7 @@ export const SystemHealthCharts: React.FC<SystemHealthChartsProps> = ({
                   fontSize: '12px',
                   color: 'var(--theme-foreground)'
                 }}
-                formatter={(value) => [`${Number(value ?? 0).toFixed(1)} GB`, '']}
+                formatter={(value: any) => [`${Number(value ?? 0).toFixed(1)} GB`, '']}
               />
             </PieChart>
           </ResponsiveContainer>
