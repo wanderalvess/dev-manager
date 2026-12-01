@@ -49,6 +49,7 @@ export const evidenceApi = {
   evidenceReport: (id: string, withPdf: boolean, layout?: EvidenceReportLayout, options?: EvidenceReportOptions): Promise<EvidenceReportFiles> =>
     ipcRenderer.invoke('evidence:report', id, withPdf, layout, options),
   evidenceGetImage: (id: string, name: string): Promise<string | null> => ipcRenderer.invoke('evidence:get-image', id, name),
+  evidenceGetVideo: (id: string, name: string): Promise<string | null> => ipcRenderer.invoke('evidence:get-video', id, name),
   evidenceSaveImage: (id: string, name: string, dataUrl: string): Promise<boolean> => ipcRenderer.invoke('evidence:save-image', id, name, dataUrl),
   evidenceOpenFolder: (id?: string): Promise<boolean> => ipcRenderer.invoke('evidence:open-folder', id),
   evidenceOpenFile: (id: string, kind: 'html' | 'pdf', layout?: EvidenceReportLayout): Promise<boolean> =>

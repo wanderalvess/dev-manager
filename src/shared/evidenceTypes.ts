@@ -173,6 +173,8 @@ export interface EvidenceStep {
   result: EvidenceResult;
   /** Nome do arquivo PNG dentro da pasta da sessão. */
   screenshot?: string;
+  /** Nome do arquivo .webm dentro da pasta da sessão, quando o passo foi gravado em vídeo. */
+  video?: string;
   /** Provas em texto (API, SQL, anotações), na ordem em que foram registradas. */
   blocks?: EvidenceBlock[];
   /** Roteiro que leva a este passo (cliques gravados + o que o usuário acrescentou). */

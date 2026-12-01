@@ -165,6 +165,7 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     return service.replaceImage(requireId(id), String(name ?? ''), png);
   });
   ipcMain.handle('evidence:get-image', (_, id: string, name: string) => service.getImageDataUrl(requireId(id), String(name ?? '')));
+  ipcMain.handle('evidence:get-video', (_, id: string, name: string) => service.getVideoDataUrl(requireId(id), String(name ?? '')));
   ipcMain.handle('evidence:lookup-issue', (_, issueKey: string) => service.lookupIssue(String(issueKey ?? '')));
 
   ipcMain.handle('evidence:preview-jira', (_, id: string, includeVideos: boolean, attachFiles?: boolean) =>

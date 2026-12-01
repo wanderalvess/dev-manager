@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Database, Globe, ImageIcon, ListOrdered, StickyNote, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Database, Globe, ImageIcon, ListOrdered, StickyNote, Trash2, Video, X } from 'lucide-react';
 import { RESULT_LABEL, type EvidenceAction, type EvidenceBlockKind, type EvidenceResult, type EvidenceStep } from '../../../../shared/evidenceTypes';
 import { StepActions } from './StepActions';
 import { StepBlocks, type ApiSuggestion, type ComposeRequest, type StepBlocksApi } from './StepBlocks';
 import { StepImage, type StepImageProps } from './StepImage';
+import { StepVideo } from './StepVideo';
 import type { EvidenceStepPatch } from '../../../../preload/evidenceApi';
 
 const INPUT = 'h-10 px-3 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full';
@@ -34,14 +35,14 @@ const ResultChips: React.FC<{ value: EvidenceResult; onChange: (r: EvidenceResul
   </div>
 );
 
-/** Aparece logo depois do print: o passo já tem a imagem, então só falta decidir se um dado (API/SQL) também prova o resultado. */
-const AfterCapturePrompt: React.FC<{ hasShot: boolean; hasLastApi: boolean; onPick: (kind: EvidenceBlockKind) => void; onSkip: () => void }> = ({ hasShot, hasLastApi, onPick, onSkip }) => (
+/** Aparece logo depois do print/vídeo: o passo já tem a mídia, então só falta decidir se um dado (API/SQL) também prova o resultado. */
+const AfterCapturePrompt: React.FC<{ hasShot: boolean; hasVideo: boolean; hasLastApi: boolean; onPick: (kind: EvidenceBlockKind) => void; onSkip: () => void }> = ({ hasShot, hasVideo, hasLastApi, onPick, onSkip }) => (
   <div className="rounded-[10px] border border-primary/30 bg-primary/5 p-3 space-y-2.5">
     <div className="flex items-start gap-2">
       <Check className="w-4 h-4 mt-0.5 text-green-600 shrink-0" />
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-foreground">{hasShot ? 'Print salvo neste passo.' : 'Passo criado.'}</p>
-        <p className="text-xs text-muted-foreground">Quer provar também com um dado? A resposta da API ou o resultado do SQL entra no relatório junto do print.</p>
+        <p className="text-sm font-semibold text-foreground">{hasShot ? 'Print salvo neste passo.' : hasVideo ? 'Vídeo salvo neste passo.' : 'Passo criado.'}</p>
+        <p className="text-xs text-muted-foreground">Quer provar também com um dado? A resposta da API ou o resultado do SQL entra no relatório junto do passo.</p>
       </div>
       <button type="button" title="Dispensar" className="p-1 rounded-[8px] text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer" onClick={onSkip}>
         <X className="w-4 h-4" />
@@ -58,7 +59,7 @@ const AfterCapturePrompt: React.FC<{ hasShot: boolean; hasLastApi: boolean; onPi
         <StickyNote className="w-4 h-4" /> Colar texto
       </button>
       <button type="button" className="h-9 px-3 rounded-[10px] text-sm text-muted-foreground hover:text-foreground cursor-pointer" onClick={onSkip}>
-        Só o print basta
+        {hasShot ? 'Só o print basta' : hasVideo ? 'Só o vídeo basta' : 'Seguir sem dados'}
       </button>
     </div>
   </div>
@@ -120,13 +121,23 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
           aria-label={`Título do passo ${index + 1}`}
           onBlur={(e) => e.target.value !== step.title && onUpdate({ title: e.target.value })}
         />
+        <span className="hidden sm:inline-flex shrink-0 items-center gap-1 rounded-[8px] border border-border bg-muted/40 px-2 py-0.5 text-2xs font-medium text-muted-foreground">
+          {step.screenshot ? (
+            <>
+              <ImageIcon className="w-3 h-3" /> Print
+            </>
+          ) : step.video ? (
+            <>
+              <Video className="w-3 h-3 text-primary" /> Vídeo
+            </>
+          ) : (
+            <>
+              <StickyNote className="w-3 h-3" /> Nota
+            </>
+          )}
+        </span>
         {!open && (
           <span className="hidden md:flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-            {step.screenshot && (
-              <span className="inline-flex items-center gap-1" title="Tem print">
-                <ImageIcon className="w-3.5 h-3.5" />
-              </span>
-            )}
             {blocks.length > 0 && (
               <span className="inline-flex items-center gap-1" title="Provas de API, SQL ou texto">
                 <Globe className="w-3.5 h-3.5" /> {blocks.length}
@@ -148,8 +159,9 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
       {open && (
         <div className="px-4 pb-4 pt-1 space-y-4">
           {step.screenshot && <StepImage {...image} name={step.screenshot} sessionId={sessionId} marker={step.marker} />}
+          {step.video && <StepVideo sessionId={sessionId} name={step.video} />}
 
-          {showPrompt && <AfterCapturePrompt hasShot={!!step.screenshot} hasLastApi={!!suggestion} onPick={pick} onSkip={onDismissFresh} />}
+          {showPrompt && <AfterCapturePrompt hasShot={!!step.screenshot} hasVideo={!!step.video} hasLastApi={!!suggestion} onPick={pick} onSkip={onDismissFresh} />}
 
           <section className="space-y-2">
             <div className={LABEL}>Provas (API, SQL, texto)</div>

@@ -157,6 +157,14 @@ export const ReportCustomizeModal: React.FC<ReportCustomizeModalProps> = ({ sess
               />
               Resumo de passos
             </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={options.includeStepStatus !== false}
+                onChange={(e) => setOptions((prev) => ({ ...prev, includeStepStatus: e.target.checked }))}
+              />
+              Status dos passos
+            </label>
             {session.videos.length > 0 && (
               <label className="flex items-center gap-2 cursor-pointer">
                 <input

@@ -27,6 +27,8 @@ export interface EvidenceReportOptions {
   includeLinks?: boolean;
   /** Tabela/barra de resumo de passos. Padrão: true. */
   includeSummary?: boolean;
+  /** Exibe o selo de status (Aprovado/Reprovado/Pendente) ao lado de cada passo. Padrão: true. */
+  includeStepStatus?: boolean;
   /** Lista de gravações de vídeo. Padrão: true. */
   includeVideos?: boolean;
   /** Nomes dos vídeos incluídos quando includeVideos !== false (omitido = todos). */
@@ -40,6 +42,7 @@ export interface ResolvedReportData {
   includeMeta: boolean;
   includeLinks: boolean;
   includeSummary: boolean;
+  includeStepStatus: boolean;
   includeVideos: boolean;
 }
 
@@ -56,6 +59,7 @@ export function buildDefaultReportOptions(session: EvidenceSession): EvidenceRep
     includeMeta: true,
     includeLinks: true,
     includeSummary: true,
+    includeStepStatus: true,
     includeVideos: true,
     includedVideos: [...session.videos],
     steps: session.steps.map((step) => ({
@@ -76,12 +80,13 @@ export function buildDefaultReportOptions(session: EvidenceSession): EvidenceRep
  */
 export function applyReportOptions(session: EvidenceSession, options?: EvidenceReportOptions): ResolvedReportData {
   if (!options) {
-    return { session, includeMeta: true, includeLinks: true, includeSummary: true, includeVideos: true };
+    return { session, includeMeta: true, includeLinks: true, includeSummary: true, includeStepStatus: true, includeVideos: true };
   }
 
   const includeMeta = options.includeMeta !== false;
   const includeLinks = includeMeta && options.includeLinks !== false;
   const includeSummary = options.includeSummary !== false;
+  const includeStepStatus = options.includeStepStatus !== false;
   const includeVideos = options.includeVideos !== false;
 
   const stepById = new Map<string, EvidenceStep>(session.steps.map((s) => [s.id, s]));
@@ -138,6 +143,7 @@ export function applyReportOptions(session: EvidenceSession, options?: EvidenceR
     includeMeta,
     includeLinks,
     includeSummary,
+    includeStepStatus,
     includeVideos
   };
 }

@@ -335,9 +335,17 @@ export class EvidenceService {
   saveVideo(id: string, data: Buffer): EvidenceSession {
     if (!data.length) throw new Error('Gravação vazia.');
     const session = this.get(id);
-    const name = `video-${String(session.videos.length + 1).padStart(2, '0')}.webm`;
+    const num = String(session.videos.length + 1).padStart(2, '0');
+    const name = `video-${num}.webm`;
     fs.writeFileSync(path.join(this.dirOf(id), name), data);
     session.videos.push(name);
+    session.steps.push({
+      id: crypto.randomUUID(),
+      title: `Gravação ${num}`,
+      result: 'pending',
+      video: name,
+      createdAt: (this.deps.now?.() ?? new Date()).toISOString()
+    });
     return this.write(session);
   }
 
@@ -352,6 +360,12 @@ export class EvidenceService {
     if (!isValidEvidenceFileName(name)) return null;
     const file = path.join(this.dirOf(id), name);
     return fs.existsSync(file) ? `data:image/png;base64,${fs.readFileSync(file).toString('base64')}` : null;
+  }
+
+  getVideoDataUrl(id: string, name: string): string | null {
+    if (!isValidEvidenceFileName(name) || !name.toLowerCase().endsWith('.webm')) return null;
+    const file = path.join(this.dirOf(id), name);
+    return fs.existsSync(file) ? `data:video/webm;base64,${fs.readFileSync(file).toString('base64')}` : null;
   }
 
   replaceImage(id: string, name: string, png: Buffer): boolean {

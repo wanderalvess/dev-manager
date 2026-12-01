@@ -113,16 +113,17 @@ export function buildEvidenceHtml(
   options?: EvidenceReportOptions
 ): string {
   const resolved = applyReportOptions(rawSession, options);
-  const { session, includeMeta, includeSummary, includeVideos } = resolved;
-  if (layout === 'slides') return buildSlidesHtml(session, images, { includeMeta, includeSummary, includeVideos });
+  const { session, includeMeta, includeSummary, includeStepStatus, includeVideos } = resolved;
+  if (layout === 'slides') return buildSlidesHtml(session, images, { includeMeta, includeSummary, includeStepStatus, includeVideos });
   const summary = summarizeEvidence(session.steps);
   const kind = session.kind === 'qa' ? 'Evidência de teste' : 'Evidência de desenvolvimento';
 
   const steps = session.steps
     .map((step, i) => {
       const image = step.screenshot ? images.get(step.screenshot) : undefined;
+      const statusBadge = includeStepStatus ? ` <span class="verdict ${step.result}">${RESULT_LABEL[step.result]}</span>` : '';
       return `<section class="step">
-  <h2>${i + 1}. ${esc(step.title) || 'Passo sem título'} <span class="verdict ${step.result}">${RESULT_LABEL[step.result]}</span></h2>
+  <h2>${i + 1}. ${esc(step.title) || 'Passo sem título'}${statusBadge}</h2>
   <div class="muted">${esc(formatDate(step.createdAt))}</div>
   ${step.expected ? `<div class="field"><b>Esperado:</b> ${multiline(step.expected)}</div>` : ''}
   ${step.actual ? `<div class="field"><b>Obtido:</b> ${multiline(step.actual)}</div>` : ''}
@@ -168,7 +169,7 @@ ${videos}
 function buildSlidesHtml(
   session: EvidenceSession,
   images: ReadonlyMap<string, string>,
-  flags: { includeMeta: boolean; includeSummary: boolean; includeVideos: boolean }
+  flags: { includeMeta: boolean; includeSummary: boolean; includeStepStatus: boolean; includeVideos: boolean }
 ): string {
   const summary = summarizeEvidence(session.steps);
   const kind = session.kind === 'qa' ? 'Evidência de teste' : 'Evidência de desenvolvimento';
@@ -190,8 +191,9 @@ function buildSlidesHtml(
       const text = `${step.expected ? `<div class="field"><b>Esperado:</b> ${multiline(step.expected)}</div>` : ''}${step.actual ? `<div class="field"><b>Obtido:</b> ${multiline(step.actual)}</div>` : ''}`;
       const blocks = renderBlocks(step.blocks);
       const visual = image ? shot(image, i + 1, step.marker) : blocks;
+      const statusBadge = flags.includeStepStatus ? ` <span class="verdict ${step.result}">${RESULT_LABEL[step.result]}</span>` : '';
       return `<section class="slide step">
-  <h2>${i + 1}. ${esc(step.title) || 'Passo sem título'} <span class="verdict ${step.result}">${RESULT_LABEL[step.result]}</span></h2>
+  <h2>${i + 1}. ${esc(step.title) || 'Passo sem título'}${statusBadge}</h2>
   <div class="cols"><div>${text}${image ? blocks : ''}</div><div>${visual}</div></div>
 </section>`;
     })
