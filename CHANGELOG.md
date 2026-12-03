@@ -4,7 +4,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
-## [Não lançado]
+## [1.81.0] - 2026-12-03
 ### Adicionado
 - **Botão Início**: a tela de boas-vindas ganhou volta. Há um botão *Início* no cabeçalho e no menu lateral, além do atalho **Alt+I**. Reaberta no meio do uso, ela não repete a animação de abertura e o botão principal vira *Voltar ao Hub* (Esc também volta), sem trocar de aba.
 - **Descanso automático**: no rodapé da tela de início, *Descanso automático* faz a tela voltar sozinha depois de 5, 10 ou 30 minutos sem mexer no mouse nem no teclado. Vem desligado.
