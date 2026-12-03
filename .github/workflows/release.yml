@@ -44,8 +44,10 @@ jobs:
       # O onnxruntime-node tenta baixar o binário CUDA (404 no GitHub); o app não usa GPU.
       - run: npm ci --onnxruntime-node-install-cuda=skip
 
+      # Num push de tag o electron-builder tenta publicar sozinho (e exige GH_TOKEN); quem publica é o
+      # `release:publish` abaixo, que também monta as notas da release. Por isso `--publish never`.
       - name: Gerar instalador e portátil
-        run: npm run build:electron
+        run: npm run build:electron -- --publish never
 
       - name: Publicar no GitHub Releases
         env:
