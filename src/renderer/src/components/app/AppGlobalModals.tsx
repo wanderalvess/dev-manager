@@ -14,6 +14,8 @@ const WhatsNewModal = lazy(() => import('../WhatsNewModal').then((m) => ({ defau
 export interface AppGlobalModalsProps {
   isSplashOpen: boolean;
   isNewUser: boolean;
+  /** A tela de início foi reaberta no meio do uso: o botão principal volta em vez de entrar. */
+  splashReturning: boolean;
   isWelcomeOpen: boolean;
   isTourOpen: boolean;
   /** Passos do tour global já sem os grupos do Header que sumiram (módulos desligados). */
@@ -41,6 +43,7 @@ export interface AppGlobalModalsProps {
 export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
   isSplashOpen,
   isNewUser,
+  splashReturning,
   isWelcomeOpen,
   isTourOpen,
   tourSteps,
@@ -69,6 +72,7 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
     <SplashScreen
       isOpen={isSplashOpen}
       isNewUser={isNewUser}
+      returning={splashReturning}
       appVersion={appVersion}
       onStartOnboarding={onSplashStartOnboarding}
       onExplore={onSplashExplore}

@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { resolveEnterTab } from '../../utils/appShellNavigation';
 
 /**
@@ -6,8 +6,14 @@ import { resolveEnterTab } from '../../utils/appShellNavigation';
  * ela, deixa o app na aba em que abriu, que é a última usada. Os cartões da tela de início levam direto a um módulo.
  */
 export function useSplashEntry(closeSplash: () => void, navigate: (tab: string) => void) {
+  // Depois da primeira entrada, a tela de início reaberta (botão Início ou descanso) só devolve a pessoa de onde ela estava.
+  const hasEntered = useRef(false);
+  const [returning, setReturning] = useState(false);
   const enter = useCallback(() => {
     closeSplash();
+    if (hasEntered.current) return;
+    hasEntered.current = true;
+    setReturning(true);
     window.electronAPI
       ?.getSettings?.()
       .then((s) => {
@@ -25,5 +31,5 @@ export function useSplashEntry(closeSplash: () => void, navigate: (tab: string) 
     [closeSplash, navigate]
   );
 
-  return { enter, openTab };
+  return { enter, openTab, returning };
 }

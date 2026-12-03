@@ -175,15 +175,15 @@ export const StartWeekCard: React.FC<{
   const runs = data.week?.summary.totalRuns ?? 0;
   const barValue = (v: number) => (v <= 0 ? '' : unit === 'hours' ? compactHours(v) : `${v}`);
   return (
-    <article aria-label="Sua semana" className={`${START_CARD} ${className}`}>
+    <article aria-label="Sua semana" className={`${START_CARD} @container ${className}`}>
       <div className="flex items-center justify-between gap-2">
         <span className={START_EYEBROW}>Sua semana</span>
         <span className="font-mono text-2xs text-muted-foreground">
           {unit === 'hours' ? 'horas no Jira por dia' : 'automações por dia'}
         </span>
       </div>
-      <div className="flex-1 min-h-0 flex items-stretch gap-5 min-w-0">
-        <div className="flex flex-col justify-end gap-4 [@media(max-height:900px)]:gap-2 shrink-0">
+      <div className="flex-1 min-h-0 flex flex-col @[34rem]:flex-row items-stretch gap-3 @[34rem]:gap-6 min-w-0">
+        <div className="flex flex-row flex-wrap @[34rem]:flex-col @[34rem]:justify-end gap-x-6 gap-y-3 @[34rem]:gap-4 [@media(max-height:900px)]:gap-2 shrink-0">
           {data.usageOff ? (
             <p className="m-0 max-w-44 text-xs text-muted-foreground">A contagem de uso está desligada (Configurações › Meu uso).</p>
           ) : (
@@ -208,7 +208,7 @@ export const StartWeekCard: React.FC<{
           )}
         </div>
         <div
-          className="flex-1 min-h-24 [@media(max-height:900px)]:min-h-16 grid grid-cols-7 gap-1.5 sm:gap-2 items-end min-w-0"
+          className="flex-1 min-h-28 [@media(max-height:900px)]:min-h-20 grid grid-cols-7 gap-1.5 sm:gap-2 items-end min-w-0"
           role="img"
           aria-label={unit === 'hours' ? 'Horas lançadas no Jira por dia da semana' : 'Automações por dia da semana'}
         >

@@ -11,6 +11,7 @@ import { useAppShellData } from './hooks/app/useAppShellData';
 import { useAppShellOnboarding } from './hooks/app/useAppShellOnboarding';
 import { useAppShellNotifications } from './hooks/app/useAppShellNotifications';
 import { useGlobalShortcuts } from './hooks/app/useGlobalShortcuts';
+import { useRestMode } from './hooks/app/useRestMode';
 import { useModuleVisibility } from './hooks/app/useModuleVisibility';
 import { useSplashEntry } from './hooks/app/useSplashEntry';
 
@@ -33,7 +34,9 @@ export const App: React.FC = () => {
 
   // Atalhos Alt+N: manter em sincronia com Header, QuickLauncherModal e a tabela da Ajuda
   // (fonte do mapa em utils/appShellNavigation.ts).
-  useGlobalShortcuts(navigate, setIsQuickLauncherOpen);
+  useGlobalShortcuts(navigate, setIsQuickLauncherOpen, onboarding.handleSplashReopen);
+  // Sem mexer por um tempo (se ligado na tela de início), a tela de início volta como tela de descanso
+  useRestMode(onboarding.isSplashOpen || onboarding.isNewUser, onboarding.handleSplashReopen);
   useAppShellNotifications();
 
   return (
@@ -45,6 +48,7 @@ export const App: React.FC = () => {
         setActiveTab={navigate}
         navGroups={modules.navGroups}
         onOpenWhatsNew={onboarding.handleOpenWhatsNew}
+        onOpenHome={onboarding.handleSplashReopen}
       />
 
       <div className="flex flex-col flex-1 min-w-0 h-full">
@@ -57,6 +61,7 @@ export const App: React.FC = () => {
         isRefreshing={data.isRefreshing}
         onOpenQuickLauncher={() => setIsQuickLauncherOpen(true)}
         onOpenWhatsNew={onboarding.handleOpenWhatsNew}
+        onOpenHome={onboarding.handleSplashReopen}
       />
 
       {/* Modal de Busca Rápida (Ctrl+K) */}
@@ -95,6 +100,7 @@ export const App: React.FC = () => {
       <AppGlobalModals
         isSplashOpen={onboarding.isSplashOpen}
         isNewUser={onboarding.isNewUser}
+        splashReturning={splashEntry.returning}
         onSplashStartOnboarding={onboarding.handleSplashStartOnboarding}
         onSplashExplore={onboarding.handleSplashExplore}
         onSplashEnter={splashEntry.enter}

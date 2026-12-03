@@ -26,9 +26,9 @@ interface SplashClock {
  * Relógio da abertura. Não usa setTimeout: com o app pesado montando por baixo, o tempo real passa enquanto nenhum
  * quadro é desenhado e as linhas do boot apareceriam todas de uma vez. Aqui só avança o tempo dos quadros que
  * chegaram a ser desenhados (limitado a SMOOTH_FRAME_MS por quadro) e a abertura só começa depois de alguns quadros
- * fluidos seguidos.
+ * fluidos seguidos. Com `instant` (tela de início reaberta no meio do uso) pula a abertura e já mostra a tela.
  */
-export function useSplashClock(isOpen: boolean, isNewUser: boolean, itemCount: number): SplashClock {
+export function useSplashClock(isOpen: boolean, isNewUser: boolean, itemCount: number, instant = false): SplashClock {
   const [completed, setCompleted] = useState(0);
   const [done, setDone] = useState(false);
   const [painted, setPainted] = useState(false);
@@ -49,7 +49,7 @@ export function useSplashClock(isOpen: boolean, isNewUser: boolean, itemCount: n
     setCompleted(0);
     setDone(false);
     setPainted(false);
-    if (prefersReducedMotion()) {
+    if (instant || prefersReducedMotion()) {
       finish();
       return;
     }
@@ -88,7 +88,7 @@ export function useSplashClock(isOpen: boolean, isNewUser: boolean, itemCount: n
     };
     rafRef.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [isOpen, itemCount, finish]);
+  }, [isOpen, itemCount, finish, instant]);
 
   return { painted, completed, done, skip: finish };
 }

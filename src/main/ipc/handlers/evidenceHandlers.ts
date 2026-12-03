@@ -8,7 +8,6 @@ import {
   EVIDENCE_HOTKEY_EVENT,
   EVIDENCE_REPLAY_ABORT_HOTKEY,
   EVIDENCE_REPLAY_EVENT,
-  EVIDENCE_REPORT_FILE,
   isValidSessionId,
   type EvidenceBlockInput,
   type EvidenceCaptureSource,
@@ -155,7 +154,7 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     return (await shell.openPath(target)) === '';
   });
   ipcMain.handle('evidence:open-file', async (_, id: string, name: 'html' | 'pdf', layout?: EvidenceReportLayout) => {
-    const base = EVIDENCE_REPORT_FILE[layout === 'slides' ? 'slides' : 'document'];
+    const base = service.reportBaseName(requireId(id), layout === 'slides' ? 'slides' : 'document');
     const file = path.join(service.getSessionDir(requireId(id)), `${base}.${name === 'pdf' ? 'pdf' : 'html'}`);
     return (await shell.openPath(file)) === '';
   });

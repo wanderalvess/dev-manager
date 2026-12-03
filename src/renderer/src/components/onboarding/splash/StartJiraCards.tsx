@@ -23,6 +23,7 @@ export const StartContinueCard: React.FC<{
   const { issue } = last;
   // O número da issue em marca d'água, grande e vazado, ocupa o canto que sobra quando o cartão estica
   const issueNumber = issue.key.split('-').pop() ?? '';
+  const others = jira.inProgress.filter((i) => i.key !== issue.key).slice(0, 3);
   return (
     <article
       aria-label="Continuar de onde parou"
@@ -44,6 +45,26 @@ export const StartContinueCard: React.FC<{
           {issue.summary}
         </p>
       </div>
+      {others.length > 0 && (
+        <div className="relative hidden [@media(min-height:860px)]:flex flex-col gap-1.5 min-w-0">
+          <span className="font-mono text-2xs font-bold tracking-[0.14em] text-muted-foreground uppercase">Também em andamento</span>
+          <ul className="m-0 p-0 list-none flex flex-wrap gap-1.5">
+            {others.map((o) => (
+              <li key={o.key}>
+                <button
+                  type="button"
+                  onClick={() => openExternal(o.url)}
+                  title={o.summary}
+                  className="h-7 max-w-52 px-2.5 rounded-lg bg-background/60 border border-border hover:border-primary/50 transition-colors flex items-center gap-1.5 text-xs cursor-pointer"
+                >
+                  <span className="font-mono font-bold text-primary shrink-0">{o.key.split('-').pop()}</span>
+                  <span className="truncate text-muted-foreground">{o.summary}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="relative mt-auto flex flex-wrap items-end justify-between gap-3">
         {last.day && last.seconds > 0 ? (
           <div>

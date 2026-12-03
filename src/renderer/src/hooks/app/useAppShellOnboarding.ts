@@ -143,6 +143,11 @@ export function useAppShellOnboarding(setActiveTab: (tab: string) => void) {
     setIsSplashOpen(false);
   }, []);
 
+  // Botão Início: volta para a tela de início (quem já usa o app; no primeiro uso o convite do onboarding vem da abertura).
+  const handleSplashReopen = useCallback(() => {
+    setIsSplashOpen(true);
+  }, []);
+
   const handleSplashWhatsNew = useCallback(() => {
     setIsSplashOpen(false);
     handleOpenWhatsNew();
@@ -270,6 +275,7 @@ export function useAppShellOnboarding(setActiveTab: (tab: string) => void) {
     handleSplashStartOnboarding,
     handleSplashExplore,
     handleSplashEnter,
+    handleSplashReopen,
     handleSplashWhatsNew,
     handleWelcomeOpenSettings,
     handleWelcomeOpenInfrFirstSteps,

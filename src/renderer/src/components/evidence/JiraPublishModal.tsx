@@ -11,6 +11,7 @@ import {
   type EvidenceSession
 } from '../../../../shared/evidenceTypes';
 import { Modal } from '../ui/Modal';
+import { copyText } from '../../utils/clipboard';
 
 const INPUT = 'h-10 px-3 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full';
 const BTN =
@@ -82,7 +83,8 @@ export const JiraPublishModal: React.FC<JiraPublishModalProps> = ({ session, onC
     if (result?.success) return onClose();
     setError(result?.error ?? 'Falha ao publicar no Jira.');
     // Só oferece o comentário sozinho se nada foi anexado: com anexo já enviado, repetir duplicaria.
-    setCanCommentOnly(result?.failedStep === 'attach' && !(result.attached?.length));
+    // Relatório que não gerou ou anexo recusado: dá para publicar o comentário e anexar o relatório à mão.
+    setCanCommentOnly((result?.failedStep === 'attach' || result?.failedStep === 'report') && !(result.attached?.length));
   };
 
   const videos = session.videos.length;
@@ -162,7 +164,7 @@ export const JiraPublishModal: React.FC<JiraPublishModalProps> = ({ session, onC
               type="button"
               className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer disabled:opacity-50"
               disabled={!preview}
-              onClick={() => preview && void navigator.clipboard.writeText(preview.comment).then(() => { setCopiedComment(true); window.setTimeout(() => setCopiedComment(false), 1500); })}
+              onClick={() => preview && void copyText(preview.comment).then((ok) => { if (!ok) return; setCopiedComment(true); window.setTimeout(() => setCopiedComment(false), 1500); })}
             >
               <Copy className="w-3.5 h-3.5" /> {copiedComment ? 'Copiado' : 'Copiar comentário'}
             </button>
@@ -175,7 +177,7 @@ export const JiraPublishModal: React.FC<JiraPublishModalProps> = ({ session, onC
         {error && (
           <div className="space-y-2">
             <p className="text-xs text-red-600 select-text break-words">{error}</p>
-            <button type="button" className={BTN} onClick={() => void navigator.clipboard.writeText(error).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500); })}>
+            <button type="button" className={BTN} onClick={() => void copyText(error).then((ok) => { if (!ok) return; setCopied(true); window.setTimeout(() => setCopied(false), 1500); })}>
               <Copy className="w-3.5 h-3.5" /> {copied ? 'Copiado' : 'Copiar erro'}
             </button>
             {canCommentOnly && attachFiles && (

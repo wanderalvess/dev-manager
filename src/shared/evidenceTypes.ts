@@ -285,6 +285,13 @@ export interface EvidenceCaptureSource {
 export type EvidenceReportLayout = 'document' | 'slides';
 export const EVIDENCE_REPORT_FILE: Record<EvidenceReportLayout, string> = { document: 'relatorio', slides: 'apresentacao' };
 
+/** Nome base do relatório: `relatorio_WT-123` (a issue vem da tarefa da evidência); sem issue, só `relatorio`. */
+export function evidenceReportBase(layout: EvidenceReportLayout, task: string): string {
+  const base = EVIDENCE_REPORT_FILE[layout] ?? EVIDENCE_REPORT_FILE.document;
+  const key = guessJiraKey(task);
+  return key ? `${base}_${key}` : base;
+}
+
 export interface EvidenceReportFiles {
   html: string;
   pdf?: string;
@@ -296,8 +303,8 @@ export interface EvidenceJiraResult {
   issueKey?: string;
   attached?: string[];
   skipped?: string[];
-  /** Etapa que falhou: com 'attach' dá para tentar de novo publicando só o comentário. */
-  failedStep?: 'attach' | 'comment';
+  /** Etapa que falhou: com 'report' (PDF não gerado) ou 'attach' dá para tentar de novo publicando só o comentário. */
+  failedStep?: 'report' | 'attach' | 'comment';
 }
 
 export interface EvidenceJiraPreviewAttachment {

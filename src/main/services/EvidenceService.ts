@@ -8,7 +8,7 @@ import {
   EVIDENCE_BLOCK_MAX_CHARS,
   EVIDENCE_JIRA_MAX_VIDEO_BYTES,
   EVIDENCE_PHASES,
-  EVIDENCE_REPORT_FILE,
+  evidenceReportBase,
   buildSessionId,
   evaluateChecks,
   isValidEvidenceFileName,
@@ -394,7 +394,7 @@ export class EvidenceService {
   ): Promise<EvidenceReportFiles> {
     const session = this.get(id);
     const dir = this.dirOf(id);
-    const base = EVIDENCE_REPORT_FILE[layout] ?? EVIDENCE_REPORT_FILE.document;
+    const base = evidenceReportBase(layout, session.task);
     const html = path.join(dir, `${base}.html`);
     fs.writeFileSync(html, buildEvidenceHtml(session, this.embedImages(session), layout === 'slides' ? 'slides' : 'document', options), 'utf-8');
     if (!withPdf) return { html };
@@ -403,11 +403,16 @@ export class EvidenceService {
     return { html, pdf };
   }
 
+  /** Nome do arquivo do relatório (sem extensão) desta evidência, ex.: `relatorio_WT-123`. */
+  reportBaseName(id: string, layout: EvidenceReportLayout = 'document'): string {
+    return evidenceReportBase(layout, this.get(id).task);
+  }
+
   /** Mostra o que a publicação enviaria (comentário e anexos) sem gerar o PDF nem falar com o Jira. */
   previewJiraPublication(id: string, includeVideos: boolean, attachFiles = true): EvidenceJiraPreview {
     const session = this.get(id);
     const dir = this.dirOf(id);
-    const attachments: EvidenceJiraPreviewAttachment[] = attachFiles ? [{ name: `${EVIDENCE_REPORT_FILE.document}.pdf`, kind: 'report' }] : [];
+    const attachments: EvidenceJiraPreviewAttachment[] = attachFiles ? [{ name: `${evidenceReportBase('document', session.task)}.pdf`, kind: 'report' }] : [];
     if (attachFiles && includeVideos) {
       for (const video of session.videos) {
         const file = path.join(dir, video);
@@ -433,7 +438,20 @@ export class EvidenceService {
       const session = this.get(id);
       const dir = this.dirOf(id);
       const attachFiles = opts.attachFiles !== false;
-      const report = attachFiles ? await this.generateReport(id, true) : null;
+      let report: EvidenceReportFiles | null = null;
+      if (attachFiles) {
+        try {
+          report = await this.generateReport(id, true);
+        } catch (err) {
+          const why = err instanceof Error && err.message ? ` (${err.message})` : '';
+          return {
+            success: false,
+            failedStep: 'report',
+            attached,
+            error: `Não consegui gerar o relatório em PDF${why}. Nada foi publicado; dá para publicar só o comentário e anexar o relatório à mão (ele fica na pasta da evidência).`
+          };
+        }
+      }
       const files = report ? [report.pdf ?? report.html] : [];
       const skipped: string[] = [];
       if (attachFiles && opts.includeVideos) {

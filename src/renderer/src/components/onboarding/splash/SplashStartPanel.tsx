@@ -54,30 +54,30 @@ export const SplashStartPanel: React.FC<{
     <div className="w-full flex-1 min-h-0 flex flex-col gap-3 sm:gap-3.5">
       <section
         aria-label="Tela de início"
-        className={`grid grid-cols-1 md:grid-cols-6 xl:grid-cols-12 gap-3 sm:gap-3.5 2xl:gap-5 xl:flex-1 xl:auto-rows-[minmax(13rem,1fr)] [@media(max-height:900px)]:xl:auto-rows-[minmax(10rem,1fr)] [@media(max-height:900px)]:gap-2.5 ${CARDS_IN}`}
+        className={`grid grid-cols-1 sm:grid-cols-6 xl:grid-cols-12 gap-3 sm:gap-3.5 2xl:gap-5 xl:flex-1 xl:auto-rows-[minmax(12rem,1fr)] [@media(max-height:900px)]:xl:auto-rows-[minmax(10rem,1fr)] [@media(max-height:900px)]:gap-2.5 ${CARDS_IN}`}
       >
         {jiraLayout ? (
           <>
             {jira?.success ? (
               <>
-                <StartContinueCard jira={jira} className="md:col-span-3 xl:col-span-5" />
-                <StartJiraCard jira={jira} className="md:col-span-3 xl:col-span-4" />
+                <StartContinueCard jira={jira} className="sm:col-span-3 xl:col-span-5" />
+                <StartJiraCard jira={jira} className="sm:col-span-3 xl:col-span-4" />
               </>
             ) : (
-              <StartJiraNotice jira={jira} onRetry={data.reloadJira} className="md:col-span-6 xl:col-span-9" />
+              <StartJiraNotice jira={jira} onRetry={data.reloadJira} className="sm:col-span-6 xl:col-span-9" />
             )}
-            <StartEnvCard data={data} className="md:col-span-6 xl:col-span-3" />
-            <StartWeekCard data={data} className="md:col-span-6 xl:col-span-5" />
-            <StartPcCard data={data} className="md:col-span-3 xl:col-span-3" />
-            <SplashWeatherCard data={data} className="md:col-span-3 xl:col-span-4" />
+            <StartEnvCard data={data} className="sm:col-span-6 xl:col-span-3" />
+            <StartWeekCard data={data} className="sm:col-span-6 xl:col-span-5" />
+            <StartPcCard data={data} className="sm:col-span-3 xl:col-span-3" />
+            <SplashWeatherCard data={data} className="sm:col-span-3 xl:col-span-4" />
           </>
         ) : (
           <>
-            <StartShortcutsCard data={data} onOpenTab={onOpenTab} className="md:col-span-6 xl:col-span-5" />
-            <StartEnvCard data={data} className="md:col-span-3 xl:col-span-4" />
-            <StartPcCard data={data} className="md:col-span-3 xl:col-span-3" />
-            <StartWeekCard data={data} className="md:col-span-6 xl:col-span-8" />
-            <SplashWeatherCard data={data} className="md:col-span-6 xl:col-span-4" />
+            <StartShortcutsCard data={data} onOpenTab={onOpenTab} className="sm:col-span-6 xl:col-span-5" />
+            <StartEnvCard data={data} className="sm:col-span-3 xl:col-span-4" />
+            <StartPcCard data={data} className="sm:col-span-3 xl:col-span-3" />
+            <StartWeekCard data={data} className="sm:col-span-6 xl:col-span-8" />
+            <SplashWeatherCard data={data} className="sm:col-span-6 xl:col-span-4" />
           </>
         )}
       </section>

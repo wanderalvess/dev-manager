@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronsLeft, ChevronsRight, Plug, Settings, type LucideIcon } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, Home, Plug, Settings, type LucideIcon } from 'lucide-react';
 import { AppLogo } from '../AppLogo';
 import type { NavThemeGroup } from '../header/headerNavConfig';
 
@@ -9,6 +9,8 @@ interface AppSidebarProps {
   /** Grupos já filtrados pelos módulos ligados em Configurações → Módulos. */
   navGroups: NavThemeGroup[];
   onOpenWhatsNew?: () => void;
+  /** Volta para a tela de início (a de boas-vindas). */
+  onOpenHome?: () => void;
 }
 
 const COLLAPSED_KEY = 'devManager.sidebar.collapsed';
@@ -53,7 +55,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({ icon: Icon, label, shortcut, 
  * Recolhível numa faixa de ícones para devolver espaço às telas largas; a escolha fica salva nesta máquina.
  * O botão de recolher fica preso embaixo, fora da área que rola, para não sumir em monitor de pouca altura.
  */
-export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab, navGroups, onOpenWhatsNew }) => {
+export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab, navGroups, onOpenWhatsNew, onOpenHome }) => {
   const [appVersion, setAppVersion] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(readCollapsed);
 
@@ -103,6 +105,11 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab,
 
       {/* Só a lista de módulos rola: em monitor baixo, o logo e o botão de recolher continuam sempre à vista */}
       <nav className="flex-1 min-h-0 overflow-y-auto px-2.5 py-3 space-y-3">
+        {onOpenHome && (
+          <div className="space-y-0.5">
+            <SidebarItem icon={Home} label="Início" shortcut="Alt+I" isActive={false} collapsed={collapsed} onClick={onOpenHome} />
+          </div>
+        )}
         {navGroups.map((group) => (
           <div key={group.id} data-tour={`nav-${group.id}`} className="space-y-0.5">
             {collapsed ? (
