@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { RefreshCw, Settings, HelpCircle, Terminal } from 'lucide-react';
+import { RefreshCw, Settings, HelpCircle, Terminal, Home } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { AppLogo } from './AppLogo';
 import { NetworkIpInfo, SystemMetrics } from '../../../shared/types';
@@ -19,6 +19,8 @@ interface HeaderProps {
   isRefreshing: boolean;
   onOpenQuickLauncher?: () => void;
   onOpenWhatsNew?: () => void;
+  /** Volta para a tela de início (a de boas-vindas). */
+  onOpenHome?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -28,7 +30,8 @@ export const Header: React.FC<HeaderProps> = ({
   onRefreshAll,
   isRefreshing,
   onOpenQuickLauncher,
-  onOpenWhatsNew
+  onOpenWhatsNew,
+  onOpenHome
 }) => {
   const [networkIps, setNetworkIps] = useState<NetworkIpInfo | null>(null);
   const [systemMetrics, setSystemMetrics] = useState<SystemMetrics | null>(null);
@@ -170,6 +173,15 @@ export const Header: React.FC<HeaderProps> = ({
           statusRef={statusRef}
           onOpenHelp={() => setActiveTab('help')}
         />
+
+        {onOpenHome && (
+          <IconButton
+            data-tour="home"
+            onClick={onOpenHome}
+            label="Tela de início (Alt+I)"
+            icon={<Home className="w-4 h-4" />}
+          />
+        )}
 
         <ThemeToggle />
 

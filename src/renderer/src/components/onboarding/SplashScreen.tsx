@@ -15,6 +15,8 @@ interface SplashScreenProps {
   isOpen: boolean;
   /** Primeira vez no app: termina oferecendo o onboarding em vez de entrar direto. */
   isNewUser: boolean;
+  /** Tela de início reaberta no meio do uso (botão Início ou descanso): o botão principal volta em vez de entrar. */
+  returning?: boolean;
   appVersion: string;
   onStartOnboarding: () => void;
   onExplore: () => void;
@@ -46,6 +48,7 @@ const KBD = 'px-1.5 py-0.5 rounded-md border border-border bg-card font-mono tex
 export const SplashScreen: React.FC<SplashScreenProps> = ({
   isOpen,
   isNewUser,
+  returning = false,
   appVersion,
   onStartOnboarding,
   onExplore,
@@ -53,7 +56,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   onOpenTab,
   onWhatsNew
 }) => {
-  const { painted, completed, done, skip } = useSplashClock(isOpen, isNewUser, SPLASH_BOOT_ITEMS.length);
+  const { painted, completed, done, skip } = useSplashClock(isOpen, isNewUser, SPLASH_BOOT_ITEMS.length, returning && !isNewUser);
   const news = useMemo(() => extractVersionHighlights(changelogRaw, appVersion), [appVersion]);
   const start = useStartScreenData(isOpen && !isNewUser);
 
@@ -113,12 +116,13 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
       {!painted ? null : home ? (
         <main
-          className={`relative flex-1 min-h-0 overflow-y-auto flex flex-col ${PAGE_X} 2xl:px-24 pt-4 pb-4 [@media(max-height:900px)]:pt-3 [@media(max-height:900px)]:pb-3`}
+          className="relative flex-1 min-h-0 overflow-y-auto flex flex-col px-3 sm:px-5 lg:px-7 xl:px-9 2xl:px-12 pt-4 pb-4 [@media(max-height:900px)]:pt-3 [@media(max-height:900px)]:pb-3"
         >
           <StartHome
             data={start}
             news={showNews ? news : null}
             appVersion={appVersion}
+            returning={returning}
             onEnter={onEnter}
             onOpenTab={onOpenTab}
             onWhatsNew={onWhatsNew}

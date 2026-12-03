@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Adicionado
+- **Botão Início**: a tela de boas-vindas ganhou volta. Há um botão *Início* no cabeçalho e no menu lateral, além do atalho **Alt+I**. Reaberta no meio do uso, ela não repete a animação de abertura e o botão principal vira *Voltar ao Hub* (Esc também volta), sem trocar de aba.
+- **Descanso automático**: no rodapé da tela de início, *Descanso automático* faz a tela voltar sozinha depois de 5, 10 ou 30 minutos sem mexer no mouse nem no teclado. Vem desligado.
+
+### Alterado
+- **Tela de início melhor aproveitada**: menos margem lateral, grade em duas colunas a partir de telas pequenas, cartão da semana que empilha os números sobre as barras quando está estreito, previsão do clima visível em mais alturas e, no cartão *Continuar de onde parou*, as outras issues em andamento no espaço que sobrava.
+
 ## [1.80.0] - 2026-11-29
 ### Adicionado
 - **Chat da Base de Conhecimento com o GitHub Copilot CLI**: em *Configurações → IA & LLM → Base de Conhecimento*, *Quem escreve a resposta do chat* ganhou a opção **GitHub Copilot CLI (usa a sua licença do Copilot)**, para quem não tem chave de API de nenhum provedor. O Hub passa os trechos da base ao `copilot` e mostra a resposta com as fontes `[n]`. Instale com `npm install -g @github/copilot` e rode `copilot login` uma vez; o botão *Testar Copilot CLI* confere o executável e o login. O caminho do executável e o modelo são opcionais.
