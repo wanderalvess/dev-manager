@@ -18,6 +18,8 @@ export interface KnowledgeBaseClientConfig {
   baseUrl: string;
   apiKey: string;
   timeoutMs?: number;
+  /** Substitui o `fetch` global (no Electron, `net.fetch` confia na CA da empresa; o do Node não). */
+  fetchImpl?: typeof fetch;
 }
 
 export interface KbAskParams {
@@ -43,7 +45,7 @@ export class KnowledgeBaseClient {
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
     let res: Response;
     try {
-      res = await fetch(`${this.base}${path}`, {
+      res = await (this.config.fetchImpl ?? fetch)(`${this.base}${path}`, {
         method,
         headers: {
           'X-Api-Key': this.config.apiKey,
@@ -56,7 +58,10 @@ export class KnowledgeBaseClient {
     } catch (err) {
       // O erro cru do fetch é só "fetch failed"; a causa (ECONNREFUSED, ENOTFOUND, timeout) diz o que fazer.
       const cause = (err as { cause?: { code?: string } }).cause?.code ?? (err as Error).name;
-      throw new Error(`Não consegui falar com a Base de Conhecimento em ${new URL(this.base).host} (${cause}). Confira a URL e se o servidor está no ar.`);
+      const certHint = /CERT|SELF_SIGNED|ERR_SSL/i.test(String(cause))
+        ? ' O certificado do servidor não é confiável nesta máquina (proxy corporativo?): instale a CA da empresa no Windows.'
+        : '';
+      throw new Error(`Não consegui falar com a Base de Conhecimento em ${new URL(this.base).host} (${cause}). Confira a URL e se o servidor está no ar.${certHint}`);
     }
     if (!res.ok) {
       const detail = (await res.text().catch(() => '')).slice(0, 300);

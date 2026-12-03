@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Tray, Menu, nativeImage, shell, session, Notification } from 'electron';
+import { app, BrowserWindow, Tray, Menu, nativeImage, shell, session, Notification, net } from 'electron';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -205,7 +205,13 @@ function createWindow() {
   const scenarioHistoryService = new ScenarioHistoryService(configService);
   const terminalSessionService = new TerminalSessionService();
   const authLockoutTestService = new AuthLockoutTestService(configService, scenarioHistoryService);
-  const knowledgeBaseService = new KnowledgeBaseService(configService, llmService);
+  const knowledgeBaseService = new KnowledgeBaseService(
+    configService,
+    llmService,
+    undefined,
+    // `net.fetch` confia na CA corporativa instalada no sistema (o `fetch` do Node acusa SELF_SIGNED_CERT_IN_CHAIN)
+    ((input: string, init?: RequestInit) => net.fetch(input, init)) as typeof fetch
+  );
   const apiScenarioService = new ApiScenarioService(configService, databaseService, scenarioHistoryService);
   const remoteControlService = new RemoteControlService(
     createRemoteBackend({

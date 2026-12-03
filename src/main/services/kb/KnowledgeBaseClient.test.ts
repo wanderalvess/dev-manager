@@ -45,6 +45,15 @@ describe('KnowledgeBaseClient', () => {
     expect((err as Error).message).toMatch(/Não consegui falar com a Base de Conhecimento em 127\.0\.0\.1:9 \(ECONNREFUSED\)/);
   });
 
+  it('usa o fetchImpl injetado e orienta sobre certificado não confiável', async () => {
+    const cause = Object.assign(new Error('x'), { code: 'SELF_SIGNED_CERT_IN_CHAIN' });
+    const fetchImpl = vi.fn().mockRejectedValue(Object.assign(new TypeError('fetch failed'), { cause }));
+    const client = new KnowledgeBaseClient({ baseUrl: 'https://kb.exemplo.com', apiKey: 'k', fetchImpl });
+    const err = await client.search({ query: 'x' }).catch((e: Error) => e);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect((err as Error).message).toMatch(/SELF_SIGNED_CERT_IN_CHAIN.*CA da empresa/);
+  });
+
   it('explica a falta de escopo em 401/403 sem vazar a chave', async () => {
     mockFetch(403, {});
     const client = new KnowledgeBaseClient({ baseUrl: 'http://localhost:8080', apiKey: 'segredo' });

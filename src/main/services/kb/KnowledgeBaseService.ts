@@ -42,7 +42,8 @@ export class KnowledgeBaseService {
   constructor(
     private readonly configService: ConfigService,
     private readonly llmService?: Pick<LlmService, 'chat'>,
-    private readonly spawnFn?: SpawnFn
+    private readonly spawnFn?: SpawnFn,
+    private readonly fetchImpl?: typeof fetch
   ) {}
 
   private getEmbedder(): KnowledgeBaseEmbedder {
@@ -67,7 +68,7 @@ export class KnowledgeBaseService {
   private client(): KnowledgeBaseClient {
     const kb = this.configService.getSettings().knowledgeBase;
     if (!kb?.enabled) throw new Error('A Base de Conhecimento está desativada nas configurações.');
-    return new KnowledgeBaseClient({ baseUrl: kb.baseUrl, apiKey: kb.apiKey ?? '' });
+    return new KnowledgeBaseClient({ baseUrl: kb.baseUrl, apiKey: kb.apiKey ?? '', fetchImpl: this.fetchImpl });
   }
 
   /** Vetor da pergunta com o modelo local; sem o modelo (ou se falhar) a busca segue só por texto. */
