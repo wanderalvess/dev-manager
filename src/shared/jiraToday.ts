@@ -202,7 +202,7 @@ export function lastWorkedFrom(entries: { issue: JiraTodayIssue; worklogs: RawWo
 export function describeJiraError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err ?? '');
   const status = Number(/HTTP (\d{3})/.exec(msg)?.[1]);
-  if (status === 401 || status === 403) return `O Jira recusou o token (HTTP ${status}). Confira o token em Documentação › Confluence & Jira.`;
+  if (status === 401 || status === 403) return `O Jira recusou o token (HTTP ${status}). Confira o token em Configurações › Integrações & Tokens.`;
   if (status === 429) return 'O Jira pediu para esperar (HTTP 429). Tente de novo em alguns minutos.';
   if (status) return `O Jira respondeu HTTP ${status}.`;
   if (/abort/i.test(msg)) return 'O Jira demorou demais para responder.';
