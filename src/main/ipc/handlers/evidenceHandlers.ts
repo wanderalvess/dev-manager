@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import path from 'path';
 import type { EvidenceReportOptions } from '../../../shared/evidenceReportOptions';
 import {
+  EVIDENCE_AUTO_ERROR_EVENT,
   EVIDENCE_AUTO_EVENT,
   EVIDENCE_HOTKEY,
   EVIDENCE_HOTKEY_EVENT,
@@ -34,8 +35,11 @@ async function renderPdf(htmlPath: string): Promise<Buffer> {
 }
 
 async function captureScreenPng(sourceId?: string): Promise<Buffer> {
-  const { size, scaleFactor } = screen.getPrimaryDisplay();
-  const thumbnailSize = { width: Math.round(size.width * scaleFactor), height: Math.round(size.height * scaleFactor) };
+  // O Electron reduz a miniatura para caber neste tamanho: use o maior monitor para não degradar um secundário maior que o principal.
+  const thumbnailSize = screen.getAllDisplays().reduce(
+    (max, d) => ({ width: Math.max(max.width, Math.round(d.size.width * d.scaleFactor)), height: Math.max(max.height, Math.round(d.size.height * d.scaleFactor)) }),
+    { width: 1, height: 1 }
+  );
   const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize });
   const source = (sourceId && sources.find((s) => s.id === sourceId)) || sources.find((s) => s.id.startsWith('screen:'));
   if (!source || source.thumbnail.isEmpty()) throw new Error('Não consegui capturar a tela.');
@@ -53,6 +57,31 @@ const decodePngDataUrl = (dataUrl: unknown): Buffer | null => {
   const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   return m ? Buffer.from(m[1], 'base64') : null;
 };
+
+/**
+ * Nome legível de cada monitor, por display_id. O Electron só chama de "Tela 1/2" (ordem arbitrária, nada diz qual é qual);
+ * aqui o número segue a posição física (esquerda → direita) e o rótulo traz o principal, o lado e a resolução.
+ */
+function monitorLabels(): Map<string, string> {
+  const displays = [...screen.getAllDisplays()].sort((a, b) => a.bounds.x - b.bounds.x || a.bounds.y - b.bounds.y);
+  const primary = screen.getPrimaryDisplay();
+  const labels = new Map<string, string>();
+  displays.forEach((d, i) => {
+    const where =
+      d.id === primary.id
+        ? 'principal'
+        : d.bounds.x + d.bounds.width <= primary.bounds.x
+          ? 'à esquerda do principal'
+          : d.bounds.x >= primary.bounds.x + primary.bounds.width
+            ? 'à direita do principal'
+            : d.bounds.y < primary.bounds.y
+              ? 'acima do principal'
+              : 'abaixo do principal';
+    const res = `${Math.round(d.size.width * d.scaleFactor)}×${Math.round(d.size.height * d.scaleFactor)}`;
+    labels.set(String(d.id), displays.length > 1 ? `Monitor ${i + 1} · ${where} · ${res}` : `Monitor único · ${res}`);
+  });
+  return labels;
+}
 
 /** Evidências de desenvolvimento/teste (prints, gravação, relatório, Jira). Canais: evidence:* */
 export function registerEvidenceHandlers(ctx: IpcContext): void {
@@ -116,7 +145,11 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
 
   ipcMain.handle('evidence:list-sources', async (): Promise<EvidenceCaptureSource[]> => {
     const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 180 } });
-    return sources.map((s) => ({ id: s.id, name: s.name, thumbnail: s.thumbnail.toDataURL(), isScreen: s.id.startsWith('screen:') }));
+    const labels = monitorLabels();
+    return sources.map((s) => {
+      const isScreen = s.id.startsWith('screen:');
+      return { id: s.id, name: s.name, thumbnail: s.thumbnail.toDataURL(), isScreen, label: isScreen ? (labels.get(s.display_id) ?? s.name) : s.name };
+    });
   });
 
   ipcMain.handle('evidence:capture', async (_, id: string, sourceId?: string, title?: string) => {
@@ -229,6 +262,13 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     return screen.getDisplayNearestPoint(screen.screenToDipPoint({ x, y }));
   };
 
+  const clickedOnHub = (click: { x: number; y: number; win?: { process: string } }): boolean => {
+    if (mainWindow.isDestroyed() || mainWindow.isMinimized() || !mainWindow.isVisible()) return false;
+    if (!click.win || click.win.process.toLowerCase() !== path.basename(process.execPath, path.extname(process.execPath)).toLowerCase()) return false;
+    const b = screen.dipToScreenRect(mainWindow, mainWindow.getBounds());
+    return click.x >= b.x && click.x < b.x + b.width && click.y >= b.y && click.y < b.y + b.height;
+  };
+
   const stopWatcher = () => {
     watcher?.stop();
     watcher = null;
@@ -241,8 +281,9 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     const sessionId = id;
     const handle = startClickWatcher(
       (click) => {
-        // Cliques no próprio Hub (ex.: o botão de parar) não são passos.
-        if (mainWindow.isFocused()) return;
+        // Cliques no próprio Hub (ex.: o botão de parar) não são passos. O foco pode ainda não ter passado para o Hub
+        // quando o clique chega, então confere também se o clique caiu numa janela deste app dentro dos limites do Hub.
+        if (mainWindow.isFocused() || clickedOnHub(click)) return;
         queue = queue
           .then(async () => {
             await sleep(CLICK_SETTLE_MS);
@@ -259,13 +300,17 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
               button: click.button,
               ...(click.win ? { win: click.win } : {})
             };
-            const updated = service.addStep(sessionId, png, undefined, {
+            const where = click.win?.title.trim() || click.win?.process;
+            const updated = service.addStep(sessionId, png, where ? `Clique em ${where}`.slice(0, 200) : undefined, {
               actions: [action],
               marker
             });
             safeSend(mainWindow, EVIDENCE_AUTO_EVENT, updated);
           })
-          .catch((err) => console.warn('[evidence] falha ao registrar clique', err));
+          .catch((err) => {
+            console.warn('[evidence] falha ao registrar clique', err);
+            safeSend(mainWindow, EVIDENCE_AUTO_ERROR_EVENT, err instanceof Error ? err.message : String(err));
+          });
       },
       (reason) => {
         watcher = null;

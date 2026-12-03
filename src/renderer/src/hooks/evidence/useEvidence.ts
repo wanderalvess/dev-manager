@@ -106,6 +106,7 @@ export function useEvidence(isActive: boolean) {
       }),
     [api, fail, info]
   );
+  useEffect(() => api.onEvidenceAutoError((text) => fail(`Um clique não virou passo: ${text}`)), [api, fail]);
   useEffect(() => api.onEvidenceReplayProgress(setReplayProgress), [api]);
 
   // Trocar de sessão ou sair da página encerra a gravação de cliques.

@@ -38,6 +38,7 @@ export function createEvidenceApi() {
     evidenceSetActions: desktopOnly,
     evidenceReplay: desktopOnly,
     onEvidenceAutoStep: () => () => undefined,
+    onEvidenceAutoError: () => () => undefined,
     onEvidenceReplayProgress: () => () => undefined,
     onEvidenceHotkey: () => () => undefined
   } satisfies Partial<ElectronAPI>;

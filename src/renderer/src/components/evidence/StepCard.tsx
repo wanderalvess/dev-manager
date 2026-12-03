@@ -104,6 +104,11 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
     if (fresh) setOpen(true);
   }, [fresh]);
 
+  // Gravando cliques, cada clique cria um passo e o anterior se recolhe: senão a lista vira uma pilha de prints abertos.
+  useEffect(() => {
+    if (suppressPrompt && !fresh) setOpen(false);
+  }, [suppressPrompt, fresh]);
+
   useEffect(() => {
     if (eligible && afterCapture === 'api') pick('api');
     // eslint-disable-next-line react-hooks/exhaustive-deps

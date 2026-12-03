@@ -209,6 +209,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
     setCustomizingReport(false);
   }, [session?.id]);
 
+  const selectedSource = ev.sources.find((s) => s.id === ev.sourceId);
   const summary = session ? summarizeEvidence(session.steps) : null;
   const suggestion = session ? lastApiSuggestion(session) : undefined;
 
@@ -279,11 +280,12 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                 <div className="border-t border-border pt-4 space-y-3">
                   {/* Linha principal: o que capturar, como chamar o passo e o botão que importa. */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <select aria-label="Capturar de" className={`${INPUT} w-[200px]`} value={ev.sourceId} onChange={(e) => ev.setSourceId(e.target.value)} onFocus={() => void ev.refreshSources()}>
+                    {selectedSource && <img src={selectedSource.thumbnail} alt="" title="Pré-visualização do que será capturado" className="h-10 w-[71px] rounded-[8px] border border-border object-cover shrink-0" />}
+                    <select aria-label="Capturar de" className={`${INPUT} w-[300px]`} value={ev.sourceId} onChange={(e) => ev.setSourceId(e.target.value)} onFocus={() => void ev.refreshSources()}>
                       {ev.sources.map((s) => (
                         <option key={s.id} value={s.id}>
-                          {s.isScreen ? 'Tela: ' : 'Janela: '}
-                          {s.name}
+                          {s.isScreen ? '' : 'Janela: '}
+                          {s.label}
                         </option>
                       ))}
                     </select>

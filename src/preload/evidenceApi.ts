@@ -1,6 +1,7 @@
 import { ipcRenderer } from 'electron';
 import type { EvidenceReportOptions } from '../shared/evidenceReportOptions';
 import {
+  EVIDENCE_AUTO_ERROR_EVENT,
   EVIDENCE_AUTO_EVENT,
   EVIDENCE_HOTKEY_EVENT,
   EVIDENCE_REPLAY_EVENT,
@@ -70,6 +71,11 @@ export const evidenceApi = {
     const listener = (_: unknown, session: EvidenceSession | null) => callback(session);
     ipcRenderer.on(EVIDENCE_AUTO_EVENT, listener);
     return () => ipcRenderer.removeListener(EVIDENCE_AUTO_EVENT, listener);
+  },
+  onEvidenceAutoError: (callback: (message: string) => void): (() => void) => {
+    const listener = (_: unknown, message: string) => callback(message);
+    ipcRenderer.on(EVIDENCE_AUTO_ERROR_EVENT, listener);
+    return () => ipcRenderer.removeListener(EVIDENCE_AUTO_ERROR_EVENT, listener);
   },
   onEvidenceReplayProgress: (callback: (progress: EvidenceReplayProgress) => void): (() => void) => {
     const listener = (_: unknown, progress: EvidenceReplayProgress) => callback(progress);

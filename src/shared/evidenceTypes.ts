@@ -90,6 +90,8 @@ export const EVIDENCE_KEYS: Record<string, string> = {
 export const EVIDENCE_MAX_ACTIONS = 50;
 export const EVIDENCE_REPLAY_ABORT_HOTKEY = 'CommandOrControl+Shift+Q';
 export const EVIDENCE_AUTO_EVENT = 'evidence:auto-step';
+/** Falha ao registrar um clique (o clique é perdido); o texto vai para a tela em vez de ficar só no log. */
+export const EVIDENCE_AUTO_ERROR_EVENT = 'evidence:auto-error';
 export const EVIDENCE_REPLAY_EVENT = 'evidence:replay-progress';
 export interface EvidenceReplayProgress {
   sessionId: string;
@@ -279,6 +281,8 @@ export interface EvidenceCaptureSource {
   /** PNG em data URL, miniatura para o usuário escolher o que gravar. */
   thumbnail: string;
   isScreen: boolean;
+  /** Nome legível: monitor com posição e resolução, ou a janela. */
+  label: string;
 }
 
 /** "document": relatório corrido (A4 retrato). "slides": uma página paisagem por passo, para apresentar. */
