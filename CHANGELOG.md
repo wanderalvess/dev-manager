@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.83.1] - 2026-12-03
+### Corrigido
+- **Base de Conhecimento atrás de proxy corporativo**: o chat da Documentação e o *Testar conexão* falhavam com `SELF_SIGNED_CERT_IN_CHAIN` quando a rede inspeciona o SSL. As chamadas agora usam a pilha de rede do Electron, que confia na CA da empresa instalada no Windows. Se o certificado continuar não confiável, a mensagem orienta a instalar a CA.
+
 ## [1.83.0] - 2026-12-03
 ### Adicionado
 - **Configurações › Integrações & Tokens**: URL, e-mail e token do Jira, Confluence e Zephyr passam a ser cadastrados uma vez só. Tela de início, Evidências (publicar no Jira), tarefas do Git, indexação de Docs e fontes de Qualidade leem desse cadastro.
