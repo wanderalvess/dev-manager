@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Camera, ClipboardList, FileText, MousePointerClick, FolderOpen, NotebookPen, Play, Presentation, Save, Send, SlidersHorizontal, Square, Trash2, Video } from 'lucide-react';
-import { EVIDENCE_HOTKEY, RESULT_LABEL, guessJiraKey, parseHttpRequestText, summarizeEvidence, type EvidenceJiraIssue, type EvidenceKind, type EvidenceResult, type EvidenceSession } from '../../../shared/evidenceTypes';
+import { ArrowLeft, Camera, ChevronDown, ClipboardList, FileText, MousePointerClick, FolderOpen, NotebookPen, Play, Presentation, Save, Send, SlidersHorizontal, Square, Trash2, Video } from 'lucide-react';
+import { EVIDENCE_HOTKEY, RESULT_LABEL, guessJiraKey, parseHttpRequestText, summarizeEvidence, type EvidenceJiraIssue, type EvidenceKind, type EvidenceReportLayout, type EvidenceResult, type EvidenceSession } from '../../../shared/evidenceTypes';
 import type { ApiSuggestion } from '../components/evidence/StepBlocks';
 import { JiraPublishModal } from '../components/evidence/JiraPublishModal';
 import { PrDescriptionModal } from '../components/evidence/PrDescriptionModal';
@@ -48,7 +48,7 @@ const RESULT_STYLE: Record<EvidenceResult, string> = {
   failed: 'bg-red-600 text-white'
 };
 
-const NewSessionForm: React.FC<{ busy: boolean; lookupIssue: (key: string) => Promise<EvidenceJiraIssue>; onCreate: (input: { task: string; title: string; kind: EvidenceKind; tester: string; environment: string }) => void }> = ({
+const NewSessionForm: React.FC<{ busy: boolean; lookupIssue: (key: string) => Promise<EvidenceJiraIssue>; onCreate: (input: { task: string; title: string; kind: EvidenceKind; tester: string; environment: string }) => Promise<unknown> }> = ({
   busy,
   lookupIssue,
   onCreate
@@ -72,6 +72,18 @@ const NewSessionForm: React.FC<{ busy: boolean; lookupIssue: (key: string) => Pr
     if (res.summary && !title.trim()) setTitle(res.summary);
     if (res.assignee && !tester.trim()) setTester(res.assignee);
     setJiraInfo({ kind: 'info', text: `${res.issueKey}: ${res.summary ?? ''}${res.status ? ` · ${res.status}` : ''}` });
+  };
+
+  const submit = async () => {
+    const ok = await onCreate({ task, title, kind, tester, environment });
+    // Só limpa quando a evidência foi criada: se falhar, o que foi digitado continua para tentar de novo.
+    if (!ok) return;
+    setTask('');
+    setTitle('');
+    setKind('qa');
+    setTester('');
+    setEnvironment('');
+    setJiraInfo(null);
   };
 
   return (
@@ -118,9 +130,51 @@ const NewSessionForm: React.FC<{ busy: boolean; lookupIssue: (key: string) => Pr
         <label className={LABEL}>Ambiente</label>
         <textarea className={TEXTAREA} rows={2} placeholder="Versão / branch / banco" value={environment} onChange={(e) => setEnvironment(e.target.value)} />
       </div>
-      <button type="button" className={`${BTN_PRIMARY} w-full`} disabled={busy} onClick={() => onCreate({ task, title, kind, tester, environment })}>
+      <button type="button" className={`${BTN_PRIMARY} w-full`} disabled={busy} onClick={() => void submit()}>
         Iniciar evidência
       </button>
+    </div>
+  );
+};
+
+const MENU_ITEM = 'w-full px-3 py-2 text-left text-sm text-foreground hover:bg-muted flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+
+/** Todas as saídas do relatório num só botão: abre ao clicar ou ao passar o mouse, sem esconder nada atrás de um "Outros". */
+const ReportMenu: React.FC<{ busy: boolean; onReport: (withPdf: boolean, layout: EvidenceReportLayout) => void; onOpenFolder: () => void }> = ({ busy, onReport, onOpenFolder }) => {
+  const [open, setOpen] = useState(false);
+  const pick = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
+  return (
+    <div className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+      <button type="button" className={BTN} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <FileText className="w-3.5 h-3.5" /> Gerar relatório <ChevronDown className="w-3.5 h-3.5" />
+      </button>
+      {open && (
+        // pt-1 em vez de margem: sem vão entre o botão e o menu, o hover não se perde no caminho.
+        <div className="absolute left-0 bottom-full pb-1 z-20 min-w-[240px]">
+          <div role="menu" className="rounded-[10px] border border-border bg-card shadow-lg py-1 overflow-hidden">
+            <div className="px-3 pt-1 pb-0.5 text-2xs font-semibold uppercase text-muted-foreground">Relatório</div>
+            <button type="button" role="menuitem" className={MENU_ITEM} disabled={busy} onClick={pick(() => onReport(false, 'document'))}>
+              <FileText className="w-3.5 h-3.5" /> Abrir HTML
+            </button>
+            <button type="button" role="menuitem" className={MENU_ITEM} disabled={busy} onClick={pick(() => onReport(true, 'document'))}>
+              <FileText className="w-3.5 h-3.5" /> Gerar PDF
+            </button>
+            <div className="px-3 pt-2 pb-0.5 text-2xs font-semibold uppercase text-muted-foreground border-t border-border mt-1">Slides (uma página por passo)</div>
+            <button type="button" role="menuitem" className={MENU_ITEM} disabled={busy} onClick={pick(() => onReport(false, 'slides'))}>
+              <Presentation className="w-3.5 h-3.5" /> Abrir HTML
+            </button>
+            <button type="button" role="menuitem" className={MENU_ITEM} disabled={busy} onClick={pick(() => onReport(true, 'slides'))}>
+              <Presentation className="w-3.5 h-3.5" /> Gerar PDF
+            </button>
+            <button type="button" role="menuitem" className={`${MENU_ITEM} border-t border-border mt-1`} onClick={pick(onOpenFolder)}>
+              <FolderOpen className="w-3.5 h-3.5" /> Abrir pasta da evidência
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -160,10 +214,11 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
 
   return (
     <QualityPageShell icon={Camera} title="Evidências" description="Grave tela, tire prints e registre passos de teste ou desenvolvimento em relatório HTML/PDF.">
-      <div className="flex-1 overflow-auto px-4 py-3 md:px-5 md:py-4 grid gap-4 lg:grid-cols-[360px_1fr] content-start">
-        <div className="space-y-4">
-          <NewSessionForm busy={ev.busy} lookupIssue={ev.lookupIssue} onCreate={(input) => void ev.create(input)} />
-          <div className={CARD}>
+      <div className={`flex-1 overflow-auto px-4 py-3 md:px-5 md:py-4 grid gap-4 content-start ${session ? '' : 'lg:grid-cols-[400px_1fr]'}`}>
+        {!session && (
+          <>
+          <NewSessionForm busy={ev.busy} lookupIssue={ev.lookupIssue} onCreate={(input) => ev.create(input)} />
+          <div className={`${CARD} self-start`}>
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-base font-semibold text-foreground">Histórico</h2>
               <button type="button" className={BTN} onClick={() => void ev.openFolder(true)}>
@@ -173,7 +228,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
             {ev.sessions.length === 0 && <p className="text-[13px] text-muted-foreground py-2">Nenhuma evidência gravada ainda.</p>}
             <ul className="space-y-1">
               {ev.sessions.map((s) => (
-                <li key={s.id} className={`flex items-center gap-2 rounded-[10px] px-3 py-2 text-xs transition-colors ${session?.id === s.id ? 'bg-muted' : 'hover:bg-muted/60'}`}>
+                <li key={s.id} className={`flex items-center gap-2 rounded-[10px] px-3 py-2 text-xs transition-colors hover:bg-muted/60`}>
                   <button type="button" className="flex-1 text-left min-w-0" onClick={() => void ev.open(s.id)}>
                     <div className="text-sm font-medium text-foreground truncate">{s.title}</div>
                     <div className="text-muted-foreground">
@@ -193,20 +248,13 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
               ))}
             </ul>
           </div>
-        </div>
+          </>
+        )}
 
-        <div className="space-y-4 min-w-0">
+        <div className={`space-y-4 min-w-0 ${session ? '' : `lg:col-span-2 order-first ${ev.message ? '' : 'hidden'}`}`}>
           {ev.message && (
             <div className={`text-[13px] rounded-[10px] px-3 py-2.5 border bg-card ${ev.message.kind === 'error' ? 'border-red-500/50 text-red-600' : 'border-border text-foreground'}`}>
               {ev.message.text}
-            </div>
-          )}
-
-          {!session && (
-            <div className="bg-card rounded-[14px] p-12 border border-border shadow-xs flex flex-col items-center gap-3 text-center">
-              <Camera className="w-8 h-8 text-muted-foreground" />
-              <p className="text-base font-semibold text-foreground">Nenhuma evidência aberta</p>
-              <p className="text-[13px] text-muted-foreground max-w-md">Inicie uma nova evidência ao lado ou abra uma do histórico para gravar a tela, tirar prints e registrar os passos.</p>
             </div>
           )}
 
@@ -221,8 +269,8 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     </p>
                   </div>
                   <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${RESULT_STYLE[summary.verdict]}`}>{RESULT_LABEL[summary.verdict]}</span>
-                  <button type="button" className={BTN} onClick={ev.close}>
-                    Fechar
+                  <button type="button" className={BTN} title="Fecha esta evidência e volta para a lista" onClick={ev.close}>
+                    <ArrowLeft className="w-3.5 h-3.5" /> Voltar à lista
                   </button>
                 </div>
 
@@ -336,6 +384,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     onDismissFresh={ev.dismissFresh}
                     onUpdate={(patch) => void ev.updateStep(step.id, patch)}
                     onDelete={() => void ev.deleteStep(step.id)}
+                    onRemoveScreenshot={() => void ev.removeScreenshot(step.id)}
                     onSetActions={(next) => void ev.setActions(step.id, next)}
                     blocksApi={{
                       addBlock: (input) => ev.addBlock(step.id, input),
@@ -379,28 +428,9 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   >
                     <SlidersHorizontal className="w-3.5 h-3.5" /> Personalizar relatório…
                   </button>
+                  <ReportMenu busy={ev.busy} onReport={(pdf, layout) => void ev.report(pdf, layout)} onOpenFolder={() => void ev.openFolder()} />
                   <span className="text-xs text-muted-foreground">Passos e provas já são gravados a cada alteração.</span>
                 </div>
-                <details className="text-xs">
-                  <summary className="cursor-pointer select-none text-muted-foreground hover:text-foreground">Outros formatos e pasta</summary>
-                  <div className="flex flex-wrap gap-2 pt-2">
-                    <button type="button" className={BTN} disabled={ev.busy} onClick={() => void ev.report(false)}>
-                      <FileText className="w-3.5 h-3.5" /> Abrir relatório HTML
-                    </button>
-                    <button type="button" className={BTN} disabled={ev.busy} onClick={() => void ev.report(true)}>
-                      <FileText className="w-3.5 h-3.5" /> Gerar PDF
-                    </button>
-                    <button type="button" className={BTN} disabled={ev.busy} title="Uma página paisagem por passo, pronta para apresentar" onClick={() => void ev.report(false, 'slides')}>
-                      <Presentation className="w-3.5 h-3.5" /> Slides (HTML)
-                    </button>
-                    <button type="button" className={BTN} disabled={ev.busy} onClick={() => void ev.report(true, 'slides')}>
-                      <Presentation className="w-3.5 h-3.5" /> Slides (PDF)
-                    </button>
-                    <button type="button" className={BTN} onClick={() => void ev.openFolder()}>
-                      <FolderOpen className="w-3.5 h-3.5" /> Abrir pasta
-                    </button>
-                  </div>
-                </details>
               </div>
 
               {prDescription && <PrDescriptionModal session={session} onClose={() => setPrDescription(false)} />}

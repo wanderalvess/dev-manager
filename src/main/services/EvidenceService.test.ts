@@ -108,6 +108,20 @@ describe('EvidenceService', () => {
     expect(fs.existsSync(path.join(svc.getSessionDir(s.id), step.screenshot!))).toBe(false);
   });
 
+  it('removeScreenshot apaga só o print e mantém o passo', () => {
+    const svc = make();
+    const s = svc.createSession({ task: 'WT-9', kind: 'qa' });
+    const withStep = svc.addStep(s.id, Buffer.from('png'), 'Passo', { marker: { x: 0.5, y: 0.5 } });
+    const step = withStep.steps[0];
+    const file = path.join(svc.getSessionDir(s.id), step.screenshot!);
+    expect(fs.existsSync(file)).toBe(true);
+    const after = svc.removeScreenshot(s.id, step.id);
+    expect(after.steps).toHaveLength(1);
+    expect(after.steps[0].screenshot).toBeUndefined();
+    expect(after.steps[0].marker).toBeUndefined();
+    expect(fs.existsSync(file)).toBe(false);
+  });
+
   it('rejeita ids que escapam da pasta raiz', () => {
     const svc = make();
     expect(() => svc.get('../x__20260102-030405')).toThrow();

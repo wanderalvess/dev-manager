@@ -164,6 +164,7 @@ export function useEvidence(isActive: boolean) {
       setSession(await api.evidenceCreate(input));
       setMessage(null);
       await refreshList();
+      return true;
     });
 
   const open = (id: string) =>
@@ -196,6 +197,7 @@ export function useEvidence(isActive: boolean) {
   const addNote = (title?: string) => session && run(async () => setSession(await api.evidenceAddNote(session.id, title)));
   const updateStep = (stepId: string, patch: EvidenceStepPatch) =>
     session && run(async () => setSession(await api.evidenceUpdateStep(session.id, stepId, patch)));
+  const removeScreenshot = (stepId: string) => session && run(async () => setSession(await api.evidenceRemoveScreenshot(session.id, stepId)));
   const deleteStep = (stepId: string) => session && run(async () => setSession(await api.evidenceDeleteStep(session.id, stepId)));
 
   // A fonte é informada antes do clique: getDisplayMedia exige ativação do usuário e não pode esperar por IPC.
@@ -387,6 +389,7 @@ export function useEvidence(isActive: boolean) {
     updateSession,
     updateStep,
     deleteStep,
+    removeScreenshot,
     startRecording,
     stopRecording,
     report,
