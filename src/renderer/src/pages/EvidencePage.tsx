@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Camera, ChevronDown, ClipboardList, FileText, MousePointerClick, FolderOpen, NotebookPen, Play, Presentation, Save, Send, SlidersHorizontal, Square, Trash2, Video } from 'lucide-react';
-import { EVIDENCE_HOTKEY, RESULT_LABEL, guessJiraKey, parseHttpRequestText, summarizeEvidence, type EvidenceJiraIssue, type EvidenceKind, type EvidenceReportLayout, type EvidenceResult, type EvidenceSession } from '../../../shared/evidenceTypes';
+import { RESULT_LABEL, guessJiraKey, parseHttpRequestText, summarizeEvidence, type EvidenceJiraIssue, type EvidenceKind, type EvidenceReportLayout, type EvidenceResult, type EvidenceSession } from '../../../shared/evidenceTypes';
 import type { ApiSuggestion } from '../components/evidence/StepBlocks';
 import { JiraPublishModal } from '../components/evidence/JiraPublishModal';
 import { PrDescriptionModal } from '../components/evidence/PrDescriptionModal';
@@ -9,8 +9,8 @@ import { SessionDetails } from '../components/evidence/SessionDetails';
 import { StepCard, type AfterCaptureMode } from '../components/evidence/StepCard';
 
 const AFTER_CAPTURE_OPTIONS: { value: AfterCaptureMode; label: string }[] = [
-  { value: 'ask', label: 'Perguntar se quero provar com API/SQL' },
-  { value: 'api', label: 'Abrir direto a prova de API' },
+  { value: 'ask', label: 'Perguntar sobre API/SQL' },
+  { value: 'api', label: 'Abrir prova de API' },
   { value: 'off', label: 'Não sugerir nada' }
 ];
 import { QualityPageShell } from '../components/quality/page/QualityPageShell';
@@ -22,6 +22,8 @@ interface EvidencePageProps {
 
 const BTN =
   'h-10 px-3 border border-border rounded-[10px] bg-card hover:bg-muted text-sm font-medium text-foreground flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+const BTN_SM =
+  'h-8 px-2.5 border border-border rounded-[10px] bg-card hover:bg-muted text-xs font-medium text-foreground flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 const BTN_PRIMARY =
   'h-10 px-4 rounded-[10px] bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 const INPUT = 'h-10 px-3 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full';
@@ -39,8 +41,6 @@ function lastApiSuggestion(session: EvidenceSession): ApiSuggestion | undefined 
   }
   return undefined;
 }
-
-const FLOW = ['Capture o passo', 'Complemente com API ou SQL', 'Gere o relatório'];
 
 const RESULT_STYLE: Record<EvidenceResult, string> = {
   pending: 'bg-muted text-muted-foreground',
@@ -277,17 +277,9 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                 <SessionDetails session={session} onUpdate={(patch) => void ev.updateSession(patch)} />
 
                 <div className="border-t border-border pt-4 space-y-3">
-                  <ol className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                    {FLOW.map((label, i) => (
-                      <li key={label} className="flex items-center gap-1.5">
-                        <span className="w-5 h-5 rounded-full bg-muted text-foreground font-semibold flex items-center justify-center">{i + 1}</span>
-                        <span>{label}</span>
-                        {i < FLOW.length - 1 && <span aria-hidden="true">→</span>}
-                      </li>
-                    ))}
-                  </ol>
+                  {/* Linha principal: o que capturar, como chamar o passo e o botão que importa. */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <select aria-label="Capturar de" className={`${INPUT} max-w-[220px]`} value={ev.sourceId} onChange={(e) => ev.setSourceId(e.target.value)} onFocus={() => void ev.refreshSources()}>
+                    <select aria-label="Capturar de" className={`${INPUT} w-[200px]`} value={ev.sourceId} onChange={(e) => ev.setSourceId(e.target.value)} onFocus={() => void ev.refreshSources()}>
                       {ev.sources.map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.isScreen ? 'Tela: ' : 'Janela: '}
@@ -295,52 +287,56 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                         </option>
                       ))}
                     </select>
-                    <input className={`${INPUT} max-w-[240px]`} placeholder="Título do passo (opcional)" value={stepTitle} onChange={(e) => setStepTitle(e.target.value)} />
-                    <button type="button" className={BTN_PRIMARY} disabled={ev.busy} title={`Atalho global: ${EVIDENCE_HOTKEY.replace('CommandOrControl', 'Ctrl')}`} onClick={() => void Promise.resolve(ev.capture(stepTitle)).then(() => setStepTitle(''))}>
+                    <input className={`${INPUT} flex-1 min-w-[200px] w-auto`} placeholder="Título do passo (opcional)" value={stepTitle} onChange={(e) => setStepTitle(e.target.value)} />
+                    <button type="button" className={`${BTN_PRIMARY} h-10`} disabled={ev.busy} title="Atalho global: Ctrl+Shift+E (funciona com outra janela em foco)" onClick={() => void Promise.resolve(ev.capture(stepTitle)).then(() => setStepTitle(''))}>
                       <Camera className="w-4 h-4" /> Tirar print
-                    </button>
-                    <button type="button" className={BTN} disabled={ev.busy} title="Registra um passo só com texto e provas, sem imagem" onClick={() => void Promise.resolve(ev.addNote(stepTitle)).then(() => setStepTitle(''))}>
-                      <NotebookPen className="w-3.5 h-3.5" /> Passo sem print
+                      <kbd className="ml-1 px-1.5 py-0.5 rounded-[6px] bg-primary-foreground/20 text-2xs font-medium">Ctrl+Shift+E</kbd>
                     </button>
                   </div>
+
+                  {/* Linha secundária: outras formas de registrar e a preferência pós-print, bem menores que a ação principal. */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={LABEL}>Automático:</span>
+                    <button type="button" className={BTN_SM} disabled={ev.busy} title="Registra um passo só com texto e provas, sem imagem" onClick={() => void Promise.resolve(ev.addNote(stepTitle)).then(() => setStepTitle(''))}>
+                      <NotebookPen className="w-3.5 h-3.5" /> Passo sem print
+                    </button>
                     {ev.recordingClicks ? (
-                      <button type="button" className={`${BTN_PRIMARY} bg-red-600 hover:bg-red-600/90`} onClick={() => void ev.stopClickRecording()}>
+                      <button type="button" className={`${BTN_SM} !bg-red-600 !text-white !border-red-600`} onClick={() => void ev.stopClickRecording()}>
                         <Square className="w-3.5 h-3.5" /> Parar cliques
                       </button>
                     ) : (
-                      <button type="button" className={BTN} disabled={ev.busy || ev.recording} title="Cada clique fora do Hub vira um passo com print e fica no roteiro" onClick={() => void ev.startClickRecording()}>
+                      <button type="button" className={BTN_SM} disabled={ev.busy || ev.recording} title="Cada clique fora do Hub vira um passo com print e fica no roteiro" onClick={() => void ev.startClickRecording()}>
                         <MousePointerClick className="w-3.5 h-3.5" /> Gravar cliques
                       </button>
                     )}
                     {ev.recording ? (
-                      <button type="button" className={`${BTN_PRIMARY} bg-red-600 hover:bg-red-600/90`} onClick={ev.stopRecording}>
+                      <button type="button" className={`${BTN_SM} !bg-red-600 !text-white !border-red-600`} onClick={ev.stopRecording}>
                         <Square className="w-3.5 h-3.5" /> Parar gravação
                       </button>
                     ) : (
-                      <button type="button" className={BTN} disabled={!ev.sourceId || ev.busy} onClick={() => void ev.startRecording()}>
-                        <Video className="w-3.5 h-3.5" /> Gravar vídeo da tela
+                      <button type="button" className={BTN_SM} disabled={!ev.sourceId || ev.busy} onClick={() => void ev.startRecording()}>
+                        <Video className="w-3.5 h-3.5" /> Gravar vídeo
                       </button>
                     )}
+                    <div className="ml-auto flex items-center gap-2">
+                      <label className="text-xs text-muted-foreground" htmlFor="evidence-after-capture">
+                        Após o print
+                      </label>
+                      <select id="evidence-after-capture" className={`${INPUT} !h-8 !text-xs w-[210px]`} value={afterCapture} onChange={(e) => changeAfterCapture(e.target.value as AfterCaptureMode)}>
+                        {AFTER_CAPTURE_OPTIONS.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className={LABEL} htmlFor="evidence-after-capture">
-                      Depois do print:
-                    </label>
-                    <select id="evidence-after-capture" className={`${INPUT} max-w-[320px]`} value={afterCapture} onChange={(e) => changeAfterCapture(e.target.value as AfterCaptureMode)}>
-                      {AFTER_CAPTURE_OPTIONS.map((o) => (
-                        <option key={o.value} value={o.value}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Atalho global <kbd className="px-1 border border-border rounded">Ctrl+Shift+E</kbd> tira um print mesmo com outra janela em foco.
-                    {ev.recording && <span className="text-red-600 font-medium"> ● Gravando…</span>}
-                    {ev.recordingClicks && <span className="text-red-600 font-medium"> ● Registrando cliques… (cliques no Hub não contam)</span>}
-                  </p>
+
+                  {(ev.recording || ev.recordingClicks) && (
+                    <p className="text-xs text-red-600 font-medium">
+                      {ev.recording && '● Gravando a tela…'}
+                      {ev.recordingClicks && '● Registrando cliques… (cliques no Hub não contam)'}
+                    </p>
+                  )}
                 </div>
               </div>
 
