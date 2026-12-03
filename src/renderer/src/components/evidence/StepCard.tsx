@@ -85,10 +85,11 @@ export interface StepCardProps {
   onDelete: () => void;
   onDuplicate: () => void;
   onRemoveScreenshot: () => void;
+  onRemoveVideo: () => void;
   onSetActions: (actions: EvidenceAction[]) => void;
 }
 
-export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onDuplicate, onRemoveScreenshot, onSetActions }) => {
+export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onDuplicate, onRemoveScreenshot, onRemoveVideo, onSetActions }) => {
   const [open, setOpen] = useState(fresh);
   const [request, setRequest] = useState<ComposeRequest | null>(null);
   const blocks = step.blocks ?? [];
@@ -169,7 +170,7 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
       {open && (
         <div className="px-4 pb-4 pt-1 space-y-4">
           {step.screenshot && <StepImage {...image} name={step.screenshot} sessionId={sessionId} marker={step.marker} onRemove={onRemoveScreenshot} />}
-          {step.video && <StepVideo sessionId={sessionId} name={step.video} />}
+          {step.video && <StepVideo sessionId={sessionId} name={step.video} onRemove={onRemoveVideo} />}
 
           {showPrompt && <AfterCapturePrompt hasShot={!!step.screenshot} hasVideo={!!step.video} hasLastApi={!!suggestion} onPick={pick} onSkip={onDismissFresh} />}
 

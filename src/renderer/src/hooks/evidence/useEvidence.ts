@@ -205,6 +205,7 @@ export function useEvidence(isActive: boolean) {
       info('Passo duplicado logo abaixo do original.');
     });
   const removeScreenshot = (stepId: string) => session && run(async () => setSession(await api.evidenceRemoveScreenshot(session.id, stepId)));
+  const removeVideo = (stepId: string) => session && run(async () => setSession(await api.evidenceRemoveVideo(session.id, stepId)));
   const deleteStep = (stepId: string) => session && run(async () => setSession(await api.evidenceDeleteStep(session.id, stepId)));
 
   // A fonte é informada antes do clique: getDisplayMedia exige ativação do usuário e não pode esperar por IPC.
@@ -397,6 +398,7 @@ export function useEvidence(isActive: boolean) {
     updateStep,
     deleteStep,
     duplicateStep,
+    removeVideo,
     removeScreenshot,
     startRecording,
     stopRecording,

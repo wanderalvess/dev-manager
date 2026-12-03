@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Video } from 'lucide-react';
+import { Trash2, Video } from 'lucide-react';
 import { api } from '../../services/apiBridge';
 
 export interface StepVideoProps {
   sessionId: string;
   name: string;
+  onRemove?: () => void;
 }
 
 /** Player embutido para o vídeo .webm gravado neste passo. */
-export const StepVideo: React.FC<StepVideoProps> = ({ sessionId, name }) => {
+export const StepVideo: React.FC<StepVideoProps> = ({ sessionId, name, onRemove }) => {
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -35,7 +36,18 @@ export const StepVideo: React.FC<StepVideoProps> = ({ sessionId, name }) => {
     <div className="rounded-[10px] border border-border bg-muted/20 p-2.5 space-y-2">
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Video className="w-3.5 h-3.5 text-primary shrink-0" />
-        <span className="font-mono truncate">{name}</span>
+        <span className="font-mono truncate flex-1">{name}</span>
+        {onRemove && (
+          <button
+            type="button"
+            title="Remover vídeo"
+            aria-label="Remover vídeo"
+            className="shrink-0 p-1.5 rounded-[8px] text-muted-foreground hover:text-red-600 hover:bg-muted cursor-pointer"
+            onClick={() => window.confirm(`Remover a gravação ${name}? O arquivo é apagado; o passo e as provas continuam.`) && onRemove()}
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        )}
       </div>
       {src ? (
         <video

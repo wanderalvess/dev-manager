@@ -8,6 +8,7 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 ### Adicionado
 - **Evidências: duplicar passo**: botão no cabeçalho do passo cria uma cópia logo abaixo, com print próprio, roteiro e provas. Nas provas de API/SQL ficam a requisição e as regras, e a resposta é limpa para rodar de novo; o resultado volta a Pendente.
 - **Evidências: repetir chamada**: toda prova de API/SQL ganhou *Repetir chamada* / *Repetir consulta*, que executa de novo e atualiza a própria prova (antes só existia *Rodar como Depois*, para provas "Antes"). Quando a chamada falha, dá 4xx/5xx ou reprova nas regras, a prova mostra um aviso e o botão fica destacado.
+- **Evidências: remover vídeo**: o vídeo de um passo ganhou *Remover vídeo* (apaga o arquivo e tira da lista de gravações; o passo e as provas continuam). Excluir o passo inteiro agora também apaga a gravação, que antes ficava órfã na pasta e no relatório. Uma nova gravação não sobrescreve mais um arquivo existente depois de apagar outra.
 
 ## [1.83.1] - 2026-12-03
 ### Corrigido

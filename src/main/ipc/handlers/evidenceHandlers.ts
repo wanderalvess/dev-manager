@@ -169,6 +169,7 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   ipcMain.handle('evidence:delete-step', (_, id: string, stepId: string) => service.deleteStep(requireId(id), String(stepId)));
   ipcMain.handle('evidence:duplicate-step', (_, id: string, stepId: string) => service.duplicateStep(requireId(id), String(stepId)));
   ipcMain.handle('evidence:remove-screenshot', (_, id: string, stepId: string) => service.removeScreenshot(requireId(id), String(stepId)));
+  ipcMain.handle('evidence:remove-video', (_, id: string, stepId: string) => service.removeVideo(requireId(id), String(stepId)));
   ipcMain.handle('evidence:save-video', (_, id: string, data: unknown) => service.saveVideo(requireId(id), toBuffer(data)));
 
   ipcMain.handle('evidence:add-block', (_, id: string, stepId: string, input: EvidenceBlockInput) =>

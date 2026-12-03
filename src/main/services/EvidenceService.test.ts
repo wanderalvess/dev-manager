@@ -137,6 +137,30 @@ describe('EvidenceService', () => {
     expect(() => svc.duplicateStep(s.id, 'nao-existe')).toThrow('Passo não encontrado.');
   });
 
+  it('removeVideo e deleteStep apagam a gravação, e uma nova não sobrescreve a existente', () => {
+    const svc = make();
+    const s = svc.createSession({ task: 'WT-8', kind: 'qa' });
+    svc.saveVideo(s.id, Buffer.from('um'));
+    const two = svc.saveVideo(s.id, Buffer.from('dois'));
+    expect(two.videos).toEqual(['video-01.webm', 'video-02.webm']);
+    const dir = svc.getSessionDir(s.id);
+
+    const afterRemove = svc.removeVideo(s.id, two.steps[0].id);
+    expect(afterRemove.videos).toEqual(['video-02.webm']);
+    expect(afterRemove.steps[0].video).toBeUndefined();
+    expect(afterRemove.steps).toHaveLength(2);
+    expect(fs.existsSync(path.join(dir, 'video-01.webm'))).toBe(false);
+
+    // total + 1 seria video-02 (ainda existe): precisa pegar o próximo livre
+    const three = svc.saveVideo(s.id, Buffer.from('tres'));
+    expect(three.videos).toEqual(['video-02.webm', 'video-03.webm']);
+    expect(fs.readFileSync(path.join(dir, 'video-02.webm'), 'utf8')).toBe('dois');
+
+    const afterDelete = svc.deleteStep(s.id, three.steps[1].id);
+    expect(afterDelete.videos).toEqual(['video-03.webm']);
+    expect(fs.existsSync(path.join(dir, 'video-02.webm'))).toBe(false);
+  });
+
   it('removeScreenshot apaga só o print e mantém o passo', () => {
     const svc = make();
     const s = svc.createSession({ task: 'WT-9', kind: 'qa' });

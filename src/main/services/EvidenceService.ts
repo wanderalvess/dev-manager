@@ -271,6 +271,23 @@ export class EvidenceService {
     if (step.screenshot && isValidEvidenceFileName(step.screenshot)) {
       fs.rmSync(path.join(this.dirOf(id), step.screenshot), { force: true });
     }
+    this.dropVideo(session, step.video);
+    return this.write(session);
+  }
+
+  /** Apaga o arquivo da gravação e a tira da lista da sessão (relatório e Jira deixam de citá-la). */
+  private dropVideo(session: EvidenceSession, name: string | undefined): void {
+    if (!name || !isValidEvidenceFileName(name)) return;
+    fs.rmSync(path.join(this.dirOf(session.id), name), { force: true });
+    session.videos = session.videos.filter((v) => v !== name);
+  }
+
+  /** Remove só a gravação do passo (arquivo e entrada na lista); o passo e as provas continuam. */
+  removeVideo(id: string, stepId: string): EvidenceSession {
+    const session = this.get(id);
+    const step = this.findStep(session, stepId);
+    this.dropVideo(session, step.video);
+    delete step.video;
     return this.write(session);
   }
 
@@ -392,7 +409,10 @@ export class EvidenceService {
   saveVideo(id: string, data: Buffer): EvidenceSession {
     if (!data.length) throw new Error('Gravação vazia.');
     const session = this.get(id);
-    const num = String(session.videos.length + 1).padStart(2, '0');
+    // Primeiro número livre: com gravações apagadas, "total + 1" poderia cair num arquivo que ainda existe e sobrescrevê-lo
+    let n = session.videos.length + 1;
+    while (session.videos.includes(`video-${String(n).padStart(2, '0')}.webm`) || fs.existsSync(path.join(this.dirOf(id), `video-${String(n).padStart(2, '0')}.webm`))) n++;
+    const num = String(n).padStart(2, '0');
     const name = `video-${num}.webm`;
     fs.writeFileSync(path.join(this.dirOf(id), name), data);
     session.videos.push(name);
