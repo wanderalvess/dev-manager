@@ -333,9 +333,11 @@ Armadilhas já vistas no fechamento de versão:
   altera dependências com a mesma versão (o `mime-db`, por exemplo).
 - A versão aparece também em [helpData.tsx](src/renderer/src/components/help/helpData.tsx) (3 lugares) e em
   [src/mcp/index.ts](src/mcp/index.ts) (2 lugares); a seção `[Não lançado]` do CHANGELOG vira `[X.Y.Z] - data`.
-- Ordem: PR com CI verde → merge → tag em `origin/main` → `npm run build:electron` → desfazer as mudanças em
-  `build/installerHeader.bmp` e `build/installerSidebar.bmp` que o build gera → `npm run release:publish` → conferir
-  com `gh release view` (instalador, portátil e `latest.yml`, sem rascunho).
+- Ordem: PR com CI verde → merge → tag em `origin/main` (`git tag -a vX.Y.Z -m "vX.Y.Z"` + `git push origin vX.Y.Z`).
+  O [release.yml](.github/workflows/release.yml) roda sozinho no push da tag: confere tag × `package.json` × CHANGELOG × `main`,
+  roda `npm run build:electron` e `npm run release:publish` num runner Windows. Conferir com `gh release view` (instalador,
+  portátil e `latest.yml`, sem rascunho). Manual, se o workflow falhar: `npm run build:electron` → desfazer as mudanças em
+  `build/installerHeader.bmp` e `build/installerSidebar.bmp` → `npm run release:publish`.
 - Nunca crie junção para `node_modules` dentro de um worktree: `git worktree remove --force` apaga o conteúdo do
   destino.
 

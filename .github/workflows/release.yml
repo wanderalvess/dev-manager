@@ -1,0 +1,53 @@
+name: Release
+
+# Publica a release quando uma tag vX.Y.Z é enviada:
+#   git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z
+# O build é o mesmo de `npm run build:electron` (instalador NSIS + portátil, só Windows) e a
+# publicação reaproveita `npm run release:publish`, que cria a release e envia
+# Setup, .blockmap, latest.yml (auto-update) e Portable.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Conferir tag, package.json e CHANGELOG
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "A tag ${GITHUB_REF_NAME} não bate com a versão do package.json (v${version})."; exit 1
+          fi
+          if ! grep -q "^## \[${version}\]" CHANGELOG.md; then
+            echo "CHANGELOG.md não tem a seção [${version}]."; exit 1
+          fi
+          # Só publica o que já está na main (o fluxo é PR/merge → tag)
+          git fetch origin main
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
+            echo "O commit da tag não está na main."; exit 1
+          fi
+
+      # O onnxruntime-node tenta baixar o binário CUDA (404 no GitHub); o app não usa GPU.
+      - run: npm ci --onnxruntime-node-install-cuda=skip
+
+      - name: Gerar instalador e portátil
+        run: npm run build:electron
+
+      - name: Publicar no GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run release:publish
