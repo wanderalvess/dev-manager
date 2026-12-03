@@ -489,6 +489,17 @@ export function formatHttpExchange(x: EvidenceHttpExchange): Pick<EvidenceBlock,
   return { request, response: prettyJson(x.responseBody), meta };
 }
 
+/**
+ * A prova de API/SQL deu errado e vale repetir: a chamada nem chegou ao servidor ("Falha na requisição"), a API
+ * respondeu 4xx/5xx ou alguma regra de aprovação reprovou. Texto livre nunca é repetido.
+ */
+export function proofNeedsRetry(block: Pick<EvidenceBlock, 'kind' | 'meta' | 'verdict'>): boolean {
+  if (block.kind === 'text') return false;
+  if (block.verdict && !block.verdict.passed) return true;
+  const meta = (block.meta ?? '').trim();
+  return /^falha/i.test(meta) || /^[45]\d\d\b/.test(meta);
+}
+
 export const EVIDENCE_CHECKS_HELP =
   'Uma regra por linha: status 200 | status 2xx | contem texto | nao contem texto | linhas >= 1 | tempo < 500 | json data.status = OK';
 

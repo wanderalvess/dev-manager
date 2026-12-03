@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Adicionado
+- **Evidências: duplicar passo**: botão no cabeçalho do passo cria uma cópia logo abaixo, com print próprio, roteiro e provas. Nas provas de API/SQL ficam a requisição e as regras, e a resposta é limpa para rodar de novo; o resultado volta a Pendente.
+- **Evidências: repetir chamada**: toda prova de API/SQL ganhou *Repetir chamada* / *Repetir consulta*, que executa de novo e atualiza a própria prova (antes só existia *Rodar como Depois*, para provas "Antes"). Quando a chamada falha, dá 4xx/5xx ou reprova nas regras, a prova mostra um aviso e o botão fica destacado.
+
 ## [1.83.1] - 2026-12-03
 ### Corrigido
 - **Base de Conhecimento atrás de proxy corporativo**: o chat da Documentação e o *Testar conexão* falhavam com `SELF_SIGNED_CERT_IN_CHAIN` quando a rede inspeciona o SSL. As chamadas agora usam a pilha de rede do Electron, que confia na CA da empresa instalada no Windows. Se o certificado continuar não confiável, a mensagem orienta a instalar a CA.

@@ -40,6 +40,7 @@ export const evidenceApi = {
   evidenceUpdateStep: (id: string, stepId: string, patch: EvidenceStepPatch): Promise<EvidenceSession> =>
     ipcRenderer.invoke('evidence:update-step', id, stepId, patch),
   evidenceDeleteStep: (id: string, stepId: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:delete-step', id, stepId),
+  evidenceDuplicateStep: (id: string, stepId: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:duplicate-step', id, stepId),
   evidenceRemoveScreenshot: (id: string, stepId: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:remove-screenshot', id, stepId),
   evidenceSaveVideo: (id: string, data: ArrayBuffer): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:save-video', id, data),
   evidenceAddBlock: (id: string, stepId: string, input: EvidenceBlockInput): Promise<EvidenceSession> =>

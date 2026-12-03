@@ -382,6 +382,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     onDismissFresh={ev.dismissFresh}
                     onUpdate={(patch) => void ev.updateStep(step.id, patch)}
                     onDelete={() => void ev.deleteStep(step.id)}
+                    onDuplicate={() => void ev.duplicateStep(step.id)}
                     onRemoveScreenshot={() => void ev.removeScreenshot(step.id)}
                     onSetActions={(next) => void ev.setActions(step.id, next)}
                     blocksApi={{

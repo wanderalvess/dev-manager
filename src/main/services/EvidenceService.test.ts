@@ -108,6 +108,35 @@ describe('EvidenceService', () => {
     expect(fs.existsSync(path.join(svc.getSessionDir(s.id), step.screenshot!))).toBe(false);
   });
 
+  it('duplicateStep copia o passo logo abaixo, com print próprio e provas sem a resposta', () => {
+    const svc = make();
+    const s = svc.createSession({ task: 'WT-7', kind: 'qa' });
+    const first = svc.addStep(s.id, Buffer.from('png'), 'Chamar API', { expected: 'ok', actions: [{ id: 'a1', type: 'wait', ms: 500 }] }).steps[0];
+    svc.addStep(s.id, null, 'Outro');
+    svc.addBlock(s.id, first.id, { kind: 'api', phase: 'single', request: 'GET http://x/y', response: '{"a":1}', meta: '500 · 10 ms', checks: 'status 200' });
+    svc.addBlock(s.id, first.id, { kind: 'text', phase: 'single', response: 'anotação' });
+    svc.updateStep(s.id, first.id, { result: 'failed' });
+
+    const original = svc.get(s.id).steps[0];
+    const after = svc.duplicateStep(s.id, first.id);
+    expect(after.steps.map((x) => x.title)).toEqual(['Chamar API', 'Chamar API (cópia)', 'Outro']);
+    const copy = after.steps[1];
+    expect(copy.id).not.toBe(first.id);
+    expect(copy.result).toBe('pending');
+    expect(copy.expected).toBe('ok');
+    expect(copy.actions).toMatchObject([{ type: 'wait', ms: 500 }]);
+    expect(copy.screenshot).toBeTruthy();
+    expect(copy.screenshot).not.toBe(first.screenshot);
+    expect(fs.existsSync(path.join(svc.getSessionDir(s.id), copy.screenshot!))).toBe(true);
+    const [api, note] = copy.blocks!;
+    expect(api).toMatchObject({ kind: 'api', request: 'GET http://x/y', checks: 'status 200' });
+    expect(api.response).toBeUndefined();
+    expect(api.meta).toBeUndefined();
+    expect(api.id).not.toBe(original.blocks![0].id);
+    expect(note.response).toBe('anotação');
+    expect(() => svc.duplicateStep(s.id, 'nao-existe')).toThrow('Passo não encontrado.');
+  });
+
   it('removeScreenshot apaga só o print e mantém o passo', () => {
     const svc = make();
     const s = svc.createSession({ task: 'WT-9', kind: 'qa' });

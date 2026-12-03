@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Database, Globe, Play, Plus, Repeat, StickyNote, Trash2 } from 'lucide-react';
+import { Database, Globe, Play, Plus, RefreshCw, Repeat, StickyNote, Trash2 } from 'lucide-react';
 import {
   BLOCK_KIND_LABEL,
   EVIDENCE_CHECKS_HELP,
   EVIDENCE_HTTP_METHODS,
   PHASE_LABEL,
   groupBlocks,
+  proofNeedsRetry,
   parseCurlCommand,
   parseHttpRequestText,
   type EvidenceBlock,
@@ -126,10 +127,13 @@ const BlockCard: React.FC<{
   block: EvidenceBlock;
   api: StepBlocksApi;
   rerun?: () => void;
+  /** Executa de novo e sobrescreve esta mesma prova (mantém a fase): para repetir depois de um erro ou ajustar e conferir. */
+  retry?: () => void;
   rerunning?: boolean;
-}> = ({ block, api, rerun, rerunning }) => {
+}> = ({ block, api, rerun, retry, rerunning }) => {
   const Icon = KIND_ICON[block.kind];
   const [checksText, setChecksText] = useState(block.checks ?? '');
+  const needsRetry = proofNeedsRetry(block);
   const requestLabel = block.kind === 'sql' ? 'Consulta' : 'Requisição';
   const responseLabel = block.kind === 'sql' ? 'Resultado' : block.kind === 'api' ? 'Resposta' : 'Conteúdo';
   const save = (field: 'request' | 'response' | 'meta' | 'title' | 'checks', current: string | undefined) => (e: React.FocusEvent<HTMLTextAreaElement | HTMLInputElement>) => {
@@ -152,6 +156,17 @@ const BlockCard: React.FC<{
             </option>
           ))}
         </select>
+        {retry && (
+          <button
+            type="button"
+            className={`${BTN} ${needsRetry ? 'border-red-600/50 text-red-700' : ''}`}
+            disabled={rerunning}
+            title={block.kind === 'api' ? 'Chama a API de novo com a requisição abaixo e atualiza esta prova' : 'Roda a consulta de novo e atualiza esta prova'}
+            onClick={retry}
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${rerunning ? 'animate-spin' : ''}`} /> {rerunning ? 'Executando…' : block.kind === 'api' ? 'Repetir chamada' : 'Repetir consulta'}
+          </button>
+        )}
         {rerun && (
           <button type="button" className={BTN} disabled={rerunning} title="Executa de novo e registra o resultado como Depois" onClick={rerun}>
             <Repeat className="w-3.5 h-3.5" /> {rerunning ? 'Executando…' : 'Rodar como Depois'}
@@ -161,6 +176,11 @@ const BlockCard: React.FC<{
           <Trash2 className="w-3.5 h-3.5" />
         </button>
       </div>
+      {needsRetry && retry && (
+        <p className="rounded-[8px] bg-red-600/10 px-2 py-1.5 text-xs text-red-700">
+          {block.meta?.startsWith('Falha') ? 'A chamada não obteve resposta.' : 'Esta prova não passou.'} Ajuste a requisição abaixo, se precisar, e use &quot;{block.kind === 'api' ? 'Repetir chamada' : 'Repetir consulta'}&quot;.
+        </p>
+      )}
       {block.kind !== 'text' && (
         <input className={`${FIELD} h-7 text-muted-foreground`} defaultValue={block.meta} placeholder="Resumo (status, tempo, linhas)" onBlur={save('meta', block.meta)} />
       )}
@@ -429,24 +449,30 @@ export const StepBlocks: React.FC<{ blocks: EvidenceBlock[] | undefined; api: St
   const rows = groupBlocks(blocks);
   const hasBefore = rows.some((r) => r.before && !r.after);
 
-  const rerunAsAfter = async (block: EvidenceBlock) => {
+  /** Executa de novo a requisição/consulta registrada no bloco, com o texto atual dela (editado ou não). */
+  const executeAgain = async (block: EvidenceBlock): Promise<BlockResult> => {
+    if (block.kind === 'api') {
+      const spec = parseHttpRequestText(block.request);
+      if (!spec) throw new Error('Não consegui ler a requisição deste bloco (esperado "MÉTODO url" na primeira linha).');
+      const envs = block.environment ? await api.listEnvironments() : [];
+      const environmentId = envs.find((e) => e.name === block.environment)?.id;
+      if (block.environment && !environmentId) throw new Error(`Ambiente "${block.environment}" não existe mais no API Studio.`);
+      return api.runHttp({ ...spec, environmentId });
+    }
+    const connections = await api.listConnections();
+    const name = block.meta?.split('·').pop()?.trim();
+    const conn = connections.find((c) => c.name === name) ?? connections.find((c) => c.isDefault) ?? connections[0];
+    if (!conn) throw new Error('Nenhuma conexão cadastrada em Banco de Dados.');
+    return api.runSql(conn.id, block.request ?? '');
+  };
+
+  const rerun = async (block: EvidenceBlock, mode: 'after' | 'replace') => {
     setRerunId(block.id);
     setError('');
     try {
-      if (block.kind === 'api') {
-        const spec = parseHttpRequestText(block.request);
-        if (!spec) throw new Error('Não consegui ler a requisição deste bloco (esperado "MÉTODO url" na primeira linha).');
-        const envs = block.environment ? await api.listEnvironments() : [];
-        const environmentId = envs.find((e) => e.name === block.environment)?.id;
-        if (block.environment && !environmentId) throw new Error(`Ambiente "${block.environment}" não existe mais no API Studio.`);
-        await api.addBlock({ kind: 'api', phase: 'after', title: block.title, checks: block.checks, ...(await api.runHttp({ ...spec, environmentId })) });
-      } else {
-        const connections = await api.listConnections();
-        const name = block.meta?.split('·').pop()?.trim();
-        const conn = connections.find((c) => c.name === name) ?? connections.find((c) => c.isDefault) ?? connections[0];
-        if (!conn) throw new Error('Nenhuma conexão cadastrada em Banco de Dados.');
-        await api.addBlock({ kind: 'sql', phase: 'after', title: block.title, checks: block.checks, ...(await api.runSql(conn.id, block.request ?? '')) });
-      }
+      const result = await executeAgain(block);
+      if (mode === 'after') await api.addBlock({ kind: block.kind, phase: 'after', title: block.title, checks: block.checks, ...result });
+      else await api.updateBlock(block.id, result);
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -465,7 +491,8 @@ export const StepBlocks: React.FC<{ blocks: EvidenceBlock[] | undefined; api: St
                 key={b.id}
                 block={b}
                 api={api}
-                rerun={b.phase === 'before' && !row.after && b.kind !== 'text' ? () => void rerunAsAfter(b) : undefined}
+                rerun={b.phase === 'before' && !row.after && b.kind !== 'text' ? () => void rerun(b, 'after') : undefined}
+                retry={b.kind !== 'text' ? () => void rerun(b, 'replace') : undefined}
                 rerunning={rerunId === b.id}
               />
             ))}

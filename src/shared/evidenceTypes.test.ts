@@ -10,6 +10,7 @@ import {
   normalizeJiraKey,
   normalizeLinkUrl,
   parseCurlCommand,
+  proofNeedsRetry,
   sanitizeLinks,
   slugifyTask,
   summarizeEvidence,
@@ -142,5 +143,20 @@ describe('links da evidência', () => {
     ]);
     expect(sanitizeLinks(Array.from({ length: 50 }, () => ({ url: 'https://x.com' })), () => 'i')).toHaveLength(20);
     expect(sanitizeLinks('nada', () => 'i')).toEqual([]);
+  });
+});
+
+describe('proofNeedsRetry', () => {
+  it('pede nova tentativa quando a chamada falhou, deu 4xx/5xx ou reprovou nas regras', () => {
+    expect(proofNeedsRetry({ kind: 'api', meta: 'Falha na requisição' })).toBe(true);
+    expect(proofNeedsRetry({ kind: 'api', meta: '500 Internal Server Error · 80 ms' })).toBe(true);
+    expect(proofNeedsRetry({ kind: 'api', meta: '404 · 10 ms' })).toBe(true);
+    expect(proofNeedsRetry({ kind: 'api', meta: '200 OK', verdict: { passed: false, results: [] } })).toBe(true);
+  });
+
+  it('não sugere repetir o que deu certo nem anotações', () => {
+    expect(proofNeedsRetry({ kind: 'api', meta: '200 OK · 80 ms' })).toBe(false);
+    expect(proofNeedsRetry({ kind: 'sql', meta: '3 linha(s) · 12 ms · local' })).toBe(false);
+    expect(proofNeedsRetry({ kind: 'text', meta: 'Falha' })).toBe(false);
   });
 });

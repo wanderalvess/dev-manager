@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Database, Globe, ImageIcon, ListOrdered, StickyNote, Trash2, Video, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Copy, Database, Globe, ImageIcon, ListOrdered, StickyNote, Trash2, Video, X } from 'lucide-react';
 import { RESULT_LABEL, type EvidenceAction, type EvidenceBlockKind, type EvidenceResult, type EvidenceStep } from '../../../../shared/evidenceTypes';
 import { StepActions } from './StepActions';
 import { StepBlocks, type ApiSuggestion, type ComposeRequest, type StepBlocksApi } from './StepBlocks';
@@ -83,11 +83,12 @@ export interface StepCardProps {
   onDismissFresh: () => void;
   onUpdate: (patch: EvidenceStepPatch) => void;
   onDelete: () => void;
+  onDuplicate: () => void;
   onRemoveScreenshot: () => void;
   onSetActions: (actions: EvidenceAction[]) => void;
 }
 
-export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onRemoveScreenshot, onSetActions }) => {
+export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onDuplicate, onRemoveScreenshot, onSetActions }) => {
   const [open, setOpen] = useState(fresh);
   const [request, setRequest] = useState<ComposeRequest | null>(null);
   const blocks = step.blocks ?? [];
@@ -157,6 +158,9 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
           </span>
         )}
         <ResultChips value={step.result} onChange={(result) => onUpdate({ result })} />
+        <button type="button" title="Duplicar passo (copia print, roteiro e requisições; as respostas são limpas para rodar de novo)" aria-label={`Duplicar o passo ${index + 1}`} className="shrink-0 p-2 rounded-[10px] text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer" onClick={onDuplicate}>
+          <Copy className="w-4 h-4" />
+        </button>
         <button type="button" title="Excluir passo" className="shrink-0 p-2 rounded-[10px] text-muted-foreground hover:text-red-600 hover:bg-muted cursor-pointer" onClick={() => (blocks.length === 0 && !step.screenshot && !step.video) || window.confirm(`Excluir o passo ${index + 1} com print/provas?`) ? onDelete() : undefined}>
           <Trash2 className="w-4 h-4" />
         </button>

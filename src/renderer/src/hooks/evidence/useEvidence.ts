@@ -198,6 +198,12 @@ export function useEvidence(isActive: boolean) {
   const addNote = (title?: string) => session && run(async () => setSession(await api.evidenceAddNote(session.id, title)));
   const updateStep = (stepId: string, patch: EvidenceStepPatch) =>
     session && run(async () => setSession(await api.evidenceUpdateStep(session.id, stepId, patch)));
+  const duplicateStep = (stepId: string) =>
+    session &&
+    run(async () => {
+      setSession(await api.evidenceDuplicateStep(session.id, stepId));
+      info('Passo duplicado logo abaixo do original.');
+    });
   const removeScreenshot = (stepId: string) => session && run(async () => setSession(await api.evidenceRemoveScreenshot(session.id, stepId)));
   const deleteStep = (stepId: string) => session && run(async () => setSession(await api.evidenceDeleteStep(session.id, stepId)));
 
@@ -390,6 +396,7 @@ export function useEvidence(isActive: boolean) {
     updateSession,
     updateStep,
     deleteStep,
+    duplicateStep,
     removeScreenshot,
     startRecording,
     stopRecording,

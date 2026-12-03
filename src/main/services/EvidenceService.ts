@@ -274,6 +274,50 @@ export class EvidenceService {
     return this.write(session);
   }
 
+  /**
+   * Cópia do passo logo abaixo do original, para repetir um teste variando só o que muda. Leva o print (arquivo próprio),
+   * o roteiro e as provas; nas provas de API/SQL ficam a requisição e as regras, e a resposta é limpa para ser
+   * executada de novo. O vídeo não é copiado (arquivo grande) e o resultado volta a Pendente.
+   */
+  duplicateStep(id: string, stepId: string): EvidenceSession {
+    const session = this.get(id);
+    const index = session.steps.findIndex((s) => s.id === stepId);
+    if (index < 0) throw new Error('Passo não encontrado.');
+    const source = session.steps[index];
+    const now = (this.deps.now?.() ?? new Date()).toISOString();
+    let screenshot: string | undefined;
+    if (source.screenshot && isValidEvidenceFileName(source.screenshot)) {
+      const from = path.join(this.dirOf(id), source.screenshot);
+      if (fs.existsSync(from)) {
+        screenshot = `passo-${String(session.steps.length + 1).padStart(2, '0')}-${crypto.randomBytes(2).toString('hex')}.png`;
+        fs.copyFileSync(from, path.join(this.dirOf(id), screenshot));
+      }
+    }
+    const blocks = (source.blocks ?? []).map((b): EvidenceBlock => {
+      const proof = b.kind !== 'text';
+      const copy: EvidenceBlock = { ...b, id: crypto.randomUUID(), createdAt: now };
+      delete copy.verdict;
+      if (proof) {
+        delete copy.response;
+        delete copy.meta;
+      }
+      return copy;
+    });
+    const copy: EvidenceStep = {
+      id: crypto.randomUUID(),
+      title: text(`${source.title} (cópia)`, 200) ?? source.title,
+      result: 'pending',
+      expected: source.expected,
+      screenshot,
+      marker: screenshot ? source.marker : undefined,
+      actions: source.actions?.length ? sanitizeActions(source.actions, () => crypto.randomUUID()) : undefined,
+      blocks: blocks.length ? blocks : undefined,
+      createdAt: now
+    };
+    session.steps.splice(index + 1, 0, copy);
+    return this.write(session);
+  }
+
   /** Remove só o print do passo (arquivo e marcador do clique); o passo, as provas e o roteiro continuam. */
   removeScreenshot(id: string, stepId: string): EvidenceSession {
     const session = this.get(id);

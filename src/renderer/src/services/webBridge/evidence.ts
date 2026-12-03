@@ -18,6 +18,7 @@ export function createEvidenceApi() {
     evidenceUpdateSession: desktopOnly,
     evidenceUpdateStep: desktopOnly,
     evidenceDeleteStep: desktopOnly,
+    evidenceDuplicateStep: desktopOnly,
     evidenceRemoveScreenshot: desktopOnly,
     evidenceSaveVideo: desktopOnly,
     evidenceAddBlock: desktopOnly,
