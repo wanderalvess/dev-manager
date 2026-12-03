@@ -43,8 +43,8 @@ describe('EvidenceService', () => {
     expect(() => svc.addBlock(s.id, 'nao-existe', { kind: 'text', phase: 'single', response: 'x' })).toThrow('Passo não encontrado.');
 
     const files = await svc.generateReport(s.id, true, 'slides');
-    expect(path.basename(files.html)).toBe('apresentacao.html');
-    expect(path.basename(files.pdf!)).toBe('apresentacao.pdf');
+    expect(path.basename(files.html)).toBe('apresentacao_WT-2.html');
+    expect(path.basename(files.pdf!)).toBe('apresentacao_WT-2.pdf');
     expect(fs.readFileSync(files.html, 'utf-8')).toContain('select 1 from dual');
 
     expect(svc.deleteBlock(s.id, stepId, block.id).steps[0].blocks).toEqual([]);
@@ -143,7 +143,7 @@ describe('EvidenceService', () => {
     const s = svc.createSession({ task: 'WT-1', kind: 'qa' });
     svc.saveVideo(s.id, Buffer.from('abc'));
     const result = await svc.publishToJira(s.id, 'wt-1', { includeVideos: true });
-    expect(result).toMatchObject({ success: true, issueKey: 'WT-1', attached: ['relatorio.pdf', 'video-01.webm'] });
+    expect(result).toMatchObject({ success: true, issueKey: 'WT-1', attached: ['relatorio_WT-1.pdf', 'video-01.webm'] });
     const urls = fetchImpl.mock.calls.map((c) => c[0]);
     expect(urls).toEqual([
       'https://jira.example.com/rest/api/2/issue/WT-1/attachments',
@@ -182,9 +182,9 @@ describe('EvidenceService', () => {
     const s = svc.createSession({ task: 'WT-1', kind: 'qa', title: 'Teste da carga' });
     svc.saveVideo(s.id, Buffer.from('abc'));
     const preview = svc.previewJiraPublication(s.id, true);
-    expect(preview.attachments.map((a) => a.name)).toEqual(['relatorio.pdf', 'video-01.webm']);
+    expect(preview.attachments.map((a) => a.name)).toEqual(['relatorio_WT-1.pdf', 'video-01.webm']);
     expect(preview.comment).toContain('Teste da carga');
-    expect(preview.comment).toContain('[^relatorio.pdf]');
+    expect(preview.comment).toContain('[^relatorio_WT-1.pdf]');
     expect(preview.comment).toContain('[^video-01.webm]');
     expect(svc.previewJiraPublication(s.id, false).comment).not.toContain('video-01.webm');
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -200,7 +200,7 @@ describe('EvidenceService', () => {
     const s = svc.createSession({ task: 'WT-1', kind: 'qa' });
     const r = await svc.publishToJira(s.id, 'WT-1', { includeVideos: false });
     expect(r).toMatchObject({ success: false, failedStep: 'attach' });
-    expect(r.error).toContain('anexo relatorio.pdf');
+    expect(r.error).toContain('anexo relatorio_WT-1.pdf');
     expect(r.error).toContain('HTTP 404');
     expect(r.error).toContain('Criar anexos');
     expect(r.error).toContain('Attachments are disabled');
@@ -214,10 +214,29 @@ describe('EvidenceService', () => {
     const svc = make();
     const s = svc.createSession({ task: 'WT-1', kind: 'qa' });
     const r = await svc.publishToJira(s.id, 'WT-1', { includeVideos: false });
-    expect(r).toMatchObject({ success: false, failedStep: 'comment', attached: ['relatorio.pdf'] });
+    expect(r).toMatchObject({ success: false, failedStep: 'comment', attached: ['relatorio_WT-1.pdf'] });
     expect(r.error).toContain('comentário');
     expect(r.error).toContain('Adicionar comentários');
-    expect(r.error).toContain('já foram enviados (relatorio.pdf)');
+    expect(r.error).toContain('já foram enviados (relatorio_WT-1.pdf)');
+  });
+
+  it('PDF que não gera: não culpa o Jira, não publica nada e oferece só o comentário', async () => {
+    const svc = new EvidenceService({
+      rootDir: root,
+      getSettings: () => settings as AppSettings,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      renderPdf: async () => {
+        throw new Error('printToPDF falhou');
+      },
+      now: () => new Date(2026, 0, 2, 3, 4, 5)
+    });
+    const s = svc.createSession({ task: 'WT-1', kind: 'qa' });
+    const r = await svc.publishToJira(s.id, 'WT-1', { includeVideos: false });
+    expect(r).toMatchObject({ success: false, failedStep: 'report', attached: [] });
+    expect(r.error).toContain('relatório em PDF');
+    expect(r.error).toContain('printToPDF falhou');
+    expect(r.error).not.toContain('Jira. Confira a rede');
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it('só comentário: não gera PDF nem anexa e o comentário não lista anexos', async () => {

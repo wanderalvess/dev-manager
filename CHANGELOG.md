@@ -9,7 +9,12 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 - **Botão Início**: a tela de boas-vindas ganhou volta. Há um botão *Início* no cabeçalho e no menu lateral, além do atalho **Alt+I**. Reaberta no meio do uso, ela não repete a animação de abertura e o botão principal vira *Voltar ao Hub* (Esc também volta), sem trocar de aba.
 - **Descanso automático**: no rodapé da tela de início, *Descanso automático* faz a tela voltar sozinha depois de 5, 10 ou 30 minutos sem mexer no mouse nem no teclado. Vem desligado.
 
+### Corrigido
+- **Publicar no Jira**: quando o PDF do relatório não podia ser gerado, o erro culpava o Jira ("Não consegui falar com o Jira") e não havia saída. Agora a mensagem diz que foi o relatório, com o motivo, nada é publicado e aparece **Tentar só com o comentário (sem anexos)**; o relatório fica na pasta da evidência para anexar à mão.
+- **Copiar comentário/erro** na publicação no Jira falhava com `NotAllowedError: Write permission denied`; agora cai no copiar do navegador quando a Clipboard API é negada.
+
 ### Alterado
+- **Nome dos relatórios**: os arquivos gerados passam a ser `relatorio_<ISSUE>` e `apresentacao_<ISSUE>` (ex.: `relatorio_WT-123.pdf`), com a issue tirada da tarefa da evidência. Sem issue, o nome continua `relatorio`.
 - **Tela de início melhor aproveitada**: menos margem lateral, grade em duas colunas a partir de telas pequenas, cartão da semana que empilha os números sobre as barras quando está estreito, previsão do clima visível em mais alturas e, no cartão *Continuar de onde parou*, as outras issues em andamento no espaço que sobrava.
 
 ## [1.80.0] - 2026-11-29

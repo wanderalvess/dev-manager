@@ -3,29 +3,12 @@ import { ClipboardCopy } from 'lucide-react';
 import { PR_DESCRIPTION_MAX_CHARS, buildPrDescription } from '../../../../shared/evidencePrDescription';
 import type { EvidenceSession } from '../../../../shared/evidenceTypes';
 import { Modal } from '../ui/Modal';
+import { copyText } from '../../utils/clipboard';
 
 const BTN =
   'h-10 px-3 border border-border rounded-[10px] bg-card hover:bg-muted text-sm font-medium text-foreground flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 const BTN_PRIMARY =
   'h-10 px-4 rounded-[10px] bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
-
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    // Sem permissão da Clipboard API: cai no copiar do navegador via seleção.
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand('copy');
-    area.remove();
-    return ok;
-  }
-}
 
 /** Resumo em Markdown para colar na descrição do pull request, dentro do limite do campo; dá para ajustar antes de copiar. */
 export const PrDescriptionModal: React.FC<{ session: EvidenceSession; onClose: () => void }> = ({ session, onClose }) => {
