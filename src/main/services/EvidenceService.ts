@@ -50,14 +50,40 @@ export interface EvidenceServiceDeps {
 const SESSION_FILE = 'session.json';
 const RESULTS: readonly EvidenceResult[] = ['pending', 'passed', 'failed'];
 
-/** Mensagem do próprio Jira (errorMessages/errors) para dizer o motivo de um HTTP de erro; nunca vem o token. */
-async function jiraDetail(res: { text?: () => Promise<string> }): Promise<string> {
+/** Cabeçalhos que ajudam a diagnosticar recusas (403/401) sem expor credenciais. */
+const JIRA_DIAG_HEADERS = ['content-type', 'server', 'www-authenticate', 'x-seraph-loginreason', 'x-authentication-denied-reason', 'x-ausername', 'x-arequestid', 'x-request-id', 'via'];
+
+/**
+ * Lê o corpo de uma resposta de erro do Jira, registra tudo no log do app (status, endereço, cabeçalhos úteis e o
+ * corpo cru) e devolve a mensagem curta para a tela. O cabeçalho Authorization nunca é registrado.
+ */
+async function jiraDetail(
+  res: { status?: number; statusText?: string; headers?: { get?: (name: string) => string | null }; text?: () => Promise<string> },
+  ctx?: { step: string; url: string }
+): Promise<string> {
+  let raw = '';
   try {
-    const body = JSON.parse((await res.text?.()) ?? '') as { errorMessages?: string[]; errors?: Record<string, string>; message?: string };
+    raw = (await res.text?.()) ?? '';
+  } catch {
+    raw = '';
+  }
+  const headers: Record<string, string> = {};
+  for (const name of JIRA_DIAG_HEADERS) {
+    const v = res.headers?.get?.(name);
+    if (v) headers[name] = v;
+  }
+  console.error(
+    `[EvidenceService] Jira recusou a etapa "${ctx?.step ?? '?'}": HTTP ${res.status ?? '?'} ${res.statusText ?? ''} em ${ctx?.url ?? '?'}`,
+    { headers, body: raw.slice(0, 2000) || '(corpo vazio)' }
+  );
+  try {
+    const body = JSON.parse(raw) as { errorMessages?: string[]; errors?: Record<string, string>; message?: string };
     const first = body.errorMessages?.[0] ?? Object.values(body.errors ?? {})[0] ?? body.message ?? '';
     return String(first).replace(/\s+/g, ' ').trim().slice(0, 160);
   } catch {
-    return '';
+    // Não é JSON (ex.: página HTML de um proxy/WAF): usa o <title> ou o início do texto.
+    const title = /<title[^>]*>([^<]*)<\/title>/i.exec(raw)?.[1] ?? '';
+    return (title || raw.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, 160);
   }
 }
 
@@ -483,7 +509,7 @@ export class EvidenceService {
         form.append('file', new Blob([new Uint8Array(fs.readFileSync(file))]), name);
         const url = `${baseUrl}/rest/api/2/issue/${issueKey}/attachments`;
         const res = await this.deps.fetchImpl(url, { method: 'POST', headers, body: form });
-        if (!res.ok) throw new JiraStepError('attach', res.status, await jiraDetail(res), name, url);
+        if (!res.ok) throw new JiraStepError('attach', res.status, await jiraDetail(res, { step: 'attach', url }), name, url);
         attached.push(name);
       }
 
@@ -493,7 +519,7 @@ export class EvidenceService {
         headers: { Authorization: headers.Authorization, 'Content-Type': 'application/json' },
         body: JSON.stringify({ body: buildJiraComment(session, attached) })
       });
-      if (!res.ok) throw new JiraStepError('comment', res.status, await jiraDetail(res), undefined, commentUrl);
+      if (!res.ok) throw new JiraStepError('comment', res.status, await jiraDetail(res, { step: 'comment', url: commentUrl }), undefined, commentUrl);
       return { success: true, issueKey, attached, skipped };
     } catch (err) {
       if (err instanceof JiraStepError) return { success: false, error: err.describe(attached), failedStep: err.step, attached };
