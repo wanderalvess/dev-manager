@@ -176,11 +176,10 @@ export const DocSettingsJiraSection: React.FC<DocSettingsJiraSectionProps> = ({
           />
         </div>
         <div className="space-y-1">
-          <label className="text-2xs font-bold text-foreground">Token de API / PAT (Bearer)</label>
+          <label className="text-2xs font-bold text-foreground">Token de API / PAT (opcional)</label>
           <input
             type="password"
-            required
-            placeholder="Token de Acesso"
+            placeholder="Vazio = usa o token de Configurações › Integrações & Tokens"
             value={editing.authToken || ''}
             onChange={(e) => setEditing({ ...editing, authToken: e.target.value })}
             className={`${INPUT_BASE} font-mono`}

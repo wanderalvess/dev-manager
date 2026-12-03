@@ -51,7 +51,7 @@ export const StartStep: React.FC<StartStepProps> = ({ settings, disabledModules,
         await onSaved();
       }
     } catch {
-      setStatus({ tone: 'error', text: kind === 'test' ? 'Não consegui testar a conexão.' : 'Não consegui salvar. Tente em Documentação › Confluence & Jira.' });
+      setStatus({ tone: 'error', text: kind === 'test' ? 'Não consegui testar a conexão.' : 'Não consegui salvar. Tente em Configurações › Integrações & Tokens.' });
     } finally {
       setBusy(null);
     }
@@ -81,7 +81,7 @@ export const StartStep: React.FC<StartStepProps> = ({ settings, disabledModules,
             <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
             <span>
               Já ligado: <strong>{existing.name}</strong> <span className="font-mono text-muted-foreground">{existing.baseUrl}</span>. Para trocar,
-              use Documentação › Confluence &amp; Jira.
+              use Configurações › Integrações &amp; Tokens.
             </span>
           </p>
         ) : (
@@ -109,7 +109,7 @@ export const StartStep: React.FC<StartStepProps> = ({ settings, disabledModules,
               <button type="button" onClick={() => void run('save')} disabled={!!busy} className={`${BUTTON} bg-primary text-primary-foreground`}>
                 {busy === 'save' && <RotateCw className="w-4 h-4 animate-spin" />} Salvar Jira
               </button>
-              <span className="text-xs text-muted-foreground">Pode pular: dá para ligar depois em Documentação › Confluence &amp; Jira.</span>
+              <span className="text-xs text-muted-foreground">Pode pular: dá para ligar depois em Configurações › Integrações &amp; Tokens.</span>
             </div>
           </>
         )}

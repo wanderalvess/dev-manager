@@ -18,7 +18,7 @@ export function getStartScreenFaq(): FaqItem[] {
             e fica aberta até você clicar em <strong className="text-foreground">Entrar no Hub</strong>.
           </p>
           <p>
-            O Jira usa a credencial cadastrada em <strong className="text-foreground">Documentação › Confluence &amp; Jira</strong> (a primeira fonte
+            O Jira usa a credencial cadastrada em <strong className="text-foreground">Configurações › Integrações &amp; Tokens</strong> (o cadastro único,
             Jira ativa, com URL e token). Com ela, a tela mostra:
           </p>
           <ul className="list-disc pl-4 space-y-1">

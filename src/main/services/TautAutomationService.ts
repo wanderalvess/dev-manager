@@ -1,3 +1,4 @@
+import { buildIntegrationEnvValues } from '../../shared/tautEnvCredentials';
 import fs from 'fs';
 import path from 'path';
 import {
@@ -382,6 +383,10 @@ export class TautAutomationService {
         ? { CYPRESS_API_USUARIO: settings.wtaLogin, CYPRESS_API_SENHA: settings.wtaPassword }
         : {})
     };
+
+    // Tokens do cadastro único só entram nas variáveis que o .env do projeto já declara
+    const existingKeys = existingLines.map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.split('=')[0].trim());
+    Object.assign(keysToSet, buildIntegrationEnvValues(settings, existingKeys));
 
     const updatedKeys: string[] = [];
     const modifiedLines: string[] = [];

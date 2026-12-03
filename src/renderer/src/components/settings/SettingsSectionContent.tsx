@@ -11,6 +11,7 @@ import { DirsTab } from './tabs/DirsTab';
 import { KarafTab } from './tabs/KarafTab';
 import { RoutinesTab } from './tabs/RoutinesTab';
 import { AzureTab } from './tabs/AzureTab';
+import { TokensTab } from './tabs/TokensTab';
 import { DebugPrepSection } from './debug/DebugPrepSection';
 import { PortsTab } from './tabs/PortsTab';
 import { LogsTab } from './tabs/LogsTab';
@@ -111,6 +112,8 @@ export const SettingsSectionContent: React.FC<SettingsSectionContentProps> = (pr
       );
     case 'azure':
       return <AzureTab settings={settings} setSettings={setSettings} renderPathStatusBadge={renderPathStatusBadge} onGoToDirs={() => onOpenSection('dirs')} />;
+    case 'tokens':
+      return <TokensTab settings={settings} setSettings={setSettings} onGoToAzure={() => onOpenSection('azure')} />;
     case 'debug':
       return <DebugPrepSection settings={settings} setSettings={setSettings} lists={lists} onOpenEnvironment={props.onNavigate && (() => props.onNavigate?.('env'))} />;
     case 'ports':
