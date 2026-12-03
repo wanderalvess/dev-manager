@@ -4,6 +4,21 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.82.0] - 2026-12-03
+### Adicionado
+- **Evidências: remover só o print**: cada passo com print ganhou *Remover print*, que apaga a imagem e o marcador do clique e mantém o passo, as provas e o roteiro. Antes só dava para excluir o passo inteiro.
+- **Evidências: menu *Gerar relatório***: HTML, PDF, slides (HTML e PDF) e *Abrir pasta da evidência* ficam num único botão, que abre ao clicar ou ao passar o mouse. *Salvar*, *Publicar no Jira…*, *Descrição do PR* e *Personalizar relatório…* deixam de ter botões escondidos.
+- **Evidências: monitores com nome legível**: a fonte de captura mostra, por exemplo, *Monitor 2 · à direita do principal · 2560×1440* (numeração pela posição física) e uma miniatura do que será capturado.
+
+### Alterado
+- **Evidências: fluxo em uma tela por vez**: sem evidência aberta, a tela mostra *Nova evidência* e o *Histórico*; com uma aberta, o trabalho ocupa a largura toda e o botão *Voltar à lista* retorna. O formulário de nova evidência é limpo depois de criar.
+- **Evidências: barra de captura compacta**: *Tirar print* (com o atalho `Ctrl+Shift+E` no botão) é a ação principal; *Passo sem print*, *Gravar cliques* e *Gravar vídeo* ficam numa linha secundária, junto da opção *Após o print*. O passo a passo numerado foi removido.
+- Excluir um passo com print, vídeo ou provas pede confirmação.
+
+### Corrigido
+- **Gravar cliques**: clicar no próprio Hub antes de o foco trocar podia virar passo; agora é ignorado. Falha ao registrar um clique aparece na tela (antes só no log). O passo é nomeado pela janela clicada (*Clique em …*) e o anterior se recolhe a cada novo clique.
+- **Captura em monitor secundário maior que o principal** saía com resolução reduzida.
+
 ## [1.81.0] - 2026-12-03
 ### Adicionado
 - **Botão Início**: a tela de boas-vindas ganhou volta. Há um botão *Início* no cabeçalho e no menu lateral, além do atalho **Alt+I**. Reaberta no meio do uso, ela não repete a animação de abertura e o botão principal vira *Voltar ao Hub* (Esc também volta), sem trocar de aba.
