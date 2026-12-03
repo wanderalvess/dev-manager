@@ -48,6 +48,7 @@ export interface EvidenceServiceDeps {
 }
 
 const SESSION_FILE = 'session.json';
+const JIRA_API_USER_AGENT = 'DevManager-Evidence/1.0';
 const RESULTS: readonly EvidenceResult[] = ['pending', 'passed', 'failed'];
 
 /** Cabeçalhos que ajudam a diagnosticar recusas (403/401) sem expor credenciais. */
@@ -502,7 +503,12 @@ export class EvidenceService {
         }
       }
 
-      const headers = { Authorization: buildAuthorization(source.authToken, source.authEmail), 'X-Atlassian-Token': 'no-check' };
+      // User-Agent de cliente de API: com o de navegador do Electron o Jira ignora o `no-check` e responde "XSRF check failed".
+      const headers = {
+        Authorization: buildAuthorization(source.authToken, source.authEmail),
+        'X-Atlassian-Token': 'no-check',
+        'User-Agent': JIRA_API_USER_AGENT
+      };
       for (const file of files) {
         const form = new FormData();
         const name = path.basename(file);
@@ -516,7 +522,7 @@ export class EvidenceService {
       const commentUrl = `${baseUrl}/rest/api/2/issue/${issueKey}/comment`;
       const res = await this.deps.fetchImpl(commentUrl, {
         method: 'POST',
-        headers: { Authorization: headers.Authorization, 'Content-Type': 'application/json' },
+        headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify({ body: buildJiraComment(session, attached) })
       });
       if (!res.ok) throw new JiraStepError('comment', res.status, await jiraDetail(res, { step: 'comment', url: commentUrl }), undefined, commentUrl);
