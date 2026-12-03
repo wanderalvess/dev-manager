@@ -23,6 +23,7 @@ export function buildSectionSummaries(settings: Partial<AppSettings>, totalModul
     dirs: lastSegment(settings.projectsPath),
     karaf: lastSegment(settings.karafPath),
     routines: settings.winthorStartEnabled ? 'WTA ligado' : lastSegment(settings.appPath),
+    tokens: ['jira', 'confluence', 'zephyr'].filter((k) => settings.integrationCredentials?.[k as 'jira']?.hasToken || settings.integrationCredentials?.[k as 'jira']?.token).join(' · '),
     azure: settings.hasAzureDevOpsToken || settings.azureDevOpsToken ? 'token salvo' : '',
     backup: settings.expdpPath || settings.pgDumpPath ? 'caminhos definidos' : 'usando o PATH',
     ai: activeProvider ? `em uso: ${activeProvider.name}` : providers.length ? plural(providers.length, 'motor', 'motores') : '',

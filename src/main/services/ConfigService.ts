@@ -10,6 +10,12 @@ import {
 } from './config/integrationSecrets';
 import { normalizeDisabledModules } from '../../shared/appModules';
 import {
+  decryptIntegrationCredentials,
+  encryptIntegrationCredentials,
+  preserveIntegrationCredentials,
+  sanitizeIntegrationCredentials
+} from '../utils/integrationCredentialsSecrets';
+import {
   AppSettings,
   PathStatusInfo,
   MonitoredPortConfig,
@@ -435,6 +441,7 @@ export class ConfigService {
     settings.qualitySources?.forEach((qs) => {
       if (qs.apiToken) qs.apiToken = decryptSecret(qs.apiToken, dir)!;
     });
+    settings.integrationCredentials = decryptIntegrationCredentials(settings.integrationCredentials, dir);
     decryptIntegrationLayersInPlace(settings.integrationLayers, dir);
   }
 
@@ -472,6 +479,7 @@ export class ConfigService {
     clone.qualitySources = clone.qualitySources?.map((qs) =>
       qs.apiToken ? { ...qs, apiToken: encryptSecret(qs.apiToken, dir)! } : qs
     );
+    clone.integrationCredentials = encryptIntegrationCredentials(clone.integrationCredentials, dir);
     clone.integrationLayers = encryptIntegrationLayersForDisk(clone.integrationLayers, dir);
     return clone;
   }
@@ -615,6 +623,9 @@ export class ConfigService {
         const destinationChanged = !!existing && !!s.baseUrl && s.baseUrl !== existing.baseUrl;
         return { ...s, authToken: s.authToken || (destinationChanged ? '' : existing?.authToken || '') };
       });
+    }
+    if (merged.integrationCredentials) {
+      merged.integrationCredentials = preserveIntegrationCredentials(merged.integrationCredentials, current.integrationCredentials);
     }
     if (Array.isArray(merged.llmProviders)) {
       merged.llmProviders = merged.llmProviders.map((p) => {
@@ -761,6 +772,7 @@ export class ConfigService {
         authToken: ''
       }));
     }
+    sanitized.integrationCredentials = sanitizeIntegrationCredentials(sanitized.integrationCredentials);
     if (sanitized.llmProviders) {
       sanitized.llmProviders = sanitized.llmProviders.map((p) => ({
         ...p,
@@ -927,6 +939,10 @@ export class ConfigService {
       if (typeof parsed.karafUser === 'string') merged.karafUser = parsed.karafUser;
       if (typeof parsed.karafPass === 'string' && parsed.karafPass) merged.karafPass = parsed.karafPass;
       if (typeof parsed.azureDevOpsToken === 'string' && parsed.azureDevOpsToken) merged.azureDevOpsToken = parsed.azureDevOpsToken;
+
+      if (parsed.integrationCredentials && typeof parsed.integrationCredentials === 'object') {
+        merged.integrationCredentials = preserveIntegrationCredentials(parsed.integrationCredentials, current.integrationCredentials);
+      }
 
       if (Array.isArray(parsed.qualitySources)) {
         merged.qualitySources = parsed.qualitySources.map((newSrc: any) => {

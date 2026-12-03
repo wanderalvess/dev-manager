@@ -4,6 +4,18 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.83.0] - 2026-12-03
+### Adicionado
+- **Configurações › Integrações & Tokens**: URL, e-mail e token do Jira, Confluence e Zephyr passam a ser cadastrados uma vez só. Tela de início, Evidências (publicar no Jira), tarefas do Git, indexação de Docs e fontes de Qualidade leem desse cadastro.
+
+### Alterado
+- **Cypress/TAUT**: *Sincronizar .env com Oracle Ativo* também grava URL e token do Jira/Zephyr, mas só nas variáveis que o `.env` do projeto já declara (`JIRA_TOKEN`, `ZEPHYR_API_TOKEN` e similares).
+- Fontes de Docs (Jira/Confluence) já não exigem token: em branco, herdam o cadastro único. Token próprio da fonte continua valendo e tem prioridade.
+- Jira Cloud (com e-mail) agora autentica com Basic em todos os módulos; sem e-mail continua Bearer (Server/Data Center).
+
+### Segurança
+- Os tokens do cadastro único ficam criptografados em repouso (AES-256-GCM), não voltam para a tela e só são reaproveitados se a URL não mudar.
+
 ## [1.82.0] - 2026-12-03
 ### Adicionado
 - **Evidências: remover só o print**: cada passo com print ganhou *Remover print*, que apaga a imagem e o marcador do clique e mantém o passo, as provas e o roteiro. Antes só dava para excluir o passo inteiro.

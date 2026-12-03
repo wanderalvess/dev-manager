@@ -1,3 +1,4 @@
+import { buildAuthorization, resolveJiraSources } from '../../shared/integrationCredentials';
 import fs from 'fs';
 import path from 'path';
 import {
@@ -732,8 +733,9 @@ export class GitAzureService {
     const cleanQuery = query ? query.trim() : '';
 
     // 1. Jira Sources configurados
-    if (Array.isArray(settings.jiraSources) && settings.jiraSources.length > 0) {
-      for (const js of settings.jiraSources) {
+    const jiraSources = resolveJiraSources(settings);
+    if (jiraSources.length > 0) {
+      for (const js of jiraSources) {
         if (js.enabled === false || !js.baseUrl || !js.authToken) continue;
         try {
           const base = js.baseUrl.replace(/\/+$/, '');
@@ -757,7 +759,7 @@ export class GitAzureService {
             method: 'GET',
             headers: {
               Accept: 'application/json',
-              Authorization: `Bearer ${js.authToken}`
+              Authorization: buildAuthorization(js.authToken, js.authEmail)
             },
             timeout: 10000
           });

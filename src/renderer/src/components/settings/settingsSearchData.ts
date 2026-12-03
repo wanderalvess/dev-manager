@@ -26,6 +26,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { id: 'field-karafUser', tab: 'karaf', label: 'Usuário Karaf (SSH)', keywords: 'karaf usuario ssh client.bat' },
   { id: 'field-karafPass', tab: 'karaf', label: 'Senha Karaf', keywords: 'karaf senha password ssh' },
   { id: 'field-apmInstrumentation', tab: 'karaf', label: 'Telemetria APM (OpenTelemetry Java Agent)', keywords: 'telemetria apm opentelemetry otel javaagent traces karaf logs' },
+  { id: 'field-tokens', tab: 'tokens', label: 'Tokens do Jira, Confluence e Zephyr', keywords: 'jira confluence zephyr token pat api email url credencial integracao cadastro unico cypress' },
   { id: 'field-azure', tab: 'azure', label: 'Token / Organização Azure DevOps', keywords: 'azure devops git token pat organizacao pull request branch' },
   { id: 'field-services', tab: 'debug', label: 'Serviços Windows Monitorados', keywords: 'servicos windows service monitorado parar iniciar' },
   { id: 'field-processes', tab: 'debug', label: 'Processos Conflitantes (Kill)', keywords: 'processos kill matar finalizar conflitante' },
