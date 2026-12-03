@@ -1,3 +1,4 @@
+import { buildAuthorization, resolveJiraSources } from '../../shared/integrationCredentials';
 import type { AppSettings, JiraSourceConfig } from '../../shared/types';
 import {
   JQL_DUE_SOON,
@@ -49,7 +50,7 @@ export class JiraTodayService {
   ) {}
 
   public async getToday(force = false): Promise<JiraTodayReport> {
-    const source = pickJiraSource(this.getSettings().jiraSources);
+    const source = pickJiraSource(resolveJiraSources(this.getSettings()));
     if (!source) return emptyJiraToday();
     if (!isSafeUrl(source.baseUrl)) return emptyJiraToday({ configured: true, error: 'A URL da fonte Jira não é válida.' });
     if (!force && this.cache && this.cache.sourceId === source.id && Date.now() - this.cache.at < CACHE_MS) return this.cache.report;
@@ -139,7 +140,7 @@ export class JiraTodayService {
     try {
       const res = await this.fetchImpl(`${source.baseUrl.replace(/\/+$/, '')}${pathAndQuery}`, {
         signal: controller.signal,
-        headers: { Accept: 'application/json', Authorization: `Bearer ${source.authToken}` }
+        headers: { Accept: 'application/json', Authorization: buildAuthorization(source.authToken, source.authEmail) }
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return (await res.json()) as T;

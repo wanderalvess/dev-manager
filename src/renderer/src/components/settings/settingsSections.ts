@@ -6,6 +6,7 @@ export type SettingsTab =
   | 'karaf'
   | 'routines'
   | 'azure'
+  | 'tokens'
   | 'backup'
   | 'ai'
   | 'quality'
@@ -44,6 +45,11 @@ export const SETTINGS_SECTIONS: Record<SettingsTab, SettingsSectionDef> = {
     label: 'Git & Azure DevOps',
     description: 'Branch dos pull requests, acesso ao dev.azure.com e onde salvar os artefatos de pipeline.'
   },
+  tokens: {
+    id: 'tokens',
+    label: 'Integrações & Tokens',
+    description: 'Cadastre uma vez a URL e o token do Jira, Confluence e Zephyr. Docs, Evidências, Git e Qualidade leem daqui.'
+  },
   backup: { id: 'backup', label: 'Banco & Backup', description: 'As ferramentas de linha de comando que o Hub usa para fazer e restaurar backups.' },
   ai: { id: 'ai', label: 'IA & LLM', description: 'O motor que responde no Hub: Docs, análise de logs e explicações de SQL. Use a sua própria chave.' },
   quality: {
@@ -76,7 +82,7 @@ export const SETTINGS_SECTIONS: Record<SettingsTab, SettingsSectionDef> = {
 export const SETTINGS_SECTION_GROUPS: SettingsSectionGroup[] = [
   { title: null, sections: ['overview'] },
   { title: 'Essencial', sections: ['dirs', 'karaf', 'routines'] },
-  { title: 'Conexões', sections: ['azure', 'backup', 'ai', 'quality'] },
+  { title: 'Conexões', sections: ['tokens', 'azure', 'backup', 'ai', 'quality'] },
   { title: 'Operação', sections: ['debug', 'ports', 'logs', 'integration'] },
   { title: 'Preferências', sections: ['appearance', 'usage'] }
 ];

@@ -623,6 +623,8 @@ export interface AppSettings {
   confluenceSources?: ConfluenceSourceConfig[];
   /** Projetos/JQLs do Jira indexados como fonte adicional de documentação do RAG */
   jiraSources?: JiraSourceConfig[];
+  /** Cadastro único de URL/e-mail/token por serviço (Jira, Confluence, Zephyr). Fontes e módulos herdam daqui quando não têm credencial própria. */
+  integrationCredentials?: IntegrationCredentials;
   /** Último docker-compose.yml e profile usados na página de Containers, lembrados entre sessões. */
   dockerComposeConfig?: { filePath?: string; profile?: string };
   /** Arquivos de log configurados para acompanhamento em tempo real (Tail) */
@@ -758,14 +760,32 @@ export interface ConfluenceSourceConfig {
   enabled: boolean;
 }
 
+export type IntegrationCredentialKey = 'jira' | 'confluence' | 'zephyr';
+
+/** Credencial compartilhada de um serviço externo, cadastrada uma vez em Configurações › Integrações & Tokens. */
+export interface SharedCredential {
+  /** URL base do serviço, sem sufixo de API. */
+  baseUrl: string;
+  /** E-mail do token — presente = Basic auth (Cloud); ausente = Bearer (Server/Data Center). */
+  email?: string;
+  /** Token de API/PAT. Criptografado em repouso (AES-256-GCM); vazio quando sanitizado para o renderer (ver `hasToken`). */
+  token: string;
+  /** Calculado no sanitize: token já salvo, sem expô-lo ao renderer. */
+  hasToken?: boolean;
+}
+
+export type IntegrationCredentials = Partial<Record<IntegrationCredentialKey, SharedCredential>>;
+
 /** Projeto/JQL do Jira indexado como fonte adicional de documentação do RAG (issues viram "documentos"). */
 export interface JiraSourceConfig {
   id: string;
   name: string;
   /** URL base do Jira, sem sufixo /rest (ex: https://empresa.atlassian.net ou https://jira.empresa.com). */
   baseUrl: string;
-  /** Personal Access Token / API token. Criptografado em repouso (AES-256-GCM, ver ConfigService.encryptSecretsForDisk); trafega em texto plano no IPC/REST/MCP local. */
+  /** Personal Access Token / API token. Criptografado em repouso (AES-256-GCM, ver ConfigService.encryptSecretsForDisk); trafega em texto plano no IPC/REST/MCP local. Vazio = usa o cadastro único (`integrationCredentials.jira`). */
   authToken: string;
+  /** E-mail do token (Jira Cloud, Basic auth). Ausente = Bearer (Server/Data Center). */
+  authEmail?: string;
   projectKey?: string;
   /** JQL customizado; se ausente, usa "project = <projectKey> ORDER BY updated DESC". */
   jql?: string;

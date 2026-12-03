@@ -1,3 +1,4 @@
+import { resolveConfluenceSources, resolveJiraSources } from '../../shared/integrationCredentials';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
@@ -393,12 +394,12 @@ export class DocsIndexService {
       sources.push(new LocalFolderSource(folder.path, folder.label));
     }
 
-    for (const confluenceConfig of settings.confluenceSources || []) {
+    for (const confluenceConfig of resolveConfluenceSources(settings)) {
       if (!confluenceConfig.enabled || !confluenceConfig.baseUrl || !confluenceConfig.authToken) continue;
       sources.push(new ConfluenceSource(confluenceConfig));
     }
 
-    for (const jiraConfig of settings.jiraSources || []) {
+    for (const jiraConfig of resolveJiraSources(settings)) {
       if (!jiraConfig.enabled || !jiraConfig.baseUrl || !jiraConfig.authToken) continue;
       sources.push(new JiraSource(jiraConfig));
     }

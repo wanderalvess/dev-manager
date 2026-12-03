@@ -1,17 +1,17 @@
 import { useState } from 'react';
-import type { QualitySourceConfig, QualitySourceTemplate } from '../../../../shared/types';
+import type { AppSettings, QualitySourceConfig, QualitySourceTemplate } from '../../../../shared/types';
 import { removeById, upsertById } from '../../utils/settingsListEditors';
 import type { SetSettings } from './settingsHookTypes';
 
 type QualityTestResult = { success: boolean; message: string };
 
 /** Valida só os parâmetros preenchidos: nenhuma requisição é feita (a sincronização com a fonte ainda não existe). */
-export function validateQualitySourceLocally(source: QualitySourceConfig): QualityTestResult {
+export function validateQualitySourceLocally(source: QualitySourceConfig, sharedTokenSaved = false): QualityTestResult {
   if (!source.baseUrl || !source.baseUrl.startsWith('http')) {
     return { success: false, message: 'URL Base inválida. Deve iniciar com http:// ou https://' };
   }
-  if (!source.apiToken && !source.hasApiToken) {
-    return { success: false, message: 'Token de autenticação não configurado.' };
+  if (!source.apiToken && !source.hasApiToken && !sharedTokenSaved) {
+    return { success: false, message: 'Token de autenticação não configurado. Cadastre em Configurações › Integrações & Tokens.' };
   }
   return {
     success: true,
@@ -20,7 +20,8 @@ export function validateQualitySourceLocally(source: QualitySourceConfig): Quali
 }
 
 /** Fontes de teste (Zephyr / Jira / Azure Test Plans): formulário de edição, ativa/habilitada e checagem local. */
-export function useQualitySources(setSettings: SetSettings) {
+export function useQualitySources(setSettings: SetSettings, settings?: Partial<Pick<AppSettings, 'integrationCredentials'>>) {
+  const creds = settings?.integrationCredentials;
   const [editingQualitySource, setEditingQualitySource] = useState<Partial<QualitySourceConfig> | null>(null);
   const [showQualityToken, setShowQualityToken] = useState(false);
   const [testingQualityId, setTestingQualityId] = useState<string | null>(null);
@@ -83,10 +84,14 @@ export function useQualitySources(setSettings: SetSettings) {
   };
 
   const handleTestQualityConnection = (source: QualitySourceConfig) => {
+    const zephyr = creds?.zephyr;
+    const jira = creds?.jira;
+    const shared = source.type === 'jira' ? jira : zephyr;
+    const sharedTokenSaved = Boolean(shared?.hasToken || shared?.token);
     setTestingQualityId(source.id);
     // Atraso curto só para o indicador de "testando" aparecer: a checagem é local e instantânea
     window.setTimeout(() => {
-      setQualityTestResults((prev) => ({ ...prev, [source.id]: validateQualitySourceLocally(source) }));
+      setQualityTestResults((prev) => ({ ...prev, [source.id]: validateQualitySourceLocally(source, sharedTokenSaved) }));
       setTestingQualityId(null);
     }, 600);
   };

@@ -182,8 +182,7 @@ export const DocSettingsConfluenceSection: React.FC<DocSettingsConfluenceSection
             <label className="text-2xs font-bold text-foreground">Token de API / PAT</label>
             <input
               type="password"
-              required
-              placeholder="Token de Acesso"
+              placeholder="Vazio = usa o token de Configurações › Integrações & Tokens"
               value={editing.authToken || ''}
               onChange={(e) => setEditing({ ...editing, authToken: e.target.value })}
               className={`${INPUT_BASE} font-mono`}

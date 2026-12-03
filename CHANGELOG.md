@@ -4,6 +4,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Adicionado
+- **Configurações › Integrações & Tokens**: URL, e-mail e token do Jira, Confluence e Zephyr passam a ser cadastrados uma vez só. Tela de início, Evidências (publicar no Jira), tarefas do Git, indexação de Docs e fontes de Qualidade leem desse cadastro.
+
+### Alterado
+- Fontes de Docs (Jira/Confluence) já não exigem token: em branco, herdam o cadastro único. Token próprio da fonte continua valendo e tem prioridade.
+- Jira Cloud (com e-mail) agora autentica com Basic em todos os módulos; sem e-mail continua Bearer (Server/Data Center).
+
+### Segurança
+- Os tokens do cadastro único ficam criptografados em repouso (AES-256-GCM), não voltam para a tela e só são reaproveitados se a URL não mudar.
+
 ## [1.81.0] - 2026-12-03
 ### Adicionado
 - **Botão Início**: a tela de boas-vindas ganhou volta. Há um botão *Início* no cabeçalho e no menu lateral, além do atalho **Alt+I**. Reaberta no meio do uso, ela não repete a animação de abertura e o botão principal vira *Voltar ao Hub* (Esc também volta), sem trocar de aba.

@@ -1,3 +1,4 @@
+import { buildAuthorization, resolveJiraSources } from '../../shared/integrationCredentials';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -75,7 +76,7 @@ class JiraStepError extends Error {
   describe(alreadyAttached: readonly string[]): string {
     const where = this.url ? ` Endereço chamado: ${this.url}. Se o seu Jira usa um caminho extra (ex.: /jira), inclua-o na URL base.` : '';
     const why = this.detail ? ` Resposta do Jira: "${this.detail}".` : '';
-    if (this.status === 401) return 'O Jira recusou o token (HTTP 401). Confira o token em Documentação › Confluence & Jira.';
+    if (this.status === 401) return 'O Jira recusou o token (HTTP 401). Confira o token em Configurações › Integrações & Tokens.';
     if (this.step === 'attach') {
       const cause = this.status === 403 || this.status === 404 ? ' Costuma ser anexo desativado no Jira ou falta da permissão "Criar anexos" nessa tarefa.' : '';
       const state = alreadyAttached.length ? ` Já foram enviados: ${alreadyAttached.join(', ')}.` : ' Nada foi publicado ainda; dá para publicar só o comentário.';
@@ -428,8 +429,8 @@ export class EvidenceService {
   async publishToJira(id: string, rawKey: string, opts: { includeVideos: boolean; attachFiles?: boolean }): Promise<EvidenceJiraResult> {
     const issueKey = normalizeJiraKey(rawKey);
     if (!issueKey) return { success: false, error: 'Chave do Jira inválida (ex.: WT-123).' };
-    const source = pickJiraSource(this.deps.getSettings().jiraSources);
-    if (!source) return { success: false, error: 'Cadastre um Jira com token em Documentação › Confluence & Jira.' };
+    const source = pickJiraSource(resolveJiraSources(this.deps.getSettings()));
+    if (!source) return { success: false, error: 'Cadastre o token do Jira em Configurações › Integrações & Tokens.' };
     const baseUrl = source.baseUrl.trim().replace(/\/+$/, '');
     if (!isSafeUrl(baseUrl)) return { success: false, error: 'URL do Jira inválida.' };
 
@@ -463,7 +464,7 @@ export class EvidenceService {
         }
       }
 
-      const headers = { Authorization: `Bearer ${source.authToken}`, 'X-Atlassian-Token': 'no-check' };
+      const headers = { Authorization: buildAuthorization(source.authToken, source.authEmail), 'X-Atlassian-Token': 'no-check' };
       for (const file of files) {
         const form = new FormData();
         const name = path.basename(file);
@@ -490,13 +491,13 @@ export class EvidenceService {
   async lookupIssue(rawKey: string): Promise<EvidenceJiraIssue> {
     const issueKey = normalizeJiraKey(rawKey);
     if (!issueKey) return { success: false, error: 'Chave do Jira inválida (ex.: WT-123).' };
-    const source = pickJiraSource(this.deps.getSettings().jiraSources);
-    if (!source) return { success: false, error: 'Cadastre um Jira com token em Documentação › Confluence & Jira.' };
+    const source = pickJiraSource(resolveJiraSources(this.deps.getSettings()));
+    if (!source) return { success: false, error: 'Cadastre o token do Jira em Configurações › Integrações & Tokens.' };
     const baseUrl = source.baseUrl.trim().replace(/\/+$/, '');
     if (!isSafeUrl(baseUrl)) return { success: false, error: 'URL do Jira inválida.' };
     try {
       const res = await this.deps.fetchImpl(`${baseUrl}/rest/api/2/issue/${issueKey}?fields=summary,status,assignee`, {
-        headers: { Authorization: `Bearer ${source.authToken}`, Accept: 'application/json' }
+        headers: { Authorization: buildAuthorization(source.authToken, source.authEmail), Accept: 'application/json' }
       });
       if (res.status === 404) return { success: false, error: `Issue ${issueKey} não encontrada.` };
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
