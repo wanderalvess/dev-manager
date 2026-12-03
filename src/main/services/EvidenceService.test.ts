@@ -102,9 +102,9 @@ describe('EvidenceService', () => {
     expect(updated.steps[0].result).toBe('failed');
 
     expect(svc.saveVideo(s.id, Buffer.from('abc')).videos).toEqual(['video-01.webm']);
-    expect(svc.list()).toMatchObject([{ id: s.id, stepCount: 1, failed: 1, videoCount: 1 }]);
+    expect(svc.list()).toMatchObject([{ id: s.id, stepCount: 2, failed: 1, videoCount: 1 }]); // o vídeo gravado vira um passo "Gravação" pendente
 
-    expect(svc.deleteStep(s.id, step.id).steps).toHaveLength(0);
+    expect(svc.deleteStep(s.id, step.id).steps).toHaveLength(1);
     expect(fs.existsSync(path.join(svc.getSessionDir(s.id), step.screenshot!))).toBe(false);
   });
 
