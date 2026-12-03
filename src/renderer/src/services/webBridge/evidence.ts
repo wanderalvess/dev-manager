@@ -18,6 +18,7 @@ export function createEvidenceApi() {
     evidenceUpdateSession: desktopOnly,
     evidenceUpdateStep: desktopOnly,
     evidenceDeleteStep: desktopOnly,
+    evidenceRemoveScreenshot: desktopOnly,
     evidenceSaveVideo: desktopOnly,
     evidenceAddBlock: desktopOnly,
     evidenceUpdateBlock: desktopOnly,
@@ -37,6 +38,7 @@ export function createEvidenceApi() {
     evidenceSetActions: desktopOnly,
     evidenceReplay: desktopOnly,
     onEvidenceAutoStep: () => () => undefined,
+    onEvidenceAutoError: () => () => undefined,
     onEvidenceReplayProgress: () => () => undefined,
     onEvidenceHotkey: () => () => undefined
   } satisfies Partial<ElectronAPI>;

@@ -273,6 +273,18 @@ export class EvidenceService {
     return this.write(session);
   }
 
+  /** Remove só o print do passo (arquivo e marcador do clique); o passo, as provas e o roteiro continuam. */
+  removeScreenshot(id: string, stepId: string): EvidenceSession {
+    const session = this.get(id);
+    const step = this.findStep(session, stepId);
+    if (step.screenshot && isValidEvidenceFileName(step.screenshot)) {
+      fs.rmSync(path.join(this.dirOf(id), step.screenshot), { force: true });
+    }
+    delete step.screenshot;
+    delete step.marker;
+    return this.write(session);
+  }
+
   private findStep(session: EvidenceSession, stepId: string): EvidenceStep {
     const step = session.steps.find((s) => s.id === stepId);
     if (!step) throw new Error('Passo não encontrado.');

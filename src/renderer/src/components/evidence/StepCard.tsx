@@ -78,15 +78,16 @@ export interface StepCardProps {
   /** Durante a gravação de cliques cada clique cria um passo; o convite só atrapalharia. */
   suppressPrompt: boolean;
   suggestion?: ApiSuggestion;
-  image: Omit<StepImageProps, 'name' | 'sessionId' | 'marker'>;
+  image: Omit<StepImageProps, 'name' | 'sessionId' | 'marker' | 'onRemove'>;
   blocksApi: StepBlocksApi;
   onDismissFresh: () => void;
   onUpdate: (patch: EvidenceStepPatch) => void;
   onDelete: () => void;
+  onRemoveScreenshot: () => void;
   onSetActions: (actions: EvidenceAction[]) => void;
 }
 
-export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onSetActions }) => {
+export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onRemoveScreenshot, onSetActions }) => {
   const [open, setOpen] = useState(fresh);
   const [request, setRequest] = useState<ComposeRequest | null>(null);
   const blocks = step.blocks ?? [];
@@ -102,6 +103,11 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
   useEffect(() => {
     if (fresh) setOpen(true);
   }, [fresh]);
+
+  // Gravando cliques, cada clique cria um passo e o anterior se recolhe: senão a lista vira uma pilha de prints abertos.
+  useEffect(() => {
+    if (suppressPrompt && !fresh) setOpen(false);
+  }, [suppressPrompt, fresh]);
 
   useEffect(() => {
     if (eligible && afterCapture === 'api') pick('api');
@@ -151,14 +157,14 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
           </span>
         )}
         <ResultChips value={step.result} onChange={(result) => onUpdate({ result })} />
-        <button type="button" title="Excluir passo" className="shrink-0 p-2 rounded-[10px] text-muted-foreground hover:text-red-600 hover:bg-muted cursor-pointer" onClick={onDelete}>
+        <button type="button" title="Excluir passo" className="shrink-0 p-2 rounded-[10px] text-muted-foreground hover:text-red-600 hover:bg-muted cursor-pointer" onClick={() => (blocks.length === 0 && !step.screenshot && !step.video) || window.confirm(`Excluir o passo ${index + 1} com print/provas?`) ? onDelete() : undefined}>
           <Trash2 className="w-4 h-4" />
         </button>
       </div>
 
       {open && (
         <div className="px-4 pb-4 pt-1 space-y-4">
-          {step.screenshot && <StepImage {...image} name={step.screenshot} sessionId={sessionId} marker={step.marker} />}
+          {step.screenshot && <StepImage {...image} name={step.screenshot} sessionId={sessionId} marker={step.marker} onRemove={onRemoveScreenshot} />}
           {step.video && <StepVideo sessionId={sessionId} name={step.video} />}
 
           {showPrompt && <AfterCapturePrompt hasShot={!!step.screenshot} hasVideo={!!step.video} hasLastApi={!!suggestion} onPick={pick} onSkip={onDismissFresh} />}

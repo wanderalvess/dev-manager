@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { ImageOff, Pencil } from 'lucide-react';
 import type { EvidenceMarker } from '../../../../shared/evidenceTypes';
 import { ImageAnnotator } from './ImageAnnotator';
 
@@ -9,10 +9,12 @@ export type StepImageProps = {
   getImage: (name: string) => Promise<string | null>;
   saveImage: (name: string, dataUrl: string) => Promise<boolean>;
   marker?: EvidenceMarker;
+  /** Remove só o print; o passo e as provas ficam. */
+  onRemove?: () => void;
 };
 
 /** Print do passo: miniatura que amplia ao clicar, com o marcador do clique e o editor de anotações. */
-export const StepImage: React.FC<StepImageProps> = ({ name, sessionId, getImage, saveImage, marker }) => {
+export const StepImage: React.FC<StepImageProps> = ({ name, sessionId, getImage, saveImage, marker, onRemove }) => {
   const [src, setSrc] = useState<string | null>(null);
   const [large, setLarge] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -49,6 +51,16 @@ export const StepImage: React.FC<StepImageProps> = ({ name, sessionId, getImage,
         <button type="button" className="inline-flex items-center gap-1 hover:text-foreground cursor-pointer" onClick={() => setEditing(true)}>
           <Pencil className="w-3.5 h-3.5" /> Anotar
         </button>
+        {onRemove && (
+          <button
+            type="button"
+            title="Remove só o print; o passo e as provas continuam"
+            className="inline-flex items-center gap-1 hover:text-red-600 cursor-pointer"
+            onClick={() => window.confirm('Remover o print deste passo? O passo, as provas e o roteiro continuam.') && onRemove()}
+          >
+            <ImageOff className="w-3.5 h-3.5" /> Remover print
+          </button>
+        )}
       </div>
       {editing && <ImageAnnotator src={src} onSave={handleSave} onClose={() => setEditing(false)} />}
     </div>

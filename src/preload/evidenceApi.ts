@@ -1,6 +1,7 @@
 import { ipcRenderer } from 'electron';
 import type { EvidenceReportOptions } from '../shared/evidenceReportOptions';
 import {
+  EVIDENCE_AUTO_ERROR_EVENT,
   EVIDENCE_AUTO_EVENT,
   EVIDENCE_HOTKEY_EVENT,
   EVIDENCE_REPLAY_EVENT,
@@ -39,6 +40,7 @@ export const evidenceApi = {
   evidenceUpdateStep: (id: string, stepId: string, patch: EvidenceStepPatch): Promise<EvidenceSession> =>
     ipcRenderer.invoke('evidence:update-step', id, stepId, patch),
   evidenceDeleteStep: (id: string, stepId: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:delete-step', id, stepId),
+  evidenceRemoveScreenshot: (id: string, stepId: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:remove-screenshot', id, stepId),
   evidenceSaveVideo: (id: string, data: ArrayBuffer): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:save-video', id, data),
   evidenceAddBlock: (id: string, stepId: string, input: EvidenceBlockInput): Promise<EvidenceSession> =>
     ipcRenderer.invoke('evidence:add-block', id, stepId, input),
@@ -69,6 +71,11 @@ export const evidenceApi = {
     const listener = (_: unknown, session: EvidenceSession | null) => callback(session);
     ipcRenderer.on(EVIDENCE_AUTO_EVENT, listener);
     return () => ipcRenderer.removeListener(EVIDENCE_AUTO_EVENT, listener);
+  },
+  onEvidenceAutoError: (callback: (message: string) => void): (() => void) => {
+    const listener = (_: unknown, message: string) => callback(message);
+    ipcRenderer.on(EVIDENCE_AUTO_ERROR_EVENT, listener);
+    return () => ipcRenderer.removeListener(EVIDENCE_AUTO_ERROR_EVENT, listener);
   },
   onEvidenceReplayProgress: (callback: (progress: EvidenceReplayProgress) => void): (() => void) => {
     const listener = (_: unknown, progress: EvidenceReplayProgress) => callback(progress);

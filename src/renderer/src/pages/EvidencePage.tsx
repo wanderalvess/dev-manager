@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Camera, ClipboardList, FileText, MousePointerClick, FolderOpen, NotebookPen, Play, Presentation, Save, Send, SlidersHorizontal, Square, Trash2, Video } from 'lucide-react';
-import { EVIDENCE_HOTKEY, RESULT_LABEL, guessJiraKey, parseHttpRequestText, summarizeEvidence, type EvidenceJiraIssue, type EvidenceKind, type EvidenceResult, type EvidenceSession } from '../../../shared/evidenceTypes';
+import { ArrowLeft, Camera, ChevronDown, ClipboardList, FileText, MousePointerClick, FolderOpen, NotebookPen, Play, Presentation, Save, Send, SlidersHorizontal, Square, Trash2, Video } from 'lucide-react';
+import { RESULT_LABEL, guessJiraKey, parseHttpRequestText, summarizeEvidence, type EvidenceJiraIssue, type EvidenceKind, type EvidenceReportLayout, type EvidenceResult, type EvidenceSession } from '../../../shared/evidenceTypes';
 import type { ApiSuggestion } from '../components/evidence/StepBlocks';
 import { JiraPublishModal } from '../components/evidence/JiraPublishModal';
 import { PrDescriptionModal } from '../components/evidence/PrDescriptionModal';
@@ -9,8 +9,8 @@ import { SessionDetails } from '../components/evidence/SessionDetails';
 import { StepCard, type AfterCaptureMode } from '../components/evidence/StepCard';
 
 const AFTER_CAPTURE_OPTIONS: { value: AfterCaptureMode; label: string }[] = [
-  { value: 'ask', label: 'Perguntar se quero provar com API/SQL' },
-  { value: 'api', label: 'Abrir direto a prova de API' },
+  { value: 'ask', label: 'Perguntar sobre API/SQL' },
+  { value: 'api', label: 'Abrir prova de API' },
   { value: 'off', label: 'Não sugerir nada' }
 ];
 import { QualityPageShell } from '../components/quality/page/QualityPageShell';
@@ -22,6 +22,8 @@ interface EvidencePageProps {
 
 const BTN =
   'h-10 px-3 border border-border rounded-[10px] bg-card hover:bg-muted text-sm font-medium text-foreground flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+const BTN_SM =
+  'h-8 px-2.5 border border-border rounded-[10px] bg-card hover:bg-muted text-xs font-medium text-foreground flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 const BTN_PRIMARY =
   'h-10 px-4 rounded-[10px] bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 const INPUT = 'h-10 px-3 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full';
@@ -40,15 +42,13 @@ function lastApiSuggestion(session: EvidenceSession): ApiSuggestion | undefined 
   return undefined;
 }
 
-const FLOW = ['Capture o passo', 'Complemente com API ou SQL', 'Gere o relatório'];
-
 const RESULT_STYLE: Record<EvidenceResult, string> = {
   pending: 'bg-muted text-muted-foreground',
   passed: 'bg-green-600 text-white',
   failed: 'bg-red-600 text-white'
 };
 
-const NewSessionForm: React.FC<{ busy: boolean; lookupIssue: (key: string) => Promise<EvidenceJiraIssue>; onCreate: (input: { task: string; title: string; kind: EvidenceKind; tester: string; environment: string }) => void }> = ({
+const NewSessionForm: React.FC<{ busy: boolean; lookupIssue: (key: string) => Promise<EvidenceJiraIssue>; onCreate: (input: { task: string; title: string; kind: EvidenceKind; tester: string; environment: string }) => Promise<unknown> }> = ({
   busy,
   lookupIssue,
   onCreate
@@ -72,6 +72,18 @@ const NewSessionForm: React.FC<{ busy: boolean; lookupIssue: (key: string) => Pr
     if (res.summary && !title.trim()) setTitle(res.summary);
     if (res.assignee && !tester.trim()) setTester(res.assignee);
     setJiraInfo({ kind: 'info', text: `${res.issueKey}: ${res.summary ?? ''}${res.status ? ` · ${res.status}` : ''}` });
+  };
+
+  const submit = async () => {
+    const ok = await onCreate({ task, title, kind, tester, environment });
+    // Só limpa quando a evidência foi criada: se falhar, o que foi digitado continua para tentar de novo.
+    if (!ok) return;
+    setTask('');
+    setTitle('');
+    setKind('qa');
+    setTester('');
+    setEnvironment('');
+    setJiraInfo(null);
   };
 
   return (
@@ -118,9 +130,51 @@ const NewSessionForm: React.FC<{ busy: boolean; lookupIssue: (key: string) => Pr
         <label className={LABEL}>Ambiente</label>
         <textarea className={TEXTAREA} rows={2} placeholder="Versão / branch / banco" value={environment} onChange={(e) => setEnvironment(e.target.value)} />
       </div>
-      <button type="button" className={`${BTN_PRIMARY} w-full`} disabled={busy} onClick={() => onCreate({ task, title, kind, tester, environment })}>
+      <button type="button" className={`${BTN_PRIMARY} w-full`} disabled={busy} onClick={() => void submit()}>
         Iniciar evidência
       </button>
+    </div>
+  );
+};
+
+const MENU_ITEM = 'w-full px-3 py-2 text-left text-sm text-foreground hover:bg-muted flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+
+/** Todas as saídas do relatório num só botão: abre ao clicar ou ao passar o mouse, sem esconder nada atrás de um "Outros". */
+const ReportMenu: React.FC<{ busy: boolean; onReport: (withPdf: boolean, layout: EvidenceReportLayout) => void; onOpenFolder: () => void }> = ({ busy, onReport, onOpenFolder }) => {
+  const [open, setOpen] = useState(false);
+  const pick = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
+  return (
+    <div className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+      <button type="button" className={BTN} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <FileText className="w-3.5 h-3.5" /> Gerar relatório <ChevronDown className="w-3.5 h-3.5" />
+      </button>
+      {open && (
+        // pt-1 em vez de margem: sem vão entre o botão e o menu, o hover não se perde no caminho.
+        <div className="absolute left-0 bottom-full pb-1 z-20 min-w-[240px]">
+          <div role="menu" className="rounded-[10px] border border-border bg-card shadow-lg py-1 overflow-hidden">
+            <div className="px-3 pt-1 pb-0.5 text-2xs font-semibold uppercase text-muted-foreground">Relatório</div>
+            <button type="button" role="menuitem" className={MENU_ITEM} disabled={busy} onClick={pick(() => onReport(false, 'document'))}>
+              <FileText className="w-3.5 h-3.5" /> Abrir HTML
+            </button>
+            <button type="button" role="menuitem" className={MENU_ITEM} disabled={busy} onClick={pick(() => onReport(true, 'document'))}>
+              <FileText className="w-3.5 h-3.5" /> Gerar PDF
+            </button>
+            <div className="px-3 pt-2 pb-0.5 text-2xs font-semibold uppercase text-muted-foreground border-t border-border mt-1">Slides (uma página por passo)</div>
+            <button type="button" role="menuitem" className={MENU_ITEM} disabled={busy} onClick={pick(() => onReport(false, 'slides'))}>
+              <Presentation className="w-3.5 h-3.5" /> Abrir HTML
+            </button>
+            <button type="button" role="menuitem" className={MENU_ITEM} disabled={busy} onClick={pick(() => onReport(true, 'slides'))}>
+              <Presentation className="w-3.5 h-3.5" /> Gerar PDF
+            </button>
+            <button type="button" role="menuitem" className={`${MENU_ITEM} border-t border-border mt-1`} onClick={pick(onOpenFolder)}>
+              <FolderOpen className="w-3.5 h-3.5" /> Abrir pasta da evidência
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -155,15 +209,17 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
     setCustomizingReport(false);
   }, [session?.id]);
 
+  const selectedSource = ev.sources.find((s) => s.id === ev.sourceId);
   const summary = session ? summarizeEvidence(session.steps) : null;
   const suggestion = session ? lastApiSuggestion(session) : undefined;
 
   return (
     <QualityPageShell icon={Camera} title="Evidências" description="Grave tela, tire prints e registre passos de teste ou desenvolvimento em relatório HTML/PDF.">
-      <div className="flex-1 overflow-auto px-4 py-3 md:px-5 md:py-4 grid gap-4 lg:grid-cols-[360px_1fr] content-start">
-        <div className="space-y-4">
-          <NewSessionForm busy={ev.busy} lookupIssue={ev.lookupIssue} onCreate={(input) => void ev.create(input)} />
-          <div className={CARD}>
+      <div className={`flex-1 overflow-auto px-4 py-3 md:px-5 md:py-4 grid gap-4 content-start ${session ? '' : 'lg:grid-cols-[400px_1fr]'}`}>
+        {!session && (
+          <>
+          <NewSessionForm busy={ev.busy} lookupIssue={ev.lookupIssue} onCreate={(input) => ev.create(input)} />
+          <div className={`${CARD} self-start`}>
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-base font-semibold text-foreground">Histórico</h2>
               <button type="button" className={BTN} onClick={() => void ev.openFolder(true)}>
@@ -173,7 +229,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
             {ev.sessions.length === 0 && <p className="text-[13px] text-muted-foreground py-2">Nenhuma evidência gravada ainda.</p>}
             <ul className="space-y-1">
               {ev.sessions.map((s) => (
-                <li key={s.id} className={`flex items-center gap-2 rounded-[10px] px-3 py-2 text-xs transition-colors ${session?.id === s.id ? 'bg-muted' : 'hover:bg-muted/60'}`}>
+                <li key={s.id} className={`flex items-center gap-2 rounded-[10px] px-3 py-2 text-xs transition-colors hover:bg-muted/60`}>
                   <button type="button" className="flex-1 text-left min-w-0" onClick={() => void ev.open(s.id)}>
                     <div className="text-sm font-medium text-foreground truncate">{s.title}</div>
                     <div className="text-muted-foreground">
@@ -193,20 +249,13 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
               ))}
             </ul>
           </div>
-        </div>
+          </>
+        )}
 
-        <div className="space-y-4 min-w-0">
+        <div className={`space-y-4 min-w-0 ${session ? '' : `lg:col-span-2 order-first ${ev.message ? '' : 'hidden'}`}`}>
           {ev.message && (
             <div className={`text-[13px] rounded-[10px] px-3 py-2.5 border bg-card ${ev.message.kind === 'error' ? 'border-red-500/50 text-red-600' : 'border-border text-foreground'}`}>
               {ev.message.text}
-            </div>
-          )}
-
-          {!session && (
-            <div className="bg-card rounded-[14px] p-12 border border-border shadow-xs flex flex-col items-center gap-3 text-center">
-              <Camera className="w-8 h-8 text-muted-foreground" />
-              <p className="text-base font-semibold text-foreground">Nenhuma evidência aberta</p>
-              <p className="text-[13px] text-muted-foreground max-w-md">Inicie uma nova evidência ao lado ou abra uma do histórico para gravar a tela, tirar prints e registrar os passos.</p>
             </div>
           )}
 
@@ -221,78 +270,75 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     </p>
                   </div>
                   <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${RESULT_STYLE[summary.verdict]}`}>{RESULT_LABEL[summary.verdict]}</span>
-                  <button type="button" className={BTN} onClick={ev.close}>
-                    Fechar
+                  <button type="button" className={BTN} title="Fecha esta evidência e volta para a lista" onClick={ev.close}>
+                    <ArrowLeft className="w-3.5 h-3.5" /> Voltar à lista
                   </button>
                 </div>
 
                 <SessionDetails session={session} onUpdate={(patch) => void ev.updateSession(patch)} />
 
                 <div className="border-t border-border pt-4 space-y-3">
-                  <ol className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                    {FLOW.map((label, i) => (
-                      <li key={label} className="flex items-center gap-1.5">
-                        <span className="w-5 h-5 rounded-full bg-muted text-foreground font-semibold flex items-center justify-center">{i + 1}</span>
-                        <span>{label}</span>
-                        {i < FLOW.length - 1 && <span aria-hidden="true">→</span>}
-                      </li>
-                    ))}
-                  </ol>
+                  {/* Linha principal: o que capturar, como chamar o passo e o botão que importa. */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <select aria-label="Capturar de" className={`${INPUT} max-w-[220px]`} value={ev.sourceId} onChange={(e) => ev.setSourceId(e.target.value)} onFocus={() => void ev.refreshSources()}>
+                    {selectedSource && <img src={selectedSource.thumbnail} alt="" title="Pré-visualização do que será capturado" className="h-10 w-[71px] rounded-[8px] border border-border object-cover shrink-0" />}
+                    <select aria-label="Capturar de" className={`${INPUT} w-[300px]`} value={ev.sourceId} onChange={(e) => ev.setSourceId(e.target.value)} onFocus={() => void ev.refreshSources()}>
                       {ev.sources.map((s) => (
                         <option key={s.id} value={s.id}>
-                          {s.isScreen ? 'Tela: ' : 'Janela: '}
-                          {s.name}
+                          {s.isScreen ? '' : 'Janela: '}
+                          {s.label}
                         </option>
                       ))}
                     </select>
-                    <input className={`${INPUT} max-w-[240px]`} placeholder="Título do passo (opcional)" value={stepTitle} onChange={(e) => setStepTitle(e.target.value)} />
-                    <button type="button" className={BTN_PRIMARY} disabled={ev.busy} title={`Atalho global: ${EVIDENCE_HOTKEY.replace('CommandOrControl', 'Ctrl')}`} onClick={() => void Promise.resolve(ev.capture(stepTitle)).then(() => setStepTitle(''))}>
+                    <input className={`${INPUT} flex-1 min-w-[200px] w-auto`} placeholder="Título do passo (opcional)" value={stepTitle} onChange={(e) => setStepTitle(e.target.value)} />
+                    <button type="button" className={`${BTN_PRIMARY} h-10`} disabled={ev.busy} title="Atalho global: Ctrl+Shift+E (funciona com outra janela em foco)" onClick={() => void Promise.resolve(ev.capture(stepTitle)).then(() => setStepTitle(''))}>
                       <Camera className="w-4 h-4" /> Tirar print
-                    </button>
-                    <button type="button" className={BTN} disabled={ev.busy} title="Registra um passo só com texto e provas, sem imagem" onClick={() => void Promise.resolve(ev.addNote(stepTitle)).then(() => setStepTitle(''))}>
-                      <NotebookPen className="w-3.5 h-3.5" /> Passo sem print
+                      <kbd className="ml-1 px-1.5 py-0.5 rounded-[6px] bg-primary-foreground/20 text-2xs font-medium">Ctrl+Shift+E</kbd>
                     </button>
                   </div>
+
+                  {/* Linha secundária: outras formas de registrar e a preferência pós-print, bem menores que a ação principal. */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={LABEL}>Automático:</span>
+                    <button type="button" className={BTN_SM} disabled={ev.busy} title="Registra um passo só com texto e provas, sem imagem" onClick={() => void Promise.resolve(ev.addNote(stepTitle)).then(() => setStepTitle(''))}>
+                      <NotebookPen className="w-3.5 h-3.5" /> Passo sem print
+                    </button>
                     {ev.recordingClicks ? (
-                      <button type="button" className={`${BTN_PRIMARY} bg-red-600 hover:bg-red-600/90`} onClick={() => void ev.stopClickRecording()}>
+                      <button type="button" className={`${BTN_SM} !bg-red-600 !text-white !border-red-600`} onClick={() => void ev.stopClickRecording()}>
                         <Square className="w-3.5 h-3.5" /> Parar cliques
                       </button>
                     ) : (
-                      <button type="button" className={BTN} disabled={ev.busy || ev.recording} title="Cada clique fora do Hub vira um passo com print e fica no roteiro" onClick={() => void ev.startClickRecording()}>
+                      <button type="button" className={BTN_SM} disabled={ev.busy || ev.recording} title="Cada clique fora do Hub vira um passo com print e fica no roteiro" onClick={() => void ev.startClickRecording()}>
                         <MousePointerClick className="w-3.5 h-3.5" /> Gravar cliques
                       </button>
                     )}
                     {ev.recording ? (
-                      <button type="button" className={`${BTN_PRIMARY} bg-red-600 hover:bg-red-600/90`} onClick={ev.stopRecording}>
+                      <button type="button" className={`${BTN_SM} !bg-red-600 !text-white !border-red-600`} onClick={ev.stopRecording}>
                         <Square className="w-3.5 h-3.5" /> Parar gravação
                       </button>
                     ) : (
-                      <button type="button" className={BTN} disabled={!ev.sourceId || ev.busy} onClick={() => void ev.startRecording()}>
-                        <Video className="w-3.5 h-3.5" /> Gravar vídeo da tela
+                      <button type="button" className={BTN_SM} disabled={!ev.sourceId || ev.busy} onClick={() => void ev.startRecording()}>
+                        <Video className="w-3.5 h-3.5" /> Gravar vídeo
                       </button>
                     )}
+                    <div className="ml-auto flex items-center gap-2">
+                      <label className="text-xs text-muted-foreground" htmlFor="evidence-after-capture">
+                        Após o print
+                      </label>
+                      <select id="evidence-after-capture" className={`${INPUT} !h-8 !text-xs w-[210px]`} value={afterCapture} onChange={(e) => changeAfterCapture(e.target.value as AfterCaptureMode)}>
+                        {AFTER_CAPTURE_OPTIONS.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className={LABEL} htmlFor="evidence-after-capture">
-                      Depois do print:
-                    </label>
-                    <select id="evidence-after-capture" className={`${INPUT} max-w-[320px]`} value={afterCapture} onChange={(e) => changeAfterCapture(e.target.value as AfterCaptureMode)}>
-                      {AFTER_CAPTURE_OPTIONS.map((o) => (
-                        <option key={o.value} value={o.value}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Atalho global <kbd className="px-1 border border-border rounded">Ctrl+Shift+E</kbd> tira um print mesmo com outra janela em foco.
-                    {ev.recording && <span className="text-red-600 font-medium"> ● Gravando…</span>}
-                    {ev.recordingClicks && <span className="text-red-600 font-medium"> ● Registrando cliques… (cliques no Hub não contam)</span>}
-                  </p>
+
+                  {(ev.recording || ev.recordingClicks) && (
+                    <p className="text-xs text-red-600 font-medium">
+                      {ev.recording && '● Gravando a tela…'}
+                      {ev.recordingClicks && '● Registrando cliques… (cliques no Hub não contam)'}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -336,6 +382,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     onDismissFresh={ev.dismissFresh}
                     onUpdate={(patch) => void ev.updateStep(step.id, patch)}
                     onDelete={() => void ev.deleteStep(step.id)}
+                    onRemoveScreenshot={() => void ev.removeScreenshot(step.id)}
                     onSetActions={(next) => void ev.setActions(step.id, next)}
                     blocksApi={{
                       addBlock: (input) => ev.addBlock(step.id, input),
@@ -379,28 +426,9 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   >
                     <SlidersHorizontal className="w-3.5 h-3.5" /> Personalizar relatório…
                   </button>
+                  <ReportMenu busy={ev.busy} onReport={(pdf, layout) => void ev.report(pdf, layout)} onOpenFolder={() => void ev.openFolder()} />
                   <span className="text-xs text-muted-foreground">Passos e provas já são gravados a cada alteração.</span>
                 </div>
-                <details className="text-xs">
-                  <summary className="cursor-pointer select-none text-muted-foreground hover:text-foreground">Outros formatos e pasta</summary>
-                  <div className="flex flex-wrap gap-2 pt-2">
-                    <button type="button" className={BTN} disabled={ev.busy} onClick={() => void ev.report(false)}>
-                      <FileText className="w-3.5 h-3.5" /> Abrir relatório HTML
-                    </button>
-                    <button type="button" className={BTN} disabled={ev.busy} onClick={() => void ev.report(true)}>
-                      <FileText className="w-3.5 h-3.5" /> Gerar PDF
-                    </button>
-                    <button type="button" className={BTN} disabled={ev.busy} title="Uma página paisagem por passo, pronta para apresentar" onClick={() => void ev.report(false, 'slides')}>
-                      <Presentation className="w-3.5 h-3.5" /> Slides (HTML)
-                    </button>
-                    <button type="button" className={BTN} disabled={ev.busy} onClick={() => void ev.report(true, 'slides')}>
-                      <Presentation className="w-3.5 h-3.5" /> Slides (PDF)
-                    </button>
-                    <button type="button" className={BTN} onClick={() => void ev.openFolder()}>
-                      <FolderOpen className="w-3.5 h-3.5" /> Abrir pasta
-                    </button>
-                  </div>
-                </details>
               </div>
 
               {prDescription && <PrDescriptionModal session={session} onClose={() => setPrDescription(false)} />}
