@@ -19,7 +19,12 @@ import type {
 import type { HttpEnvironment, HttpKeyValueItem, HttpMethod } from '../../../../shared/httpClientTypes';
 import type { DatabaseConnectionConfig } from '../../../../shared/types';
 import type { EvidenceStepPatch } from '../../../../preload/evidenceApi';
-import { acquireEvidenceDisplayStream } from '../../utils/evidenceCapture';
+import {
+  acquireEvidenceDisplayStream,
+  DEFAULT_EVIDENCE_VIDEO_QUALITY,
+  evidenceVideoQualityOf,
+  type EvidenceVideoQuality
+} from '../../utils/evidenceCapture';
 
 const errorText = (err: unknown): string =>
   err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(err);
@@ -30,6 +35,7 @@ export function useEvidence(isActive: boolean) {
   const [sources, setSources] = useState<EvidenceCaptureSource[]>([]);
   const [sourceId, setSourceId] = useState<string>('');
   const [recording, setRecording] = useState(false);
+  const [videoQuality, setVideoQuality] = useState<EvidenceVideoQuality>(DEFAULT_EVIDENCE_VIDEO_QUALITY);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -226,13 +232,16 @@ export function useEvidence(isActive: boolean) {
   const startRecording = async () => {
     if (!session || !sourceId || recording) return;
     try {
-      const stream = await acquireEvidenceDisplayStream(navigator.mediaDevices, sourceId);
+      const quality = evidenceVideoQualityOf(videoQuality);
+      const stream = await acquireEvidenceDisplayStream(navigator.mediaDevices, sourceId, quality.frameRate);
       const sessionId = session.id;
       const chunks: Blob[] = [];
-      const preferredMime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) =>
+      const preferredMime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) =>
         typeof MediaRecorder.isTypeSupported === 'function' ? MediaRecorder.isTypeSupported(m) : m === 'video/webm'
       );
-      const recorder = preferredMime ? new MediaRecorder(stream, { mimeType: preferredMime }) : new MediaRecorder(stream);
+      const recorderOptions: MediaRecorderOptions = { videoBitsPerSecond: quality.bitsPerSecond };
+      if (preferredMime) recorderOptions.mimeType = preferredMime;
+      const recorder = new MediaRecorder(stream, recorderOptions);
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) chunks.push(e.data);
       };
@@ -240,7 +249,8 @@ export function useEvidence(isActive: boolean) {
         stream.getTracks().forEach((t) => t.stop());
         setRecording(false);
         void run(async () => {
-          const updated = await api.evidenceSaveVideo(sessionId, await new Blob(chunks, { type: 'video/webm' }).arrayBuffer());
+          // O formato real é detectado no serviço pelo conteúdo; o tipo aqui é só o que o gravador informou
+          const updated = await api.evidenceSaveVideo(sessionId, await new Blob(chunks, { type: recorder.mimeType || 'video/webm' }).arrayBuffer());
           if (sessionRef.current?.id === sessionId) setSession(updated);
           info('Gravação salva na pasta da evidência.');
           await refreshList();
@@ -414,6 +424,8 @@ export function useEvidence(isActive: boolean) {
     removeScreenshot,
     startRecording,
     stopRecording,
+    videoQuality,
+    setVideoQuality,
     report,
     save,
     previewJira,
