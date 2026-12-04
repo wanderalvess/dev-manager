@@ -170,6 +170,8 @@ export type EvidenceBlockInput = Pick<EvidenceBlock, 'kind' | 'phase' | 'title' 
 export interface EvidenceStep {
   id: string;
   title: string;
+  /** Dados usados no passo (caso de teste no estilo do Zephyr). */
+  testData?: string;
   expected?: string;
   actual?: string;
   result: EvidenceResult;
@@ -236,6 +238,9 @@ export function sanitizeLinks(raw: unknown, makeId: () => string): EvidenceLink[
   }
   return out;
 }
+
+/** Para onde mover um passo na lista da sessão. */
+export type EvidenceMoveDirection = 'up' | 'down' | 'top' | 'bottom';
 
 export interface EvidenceSession {
   /** `<tarefa>__AAAAMMDD-HHMMSS`; também é o caminho relativo da pasta (`tarefa/AAAAMMDD-HHMMSS`). */

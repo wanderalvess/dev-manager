@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EvidenceReportOptions } from '../../../../shared/evidenceReportOptions';
+import type { EvidenceCaseStep } from '../../../../shared/evidenceCaseSteps';
 import { formatHttpExchange, formatQueryTable, isReadOnlySql } from '../../../../shared/evidenceTypes';
 import type {
   EvidenceAction,
@@ -9,6 +10,7 @@ import type {
   EvidenceJiraIssue,
   EvidenceJiraPreview,
   EvidenceJiraResult,
+  EvidenceMoveDirection,
   EvidenceReportLayout,
   EvidenceSession,
   EvidenceSessionInput,
@@ -198,6 +200,14 @@ export function useEvidence(isActive: boolean) {
   const addNote = (title?: string) => session && run(async () => setSession(await api.evidenceAddNote(session.id, title)));
   const updateStep = (stepId: string, patch: EvidenceStepPatch) =>
     session && run(async () => setSession(await api.evidenceUpdateStep(session.id, stepId, patch)));
+  const addCaseSteps = (steps: EvidenceCaseStep[]) =>
+    session &&
+    run(async () => {
+      setSession(await api.evidenceAddCaseSteps(session.id, steps));
+      info(`${steps.length} ${steps.length === 1 ? 'passo criado' : 'passos criados'} a partir do caso de teste.`);
+    });
+  const moveStep = (stepId: string, direction: EvidenceMoveDirection) =>
+    session && run(async () => setSession(await api.evidenceMoveStep(session.id, stepId, direction)));
   const duplicateStep = (stepId: string) =>
     session &&
     run(async () => {
@@ -398,6 +408,8 @@ export function useEvidence(isActive: boolean) {
     updateStep,
     deleteStep,
     duplicateStep,
+    addCaseSteps,
+    moveStep,
     removeVideo,
     removeScreenshot,
     startRecording,

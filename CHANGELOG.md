@@ -4,6 +4,20 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.85.0] - 2026-12-04
+### Adicionado
+- **Evidências: passos do caso de teste (QA)**: *Passos do caso* cola o roteiro de um caso (Zephyr ou lista) e cria um passo para cada linha, com Dados de teste e Resultado esperado quando vêm em colunas (Tab ou `|`). Cada passo ganhou o campo *Dados de teste*, que sai no relatório.
+- **Evidências: reprovados em destaque (QA)**: o relatório e os Slides listam os passos reprovados e pendentes logo abaixo do resumo, com link para o passo.
+- **Evidências: filtro ao personalizar o relatório**: *Só reprovados*, *Só aprovados* e *Reprovados e pendentes*.
+- **Evidências: mover passo**: setas para subir, descer e levar ao início ou ao fim da lista.
+
+### Alterado
+- **Evidências de desenvolvimento**: sem resultado do passo, esperado/obtido, roteiro de reexecução e gravação de cliques; o relatório, o comentário do Jira e a descrição do PR mostram só os passos e as provas.
+- **Evidências: PDF mais rápido**: os prints são lidos em paralelo e o PDF sai de uma cópia que referencia os arquivos, sem decodificar um HTML de centenas de MB. Margem A4, passos longos podem quebrar entre páginas e os Slides não deixam mais página em branco.
+
+### Corrigido
+- **Evidências: gravação de cliques**: o primeiro clique fora do Hub era descartado enquanto o Hub ainda tinha o foco; agora vale a janela sob o cursor.
+
 ## [1.84.0] - 2026-12-03
 ### Adicionado
 - **Evidências: duplicar passo**: botão no cabeçalho do passo cria uma cópia logo abaixo, com print próprio, roteiro e provas. Nas provas de API/SQL ficam a requisição e as regras, e a resposta é limpa para rodar de novo; o resultado volta a Pendente.

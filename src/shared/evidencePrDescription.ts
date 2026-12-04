@@ -45,10 +45,11 @@ const blockLine = (block: EvidenceBlock): string => {
 };
 
 /** Nível 3: tudo; 2: esperado/obtido só dos reprovados; 1: só título e resultado do passo. */
-const stepLines = (step: EvidenceStep, index: number, level: 1 | 2 | 3): string[] => {
-  const lines = [`${index + 1}. ${ICON[step.result]} ${oneLine(step.title, 120) || 'Passo sem título'}`];
-  if (level === 3 && step.expected) lines.push(`   - Esperado: ${oneLine(step.expected, 200)}`);
-  if ((level === 3 || (level === 2 && step.result === 'failed')) && step.actual) lines.push(`   - Obtido: ${oneLine(step.actual, 200)}`);
+const stepLines = (step: EvidenceStep, index: number, level: 1 | 2 | 3, qa: boolean): string[] => {
+  // Evidência de desenvolvimento não tem aprovado/reprovado nem esperado/obtido: só o passo e as provas.
+  const lines = [`${index + 1}. ${qa ? `${ICON[step.result]} ` : ''}${oneLine(step.title, 120) || 'Passo sem título'}`];
+  if (qa && level === 3 && step.expected) lines.push(`   - Esperado: ${oneLine(step.expected, 200)}`);
+  if (qa && (level === 3 || (level === 2 && step.result === 'failed')) && step.actual) lines.push(`   - Obtido: ${oneLine(step.actual, 200)}`);
   if (level >= 2) for (const block of step.blocks ?? []) lines.push(`   - ${blockLine(block)}`);
   return lines;
 };
@@ -59,7 +60,9 @@ const header = (session: EvidenceSession): string[] => {
   const facts = [
     session.task && `- **Tarefa:** ${oneLine(session.task, 60)}`,
     `- **Tipo:** ${session.kind === 'qa' ? 'Teste (QA)' : 'Desenvolvimento'}`,
-    `- **Resultado:** ${ICON[summary.verdict]} ${RESULT_LABEL[summary.verdict]} (${summary.passed} aprovados, ${summary.failed} reprovados, ${summary.pending} pendentes de ${summary.total} passos)`,
+    session.kind === 'qa'
+      ? `- **Resultado:** ${ICON[summary.verdict]} ${RESULT_LABEL[summary.verdict]} (${summary.passed} aprovados, ${summary.failed} reprovados, ${summary.pending} pendentes de ${summary.total} passos)`
+      : `- **Passos:** ${summary.total}`,
     session.tester && `- **Responsável:** ${oneLine(session.tester, 80)}`,
     session.environment && `- **Ambiente:** ${oneLine(session.environment, 200)}`
   ].filter(Boolean) as string[];
@@ -80,6 +83,7 @@ const FOOTER = '_Prints, vídeos e respostas completas estão no relatório da e
  */
 export function buildPrDescription(session: EvidenceSession, max: number = PR_DESCRIPTION_MAX_CHARS): string {
   const head = header(session);
+  const qa = session.kind === 'qa';
   const assemble = (steps: string[][], hidden: number): string =>
     [
       ...head,
@@ -90,11 +94,11 @@ export function buildPrDescription(session: EvidenceSession, max: number = PR_DE
     ].join('\n');
 
   for (const level of [3, 2, 1] as const) {
-    const text = assemble(session.steps.map((s, i) => stepLines(s, i, level)), 0);
+    const text = assemble(session.steps.map((s, i) => stepLines(s, i, level, qa)), 0);
     if (text.length <= max) return text;
   }
   for (let keep = session.steps.length - 1; keep >= 0; keep--) {
-    const text = assemble(session.steps.slice(0, keep).map((s, i) => stepLines(s, i, 1)), session.steps.length - keep);
+    const text = assemble(session.steps.slice(0, keep).map((s, i) => stepLines(s, i, 1, qa)), session.steps.length - keep);
     if (text.length <= max) return text;
   }
   return `${assemble([], session.steps.length).slice(0, max - 1)}…`;

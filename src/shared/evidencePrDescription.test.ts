@@ -86,3 +86,13 @@ describe('buildPrDescription', () => {
     expect(text).toContain('⏳ Pendente');
   });
 });
+
+describe('buildPrDescription em desenvolvimento', () => {
+  it('lista os passos e as provas sem resultado nem esperado/obtido', () => {
+    const text = buildPrDescription(session({ kind: 'dev' }));
+    expect(text).toContain('- **Passos:** 2');
+    expect(text).toContain('1. Passo 1');
+    expect(text).toContain('API `GET http://h/api?x=1`');
+    for (const bad of ['Resultado', 'Esperado', 'Obtido', '1. ✅', '2. ❌', '⏳']) expect(text).not.toContain(bad);
+  });
+});

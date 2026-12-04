@@ -18,8 +18,9 @@ import {
   type EvidenceSessionInput,
   type EvidenceStep
 } from '../../../shared/evidenceTypes';
+import type { EvidenceCaseStep } from '../../../shared/evidenceCaseSteps';
 import { EvidenceService } from '../../services/EvidenceService';
-import { InputReplayer, computeClickMarker, startClickWatcher, type RawClickMonitor } from '../../services/evidence/inputAutomation';
+import { InputReplayer, computeClickMarker, isClickOnOwnApp, startClickWatcher, type RawClick, type RawClickMonitor } from '../../services/evidence/inputAutomation';
 import { safeSend } from '../../utils/ipcSend';
 import type { IpcContext } from '../ipcContext';
 
@@ -160,13 +161,18 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     return service.addStep(id, decodePngDataUrl(dataUrl), title);
   });
   ipcMain.handle('evidence:add-note', (_, id: string, title?: string) => service.addStep(requireId(id), null, title));
+  ipcMain.handle('evidence:add-case-steps', (_, id: string, steps: unknown) => service.addCaseSteps(requireId(id), Array.isArray(steps) ? (steps as EvidenceCaseStep[]) : []));
   ipcMain.handle('evidence:update-session', (_, id: string, patch: Partial<EvidenceSessionInput>) => service.updateSession(requireId(id), patch ?? {}));
   ipcMain.handle(
     'evidence:update-step',
-    (_, id: string, stepId: string, patch: Partial<Pick<EvidenceStep, 'title' | 'expected' | 'actual' | 'result'>>) =>
+    (_, id: string, stepId: string, patch: Partial<Pick<EvidenceStep, 'title' | 'testData' | 'expected' | 'actual' | 'result'>>) =>
       service.updateStep(requireId(id), String(stepId), patch ?? {})
   );
   ipcMain.handle('evidence:delete-step', (_, id: string, stepId: string) => service.deleteStep(requireId(id), String(stepId)));
+  ipcMain.handle('evidence:move-step', (_, id: string, stepId: string, direction: string) => {
+    if (direction !== 'up' && direction !== 'down' && direction !== 'top' && direction !== 'bottom') throw new Error('Direção inválida.');
+    return service.moveStep(requireId(id), String(stepId), direction);
+  });
   ipcMain.handle('evidence:duplicate-step', (_, id: string, stepId: string) => service.duplicateStep(requireId(id), String(stepId)));
   ipcMain.handle('evidence:remove-screenshot', (_, id: string, stepId: string) => service.removeScreenshot(requireId(id), String(stepId)));
   ipcMain.handle('evidence:remove-video', (_, id: string, stepId: string) => service.removeVideo(requireId(id), String(stepId)));
@@ -263,11 +269,10 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     return screen.getDisplayNearestPoint(screen.screenToDipPoint({ x, y }));
   };
 
-  const clickedOnHub = (click: { x: number; y: number; win?: { process: string } }): boolean => {
-    if (mainWindow.isDestroyed() || mainWindow.isMinimized() || !mainWindow.isVisible()) return false;
-    if (!click.win || click.win.process.toLowerCase() !== path.basename(process.execPath, path.extname(process.execPath)).toLowerCase()) return false;
-    const b = screen.dipToScreenRect(mainWindow, mainWindow.getBounds());
-    return click.x >= b.x && click.x < b.x + b.width && click.y >= b.y && click.y < b.y + b.height;
+  const clickedOnHub = (click: RawClick): boolean => {
+    const hubVisible = !mainWindow.isDestroyed() && !mainWindow.isMinimized() && mainWindow.isVisible();
+    const bounds = hubVisible ? screen.dipToScreenRect(mainWindow, mainWindow.getBounds()) : null;
+    return isClickOnOwnApp(click, path.basename(process.execPath, path.extname(process.execPath)), bounds, hubVisible && mainWindow.isFocused());
   };
 
   const stopWatcher = () => {
@@ -282,9 +287,8 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     const sessionId = id;
     const handle = startClickWatcher(
       (click) => {
-        // Cliques no próprio Hub (ex.: o botão de parar) não são passos. O foco pode ainda não ter passado para o Hub
-        // quando o clique chega, então confere também se o clique caiu numa janela deste app dentro dos limites do Hub.
-        if (mainWindow.isFocused() || clickedOnHub(click)) return;
+        // Cliques no próprio Hub (ex.: o botão de parar) não são passos.
+        if (clickedOnHub(click)) return;
         queue = queue
           .then(async () => {
             await sleep(CLICK_SETTLE_MS);

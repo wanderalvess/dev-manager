@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Camera, ChevronDown, ClipboardList, FileText, MousePointerClick, FolderOpen, NotebookPen, Play, Presentation, Save, Send, SlidersHorizontal, Square, Trash2, Video } from 'lucide-react';
+import { ArrowLeft, Camera, ChevronDown, ClipboardList, FileText, ListPlus, MousePointerClick, FolderOpen, NotebookPen, Play, Presentation, Save, Send, SlidersHorizontal, Square, Trash2, Video } from 'lucide-react';
 import { RESULT_LABEL, guessJiraKey, parseHttpRequestText, summarizeEvidence, type EvidenceJiraIssue, type EvidenceKind, type EvidenceReportLayout, type EvidenceResult, type EvidenceSession } from '../../../shared/evidenceTypes';
 import type { ApiSuggestion } from '../components/evidence/StepBlocks';
+import { CaseStepsModal } from '../components/evidence/CaseStepsModal';
 import { JiraPublishModal } from '../components/evidence/JiraPublishModal';
 import { PrDescriptionModal } from '../components/evidence/PrDescriptionModal';
 import { ReportCustomizeModal } from '../components/evidence/ReportCustomizeModal';
@@ -185,6 +186,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
   const [publishing, setPublishing] = useState(false);
   const [prDescription, setPrDescription] = useState(false);
   const [customizingReport, setCustomizingReport] = useState(false);
+  const [caseSteps, setCaseSteps] = useState(false);
   const [stepTitle, setStepTitle] = useState('');
   // Mesma preferência de Configurações > Qualidade: lida ao abrir a tela e gravada ao mudar aqui.
   const [afterCapture, setAfterCapture] = useState<AfterCaptureMode>('ask');
@@ -207,10 +209,13 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
     setPublishing(false);
     setPrDescription(false);
     setCustomizingReport(false);
+    setCaseSteps(false);
   }, [session?.id]);
 
   const selectedSource = ev.sources.find((s) => s.id === ev.sourceId);
   const summary = session ? summarizeEvidence(session.steps) : null;
+  // Evidência de desenvolvimento: sem aprovado/reprovado, esperado/obtido nem gravação e reexecução de cliques (coisas de teste).
+  const qa = session?.kind === 'qa';
   const suggestion = session ? lastApiSuggestion(session) : undefined;
 
   return (
@@ -233,7 +238,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   <button type="button" className="flex-1 text-left min-w-0" onClick={() => void ev.open(s.id)}>
                     <div className="text-sm font-medium text-foreground truncate">{s.title}</div>
                     <div className="text-muted-foreground">
-                      {new Date(s.createdAt).toLocaleString('pt-BR')} · {s.stepCount} passos{s.failed ? ` · ${s.failed} reprovados` : ''}
+                      {new Date(s.createdAt).toLocaleString('pt-BR')} · {s.stepCount} passos{s.kind === 'qa' && s.failed ? ` · ${s.failed} reprovados` : ''}
                       {s.videoCount ? ` · ${s.videoCount} vídeo(s)` : ''}
                     </div>
                   </button>
@@ -266,10 +271,10 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   <div className="min-w-0 flex-1">
                     <h2 className="text-base font-semibold text-foreground truncate">{session.title}</h2>
                     <p className="text-[13px] text-muted-foreground">
-                      {[session.task, session.kind === 'qa' ? 'Teste' : 'Desenvolvimento'].filter(Boolean).join(' · ')} · {summary.passed}/{summary.total} aprovados
+                      {[session.task, qa ? 'Teste' : 'Desenvolvimento'].filter(Boolean).join(' · ')} · {qa ? `${summary.passed}/${summary.total} aprovados` : `${summary.total} ${summary.total === 1 ? 'passo' : 'passos'}`}
                     </p>
                   </div>
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${RESULT_STYLE[summary.verdict]}`}>{RESULT_LABEL[summary.verdict]}</span>
+                  {qa && <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${RESULT_STYLE[summary.verdict]}`}>{RESULT_LABEL[summary.verdict]}</span>}
                   <button type="button" className={BTN} title="Fecha esta evidência e volta para a lista" onClick={ev.close}>
                     <ArrowLeft className="w-3.5 h-3.5" /> Voltar à lista
                   </button>
@@ -301,7 +306,12 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     <button type="button" className={BTN_SM} disabled={ev.busy} title="Registra um passo só com texto e provas, sem imagem" onClick={() => void Promise.resolve(ev.addNote(stepTitle)).then(() => setStepTitle(''))}>
                       <NotebookPen className="w-3.5 h-3.5" /> Passo sem print
                     </button>
-                    {ev.recordingClicks ? (
+                    {qa && (
+                      <button type="button" className={BTN_SM} disabled={ev.busy} title="Cola os passos de um caso de teste (Zephyr ou lista) e cria um passo para cada um, com dados de teste e resultado esperado" onClick={() => setCaseSteps(true)}>
+                        <ListPlus className="w-3.5 h-3.5" /> Passos do caso
+                      </button>
+                    )}
+                    {!qa ? null : ev.recordingClicks ? (
                       <button type="button" className={`${BTN_SM} !bg-red-600 !text-white !border-red-600`} onClick={() => void ev.stopClickRecording()}>
                         <Square className="w-3.5 h-3.5" /> Parar cliques
                       </button>
@@ -352,7 +362,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   </span>
                 )}
                 {ev.replayProgress?.error && <span className="text-xs text-red-600">{ev.replayProgress.error}</span>}
-                <button
+                {qa && <button
                   type="button"
                   className={BTN}
                   disabled={ev.busy || ev.recordingClicks || !session.steps.some((s) => s.actions?.length)}
@@ -364,7 +374,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   }
                 >
                   <Play className="w-3.5 h-3.5" /> Reexecutar roteiro
-                </button>
+                </button>}
               </div>
 
               <ol className="space-y-3">
@@ -383,6 +393,10 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     onUpdate={(patch) => void ev.updateStep(step.id, patch)}
                     onDelete={() => void ev.deleteStep(step.id)}
                     onDuplicate={() => void ev.duplicateStep(step.id)}
+                    onMove={(direction) => void ev.moveStep(step.id, direction)}
+                    qa={session.kind === 'qa'}
+                    isFirst={i === 0}
+                    isLast={i === session.steps.length - 1}
                     onRemoveScreenshot={() => void ev.removeScreenshot(step.id)}
                     onRemoveVideo={() => void ev.removeVideo(step.id)}
                     onSetActions={(next) => void ev.setActions(step.id, next)}
@@ -432,6 +446,8 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   <span className="text-xs text-muted-foreground">Passos e provas já são gravados a cada alteração.</span>
                 </div>
               </div>
+
+              {caseSteps && <CaseStepsModal busy={ev.busy} onClose={() => setCaseSteps(false)} onCreate={async (steps) => void (await ev.addCaseSteps(steps))} />}
 
               {prDescription && <PrDescriptionModal session={session} onClose={() => setPrDescription(false)} />}
 

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { FileText, Presentation, RotateCcw } from 'lucide-react';
 import {
   buildDefaultReportOptions,
+  selectStepsByResult,
   type EvidenceReportOptions,
   type EvidenceReportStepOverride
 } from '../../../../shared/evidenceReportOptions';
@@ -157,14 +158,14 @@ export const ReportCustomizeModal: React.FC<ReportCustomizeModalProps> = ({ sess
               />
               Resumo de passos
             </label>
-            <label className="flex items-center gap-2 cursor-pointer">
+            {session.kind === 'qa' && <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={options.includeStepStatus !== false}
                 onChange={(e) => setOptions((prev) => ({ ...prev, includeStepStatus: e.target.checked }))}
               />
               Status dos passos
-            </label>
+            </label>}
             {session.videos.length > 0 && (
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -198,6 +199,19 @@ export const ReportCustomizeModal: React.FC<ReportCustomizeModalProps> = ({ sess
             </span>
             {steps.length > 0 && (
               <div className="flex items-center gap-3 text-xs">
+                {session.kind === 'qa' && (
+                  <>
+                    <button type="button" className="text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => setOptions((prev) => selectStepsByResult(prev, session, ['failed']))}>
+                      Só reprovados
+                    </button>
+                    <button type="button" className="text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => setOptions((prev) => selectStepsByResult(prev, session, ['passed']))}>
+                      Só aprovados
+                    </button>
+                    <button type="button" className="text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => setOptions((prev) => selectStepsByResult(prev, session, ['failed', 'pending']))}>
+                      Reprovados e pendentes
+                    </button>
+                  </>
+                )}
                 <button type="button" className="text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => setAllSteps(true)}>
                   Marcar todos
                 </button>
@@ -230,6 +244,7 @@ export const ReportCustomizeModal: React.FC<ReportCustomizeModalProps> = ({ sess
                   onUpdate={(patch) => updateStep(ov.id, patch)}
                   onMove={(delta) => moveStep(index, delta)}
                   onToggleBlock={(blockId, include) => toggleBlock(ov.id, blockId, include)}
+                  qa={session.kind === 'qa'}
                 />
               );
             })}
