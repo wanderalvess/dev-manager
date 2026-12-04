@@ -50,6 +50,10 @@ export interface EvidenceServiceDeps {
 }
 
 const SESSION_FILE = 'session.json';
+const VIDEO_EXTENSIONS = ['mp4', 'webm'] as const;
+/** Pelo conteúdo: MP4 tem 'ftyp' nos bytes 4-7; o resto (WebM, ou bytes inválidos) é tratado como WebM. */
+const videoExtensionOf = (data: Buffer): (typeof VIDEO_EXTENSIONS)[number] =>
+  data.length >= 8 && data.subarray(4, 8).toString('latin1') === 'ftyp' ? 'mp4' : 'webm';
 const RESULTS: readonly EvidenceResult[] = ['pending', 'passed', 'failed'];
 
 /** Mensagem do próprio Jira (errorMessages/errors) para dizer o motivo de um HTTP de erro; nunca vem o token. */
@@ -445,11 +449,15 @@ export class EvidenceService {
   saveVideo(id: string, data: Buffer): EvidenceSession {
     if (!data.length) throw new Error('Gravação vazia.');
     const session = this.get(id);
+    const ext = videoExtensionOf(data);
+    const dir = this.dirOf(id);
     // Primeiro número livre: com gravações apagadas, "total + 1" poderia cair num arquivo que ainda existe e sobrescrevê-lo
+    const baseOf = (k: number) => `video-${String(k).padStart(2, '0')}`;
+    const taken = (k: number) => VIDEO_EXTENSIONS.some((e) => session.videos.includes(`${baseOf(k)}.${e}`) || fs.existsSync(path.join(dir, `${baseOf(k)}.${e}`)));
     let n = session.videos.length + 1;
-    while (session.videos.includes(`video-${String(n).padStart(2, '0')}.webm`) || fs.existsSync(path.join(this.dirOf(id), `video-${String(n).padStart(2, '0')}.webm`))) n++;
+    while (taken(n)) n++;
     const num = String(n).padStart(2, '0');
-    const name = `video-${num}.webm`;
+    const name = `video-${num}.${ext}`;
     fs.writeFileSync(path.join(this.dirOf(id), name), data);
     session.videos.push(name);
     session.steps.push({
@@ -476,9 +484,10 @@ export class EvidenceService {
   }
 
   getVideoDataUrl(id: string, name: string): string | null {
-    if (!isValidEvidenceFileName(name) || !name.toLowerCase().endsWith('.webm')) return null;
+    const ext = VIDEO_EXTENSIONS.find((e) => name.toLowerCase().endsWith(`.${e}`));
+    if (!isValidEvidenceFileName(name) || !ext) return null;
     const file = path.join(this.dirOf(id), name);
-    return fs.existsSync(file) ? `data:video/webm;base64,${fs.readFileSync(file).toString('base64')}` : null;
+    return fs.existsSync(file) ? `data:video/${ext};base64,${fs.readFileSync(file).toString('base64')}` : null;
   }
 
   replaceImage(id: string, name: string, png: Buffer): boolean {

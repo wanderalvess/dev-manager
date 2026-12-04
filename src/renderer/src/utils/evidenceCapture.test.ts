@@ -4,6 +4,18 @@ import { acquireEvidenceDisplayStream, type DisplayMediaDevices } from './eviden
 const stream = {} as MediaStream;
 
 describe('acquireEvidenceDisplayStream', () => {
+  it('pede o FPS escolhido na qualidade quando informado', async () => {
+    const stream = {} as MediaStream;
+    const devices: DisplayMediaDevices = {
+      getDisplayMedia: vi.fn().mockResolvedValue(stream),
+      getUserMedia: vi.fn()
+    };
+
+    await acquireEvidenceDisplayStream(devices, 'screen:1:0', 10);
+
+    expect(devices.getDisplayMedia).toHaveBeenCalledWith({ audio: false, video: { frameRate: 10 } });
+  });
+
   it('usa getDisplayMedia quando a permissão funciona', async () => {
     const devices: DisplayMediaDevices = {
       getDisplayMedia: vi.fn().mockResolvedValue(stream),

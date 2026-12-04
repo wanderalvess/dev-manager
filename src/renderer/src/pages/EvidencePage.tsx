@@ -16,6 +16,7 @@ const AFTER_CAPTURE_OPTIONS: { value: AfterCaptureMode; label: string }[] = [
 ];
 import { QualityPageShell } from '../components/quality/page/QualityPageShell';
 import { useEvidence } from '../hooks/evidence/useEvidence';
+import { EVIDENCE_VIDEO_QUALITY_OPTIONS, type EvidenceVideoQuality } from '../utils/evidenceCapture';
 
 interface EvidencePageProps {
   isActive?: boolean;
@@ -325,9 +326,25 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                         <Square className="w-3.5 h-3.5" /> Parar gravação
                       </button>
                     ) : (
-                      <button type="button" className={BTN_SM} disabled={!ev.sourceId || ev.busy} onClick={() => void ev.startRecording()}>
-                        <Video className="w-3.5 h-3.5" /> Gravar vídeo
-                      </button>
+                      <>
+                        <button type="button" className={BTN_SM} disabled={!ev.sourceId || ev.busy} onClick={() => void ev.startRecording()}>
+                          <Video className="w-3.5 h-3.5" /> Gravar vídeo
+                        </button>
+                        <select
+                          aria-label="Qualidade da gravação de vídeo"
+                          title="Qualidade da gravação: afeta o tamanho do arquivo e a fluidez"
+                          className={`${INPUT} !h-8 !text-xs w-[190px]`}
+                          value={ev.videoQuality}
+                          disabled={ev.busy}
+                          onChange={(e) => ev.setVideoQuality(e.target.value as EvidenceVideoQuality)}
+                        >
+                          {EVIDENCE_VIDEO_QUALITY_OPTIONS.map((o) => (
+                            <option key={o.value} value={o.value}>
+                              {o.label}
+                            </option>
+                          ))}
+                        </select>
+                      </>
                     )}
                     <div className="ml-auto flex items-center gap-2">
                       <label className="text-xs text-muted-foreground" htmlFor="evidence-after-capture">

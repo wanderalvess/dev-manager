@@ -203,6 +203,19 @@ describe('EvidenceService', () => {
     expect(fs.existsSync(path.join(dir, 'video-02.webm'))).toBe(false);
   });
 
+  it('grava MP4 quando o conteúdo é MP4, sem colidir com WebM já existente', () => {
+    const svc = make();
+    const s = svc.createSession({ task: 'WT-12', kind: 'qa' });
+    const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypisom'), Buffer.from('dados')]);
+    svc.saveVideo(s.id, Buffer.from('webm'));
+    const after = svc.saveVideo(s.id, mp4);
+    expect(after.videos).toEqual(['video-01.webm', 'video-02.mp4']);
+    expect(fs.existsSync(path.join(svc.getSessionDir(s.id), 'video-02.mp4'))).toBe(true);
+    expect(svc.getVideoDataUrl(s.id, 'video-02.mp4')).toMatch(/^data:video\/mp4;base64,/);
+    expect(svc.getVideoDataUrl(s.id, 'video-01.webm')).toMatch(/^data:video\/webm;base64,/);
+    expect(svc.getVideoDataUrl(s.id, 'video-01.avi')).toBeNull();
+  });
+
   it('removeScreenshot apaga só o print e mantém o passo', () => {
     const svc = make();
     const s = svc.createSession({ task: 'WT-9', kind: 'qa' });
