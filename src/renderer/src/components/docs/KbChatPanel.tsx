@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookOpen, Loader2, Send, Trash2 } from 'lucide-react';
+import { BookOpen, Loader2, Search, Send, Trash2 } from 'lucide-react';
 import type { KbStatus } from '../../../../main/services/kb/KnowledgeBaseService';
 import type { KbSource } from '../../../../shared/knowledgeBaseTypes';
 import { useKbChat } from '../../hooks/docs/useKbChat';
@@ -34,6 +34,12 @@ export const KbChatPanel: React.FC<KbChatPanelProps> = ({ onNavigateToSettings }
     const question = text;
     setText('');
     void chat.send(question);
+  };
+
+  const searchOnly = () => {
+    const query = text;
+    setText('');
+    void chat.search(query);
   };
 
   if (status && !(status.enabled && status.configured)) {
@@ -111,6 +117,16 @@ export const KbChatPanel: React.FC<KbChatPanelProps> = ({ onNavigateToSettings }
           }}
           className="flex-1 resize-none rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground"
         />
+        <button
+          type="button"
+          onClick={searchOnly}
+          disabled={chat.isAsking || !text.trim()}
+          title="Buscar na base sem usar IA"
+          className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground disabled:opacity-50 cursor-pointer"
+          aria-label="Só buscar na base"
+        >
+          <Search className="w-3.5 h-3.5" />
+        </button>
         <button
           type="button"
           onClick={submit}
