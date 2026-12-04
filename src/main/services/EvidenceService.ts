@@ -1,4 +1,4 @@
-import { buildAuthorization, resolveJiraSources } from '../../shared/integrationCredentials';
+import { buildJiraAuthorization, resolveJiraSources } from '../../shared/integrationCredentials';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -540,7 +540,7 @@ export class EvidenceService {
         }
       }
 
-      const headers = { Authorization: buildAuthorization(source.authToken, source.authEmail), 'X-Atlassian-Token': 'no-check' };
+      const headers = { Authorization: buildJiraAuthorization(source.authToken), 'X-Atlassian-Token': 'no-check' };
       for (const file of files) {
         const form = new FormData();
         const name = path.basename(file);
@@ -573,7 +573,7 @@ export class EvidenceService {
     if (!isSafeUrl(baseUrl)) return { success: false, error: 'URL do Jira inválida.' };
     try {
       const res = await this.deps.fetchImpl(`${baseUrl}/rest/api/2/issue/${issueKey}?fields=summary,status,assignee`, {
-        headers: { Authorization: buildAuthorization(source.authToken, source.authEmail), Accept: 'application/json' }
+        headers: { Authorization: buildJiraAuthorization(source.authToken), Accept: 'application/json' }
       });
       if (res.status === 404) return { success: false, error: `Issue ${issueKey} não encontrada.` };
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
