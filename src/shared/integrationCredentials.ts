@@ -13,6 +13,11 @@ export function buildAuthorization(token: string, email?: string): string {
   return email?.trim() ? `Basic ${Buffer.from(`${email.trim()}:${token}`).toString('base64')}` : `Bearer ${token}`;
 }
 
+/** Jira sempre com Bearer (PAT do Data Center), como o agile-space-backend: o e-mail não entra no cabeçalho. */
+export function buildJiraAuthorization(token: string): string {
+  return `Bearer ${token}`;
+}
+
 /**
  * Fontes Jira com credencial resolvida: a própria da fonte vence; sem token, herda o cadastro único.
  * Sem nenhuma fonte, o cadastro único sozinho vira uma fonte "Jira" (sem projeto/JQL), útil para os módulos que só precisam acessar o Jira.
