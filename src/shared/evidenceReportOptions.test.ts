@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EvidenceSession } from './evidenceTypes';
-import { applyReportOptions, buildDefaultReportOptions } from './evidenceReportOptions';
+import { applyReportOptions, buildDefaultReportOptions, selectStepsByResult } from './evidenceReportOptions';
 
 const makeSession = (): EvidenceSession => ({
   id: 'WT-10__20260101-100000',
@@ -100,5 +100,28 @@ describe('evidenceReportOptions', () => {
     expect(defaults.includedVideos).toEqual(['video-01.webm', 'video-02.webm']);
     expect(defaults.steps?.map((s) => s.id)).toEqual(['s1', 's2']);
     expect(defaults.steps?.every((s) => s.included && s.includeScreenshot)).toBe(true);
+  });
+});
+
+describe('applyReportOptions em desenvolvimento', () => {
+  it('ignora status e esperado/obtido, mesmo que as opções peçam', () => {
+    const dev = { ...makeSession(), kind: 'dev' as const };
+    const resolved = applyReportOptions(dev, buildDefaultReportOptions(dev));
+    expect(resolved.includeStepStatus).toBe(false);
+    expect(resolved.session.steps.every((s) => s.expected === undefined && s.actual === undefined)).toBe(true);
+    expect(applyReportOptions(dev).session.steps[0].expected).toBeUndefined();
+  });
+});
+
+describe('selectStepsByResult', () => {
+  it('marca só os passos com o resultado pedido, mantendo a ordem', () => {
+    const session = makeSession();
+    const base = buildDefaultReportOptions(session);
+    const failedIds = new Set(session.steps.filter((s) => s.result === 'failed').map((s) => s.id));
+    const onlyFailed = selectStepsByResult(base, session, ['failed']);
+    expect(onlyFailed.steps!.map((s) => s.id)).toEqual(base.steps!.map((s) => s.id));
+    expect(onlyFailed.steps!.every((s) => (s.included !== false) === failedIds.has(s.id))).toBe(true);
+    expect(applyReportOptions(session, onlyFailed).session.steps.every((s) => s.result === 'failed')).toBe(true);
+    expect(selectStepsByResult(base, session, ['failed', 'passed', 'pending']).steps!.every((s) => s.included)).toBe(true);
   });
 });

@@ -219,6 +219,23 @@ export function parseClickLine(line: string): RawClick | null {
   }
 }
 
+/**
+ * O clique é do próprio app (o botão de parar, por exemplo) e não deve virar passo? O gravador lê o botão antes de o
+ * Windows trocar o foco, então "Hub em foco" não diz nada sobre onde o clique caiu: logo após Gravar cliques o Hub ainda
+ * tem o foco e o primeiro clique em outra janela era descartado. Vale a janela sob o cursor; o foco só decide quando o
+ * Windows não soube dizer qual era.
+ */
+export function isClickOnOwnApp(
+  click: Pick<RawClick, 'x' | 'y' | 'win'>,
+  appProcess: string,
+  hubBounds: { x: number; y: number; width: number; height: number } | null,
+  hubFocused: boolean
+): boolean {
+  if (!click.win) return hubFocused;
+  if (!hubBounds || click.win.process.toLowerCase() !== appProcess.toLowerCase()) return false;
+  return click.x >= hubBounds.x && click.x < hubBounds.x + hubBounds.width && click.y >= hubBounds.y && click.y < hubBounds.y + hubBounds.height;
+}
+
 const isWindows = process.platform === 'win32';
 
 /** Observa cliques do mouse em qualquer janela. `stop` encerra o processo. */

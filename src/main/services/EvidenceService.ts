@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import type { AppSettings } from '../../shared/types';
+import { CASE_STEPS_MAX, type EvidenceCaseStep } from '../../shared/evidenceCaseSteps';
 import type { EvidenceReportOptions } from '../../shared/evidenceReportOptions';
 import {
   EVIDENCE_BLOCK_KINDS,
@@ -26,6 +27,7 @@ import {
   type EvidenceJiraPreview,
   type EvidenceJiraPreviewAttachment,
   type EvidenceJiraResult,
+  type EvidenceMoveDirection,
   type EvidenceReportFiles,
   type EvidenceReportLayout,
   type EvidenceResult,
@@ -212,6 +214,25 @@ export class EvidenceService {
     return this.write(session);
   }
 
+  /** Cria de uma vez os passos de um caso de teste (sem print): título, dados de teste e resultado esperado. */
+  addCaseSteps(id: string, steps: readonly EvidenceCaseStep[]): EvidenceSession {
+    const session = this.get(id);
+    const now = (this.deps.now?.() ?? new Date()).toISOString();
+    for (const item of steps.slice(0, CASE_STEPS_MAX)) {
+      const title = text(item?.title, 200);
+      if (!title) continue;
+      session.steps.push({
+        id: crypto.randomUUID(),
+        title,
+        testData: text(item.testData, 2000),
+        expected: text(item.expected, 2000),
+        result: 'pending',
+        createdAt: now
+      });
+    }
+    return this.write(session);
+  }
+
   setActions(id: string, stepId: string, actions: unknown): EvidenceSession {
     const session = this.get(id);
     const step = this.findStep(session, stepId);
@@ -252,11 +273,12 @@ export class EvidenceService {
     return this.write(session);
   }
 
-  updateStep(id: string, stepId: string, patch: Partial<Pick<EvidenceStep, 'title' | 'expected' | 'actual' | 'result'>>): EvidenceSession {
+  updateStep(id: string, stepId: string, patch: Partial<Pick<EvidenceStep, 'title' | 'testData' | 'expected' | 'actual' | 'result'>>): EvidenceSession {
     const session = this.get(id);
     const step = session.steps.find((s) => s.id === stepId);
     if (!step) throw new Error('Passo não encontrado.');
     if (patch.title !== undefined) step.title = text(patch.title, 200) ?? step.title;
+    if (patch.testData !== undefined) step.testData = text(patch.testData, 2000);
     if (patch.expected !== undefined) step.expected = text(patch.expected, 2000);
     if (patch.actual !== undefined) step.actual = text(patch.actual, 2000);
     if (patch.result !== undefined && RESULTS.includes(patch.result)) step.result = patch.result;
@@ -288,6 +310,19 @@ export class EvidenceService {
     const step = this.findStep(session, stepId);
     this.dropVideo(session, step.video);
     delete step.video;
+    return this.write(session);
+  }
+
+  /** Move o passo uma posição ('up'/'down') ou para o início/fim ('top'/'bottom'); se já está lá, não faz nada. A ordem vale também para o relatório. */
+  moveStep(id: string, stepId: string, direction: EvidenceMoveDirection): EvidenceSession {
+    const session = this.get(id);
+    const index = session.steps.findIndex((s) => s.id === stepId);
+    if (index < 0) throw new Error('Passo não encontrado.');
+    const last = session.steps.length - 1;
+    const target = direction === 'top' ? 0 : direction === 'bottom' ? last : index + (direction === 'up' ? -1 : 1);
+    if (target < 0 || target > last || target === index) return session;
+    const [step] = session.steps.splice(index, 1);
+    session.steps.splice(target, 0, step);
     return this.write(session);
   }
 
@@ -324,6 +359,7 @@ export class EvidenceService {
       id: crypto.randomUUID(),
       title: text(`${source.title} (cópia)`, 200) ?? source.title,
       result: 'pending',
+      testData: source.testData,
       expected: source.expected,
       screenshot,
       marker: screenshot ? source.marker : undefined,
@@ -453,14 +489,27 @@ export class EvidenceService {
     return true;
   }
 
-  private embedImages(session: EvidenceSession): Map<string, string> {
-    const images = new Map<string, string>();
+  /** Nomes dos prints que existem em disco, na ordem dos passos. */
+  private screenshotNames(session: EvidenceSession): string[] {
+    const names = new Set<string>();
     for (const step of session.steps) {
-      if (!step.screenshot || !isValidEvidenceFileName(step.screenshot)) continue;
-      const file = path.join(this.dirOf(session.id), step.screenshot);
-      if (fs.existsSync(file)) images.set(step.screenshot, `data:image/png;base64,${fs.readFileSync(file).toString('base64')}`);
+      if (step.screenshot && isValidEvidenceFileName(step.screenshot) && fs.existsSync(path.join(this.dirOf(session.id), step.screenshot))) names.add(step.screenshot);
     }
-    return images;
+    return [...names];
+  }
+
+  /** Prints embutidos (base64) para o HTML sair autocontido. Lê em paralelo e sem travar o processo principal. */
+  private async embedImages(session: EvidenceSession): Promise<Map<string, string>> {
+    const dir = this.dirOf(session.id);
+    const entries = await Promise.all(
+      this.screenshotNames(session).map(async (name): Promise<[string, string]> => [name, `data:image/png;base64,${(await fs.promises.readFile(path.join(dir, name))).toString('base64')}`])
+    );
+    return new Map(entries);
+  }
+
+  /** Prints por nome de arquivo (a pasta da evidência é a mesma do HTML): serve ao PDF sem reler nem decodificar centenas de MB. */
+  private linkImages(session: EvidenceSession): Map<string, string> {
+    return new Map(this.screenshotNames(session).map((name) => [name, name]));
   }
 
   async generateReport(
@@ -473,10 +522,22 @@ export class EvidenceService {
     const dir = this.dirOf(id);
     const base = evidenceReportBase(layout, session.task);
     const html = path.join(dir, `${base}.html`);
-    fs.writeFileSync(html, buildEvidenceHtml(session, this.embedImages(session), layout === 'slides' ? 'slides' : 'document', options), 'utf-8');
+    const kind = layout === 'slides' ? 'slides' : 'document';
+    // O PDF sai de uma cópia com os prints por referência: o Chromium carrega os arquivos direto em vez de decodificar um HTML de centenas de MB.
+    const [embedded, pdfSource] = await Promise.all([
+      this.embedImages(session).then((images) => buildEvidenceHtml(session, images, kind, options)),
+      Promise.resolve(withPdf ? buildEvidenceHtml(session, this.linkImages(session), kind, options) : '')
+    ]);
+    await fs.promises.writeFile(html, embedded, 'utf-8');
     if (!withPdf) return { html };
     const pdf = path.join(dir, `${base}.pdf`);
-    fs.writeFileSync(pdf, await this.deps.renderPdf(html));
+    const temp = path.join(dir, `${base}.pdf-origem.html`);
+    try {
+      await fs.promises.writeFile(temp, pdfSource, 'utf-8');
+      await fs.promises.writeFile(pdf, await this.deps.renderPdf(temp));
+    } finally {
+      await fs.promises.rm(temp, { force: true });
+    }
     return { html, pdf };
   }
 

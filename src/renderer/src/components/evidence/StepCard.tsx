@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Copy, Database, Globe, ImageIcon, ListOrdered, StickyNote, Trash2, Video, X } from 'lucide-react';
-import { RESULT_LABEL, type EvidenceAction, type EvidenceBlockKind, type EvidenceResult, type EvidenceStep } from '../../../../shared/evidenceTypes';
+import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, Check, ChevronDown, ChevronRight, Copy, Database, Globe, ImageIcon, ListOrdered, StickyNote, Trash2, Video, X } from 'lucide-react';
+import { RESULT_LABEL, type EvidenceAction, type EvidenceBlockKind, type EvidenceMoveDirection, type EvidenceResult, type EvidenceStep } from '../../../../shared/evidenceTypes';
 import { StepActions } from './StepActions';
 import { StepBlocks, type ApiSuggestion, type ComposeRequest, type StepBlocksApi } from './StepBlocks';
 import { StepImage, type StepImageProps } from './StepImage';
@@ -84,12 +84,17 @@ export interface StepCardProps {
   onUpdate: (patch: EvidenceStepPatch) => void;
   onDelete: () => void;
   onDuplicate: () => void;
+  onMove: (direction: EvidenceMoveDirection) => void;
+  isFirst: boolean;
+  /** Evidência de teste (QA): tem resultado do passo, esperado/obtido e roteiro de reexecução. Em desenvolvimento ficam de fora. */
+  qa: boolean;
+  isLast: boolean;
   onRemoveScreenshot: () => void;
   onRemoveVideo: () => void;
   onSetActions: (actions: EvidenceAction[]) => void;
 }
 
-export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onDuplicate, onRemoveScreenshot, onRemoveVideo, onSetActions }) => {
+export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onDuplicate, onMove, isFirst, isLast, qa, onRemoveScreenshot, onRemoveVideo, onSetActions }) => {
   const [open, setOpen] = useState(fresh);
   const [request, setRequest] = useState<ComposeRequest | null>(null);
   const blocks = step.blocks ?? [];
@@ -117,7 +122,7 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
   }, [eligible, afterCapture]);
 
   return (
-    <li className={`border border-border rounded-[14px] bg-card shadow-xs border-l-4 ${STEP_BORDER[step.result]} ${fresh ? 'ring-2 ring-primary/30' : ''}`}>
+    <li className={`border border-border rounded-[14px] bg-card shadow-xs border-l-4 ${qa ? STEP_BORDER[step.result] : 'border-l-border'} ${fresh ? 'ring-2 ring-primary/30' : ''}`}>
       <div className="flex items-center gap-2 p-3">
         <button type="button" title={open ? 'Recolher passo' : 'Expandir passo'} className="shrink-0 p-1 rounded-[8px] text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer" onClick={() => setOpen((v) => !v)}>
           {open ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
@@ -158,7 +163,19 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
             )}
           </span>
         )}
-        <ResultChips value={step.result} onChange={(result) => onUpdate({ result })} />
+        {qa && <ResultChips value={step.result} onChange={(result) => onUpdate({ result })} />}
+        <button type="button" title="Mover para o início" aria-label={`Mover o passo ${index + 1} para o início`} disabled={isFirst} className="shrink-0 p-2 rounded-[10px] text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer disabled:opacity-30 disabled:cursor-default" onClick={() => onMove('top')}>
+          <ArrowUpToLine className="w-4 h-4" />
+        </button>
+        <button type="button" title="Subir passo" aria-label={`Subir o passo ${index + 1}`} disabled={isFirst} className="shrink-0 p-2 rounded-[10px] text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer disabled:opacity-30 disabled:cursor-default" onClick={() => onMove('up')}>
+          <ArrowUp className="w-4 h-4" />
+        </button>
+        <button type="button" title="Descer passo" aria-label={`Descer o passo ${index + 1}`} disabled={isLast} className="shrink-0 p-2 rounded-[10px] text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer disabled:opacity-30 disabled:cursor-default" onClick={() => onMove('down')}>
+          <ArrowDown className="w-4 h-4" />
+        </button>
+        <button type="button" title="Mover para o fim" aria-label={`Mover o passo ${index + 1} para o fim`} disabled={isLast} className="shrink-0 p-2 rounded-[10px] text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer disabled:opacity-30 disabled:cursor-default" onClick={() => onMove('bottom')}>
+          <ArrowDownToLine className="w-4 h-4" />
+        </button>
         <button type="button" title="Duplicar passo (copia print, roteiro e requisições; as respostas são limpas para rodar de novo)" aria-label={`Duplicar o passo ${index + 1}`} className="shrink-0 p-2 rounded-[10px] text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer" onClick={onDuplicate}>
           <Copy className="w-4 h-4" />
         </button>
@@ -179,14 +196,18 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
             <StepBlocks blocks={step.blocks} api={blocksApi} openRequest={request} suggestion={suggestion} />
           </section>
 
+          {qa && (
           <section className="space-y-2">
             <div className={LABEL}>Resultado do teste</div>
+            <textarea className={TEXTAREA} rows={2} placeholder="Dados de teste (opcional): cliente, pedido, parâmetros usados neste passo" defaultValue={step.testData ?? ''} onBlur={(e) => e.target.value !== (step.testData ?? '') && onUpdate({ testData: e.target.value })} />
             <div className="grid gap-2 md:grid-cols-2">
               <textarea className={TEXTAREA} rows={2} placeholder="O que era esperado" defaultValue={step.expected ?? ''} onBlur={(e) => e.target.value !== (step.expected ?? '') && onUpdate({ expected: e.target.value })} />
               <textarea className={TEXTAREA} rows={2} placeholder="O que aconteceu" defaultValue={step.actual ?? ''} onBlur={(e) => e.target.value !== (step.actual ?? '') && onUpdate({ actual: e.target.value })} />
             </div>
           </section>
+          )}
 
+          {qa && (
           <details className="rounded-[10px] border border-border/70 bg-muted/20">
             <summary className="flex cursor-pointer select-none items-center gap-2 px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground">
               <ListOrdered className="w-3.5 h-3.5" />
@@ -196,6 +217,7 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
               <StepActions actions={step.actions} onChange={onSetActions} />
             </div>
           </details>
+          )}
         </div>
       )}
     </li>

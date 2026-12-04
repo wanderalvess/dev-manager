@@ -12,6 +12,7 @@ import {
   type EvidenceJiraIssue,
   type EvidenceJiraPreview,
   type EvidenceJiraResult,
+  type EvidenceMoveDirection,
   type EvidenceReportFiles,
   type EvidenceReportLayout,
   type EvidenceSession,
@@ -19,8 +20,9 @@ import {
   type EvidenceSessionListItem,
   type EvidenceStep
 } from '../shared/evidenceTypes';
+import type { EvidenceCaseStep } from '../shared/evidenceCaseSteps';
 
-export type EvidenceStepPatch = Partial<Pick<EvidenceStep, 'title' | 'expected' | 'actual' | 'result'>>;
+export type EvidenceStepPatch = Partial<Pick<EvidenceStep, 'title' | 'testData' | 'expected' | 'actual' | 'result'>>;
 
 /** Canais evidence:* do preload (módulo Evidências), isolados para não crescer o index.ts. */
 export const evidenceApi = {
@@ -40,6 +42,8 @@ export const evidenceApi = {
   evidenceUpdateStep: (id: string, stepId: string, patch: EvidenceStepPatch): Promise<EvidenceSession> =>
     ipcRenderer.invoke('evidence:update-step', id, stepId, patch),
   evidenceDeleteStep: (id: string, stepId: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:delete-step', id, stepId),
+  evidenceAddCaseSteps: (id: string, steps: EvidenceCaseStep[]): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:add-case-steps', id, steps),
+  evidenceMoveStep: (id: string, stepId: string, direction: EvidenceMoveDirection): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:move-step', id, stepId, direction),
   evidenceDuplicateStep: (id: string, stepId: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:duplicate-step', id, stepId),
   evidenceRemoveScreenshot: (id: string, stepId: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:remove-screenshot', id, stepId),
   evidenceRemoveVideo: (id: string, stepId: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:remove-video', id, stepId),

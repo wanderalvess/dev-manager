@@ -89,7 +89,7 @@ export const JiraPublishModal: React.FC<JiraPublishModalProps> = ({ session, onC
 
   const videos = session.videos.length;
   const warnings = [
-    summary.pending > 0 && `${summary.pending} ${summary.pending === 1 ? 'passo ainda está pendente' : 'passos ainda estão pendentes'}`,
+    session.kind === 'qa' && summary.pending > 0 && `${summary.pending} ${summary.pending === 1 ? 'passo ainda está pendente' : 'passos ainda estão pendentes'}`,
     summary.total === 0 && 'a evidência não tem nenhum passo'
   ].filter(Boolean) as string[];
 
@@ -124,7 +124,7 @@ export const JiraPublishModal: React.FC<JiraPublishModalProps> = ({ session, onC
         </div>
 
         {warnings.length > 0 && (
-          <p className="text-xs rounded-[10px] border border-amber-500/40 bg-amber-500/10 text-amber-800 px-3 py-2">Atenção: {warnings.join(' e ')}. O comentário vai mostrar o resultado como {RESULT_LABEL[summary.verdict]}.</p>
+          <p className="text-xs rounded-[10px] border border-amber-500/40 bg-amber-500/10 text-amber-800 px-3 py-2">Atenção: {warnings.join(' e ')}. {session.kind === 'qa' ? `O comentário vai mostrar o resultado como ${RESULT_LABEL[summary.verdict]}.` : ''}</p>
         )}
 
         <div className="space-y-1.5">

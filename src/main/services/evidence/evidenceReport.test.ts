@@ -129,3 +129,60 @@ describe('links da evidência', () => {
     expect(text.indexOf('* Vídeo')).toBeLessThan(text.indexOf('# Abrir tela'));
   });
 });
+
+describe('evidência de desenvolvimento', () => {
+  const dev = () => makeSession({ kind: 'dev' });
+
+  it('o relatório não traz resultado, status, aprovados nem esperado/obtido', () => {
+    const html = buildEvidenceHtml(dev(), new Map(), 'document');
+    expect(html).toContain('Evidência de desenvolvimento');
+    expect(html).toContain('Passos: <b>2</b>');
+    for (const text of ['Resultado:', 'Aprovado', 'Reprovado', 'Pendente', 'Esperado:', 'Obtido:']) expect(html).not.toContain(text);
+  });
+
+  it('os slides também omitem o resultado', () => {
+    const html = buildEvidenceHtml(dev(), new Map(), 'slides');
+    for (const text of ['Resultado:', 'Aprovado', 'Reprovado', 'Esperado:', 'Obtido:']) expect(html).not.toContain(text);
+  });
+
+  it('o comentário do Jira conta os passos sem resultado', () => {
+    const text = buildJiraComment(dev(), []);
+    expect(text).toContain('2 passos registrados');
+    expect(text).not.toMatch(/Resultado|aprovados|Reprovado|Aprovado/);
+    expect(text).toMatch(/^# Abrir tela$/m);
+  });
+});
+
+describe('reprovados em destaque e dados de teste', () => {
+  it('teste: lista reprovados e pendentes logo abaixo do resumo, com link para o passo', () => {
+    const session = makeSession({
+      steps: [
+        { id: 's1', title: 'Abrir', result: 'passed', createdAt: '2026-01-01T10:00:00.000Z' },
+        { id: 's2', title: 'Salvar <x>', result: 'failed', createdAt: '2026-01-01T10:00:00.000Z' },
+        { id: 's3', title: 'Conferir', result: 'pending', createdAt: '2026-01-01T10:00:00.000Z' }
+      ]
+    });
+    const html = buildEvidenceHtml(session, new Map(), 'document');
+    expect(html).toContain('<b>Reprovados (1)</b>');
+    expect(html).toContain('<a href="#passo-2">2. Salvar &lt;x&gt;</a>');
+    expect(html).toContain('<b>Pendentes (1)</b>');
+    expect(html).toContain('id="passo-3"');
+    expect(html.indexOf('Reprovados (1)')).toBeGreaterThan(html.indexOf('class="summary"'));
+    const slides = buildEvidenceHtml(session, new Map(), 'slides');
+    expect(slides).toContain('Reprovados (1)');
+    expect(slides).not.toContain('href="#passo-');
+  });
+
+  it('sem reprovados nem pendentes não mostra o destaque; dev nunca mostra', () => {
+    const ok = makeSession({ steps: [{ id: 's1', title: 'Abrir', result: 'passed', createdAt: '2026-01-01T10:00:00.000Z' }] });
+    expect(buildEvidenceHtml(ok, new Map(), 'document')).not.toContain('class="attention');
+    expect(buildEvidenceHtml(makeSession({ kind: 'dev' }), new Map(), 'document')).not.toContain('class="attention');
+  });
+
+  it('dados de teste aparecem no relatório de teste, e não no de desenvolvimento', () => {
+    const steps = [{ id: 's1', title: 'Logar', testData: 'user=ana', result: 'pending' as const, createdAt: '2026-01-01T10:00:00.000Z' }];
+    expect(buildEvidenceHtml(makeSession({ steps }), new Map(), 'document')).toContain('<b>Dados de teste:</b> user=ana');
+    expect(buildEvidenceHtml(makeSession({ steps }), new Map(), 'slides')).toContain('<b>Dados de teste:</b> user=ana');
+    expect(buildEvidenceHtml(makeSession({ steps, kind: 'dev' }), new Map(), 'document')).not.toContain('Dados de teste');
+  });
+});

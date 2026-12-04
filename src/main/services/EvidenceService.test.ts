@@ -137,6 +137,48 @@ describe('EvidenceService', () => {
     expect(() => svc.duplicateStep(s.id, 'nao-existe')).toThrow('Passo não encontrado.');
   });
 
+  it('moveStep troca a posição do passo, leva ao início/fim e ignora quem já está lá', () => {
+    const svc = make();
+    const s = svc.createSession({ task: 'WT-8', kind: 'qa' });
+    svc.addStep(s.id, null, 'A');
+    svc.addStep(s.id, null, 'B');
+    const [a, b, c] = svc.addStep(s.id, null, 'C').steps;
+    const titles = (x: { steps: { title: string }[] }) => x.steps.map((st) => st.title);
+    expect(titles(svc.moveStep(s.id, b.id, 'up'))).toEqual(['B', 'A', 'C']);
+    expect(titles(svc.moveStep(s.id, b.id, 'up'))).toEqual(['B', 'A', 'C']);
+    expect(titles(svc.moveStep(s.id, a.id, 'down'))).toEqual(['B', 'C', 'A']);
+    expect(titles(svc.moveStep(s.id, a.id, 'down'))).toEqual(['B', 'C', 'A']);
+    expect(titles(svc.moveStep(s.id, c.id, 'top'))).toEqual(['C', 'B', 'A']);
+    expect(titles(svc.moveStep(s.id, c.id, 'bottom'))).toEqual(['B', 'A', 'C']);
+    expect(titles(svc.moveStep(s.id, c.id, 'bottom'))).toEqual(['B', 'A', 'C']);
+    expect(() => svc.moveStep(s.id, 'nao-existe', 'up')).toThrow('Passo não encontrado.');
+  });
+
+  it('o PDF sai de uma cópia com os prints por arquivo, que é removida; o HTML continua autocontido', async () => {
+    let pdfSource = '';
+    let pdfSourcePath = '';
+    const svc = new EvidenceService({
+      rootDir: root,
+      getSettings: () => settings as AppSettings,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      renderPdf: async (htmlPath: string) => {
+        pdfSourcePath = htmlPath;
+        pdfSource = fs.readFileSync(htmlPath, 'utf-8');
+        return Buffer.from('%PDF');
+      },
+      now: () => new Date(2026, 0, 2, 3, 4, 5)
+    });
+    const s = svc.createSession({ task: 'WT-11', kind: 'qa' });
+    const step = svc.addStep(s.id, Buffer.from('png'), 'Com print').steps[0];
+
+    const files = await svc.generateReport(s.id, true);
+    expect(pdfSource).toContain(`src="${step.screenshot}"`);
+    expect(pdfSource).not.toContain('base64,');
+    expect(path.dirname(pdfSourcePath)).toBe(path.dirname(files.html));
+    expect(fs.existsSync(pdfSourcePath)).toBe(false);
+    expect(fs.readFileSync(files.html, 'utf-8')).toContain('data:image/png;base64,');
+  });
+
   it('removeVideo e deleteStep apagam a gravação, e uma nova não sobrescreve a existente', () => {
     const svc = make();
     const s = svc.createSession({ task: 'WT-8', kind: 'qa' });
@@ -349,5 +391,25 @@ describe('EvidenceService', () => {
     expect((await svc.publishToJira(s.id, 'abc', { includeVideos: false })).success).toBe(false);
     settings = {};
     expect((await svc.publishToJira(s.id, 'WT-1', { includeVideos: false })).error).toMatch(/Cadastre/);
+  });
+});
+
+describe('EvidenceService.addCaseSteps', () => {
+  it('cria passos sem print com dados de teste e esperado, e a cópia leva os dados', () => {
+    const root2 = fs.mkdtempSync(path.join(os.tmpdir(), 'evid-'));
+    const svc = new EvidenceService({
+      rootDir: root2,
+      getSettings: () => ({}) as AppSettings,
+      fetchImpl: vi.fn() as unknown as typeof fetch,
+      renderPdf: async () => Buffer.from('%PDF'),
+      now: () => new Date(2026, 0, 2, 3, 4, 5)
+    });
+    const s = svc.createSession({ task: 'WT-12', kind: 'qa' });
+    const after = svc.addCaseSteps(s.id, [{ title: 'Logar', testData: 'user=ana', expected: 'Entra' }, { title: '  ' }, { title: 'Salvar' }]);
+    expect(after.steps.map((x) => x.title)).toEqual(['Logar', 'Salvar']);
+    expect(after.steps[0]).toMatchObject({ testData: 'user=ana', expected: 'Entra', result: 'pending' });
+    expect(after.steps[0].screenshot).toBeUndefined();
+    expect(svc.updateStep(s.id, after.steps[1].id, { testData: 'pedido 7' }).steps[1].testData).toBe('pedido 7');
+    expect(svc.duplicateStep(s.id, after.steps[0].id).steps[1].testData).toBe('user=ana');
   });
 });

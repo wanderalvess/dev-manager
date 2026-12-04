@@ -18,6 +18,8 @@ export interface ReportStepRowProps {
   onUpdate: (patch: Partial<EvidenceReportStepOverride>) => void;
   onMove: (delta: -1 | 1) => void;
   onToggleBlock: (blockId: string, include: boolean) => void;
+  /** Só evidência de teste tem resultado e esperado/obtido. */
+  qa: boolean;
 }
 
 export const ReportStepRow: React.FC<ReportStepRowProps> = ({
@@ -29,7 +31,8 @@ export const ReportStepRow: React.FC<ReportStepRowProps> = ({
   onToggleExpand,
   onUpdate,
   onMove,
-  onToggleBlock
+  onToggleBlock,
+  qa
 }) => {
   const included = override.included !== false;
   const excludedBlocks = new Set(override.excludedBlockIds ?? []);
@@ -74,8 +77,8 @@ export const ReportStepRow: React.FC<ReportStepRowProps> = ({
           aria-label={`Título do passo ${index + 1} no relatório`}
           onChange={(e) => onUpdate({ title: e.target.value })}
         />
-        <span className="text-2xs text-muted-foreground shrink-0">{RESULT_LABEL[step.result]}</span>
-        <button
+        {qa && <span className="text-2xs text-muted-foreground shrink-0">{RESULT_LABEL[step.result]}</span>}
+        {qa && <button
           type="button"
           disabled={!included}
           className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-40"
@@ -83,7 +86,7 @@ export const ReportStepRow: React.FC<ReportStepRowProps> = ({
           onClick={onToggleExpand}
         >
           {expanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-        </button>
+        </button>}
       </div>
 
       {included && (step.screenshot || blocks.length > 0) && (
@@ -112,7 +115,7 @@ export const ReportStepRow: React.FC<ReportStepRowProps> = ({
         </div>
       )}
 
-      {included && expanded && (
+      {qa && included && expanded && (
         <div className="grid gap-2 md:grid-cols-2 pl-6 pt-1">
           <textarea
             className={TEXTAREA}
