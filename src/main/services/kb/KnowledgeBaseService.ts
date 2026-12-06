@@ -124,7 +124,7 @@ export class KnowledgeBaseService {
       return { ...base, answer: text, answerable: true, provider: 'GitHub Copilot CLI', model: kb?.copilotModel || undefined };
     }
 
-    const reply = await this.llmService!.chat({ messages, temperature: 0.2, source: 'kb-chat' });
+    const reply = await this.llmService!.chat({ messages, temperature: 0.2, source: 'kb-chat', noThinking: true });
     return {
       ...base,
       answer: reply.text,

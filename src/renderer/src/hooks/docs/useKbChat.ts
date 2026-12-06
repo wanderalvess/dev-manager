@@ -14,7 +14,27 @@ export interface KbChatMessage {
 }
 
 /** Monta a resposta da busca sem LLM: cada trecho vira uma fonte [n] com o texto recuperado. */
-function searchMessage(id: number, query: string, hits: KbSearchResponse['hits']): KbChatMessage {
+function searchMessage(id: number, query: string, hits: KbSearchResponse['hits'], notice?: string): KbChatMessage {
+  const message = buildSearchMessage(id, query, hits);
+  return notice ? { ...message, content: `${notice}\n\n---\n\n${message.content}` } : message;
+}
+
+/** Erro de "sem motor de IA" (nenhum LLM ativo, Copilot ausente): dá para mostrar só os trechos da base. */
+function isNoLlmError(message: string): boolean {
+  return /provedor de LLM|motor de IA|copilot/i.test(message);
+}
+
+const SNIPPET_LIMIT = 600;
+
+/** Mantém as quebras de linha (tabelas e listas em Markdown dependem delas) e corta só no fim de uma linha. */
+export function trimSnippet(text: string, limit = SNIPPET_LIMIT): { snippet: string; truncated: boolean } {
+  const clean = text.replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (clean.length <= limit) return { snippet: clean, truncated: false };
+  const cut = clean.lastIndexOf('\n', limit);
+  return { snippet: clean.slice(0, cut > limit / 2 ? cut : limit).trimEnd(), truncated: true };
+}
+
+function buildSearchMessage(id: number, query: string, hits: KbSearchResponse['hits']): KbChatMessage {
   if (hits.length === 0) {
     return { id, role: 'assistant', content: `Não encontrei "${query}" na base. Tente outras palavras ou o nome da rota.`, search: true };
   }
@@ -33,8 +53,8 @@ function searchMessage(id: number, query: string, hits: KbSearchResponse['hits']
   }));
   const content = hits
     .map((h, i) => {
-      const snippet = h.text.replace(/\s+/g, ' ').trim().slice(0, 400);
-      return `**[${i + 1}] ${h.title}**\n\n${snippet}${h.text.length > 400 ? '…' : ''}`;
+      const { snippet, truncated } = trimSnippet(h.text);
+      return `**[${i + 1}] ${h.title}**\n\n${snippet}${truncated ? '\n\n…' : ''}`;
     })
     .join('\n\n---\n\n');
   const sources = new Set(hits.map((h) => h.source));
@@ -81,6 +101,17 @@ export function useKbChat() {
         setMessages((prev) => [...prev, { id: nextId + 1, role: 'assistant', content: res.answer, reply }]);
       } catch (err) {
         const message = friendlyKbError(err instanceof Error ? err.message : String(err));
+        if (isNoLlmError(message)) {
+          // A base respondeu, só falta o motor de IA: mostra os trechos encontrados e como ligar a resposta escrita.
+          try {
+            const res = await window.electronAPI.kbSearch({ query: text, k: 6, source: source || undefined });
+            const notice = '> Sem motor de IA ativo: mostrei só os trechos da base. Para respostas escritas, configure um provedor em Configurações → IA & LLM.';
+            setMessages((prev) => [...prev, searchMessage(nextId + 1, text, res.hits, notice)]);
+            return;
+          } catch {
+            /* a busca também falhou: cai no erro original */
+          }
+        }
         setMessages((prev) => [...prev, { id: nextId + 1, role: 'assistant', content: message, isError: true }]);
       } finally {
         setIsAsking(false);

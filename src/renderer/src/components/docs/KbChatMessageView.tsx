@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { AlertTriangle, ExternalLink, GitCompare } from 'lucide-react';
-import { AiMarkdownViewer } from '../AiMarkdownViewer';
+import { MarkdownBlocks } from '../markdown/MarkdownBlocks';
+import { parseMarkdownBlocks } from '../../utils/markdownReaderParser';
 import type { KbChatMessage } from '../../hooks/docs/useKbChat';
 
 const SOURCE_LABEL: Record<string, string> = { code: 'código', tdn: 'TDN' };
@@ -11,6 +12,10 @@ interface KbChatMessageViewProps {
 
 /** Uma mensagem do chat: balão do usuário, ou resposta com aviso de divergência e as fontes [n]. */
 export const KbChatMessageView: React.FC<KbChatMessageViewProps> = ({ message }) => {
+  // Mesmo leitor de Markdown do resto do Hub: renderiza tabelas (a base devolve campos de API em tabela) e blocos de código.
+  const blocks = useMemo(() => parseMarkdownBlocks(message.content), [message.content]);
+  const [copiedCodeIndex, setCopiedCodeIndex] = useState<number | null>(null);
+
   if (message.role === 'user') {
     return (
       <div className="flex justify-end">
@@ -34,7 +39,16 @@ export const KbChatMessageView: React.FC<KbChatMessageViewProps> = ({ message })
             <AlertTriangle className="w-3 h-3" /> Não foi possível responder
           </div>
         )}
-        <AiMarkdownViewer content={message.content} />
+        <MarkdownBlocks
+          blocks={blocks}
+          searchTerm=""
+          copiedCodeIndex={copiedCodeIndex}
+          onCopyCode={(code, index) => {
+            void navigator.clipboard.writeText(code);
+            setCopiedCodeIndex(index);
+            setTimeout(() => setCopiedCodeIndex(null), 2000);
+          }}
+        />
         {reply?.mixedSources && reply.answerable && (
           <div className="mt-2 flex items-center gap-1.5 text-2xs text-warning">
             <GitCompare className="w-3 h-3" /> Esta resposta combina código e TDN: confira se eles dizem o mesmo.
