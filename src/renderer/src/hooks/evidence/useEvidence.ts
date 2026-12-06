@@ -212,6 +212,15 @@ export function useEvidence(isActive: boolean) {
       setSession(await api.evidenceAddCaseSteps(session.id, steps));
       info(`${steps.length} ${steps.length === 1 ? 'passo criado' : 'passos criados'} a partir do caso de teste.`);
     });
+  /** Lê os passos de um caso no Zephyr (sem gravar): o QA confere antes de criar. */
+  const fetchZephyrCase = (key: string) => api.evidenceFetchZephyrCase(key);
+  /** Publica o resultado no ciclo do Zephyr. Só chega aqui depois da autorização do QA na tela. */
+  const publishZephyr = (input: { cycleKey: string; caseKey: string }) =>
+    session &&
+    run(async () => {
+      const r = await api.evidencePublishZephyr(session.id, { ...input, confirmed: true });
+      info(`Resultado ${r.status} publicado em ${r.cycleKey} para ${r.caseKey}.`);
+    });
   const moveStep = (stepId: string, direction: EvidenceMoveDirection) =>
     session && run(async () => setSession(await api.evidenceMoveStep(session.id, stepId, direction)));
   const duplicateStep = (stepId: string) =>
@@ -419,6 +428,8 @@ export function useEvidence(isActive: boolean) {
     deleteStep,
     duplicateStep,
     addCaseSteps,
+    fetchZephyrCase,
+    publishZephyr,
     moveStep,
     removeVideo,
     removeScreenshot,

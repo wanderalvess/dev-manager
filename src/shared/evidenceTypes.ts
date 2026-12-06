@@ -395,7 +395,8 @@ export function summarizeEvidence(steps: readonly EvidenceStep[]): EvidenceSumma
   return { total: steps.length, passed, failed, pending, verdict };
 }
 
-export const RESULT_LABEL: Record<EvidenceResult, string> = { pending: 'Pendente', passed: 'Aprovado', failed: 'Reprovado' };
+/** Nomes iguais aos status de resultado do Zephyr (TEST_RESULT), para o QA ver o mesmo termo nos dois lados. */
+export const RESULT_LABEL: Record<EvidenceResult, string> = { pending: 'Not Executed', passed: 'Pass', failed: 'Fail' };
 export const BLOCK_KIND_LABEL: Record<EvidenceBlockKind, string> = { api: 'API', sql: 'SQL', text: 'Anotação' };
 export const PHASE_LABEL: Record<EvidencePhase, string> = { before: 'Antes', after: 'Depois', single: 'Evidência' };
 

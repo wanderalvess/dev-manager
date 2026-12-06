@@ -19,6 +19,8 @@ export function createEvidenceApi() {
     evidenceUpdateStep: desktopOnly,
     evidenceDeleteStep: desktopOnly,
     evidenceAddCaseSteps: desktopOnly,
+    evidenceFetchZephyrCase: desktopOnly,
+    evidencePublishZephyr: desktopOnly,
     evidenceMoveStep: desktopOnly,
     evidenceDuplicateStep: desktopOnly,
     evidenceRemoveScreenshot: desktopOnly,

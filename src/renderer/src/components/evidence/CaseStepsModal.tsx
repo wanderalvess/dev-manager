@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ListPlus } from 'lucide-react';
+import { DownloadCloud, ListPlus } from 'lucide-react';
 import { CASE_STEPS_MAX, parseCaseSteps, type EvidenceCaseStep } from '../../../../shared/evidenceCaseSteps';
 import { Modal } from '../ui/Modal';
 
@@ -9,9 +9,37 @@ const BTN_PRIMARY =
   'h-10 px-4 rounded-[10px] bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 
 /** Cria os passos de um caso de teste (como no Zephyr) colando o roteiro: passo, dados de teste e resultado esperado. */
-export const CaseStepsModal: React.FC<{ busy: boolean; onClose: () => void; onCreate: (steps: EvidenceCaseStep[]) => Promise<unknown> }> = ({ busy, onClose, onCreate }) => {
+export const CaseStepsModal: React.FC<{
+  busy: boolean;
+  onClose: () => void;
+  onCreate: (steps: EvidenceCaseStep[]) => Promise<unknown>;
+  /** Busca o caso no Zephyr pela chave (credencial compartilhada). Sem ela, o botão não aparece. */
+  onFetchZephyr?: (key: string) => Promise<{ key: string; name: string; steps: EvidenceCaseStep[] }>;
+}> = ({ busy, onClose, onCreate, onFetchZephyr }) => {
   const [text, setText] = useState('');
+  const [caseKey, setCaseKey] = useState('');
+  const [fetching, setFetching] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [fetchedName, setFetchedName] = useState<string | null>(null);
   const steps = useMemo(() => parseCaseSteps(text), [text]);
+
+  // Cada passo vira uma linha "título | dados | esperado", que o próprio parser já entende; quebras dentro dos campos viram espaço.
+  const fetchCase = async () => {
+    if (!onFetchZephyr || !caseKey.trim()) return;
+    setFetching(true);
+    setFetchError(null);
+    try {
+      const result = await onFetchZephyr(caseKey.trim());
+      const lines = result.steps.map((s) => [s.title, s.testData ?? '', s.expected ?? ''].map((c) => c.replace(/\s*\n\s*/g, ' ').trim()).join(' | ').replace(/( \| )+$/, ''));
+      setText(lines.join('\n'));
+      setFetchedName(`${result.key} · ${result.name}`);
+    } catch (err) {
+      setFetchError(err instanceof Error ? err.message : String(err));
+      setFetchedName(null);
+    } finally {
+      setFetching(false);
+    }
+  };
 
   const create = async () => {
     await onCreate(steps);
@@ -37,6 +65,26 @@ export const CaseStepsModal: React.FC<{ busy: boolean; onClose: () => void; onCr
       }
     >
       <div className="space-y-3 pb-2">
+        {onFetchZephyr && (
+          <div className="space-y-2 rounded-[10px] border border-border bg-muted/20 p-3">
+            <label htmlFor="case-steps-key" className="text-xs font-medium text-muted-foreground">Buscar do Zephyr pela chave do caso</label>
+            <div className="flex gap-2">
+              <input
+                id="case-steps-key"
+                className="h-9 flex-1 px-3 border border-input rounded-[10px] bg-card text-sm font-mono text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+                placeholder="Ex.: DDWMISSI-T923"
+                value={caseKey}
+                onChange={(e) => setCaseKey(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && void fetchCase()}
+              />
+              <button type="button" className={BTN} disabled={fetching || !caseKey.trim()} onClick={() => void fetchCase()}>
+                <DownloadCloud className="w-4 h-4" /> {fetching ? 'Buscando…' : 'Buscar'}
+              </button>
+            </div>
+            {fetchedName && <p className="text-xs text-success">Carregado: {fetchedName}. Confira os passos abaixo antes de criar.</p>}
+            {fetchError && <p className="text-xs text-red-600" role="alert">{fetchError}</p>}
+          </div>
+        )}
         <textarea
           data-autofocus
           className="w-full h-56 resize-y px-3 py-2 border border-input rounded-[10px] bg-card text-xs font-mono text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"

@@ -21,7 +21,9 @@ export const QualitySourceForm: React.FC<QualitySourceFormProps> = ({
   showToken,
   onToggleShowToken,
   onSave
-}) => (
+}) => {
+  const isZephyrSource = (source.type || 'zephyr-scale').startsWith('zephyr');
+  return (
   <div className="p-4 rounded-xl border border-primary/30 bg-primary/5 space-y-4 animate-in fade-in duration-150">
     <div className="flex items-center justify-between pb-2 border-b border-primary/20">
       <span className="text-xs font-bold text-foreground flex items-center gap-2">
@@ -108,33 +110,39 @@ export const QualitySourceForm: React.FC<QualitySourceFormProps> = ({
         />
       </div>
 
-      <div>
-        <div className="flex items-center justify-between mb-1">
-          <label htmlFor="quality-source-form-7" className="font-bold text-foreground">API Token / Zephyr Token / PAT</label>
-          {source.hasApiToken && !source.apiToken && (
-            <span className="text-2xs text-success font-semibold flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3" /> Token salvo e protegido
-            </span>
-          )}
+      {isZephyrSource ? (
+        <div className="md:col-span-2 rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+          O token do Zephyr fica em um só lugar: Configurações &gt; Tokens (credencial Zephyr). Esta fonte usa essa credencial e não guarda token próprio.
         </div>
-        <div className="relative">
-          <input id="quality-source-form-7"
-            type={showToken ? 'text' : 'password'}
-            value={source.apiToken || ''}
-            onChange={(e) => onChange({ ...source, apiToken: e.target.value })}
-            placeholder={source.hasApiToken ? 'Deixe em branco para manter o token atual' : 'Cole seu token de autenticação'}
-            className="w-full pl-3 pr-9 py-1.5 bg-background border border-border rounded-lg text-foreground font-mono focus:outline-hidden focus:border-primary"
-          />
-          <button
-            type="button"
-            onClick={() => onToggleShowToken(!showToken)}
-            className="absolute right-2.5 top-2 text-muted-foreground hover:text-foreground cursor-pointer"
-            title={showToken ? 'Ocultar token' : 'Revelar token'} aria-label={showToken ? 'Ocultar token' : 'Revelar token'}
-          >
-            {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-          </button>
+      ) : (
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <label htmlFor="quality-source-form-7" className="font-bold text-foreground">API Token / Zephyr Token / PAT</label>
+            {source.hasApiToken && !source.apiToken && (
+              <span className="text-2xs text-success font-semibold flex items-center gap-1">
+                <ShieldCheck className="w-3 h-3" /> Token salvo e protegido
+              </span>
+            )}
+          </div>
+          <div className="relative">
+            <input id="quality-source-form-7"
+              type={showToken ? 'text' : 'password'}
+              value={source.apiToken || ''}
+              onChange={(e) => onChange({ ...source, apiToken: e.target.value })}
+              placeholder={source.hasApiToken ? 'Deixe em branco para manter o token atual' : 'Cole seu token de autenticação'}
+              className="w-full pl-3 pr-9 py-1.5 bg-background border border-border rounded-lg text-foreground font-mono focus:outline-hidden focus:border-primary"
+            />
+            <button
+              type="button"
+              onClick={() => onToggleShowToken(!showToken)}
+              className="absolute right-2.5 top-2 text-muted-foreground hover:text-foreground cursor-pointer"
+              title={showToken ? 'Ocultar token' : 'Revelar token'} aria-label={showToken ? 'Ocultar token' : 'Revelar token'}
+            >
+              {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="md:col-span-2">
         <label htmlFor="quality-source-form-8" className="font-bold text-foreground block mb-1">Filtro JQL / Query de Testes &amp; Bugs (Opcional)</label>
@@ -166,4 +174,5 @@ export const QualitySourceForm: React.FC<QualitySourceFormProps> = ({
       </button>
     </div>
   </div>
-);
+  );
+};
