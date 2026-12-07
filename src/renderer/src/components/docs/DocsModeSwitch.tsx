@@ -15,7 +15,7 @@ interface DocsModeSwitchProps {
 
 /** Alterna a página Docs entre a busca nas pastas locais e o chat da Base de Conhecimento compartilhada. */
 export const DocsModeSwitch: React.FC<DocsModeSwitchProps> = ({ mode, onChange }) => (
-  <div role="tablist" aria-label="Fonte da documentação" className="inline-flex self-start rounded-lg border border-border bg-muted/40 p-0.5">
+  <div data-tour="docs-mode-switch" role="tablist" aria-label="Fonte da documentação" className="inline-flex self-start rounded-lg border border-border bg-muted/40 p-0.5">
     {OPTIONS.map((o) => (
       <button
         key={o.id}

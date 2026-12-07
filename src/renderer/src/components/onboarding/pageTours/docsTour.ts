@@ -4,6 +4,11 @@ export const DOCS_TOUR_STORAGE_KEY = 'devManager:tour:docs';
 
 export const DOCS_TOUR_STEPS: TourStep[] = [
   {
+    target: 'docs-mode-switch',
+    title: 'Três abas: local, base compartilhada e divergências',
+    desc: 'Documentação local busca nas suas pastas. Base compartilhada (APIs Java + TDN) é um chat que responde citando as fontes [n]. Divergências código × TDN mostra onde os dois discordam. Para ligar a base e escolher o GitHub Copilot como motor, veja a Ajuda → Resolver problemas.'
+  },
+  {
     target: 'doc-settings-button',
     title: 'Configurações de Documentação & IA',
     desc: 'Abra este painel para configurar pastas locais e fontes Confluence/Jira, e ver o provedor de IA ativo (a edição fica em Configurações → IA & LLM).'
