@@ -8,6 +8,10 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 ### Alterado
 - **Ajuda da Base de Conhecimento reescrita**: a Central de Ajuda agora tem perguntas curtas e práticas sobre a Base de Conhecimento compartilhada (APIs Java + TDN): o que é e onde usar; como conectar e importar; como usar o **GitHub Copilot CLI** como motor do chat, sem chave de API (instalar, `copilot login`, testar e o caminho do executável); como perguntar bem e ler as fontes `[n]`; como ler a tela de Divergências (incluindo os campos padrão de resposta); como usar pelo assistente de IA via MCP; e o que fazer em cada erro. O card do módulo Documentação e o tour da página citam as duas abas novas.
 
+## [1.87.0] - 2026-12-04
+### Adicionado
+- **Evidências: gravação em MP4**: a gravação de tela sai em MP4 e você escolhe a qualidade do vídeo (alta, média ou leve) antes de gravar. Arquivos menores para anexar no Jira.
+
 ## [1.86.0] - 2026-12-04
 ### Adicionado
 - **Base compartilhada: busca sem IA**: a Base de Conhecimento ganhou o botão *Só buscar na base*, que mostra os trechos encontrados sem chamar o modelo. Use quando quiser conferir a fonte sem gastar créditos de IA.
