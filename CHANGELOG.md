@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Alterado
+- **Ajuda da Base de Conhecimento reescrita**: a Central de Ajuda agora tem perguntas curtas e práticas sobre a Base de Conhecimento compartilhada (APIs Java + TDN): o que é e onde usar; como conectar e importar; como usar o **GitHub Copilot CLI** como motor do chat, sem chave de API (instalar, `copilot login`, testar e o caminho do executável); como perguntar bem e ler as fontes `[n]`; como ler a tela de Divergências (incluindo os campos padrão de resposta); como usar pelo assistente de IA via MCP; e o que fazer em cada erro. O card do módulo Documentação e o tour da página citam as duas abas novas.
+
 ## [1.85.0] - 2026-12-04
 ### Adicionado
 - **Evidências: passos do caso de teste (QA)**: *Passos do caso* cola o roteiro de um caso (Zephyr ou lista) e cria um passo para cada linha, com Dados de teste e Resultado esperado quando vêm em colunas (Tab ou `|`). Cada passo ganhou o campo *Dados de teste*, que sai no relatório.

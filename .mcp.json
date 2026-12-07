@@ -4,6 +4,11 @@
       "type": "stdio",
       "command": "npx",
       "args": ["tsx", "${CLAUDE_PROJECT_DIR:-.}/src/mcp/index.ts"]
+    },
+    "zephyr": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["C:/Users/wande/.claude/mcp/zephyr-mcp/dist/index.js"]
     }
   }
 }

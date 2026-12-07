@@ -68,8 +68,8 @@ export const DocsRagModuleCard: React.FC<ModuleCardProps> = ({ onNavigate }) => 
   <ModuleCardShell
     icon={<FileSearch className="w-4 h-4" />}
     iconBoxClass="p-2 rounded-xl bg-primary/10 text-primary"
-    title="7. Documentação Semântica (RAG Local)"
-    subtitle="IA Local com Embeddings FastEmbed"
+    title="7. Documentação, Base de Conhecimento &amp; Divergências"
+    subtitle="RAG local · Chat com APIs Java + TDN · Código × TDN"
     shortcut="Alt+7"
     footer={
       <ModuleNavButton
@@ -86,6 +86,8 @@ export const DocsRagModuleCard: React.FC<ModuleCardProps> = ({ onNavigate }) => 
     >
       <span><strong>Perguntas em Linguagem Natural:</strong> Encontre respostas mesmo sem saber o nome exato da função.</span>
       <span><strong>100% Offline e Seguro:</strong> Processamento de embeddings local, sem envio de código para nuvem.</span>
+      <span><strong>Base compartilhada (APIs Java + TDN):</strong> aba com chat que responde com as fontes [n], escrito pelo GitHub Copilot CLI (sem chave de API) ou pelo motor de IA do Hub. Ligue em Configurações → IA &amp; LLM → Base de Conhecimento.</span>
+      <span><strong>Divergências código × TDN:</strong> aba que lista, do mais divergente ao mais alinhado, o que existe só no código e só no TDN, com os campos padrão de resposta à parte e o link da página do TDN.</span>
     </ModuleBullets>
   </ModuleCardShell>
 );
