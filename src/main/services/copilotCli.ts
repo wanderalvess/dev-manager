@@ -1,7 +1,10 @@
 import { execFile } from 'child_process';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import type { LlmChatMessage, LlmProviderConfig } from '../../shared/types';
+import type { McpServerConfig } from '../../shared/mcpHub';
+import { buildCopilotMcpConfig, copilotAllowRules } from '../../shared/copilotMcpConfig';
 
 /** Limite prático da linha de comando do Windows (~32 mil caracteres no total). */
 export const COPILOT_PROMPT_MAX = 24000;
@@ -56,4 +59,43 @@ export function runCopilotCli(provider: LlmProviderConfig, messages: LlmChatMess
       resolve(text);
     });
   });
+}
+
+/**
+ * Roda um prompt que usa as tools dos servidores MCP do Hub (Jira, Zephyr…).
+ * A config dos servidores vai num arquivo temporário (com os segredos) que é apagado logo após a execução.
+ * Em -p, pedidos que exigem confirmação manual do MCP são recusados: quem precisa de "Sim, li e autorizo" deve usar o Copilot interativo.
+ */
+export async function runCopilotWithMcp(
+  provider: LlmProviderConfig,
+  prompt: string,
+  servers: readonly McpServerConfig[],
+  timeoutMs: number
+): Promise<string> {
+  if (prompt.length > COPILOT_PROMPT_MAX) {
+    throw new Error(`Prompt grande demais para o Copilot CLI (máximo ${COPILOT_PROMPT_MAX} caracteres).`);
+  }
+  const entry = copilotEntry();
+  if (!entry) throw new Error('GitHub Copilot CLI não encontrado. Instale com: npm install -g @github/copilot');
+  if (servers.filter((s) => s.enabled).length === 0) throw new Error('Nenhum servidor MCP selecionado.');
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-mcp-'));
+  const configFile = path.join(dir, 'mcp.json');
+  try {
+    fs.writeFileSync(configFile, JSON.stringify(buildCopilotMcpConfig(servers)), { mode: 0o600 });
+    const args = [entry, '-p', prompt, '-s', '--output-format=text', '--no-ask-user', '--deny-tool=shell', '--deny-tool=write', '--deny-tool=url', `--additional-mcp-config=@${configFile}`, ...copilotAllowRules(servers)];
+    if (provider.model && provider.model !== 'auto') args.push(`--model=${provider.model}`);
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    if (provider.apiKey?.trim()) env.COPILOT_GITHUB_TOKEN = provider.apiKey.trim();
+    return await new Promise<string>((resolve, reject) => {
+      execFile(process.execPath, args, { env, windowsHide: true, timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024 }, (err, stdout, stderr) => {
+        if (err) return reject(new Error(`Copilot CLI falhou: ${String(stderr || err.message).trim().slice(0, 400)}`));
+        const text = String(stdout).trim();
+        if (!text) return reject(new Error('Copilot CLI respondeu vazio.'));
+        resolve(text);
+      });
+    });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }

@@ -128,6 +128,12 @@ export class McpClientService {
     return this.list();
   }
 
+  /** Config completa (com segredos, em memória) dos servidores pedidos, para repassar ao Copilot CLI. Nunca vai para a tela. */
+  configsFor(ids: readonly string[]): McpServerConfig[] {
+    const wanted = new Set(ids);
+    return this.readAll().filter((s) => wanted.has(s.id) && s.enabled);
+  }
+
   list(): McpServerView[] {
     return this.readAll().map(toServerView);
   }

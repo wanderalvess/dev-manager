@@ -7,6 +7,7 @@ export const qaMcpApi = {
   qaMcpSave: (server: McpServerConfig): Promise<McpServerView[]> => ipcRenderer.invoke('qa-mcp:save', server),
   qaMcpRemove: (id: string): Promise<McpServerView[]> => ipcRenderer.invoke('qa-mcp:remove', id),
   qaMcpDetect: (): Promise<McpImportCandidate[]> => ipcRenderer.invoke('qa-mcp:detect'),
+  qaMcpRun: (prompt: string, serverIds: string[]): Promise<{ success: boolean; text: string; error?: string }> => ipcRenderer.invoke('qa-mcp:run', prompt, serverIds),
   qaMcpImport: (file: string): Promise<McpServerView[]> => ipcRenderer.invoke('qa-mcp:import', file),
   qaMcpPickAndImport: (): Promise<McpServerView[] | null> => ipcRenderer.invoke('qa-mcp:pick-and-import'),
   qaMcpTools: (id: string): Promise<McpToolsResult> => ipcRenderer.invoke('qa-mcp:tools', id),

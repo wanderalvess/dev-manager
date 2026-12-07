@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Plug } from 'lucide-react';
+import { Check, Copy, Plug, Send } from 'lucide-react';
 import { QA_PROMPT_LABELS, buildQaPrompt, type QaPromptKind } from '../../../shared/qaPrompts';
+import type { McpServerView } from '../../../shared/mcpHub';
+import { COPILOT_CLI_USAGE_WARNING } from '../../../shared/types';
 
 const INPUT = 'h-10 px-3 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full';
 const TEXTAREA = 'px-3 py-2 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full resize-y';
@@ -18,11 +20,38 @@ export const QaJiraZephyrPage: React.FC<{ isActive?: boolean }> = () => {
   const [description, setDescription] = useState('');
   const [cycle, setCycle] = useState('');
   const [copied, setCopied] = useState(false);
-  const [mcpCount, setMcpCount] = useState<number | null>(null);
+  const [servers, setServers] = useState<McpServerView[] | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
-    window.electronAPI.qaMcpList().then((list) => setMcpCount(list.length)).catch(() => setMcpCount(null));
+    window.electronAPI
+      .qaMcpList()
+      .then((list) => {
+        setServers(list);
+        setSelected(new Set(list.filter((s) => s.enabled).map((s) => s.id)));
+      })
+      .catch(() => setServers(null));
   }, []);
+
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const send = async () => {
+    setSending(true);
+    setResult(null);
+    const res = await window.electronAPI.qaMcpRun(prompt, [...selected]);
+    setSending(false);
+    setResult(res.success ? { ok: true, text: res.text } : { ok: false, text: res.error ?? 'Falha ao executar.' });
+  };
+
+  const mcpCount = servers ? servers.length : null;
 
   const prompt = useMemo(() => buildQaPrompt(kind, { issue, developer, description, cycle }), [kind, issue, developer, description, cycle]);
 
@@ -96,6 +125,38 @@ export const QaJiraZephyrPage: React.FC<{ isActive?: boolean }> = () => {
           </button>
         </div>
         <pre className="whitespace-pre-wrap break-words rounded-[10px] border border-border bg-muted/40 p-4 text-sm text-foreground font-mono">{prompt}</pre>
+      </div>
+
+      <div className="space-y-3 rounded-[14px] border border-border bg-card p-4">
+        <div className={LABEL}>Enviar pelo MCP (o Copilot executa o prompt com as tools escolhidas)</div>
+        {servers && servers.length > 0 ? (
+          <div className="flex flex-wrap gap-2">
+            {servers.map((s) => (
+              <label key={s.id} className={`${CHIP} flex items-center gap-2 cursor-pointer ${selected.has(s.id) ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-card text-muted-foreground'}`}>
+                <input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} />
+                {s.name}
+              </label>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">Sem servidor MCP para usar. Importe o mcp.json em Configurações › Integrações & Tokens.</p>
+        )}
+        <p className="text-xs text-amber-700">{COPILOT_CLI_USAGE_WARNING}</p>
+        <p className="text-xs text-muted-foreground">
+          Zephyr: criar casos e ciclos pede confirmação manual, e no envio automático ela é recusada. Para esses, use "Copiar prompt" e rode no Copilot do VS Code.
+        </p>
+        <div className="flex items-center gap-3">
+          <button type="button" className={BTN_PRIMARY} disabled={sending || selected.size === 0 || !prompt.trim()} onClick={() => void send()}>
+            <Send className="w-3.5 h-3.5" /> {sending ? 'Enviando…' : 'Enviar pelo MCP'}
+          </button>
+          {sending && <span className="text-xs text-muted-foreground">Pode levar alguns minutos.</span>}
+        </div>
+        {result && (
+          <div className="space-y-1.5">
+            <div className={LABEL}>{result.ok ? 'Resposta do Copilot' : 'Não foi possível enviar'}</div>
+            <pre className={`whitespace-pre-wrap break-words rounded-[10px] border p-4 text-sm font-mono ${result.ok ? 'border-border bg-muted/40 text-foreground' : 'border-red-300 bg-red-50 text-red-700'}`}>{result.text}</pre>
+          </div>
+        )}
       </div>
     </div>
   );
