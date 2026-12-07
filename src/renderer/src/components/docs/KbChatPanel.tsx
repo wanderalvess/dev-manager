@@ -21,6 +21,17 @@ export const KbChatPanel: React.FC<KbChatPanelProps> = ({ onNavigateToSettings }
   const [status, setStatus] = useState<KbStatus | null>(null);
   const [text, setText] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    if (!chat.isAsking) {
+      setElapsed(0);
+      return undefined;
+    }
+    const startedAt = Date.now();
+    const timer = setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, [chat.isAsking]);
 
   useEffect(() => {
     window.electronAPI.kbStatus().then(setStatus).catch(() => setStatus(null));
@@ -86,8 +97,9 @@ export const KbChatPanel: React.FC<KbChatPanelProps> = ({ onNavigateToSettings }
           <KbChatMessageView key={m.id} message={m} />
         ))}
         {chat.isAsking && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" /> Consultando a base e escrevendo a resposta...
+          <div className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" /> Consultando a base e escrevendo a resposta... {elapsed}s
+            {elapsed >= 20 && <span>· modelos locais podem levar alguns minutos; a lupa mostra os trechos na hora.</span>}
           </div>
         )}
         <div ref={endRef} />
