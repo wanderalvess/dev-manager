@@ -99,8 +99,8 @@ describe('buildEvidenceHtml', () => {
 describe('buildJiraComment', () => {
   it('resume o resultado e lista os anexos', () => {
     const text = buildJiraComment(makeSession(), ['relatorio.pdf']);
-    expect(text).toContain('Resultado: *Reprovado*');
-    expect(text).toContain('# Salvar - Reprovado');
+    expect(text).toContain('Resultado: *Fail*');
+    expect(text).toContain('# Salvar - Fail');
     expect(text).toContain('[^relatorio.pdf]');
   });
 });

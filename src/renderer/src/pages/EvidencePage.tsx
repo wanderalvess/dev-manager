@@ -3,6 +3,7 @@ import { ArrowLeft, Camera, ChevronDown, ClipboardList, FileText, ListPlus, Mous
 import { RESULT_LABEL, guessJiraKey, parseHttpRequestText, summarizeEvidence, type EvidenceJiraIssue, type EvidenceKind, type EvidenceReportLayout, type EvidenceResult, type EvidenceSession } from '../../../shared/evidenceTypes';
 import type { ApiSuggestion } from '../components/evidence/StepBlocks';
 import { CaseStepsModal } from '../components/evidence/CaseStepsModal';
+import { PublishZephyrModal } from '../components/evidence/PublishZephyrModal';
 import { JiraPublishModal } from '../components/evidence/JiraPublishModal';
 import { PrDescriptionModal } from '../components/evidence/PrDescriptionModal';
 import { ReportCustomizeModal } from '../components/evidence/ReportCustomizeModal';
@@ -10,9 +11,9 @@ import { SessionDetails } from '../components/evidence/SessionDetails';
 import { StepCard, type AfterCaptureMode } from '../components/evidence/StepCard';
 
 const AFTER_CAPTURE_OPTIONS: { value: AfterCaptureMode; label: string }[] = [
-  { value: 'ask', label: 'Perguntar sobre API/SQL' },
-  { value: 'api', label: 'Abrir prova de API' },
-  { value: 'off', label: 'Não sugerir nada' }
+  { value: 'ask', label: 'Oferecer API/SQL após cada print' },
+  { value: 'api', label: 'Abrir a prova de API direto' },
+  { value: 'off', label: 'Não oferecer prova extra' }
 ];
 import { QualityPageShell } from '../components/quality/page/QualityPageShell';
 import { useEvidence } from '../hooks/evidence/useEvidence';
@@ -185,6 +186,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
   const ev = useEvidence(isActive);
   const { session } = ev;
   const [publishing, setPublishing] = useState(false);
+  const [publishingZephyr, setPublishingZephyr] = useState(false);
   const [prDescription, setPrDescription] = useState(false);
   const [customizingReport, setCustomizingReport] = useState(false);
   const [caseSteps, setCaseSteps] = useState(false);
@@ -246,7 +248,8 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   <button
                     type="button"
                     title="Excluir evidência"
-                    className="p-1 rounded-[8px] text-muted-foreground hover:text-red-600 hover:bg-muted cursor-pointer"
+                    aria-label={`Excluir a evidência ${s.title}`}
+                    className="p-1 rounded-[8px] text-muted-foreground hover:text-red-600 hover:bg-muted cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                     onClick={() => window.confirm(`Excluir "${s.title}" e todos os arquivos?`) && void ev.remove(s.id)}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -327,7 +330,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                       </button>
                     ) : (
                       <>
-                        <button type="button" className={BTN_SM} disabled={!ev.sourceId || ev.busy} onClick={() => void ev.startRecording()}>
+                        <button type="button" className={BTN_SM} disabled={!ev.sourceId || ev.busy} title={!ev.sourceId ? 'Escolha a tela ou janela em "Capturar de" para gravar' : 'Grava a tela escolhida até você clicar em Parar gravação'} onClick={() => void ev.startRecording()}>
                           <Video className="w-3.5 h-3.5" /> Gravar vídeo
                         </button>
                         <select
@@ -347,10 +350,10 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                       </>
                     )}
                     <div className="ml-auto flex items-center gap-2">
-                      <label className="text-xs text-muted-foreground" htmlFor="evidence-after-capture">
-                        Após o print
+                      <label className="text-xs text-muted-foreground" htmlFor="evidence-after-capture" title="O que o Hub sugere logo depois de tirar um print">
+                        Depois do print
                       </label>
-                      <select id="evidence-after-capture" className={`${INPUT} !h-8 !text-xs w-[210px]`} value={afterCapture} onChange={(e) => changeAfterCapture(e.target.value as AfterCaptureMode)}>
+                      <select id="evidence-after-capture" className={`${INPUT} !h-8 !text-xs w-[230px]`} value={afterCapture} onChange={(e) => changeAfterCapture(e.target.value as AfterCaptureMode)}>
                         {AFTER_CAPTURE_OPTIONS.map((o) => (
                           <option key={o.value} value={o.value}>
                             {o.label}
@@ -383,7 +386,11 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   type="button"
                   className={BTN}
                   disabled={ev.busy || ev.recordingClicks || !session.steps.some((s) => s.actions?.length)}
-                  title="Repete os cliques e digitações do roteiro e tira novos prints em uma nova evidência"
+                  title={
+                    !session.steps.some((s) => s.actions?.length)
+                      ? 'Para reexecutar, grave o roteiro: abra um passo e use "Roteiro de reexecução" ou grave cliques'
+                      : 'Repete os cliques e digitações do roteiro e tira novos prints em uma nova evidência'
+                  }
                   onClick={() =>
                     window.confirm(
                       'O Hub vai minimizar e controlar o mouse e o teclado para repetir o roteiro, em uma nova evidência.\n\nNão mexa no computador durante a execução. Para interromper, use Ctrl+Shift+Q.\n\nContinuar?'
@@ -441,9 +448,14 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
 
               <div className={`${CARD} space-y-3`}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" className={BTN_PRIMARY} disabled={ev.busy} title="Atualiza o relatório HTML na pasta da evidência" onClick={() => void ev.save()}>
-                    <Save className="w-4 h-4" /> Salvar
+                  <button type="button" className={BTN_PRIMARY} disabled={ev.busy} title="Passos e provas já são salvos sozinhos; isto só regenera o relatório HTML na pasta da evidência" onClick={() => void ev.save()}>
+                    <Save className="w-4 h-4" /> Atualizar relatório HTML
                   </button>
+                  {qa && (
+                    <button type="button" className={BTN} disabled={ev.busy || session.steps.length === 0} title="Registra o resultado no ciclo do Zephyr; o QA confere antes de enviar" onClick={() => setPublishingZephyr(true)}>
+                      <Send className="w-3.5 h-3.5" /> Publicar no Zephyr…
+                    </button>
+                  )}
                   <button type="button" className={BTN} disabled={ev.busy || session.steps.length === 0} title="Abre uma conferência do comentário e dos anexos; nada é enviado antes de confirmar" onClick={() => setPublishing(true)}>
                     <Send className="w-3.5 h-3.5" /> Publicar no Jira…
                   </button>
@@ -464,7 +476,19 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                 </div>
               </div>
 
-              {caseSteps && <CaseStepsModal busy={ev.busy} onClose={() => setCaseSteps(false)} onCreate={async (steps) => void (await ev.addCaseSteps(steps))} />}
+              {publishingZephyr && (
+                <PublishZephyrModal
+                  session={session}
+                  busy={ev.busy}
+                  onClose={() => setPublishingZephyr(false)}
+                  onPublish={async (input) => {
+                    await ev.publishZephyr(input);
+                    setPublishingZephyr(false);
+                  }}
+                />
+              )}
+
+              {caseSteps && <CaseStepsModal busy={ev.busy} onClose={() => setCaseSteps(false)} onCreate={async (steps) => void (await ev.addCaseSteps(steps))} onFetchZephyr={(key) => ev.fetchZephyrCase(key)} />}
 
               {prDescription && <PrDescriptionModal session={session} onClose={() => setPrDescription(false)} />}
 

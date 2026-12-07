@@ -50,8 +50,9 @@ export function useQualitySources(setSettings: SetSettings, settings?: Partial<P
       projectKey: editingQualitySource.projectKey?.trim() || undefined,
       testPlanKey: editingQualitySource.testPlanKey?.trim() || undefined,
       userEmail: editingQualitySource.userEmail?.trim() || undefined,
-      apiToken: editingQualitySource.apiToken?.trim() || '',
-      hasApiToken: editingQualitySource.hasApiToken,
+      // Fontes Zephyr usam só a credencial compartilhada (Configurações > Tokens): não guardam token próprio.
+      apiToken: (editingQualitySource.type || 'zephyr-scale').startsWith('zephyr') ? '' : editingQualitySource.apiToken?.trim() || '',
+      hasApiToken: (editingQualitySource.type || 'zephyr-scale').startsWith('zephyr') ? false : editingQualitySource.hasApiToken,
       jqlFilter: editingQualitySource.jqlFilter?.trim() || undefined,
       enabled: editingQualitySource.enabled ?? true,
       isDefault: editingQualitySource.isDefault ?? false

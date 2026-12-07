@@ -52,3 +52,100 @@ export function parseCaseSteps(input: string): EvidenceCaseStep[] {
   }
   return steps;
 }
+
+/** Um passo do caso como o Zephyr Scale Data Center devolve em `GET /testcase/{key}` (`testScript.steps`). */
+export interface ZephyrDcTestStep {
+  index?: number;
+  description?: string;
+  testData?: string;
+  expectedResult?: string;
+}
+
+const NAMED_ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'" };
+
+/** Converte o HTML dos campos do Zephyr (listas, quebras, negrito, imagens) em texto puro, uma linha por item. */
+export function htmlToPlainText(html: string | undefined): string {
+  if (!html) return '';
+  const text = html
+    .replace(/<img[^>]*>/gi, '')
+    .replace(/<(ol|ul|p|div|tr)[^>]*>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '- ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|li|ol|ul|div|tr)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&(#39|nbsp|amp|lt|gt|quot|apos);/gi, (m, name: string) => NAMED_ENTITIES[name.toLowerCase()] ?? m);
+  return text
+    .split('\n')
+    .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+    .filter((line, i, all) => line !== '' || (i > 0 && all[i - 1] !== ''))
+    .join('\n')
+    .trim();
+}
+
+/** Linhas de um campo do Zephyr, sem marcador de lista e sem linhas vazias. */
+const zephyrLines = (html: string | undefined): string[] =>
+  htmlToPlainText(html)
+    .split('\n')
+    .map((l) => l.replace(/^-\s+/, '').trim())
+    .filter(Boolean);
+
+/** Junta itens de lista numa frase: "; " entre itens, sem repetir a pontuação que o item já tem. */
+const joinSentences = (items: string[]): string =>
+  items.reduce((acc, item) => (acc === '' ? item : `${acc}${/[.!?;:]$/.test(acc) ? ' ' : '; '}${item}`), '');
+
+/** Sugestão de prova de API tirada de um passo do Zephyr: requisição e regras no formato do bloco de API. */
+export interface CaseApiHint {
+  method: string;
+  /** Caminho com a query, como aparece no caso (ex.: /api/.../price?page=1). A base e a autenticação vêm do ambiente escolhido. */
+  path: string;
+  /** Regras no formato do bloco de API: "status 200", "contem <campo>". */
+  checks: string[];
+}
+
+/**
+ * Procura, num passo do Zephyr DC, a chamada de API descrita em texto: a rota (/api/...), o método e o que deve voltar.
+ * Não inventa nada: sem rota, não há sugestão. Pré-condições de rotina (ex.: parâmetros na rotina 132) não entram aqui.
+ */
+export function apiHintFromZephyrStep(step: ZephyrDcTestStep): CaseApiHint | undefined {
+  const description = htmlToPlainText(step.description);
+  const data = htmlToPlainText(step.testData);
+  const expected = htmlToPlainText(step.expectedResult);
+  const route = /(\/(?:api|winthor)\/[^\s"'<>]+)/i.exec(`${data}\n${description}`)?.[1]?.replace(/[.,;)]+$/, '');
+  if (!route) return undefined;
+  const method = /\b(GET|POST|PUT|DELETE|PATCH)\b/i.exec(`${description}\n${data}`)?.[1]?.toUpperCase() ?? 'GET';
+  const checks: string[] = [];
+  const status = /status\s*code\s*(\d{3})/i.exec(expected)?.[1];
+  if (status) checks.push(`status ${status}`);
+  const attributes = new Set<string>();
+  for (const m of expected.matchAll(/(?:atributo|campo)\s+([A-Za-z_][\w.]*)/gi)) attributes.add(m[1]);
+  for (const attr of attributes) checks.push(`contem ${attr}`);
+  return { method, path: route, checks };
+}
+
+/**
+ * Converte os passos de um caso do Zephyr DC em passos do evidências, na ordem do campo `index`.
+ * A API não garante a ordem da lista: passos sem `index` vão para o fim, na ordem recebida.
+ * O título é a primeira linha da descrição; o restante da descrição vai para os dados de teste (como "Ação").
+ * Passos sem descrição são ignorados.
+ */
+export function zephyrDcStepsToCaseSteps(steps: ZephyrDcTestStep[]): EvidenceCaseStep[] {
+  const ordered = steps
+    .map((s, position) => ({ s, position }))
+    .sort((a, b) => (a.s.index ?? Number.MAX_SAFE_INTEGER) - (b.s.index ?? Number.MAX_SAFE_INTEGER) || a.position - b.position)
+    .map(({ s }) => s);
+  const out: EvidenceCaseStep[] = [];
+  for (const s of ordered) {
+    const lines = zephyrLines(s.description);
+    const title = clip(lines[0] ?? '', TITLE_MAX);
+    if (!title) continue;
+    const step: EvidenceCaseStep = { title };
+    const action = joinSentences(lines.slice(1));
+    const testData = clip([action ? `Ação: ${action}` : '', ...zephyrLines(s.testData)].filter(Boolean).join('\n'), FIELD_MAX);
+    if (testData) step.testData = testData;
+    const expected = clip(joinSentences(zephyrLines(s.expectedResult)), FIELD_MAX);
+    if (expected) step.expected = expected;
+    out.push(step);
+    if (out.length >= CASE_STEPS_MAX) break;
+  }
+  return out;
+}
