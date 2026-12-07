@@ -9,6 +9,7 @@ import { knowledgeBaseApi } from './knowledgeBaseApi';
 import { apiScenarioApi } from './apiScenarioApi';
 import { scenarioHistoryApi } from './scenarioHistoryApi';
 import { evidenceApi } from './evidenceApi';
+import { qaMcpApi } from './qaMcpApi';
 import { terminalApi } from './terminalApi';
 import { wshUpdateApi } from './wshUpdateApi';
 import type { DeployQueueProject } from '../shared/deployQueue';
@@ -389,6 +390,7 @@ const electronAPI = {
   ...apiScenarioApi,
   ...scenarioHistoryApi,
   ...evidenceApi,
+  ...qaMcpApi,
   ...terminalApi,
   ...wshUpdateApi,
 
