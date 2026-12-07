@@ -21,7 +21,8 @@ export const APP_MODULE_IDS = [
   'quality-runners',
   'quality-taut',
   'quality-scenarios',
-  'evidence'
+  'evidence',
+  'qa-jira-zephyr'
 ] as const;
 
 export type AppModuleId = (typeof APP_MODULE_IDS)[number];

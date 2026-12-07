@@ -15,6 +15,7 @@ export function findActiveLlmProvider(
 /** Nunca exibe a chave inteira: só os 4 últimos caracteres. */
 export function maskApiKey(provider: Pick<LlmProviderConfig, 'apiKey' | 'provider'>): string {
   if (provider.apiKey) return `••••••••${provider.apiKey.slice(-4)}`;
+  if (provider.provider === 'copilot-cli') return 'Login do Copilot CLI';
   return provider.provider === 'ollama' ? 'Sem chave (Local)' : 'Não informada';
 }
 
@@ -85,6 +86,8 @@ export function apiKeyPlaceholder(provider: LlmProviderType | undefined): string
 
 /** Provedor em nuvem sem chave não consegue responder; o Ollama local dispensa. */
 export function llmProviderNeedsKey(provider: Pick<LlmProviderConfig, 'apiKey' | 'provider'>): boolean {
+  // Copilot CLI usa o login da própria CLI: a chave é opcional (COPILOT_GITHUB_TOKEN).
+  if (provider.provider === 'copilot-cli') return false;
   return provider.provider !== 'ollama' && !provider.apiKey?.trim();
 }
 

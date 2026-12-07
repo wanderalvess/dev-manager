@@ -16,6 +16,7 @@ import {
   PlayCircle,
   Zap,
   Camera,
+  Plug,
   ListChecks,
   FlaskConical,
   Globe,
@@ -235,6 +236,13 @@ export const NAV_THEME_GROUPS: NavThemeGroup[] = [
         shortLabel: 'Evidências',
         icon: Camera,
         description: 'Grave tela, prints e passos de teste ou desenvolvimento em relatório HTML/PDF'
+      },
+      {
+        id: 'qa-jira-zephyr',
+        label: 'Jira & Zephyr',
+        shortLabel: 'Jira/Zephyr',
+        icon: Plug,
+        description: 'Cria bugs e casos de teste no Jira e no Zephyr pelos servidores MCP'
       }
     ]
   }
