@@ -4,6 +4,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.90.0] - 2026-12-07
+### Adicionado
+- **Jira & Zephyr (MCP)**: nova tela em *Qualidade* para criar bugs e casos de teste. Você escolhe o modelo (Criar bug, Gerar casos de teste, Gerar automação ou Casos de teste fim a fim), preenche a issue e copia o prompt para o Copilot do VS Code.
+- **Enviar pelo MCP**: o prompt pode ser executado pelo GitHub Copilot CLI com os servidores MCP escolhidos. Para o Zephyr, *Abrir no Copilot interativo* abre uma janela para responder as confirmações.
+- **Servidores MCP em Configurações**: em *Integrações & Tokens*, importe o `mcp.json` que já existe na máquina (VS Code, Claude ou Copilot CLI) ou cadastre um servidor à mão. Segredos ficam criptografados e a tela nunca mostra o valor.
+- **Provedor GitHub Copilot CLI**: a IA do Hub pode usar o Copilot CLI, sem chave de API. Cada resposta avisa que consome créditos da conta Copilot.
+
 ## [1.89.1] - 2026-12-07
 ### Alterado
 - **Ajuda da Base de Conhecimento reescrita**: a Central de Ajuda tem perguntas curtas sobre a Base de Conhecimento compartilhada: o que é e onde usar, como conectar e importar, como usar o **GitHub Copilot CLI** como motor do chat sem chave de API, como ler as fontes `[n]`, como ler a tela de Divergências e o que fazer em cada erro. O card do módulo Documentação e o tour citam as abas novas.
