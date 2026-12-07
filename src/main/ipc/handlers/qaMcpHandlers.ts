@@ -4,7 +4,7 @@ import path from 'path';
 import type { McpElicitationRequest, McpServerConfig } from '../../../shared/mcpHub';
 import { MCP_ELICITATION_EVENT } from '../../../shared/mcpHub';
 import { McpClientService } from '../../services/mcp/McpClientService';
-import { runCopilotWithMcp } from '../../services/copilotCli';
+import { openCopilotInteractive, runCopilotWithMcp } from '../../services/copilotCli';
 import { safeSend } from '../../utils/ipcSend';
 import type { IpcContext } from '../ipcContext';
 
@@ -29,6 +29,18 @@ export function registerQaMcpHandlers(ctx: IpcContext): void {
   });
 
   ipcMain.handle('qa-mcp:list', () => service.list());
+
+  // Abre o Copilot interativo numa janela própria: as confirmações do Zephyr são respondidas ali.
+  ipcMain.handle('qa-mcp:open-interactive', (_, prompt: string, serverIds: string[]): { success: boolean; error?: string } => {
+    try {
+      const servers = service.configsFor(serverIds ?? []);
+      const provider = configService.getSettings().llmProviders?.find((p) => p.provider === 'copilot-cli') ?? { id: 'copilot-cli', name: 'GitHub Copilot CLI', provider: 'copilot-cli' as const, model: 'auto', enabled: true };
+      openCopilotInteractive(provider, String(prompt ?? ''), servers);
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  });
 
   // Executa o prompt pelo Copilot CLI, usando as tools dos servidores escolhidos (Jira, Zephyr…).
   ipcMain.handle('qa-mcp:run', async (_, prompt: string, serverIds: string[]): Promise<{ success: boolean; text: string; error?: string }> => {

@@ -7,7 +7,8 @@ import { COPILOT_CLI_USAGE_WARNING } from '../../../shared/types';
 const INPUT = 'h-10 px-3 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full';
 const TEXTAREA = 'px-3 py-2 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full resize-y';
 const BTN_PRIMARY = 'h-10 px-4 rounded-[10px] bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium flex items-center gap-1.5 cursor-pointer';
-const CHIP = 'h-9 px-3 rounded-[10px] border text-sm font-medium cursor-pointer transition-colors';
+const BTN_SECONDARY = 'h-10 px-4 rounded-[10px] border border-border bg-card hover:bg-muted text-foreground text-sm font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-50';
+const CHIP ='h-9 px-3 rounded-[10px] border text-sm font-medium cursor-pointer transition-colors';
 const LABEL = 'text-xs font-medium text-muted-foreground';
 
 const KINDS: QaPromptKind[] = ['bug', 'casos', 'automacao', 'fim-a-fim'];
@@ -42,6 +43,13 @@ export const QaJiraZephyrPage: React.FC<{ isActive?: boolean }> = () => {
       else next.add(id);
       return next;
     });
+
+  const openInteractive = async () => {
+    setResult(null);
+    const res = await window.electronAPI.qaMcpOpenInteractive(prompt, [...selected]);
+    if (!res.success) setResult({ ok: false, text: res.error ?? 'Não foi possível abrir o Copilot.' });
+    else setResult({ ok: true, text: 'Copilot aberto numa janela do PowerShell. As confirmações do Zephyr aparecem lá; responda por ali.' });
+  };
 
   const send = async () => {
     setSending(true);
@@ -148,6 +156,9 @@ export const QaJiraZephyrPage: React.FC<{ isActive?: boolean }> = () => {
         <div className="flex items-center gap-3">
           <button type="button" className={BTN_PRIMARY} disabled={sending || selected.size === 0 || !prompt.trim()} onClick={() => void send()}>
             <Send className="w-3.5 h-3.5" /> {sending ? 'Enviando…' : 'Enviar pelo MCP'}
+          </button>
+          <button type="button" className={BTN_SECONDARY} disabled={sending || selected.size === 0 || !prompt.trim()} onClick={() => void openInteractive()}>
+            Abrir no Copilot interativo
           </button>
           {sending && <span className="text-xs text-muted-foreground">Pode levar alguns minutos.</span>}
         </div>

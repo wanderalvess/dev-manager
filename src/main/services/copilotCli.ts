@@ -45,7 +45,7 @@ export function runCopilotCli(provider: LlmProviderConfig, messages: LlmChatMess
   if (!entry) {
     return Promise.reject(new Error('GitHub Copilot CLI não encontrado. Instale com: npm install -g @github/copilot'));
   }
-  const env: NodeJS.ProcessEnv = { ...process.env };
+  const env: NodeJS.ProcessEnv = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
   if (provider.apiKey?.trim()) env.COPILOT_GITHUB_TOKEN = provider.apiKey.trim();
 
   return new Promise<string>((resolve, reject) => {
@@ -85,7 +85,7 @@ export async function runCopilotWithMcp(
     fs.writeFileSync(configFile, JSON.stringify(buildCopilotMcpConfig(servers)), { mode: 0o600 });
     const args = [entry, '-p', prompt, '-s', '--output-format=text', '--no-ask-user', '--deny-tool=shell', '--deny-tool=write', '--deny-tool=url', `--additional-mcp-config=@${configFile}`, ...copilotAllowRules(servers)];
     if (provider.model && provider.model !== 'auto') args.push(`--model=${provider.model}`);
-    const env: NodeJS.ProcessEnv = { ...process.env };
+    const env: NodeJS.ProcessEnv = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
     if (provider.apiKey?.trim()) env.COPILOT_GITHUB_TOKEN = provider.apiKey.trim();
     return await new Promise<string>((resolve, reject) => {
       execFile(process.execPath, args, { env, windowsHide: true, timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024 }, (err, stdout, stderr) => {
@@ -98,4 +98,41 @@ export async function runCopilotWithMcp(
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+}
+
+/**
+ * Abre o Copilot CLI interativo numa janela do PowerShell, já com o prompt e os servidores MCP.
+ * Sem liberar tools: cada ação e cada confirmação do Zephyr aparece na janela para você responder.
+ * Os arquivos temporários (prompt e config com segredos) são apagados quando a janela fecha.
+ */
+export function openCopilotInteractive(provider: LlmProviderConfig, prompt: string, servers: readonly McpServerConfig[]): void {
+  if (process.platform !== 'win32') throw new Error('O modo interativo abre uma janela do PowerShell e está disponível só no Windows.');
+  if (prompt.length > COPILOT_PROMPT_MAX) throw new Error(`Prompt grande demais (máximo ${COPILOT_PROMPT_MAX} caracteres).`);
+  const entry = copilotEntry();
+  if (!entry) throw new Error('GitHub Copilot CLI não encontrado. Instale com: npm install -g @github/copilot');
+  if (servers.filter((s) => s.enabled).length === 0) throw new Error('Nenhum servidor MCP selecionado.');
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-copilot-'));
+  const cfg = path.join(dir, 'mcp.json');
+  const promptFile = path.join(dir, 'prompt.txt');
+  const script = path.join(dir, 'run.ps1');
+  const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
+  const model = provider.model && provider.model !== 'auto' ? [`'--model=${provider.model}'`] : [];
+  if (provider.apiKey?.trim()) fs.writeFileSync(path.join(dir, 'token.txt'), provider.apiKey.trim(), { mode: 0o600 });
+  fs.writeFileSync(cfg, JSON.stringify(buildCopilotMcpConfig(servers)), { mode: 0o600 });
+  fs.writeFileSync(promptFile, prompt, { encoding: 'utf-8', mode: 0o600 });
+  const tokenLine = provider.apiKey?.trim() ? `$env:COPILOT_GITHUB_TOKEN = (Get-Content -Raw ${q(path.join(dir, 'token.txt'))}).Trim()` : '';
+  fs.writeFileSync(
+    script,
+    [
+      `$env:ELECTRON_RUN_AS_NODE = '1'`,
+      `${tokenLine}`,
+      `$prompt = Get-Content -Raw -Encoding UTF8 ${q(promptFile)}`,
+      `try { & ${q(process.execPath)} ${q(entry)} -i $prompt ${q(`--additional-mcp-config=@${cfg}`)} ${model.join(' ')} }`,
+      `finally { Remove-Item -Recurse -Force ${q(dir)} -ErrorAction SilentlyContinue }`
+    ].join('\r\n'),
+    'utf-8'
+  );
+  const open = `Start-Process powershell -ArgumentList '-NoExit','-NoProfile','-ExecutionPolicy','Bypass','-File',${q(script)}`;
+  execFile('powershell.exe', ['-NoProfile', '-Command', open], { windowsHide: true }, () => undefined);
 }
