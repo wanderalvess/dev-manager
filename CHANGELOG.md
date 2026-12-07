@@ -4,9 +4,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
-## [Não lançado]
+## [1.89.1] - 2026-12-07
 ### Alterado
-- **Ajuda da Base de Conhecimento reescrita**: a Central de Ajuda agora tem perguntas curtas e práticas sobre a Base de Conhecimento compartilhada (APIs Java + TDN): o que é e onde usar; como conectar e importar; como usar o **GitHub Copilot CLI** como motor do chat, sem chave de API (instalar, `copilot login`, testar e o caminho do executável); como perguntar bem e ler as fontes `[n]`; como ler a tela de Divergências (incluindo os campos padrão de resposta); como usar pelo assistente de IA via MCP; e o que fazer em cada erro. O card do módulo Documentação e o tour da página citam as duas abas novas.
+- **Ajuda da Base de Conhecimento reescrita**: a Central de Ajuda tem perguntas curtas sobre a Base de Conhecimento compartilhada: o que é e onde usar, como conectar e importar, como usar o **GitHub Copilot CLI** como motor do chat sem chave de API, como ler as fontes `[n]`, como ler a tela de Divergências e o que fazer em cada erro. O card do módulo Documentação e o tour citam as abas novas.
 
 ## [1.89.0] - 2026-12-07
 ### Adicionado
