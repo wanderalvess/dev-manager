@@ -2414,7 +2414,11 @@ export interface LogAnalysisSummary {
 // Provedor de LLM Próprio (BYOK - Bring Your Own Key)
 // ==========================================
 
-export type LlmProviderType = 'openai' | 'gemini' | 'anthropic' | 'ollama' | 'openrouter' | 'custom';
+export type LlmProviderType = 'openai' | 'gemini' | 'anthropic' | 'ollama' | 'openrouter' | 'custom' | 'copilot-cli';
+
+/** Aviso mostrado sempre que o provedor é o Copilot CLI: cada chamada gasta créditos da conta Copilot, fora dos tetos do Hub. */
+export const COPILOT_CLI_USAGE_WARNING =
+  'Chamadas pelo GitHub Copilot CLI gastam créditos de IA da sua conta Copilot. Os tetos de tokens do Hub não controlam esse consumo: confira o uso com /usage no próprio Copilot.';
 
 /** Configuração de um provedor de LLM (BYOK). Templates de Groq/DeepSeek usam provider: 'openai'
  *  com baseUrl fixo (https://api.groq.com/openai/v1, https://api.deepseek.com), pois ambos
@@ -2556,6 +2560,14 @@ export const DEFAULT_LLM_PROVIDER_TEMPLATES: Omit<LlmProviderConfig, 'id'>[] = [
     temperature: 0.7,
     maxTokens: 2048,
     timeoutMs: 30000,
+    enabled: true
+  },
+  {
+    // Usa o login do GitHub Copilot CLI da máquina (ou COPILOT_GITHUB_TOKEN na chave). Sem tetos do Hub: ver COPILOT_CLI_USAGE_WARNING.
+    name: 'GitHub Copilot CLI',
+    provider: 'copilot-cli',
+    model: 'auto',
+    timeoutMs: 120000,
     enabled: true
   }
 ];

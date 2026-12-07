@@ -1,0 +1,59 @@
+import { execFile } from 'child_process';
+import fs from 'fs';
+import path from 'path';
+import type { LlmChatMessage, LlmProviderConfig } from '../../shared/types';
+
+/** Limite prático da linha de comando do Windows (~32 mil caracteres no total). */
+export const COPILOT_PROMPT_MAX = 24000;
+
+/** Entry do Copilot CLI instalado por npm. No Windows o .cmd não roda direto pelo Node, então chamamos o entry. */
+export function copilotEntry(env: NodeJS.ProcessEnv = process.env): string | null {
+  const candidates = [
+    env.APPDATA ? path.join(env.APPDATA, 'npm', 'node_modules', '@github', 'copilot', 'npm-loader.js') : '',
+    env.HOME ? path.join(env.HOME, '.npm-global', 'lib', 'node_modules', '@github', 'copilot', 'npm-loader.js') : ''
+  ];
+  return candidates.find((p) => p && fs.existsSync(p)) ?? null;
+}
+
+/** Junta as mensagens num prompt único (o -p não recebe histórico estruturado). */
+export function buildCopilotPrompt(messages: LlmChatMessage[]): string {
+  return messages
+    .map((m) => (m.role === 'system' ? 'Instruções: ' : m.role === 'assistant' ? 'Assistente: ' : 'Usuário: ') + m.content)
+    .join('\n\n');
+}
+
+/** Argumentos da chamada: sem ferramentas (shell, escrita e URL negados) e sem perguntas ao usuário. */
+export function copilotArgs(entry: string, prompt: string, model?: string): string[] {
+  const args = [entry, '-p', prompt, '-s', '--output-format=text', '--no-ask-user', '--deny-tool=shell', '--deny-tool=write', '--deny-tool=url'];
+  if (model && model !== 'auto') args.push(`--model=${model}`);
+  return args;
+}
+
+/**
+ * Roda o Copilot CLI em modo não interativo e devolve só o texto da resposta.
+ * O token opcional da chave vai em COPILOT_GITHUB_TOKEN; sem ele, vale o login da própria CLI.
+ */
+export function runCopilotCli(provider: LlmProviderConfig, messages: LlmChatMessage[], timeoutMs: number): Promise<string> {
+  const prompt = buildCopilotPrompt(messages);
+  if (prompt.length > COPILOT_PROMPT_MAX) {
+    return Promise.reject(new Error(`Pergunta grande demais para o Copilot CLI (máximo ${COPILOT_PROMPT_MAX} caracteres). Use outro provedor.`));
+  }
+  const entry = copilotEntry();
+  if (!entry) {
+    return Promise.reject(new Error('GitHub Copilot CLI não encontrado. Instale com: npm install -g @github/copilot'));
+  }
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  if (provider.apiKey?.trim()) env.COPILOT_GITHUB_TOKEN = provider.apiKey.trim();
+
+  return new Promise<string>((resolve, reject) => {
+    execFile(process.execPath, copilotArgs(entry, prompt, provider.model), { env, windowsHide: true, timeout: timeoutMs, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => {
+      if (err) {
+        const detail = String(stderr || err.message || '').trim().slice(0, 300);
+        return reject(new Error(`Copilot CLI falhou: ${detail}`));
+      }
+      const text = String(stdout).trim();
+      if (!text) return reject(new Error('Copilot CLI respondeu vazio.'));
+      resolve(text);
+    });
+  });
+}
