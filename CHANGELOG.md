@@ -4,9 +4,42 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
-## [Não lançado]
+## [1.91.0] - 2026-12-07
+### Adicionado
+- **Integração: envio pelo WSH na linha do lote**: o envio pelo WSH sai direto da linha do lote, sem abrir outra tela.
+- **Integração: log de erros**: em *Integração ponta a ponta*, o *Log de erros da integração* lista os erros para analisar, com período escolhido na tela.
+
+## [1.90.0] - 2026-12-07
+### Adicionado
+- **Jira & Zephyr (MCP)**: nova tela em *Qualidade* para criar bugs e casos de teste. Você escolhe o modelo (Criar bug, Gerar casos de teste, Gerar automação ou Casos de teste fim a fim), preenche a issue e copia o prompt para o Copilot do VS Code.
+- **Enviar pelo MCP**: o prompt pode ser executado pelo GitHub Copilot CLI com os servidores MCP escolhidos. Para o Zephyr, *Abrir no Copilot interativo* abre uma janela para responder as confirmações.
+- **Servidores MCP em Configurações**: em *Integrações & Tokens*, importe o `mcp.json` que já existe na máquina (VS Code, Claude ou Copilot CLI) ou cadastre um servidor à mão. Segredos ficam criptografados e a tela nunca mostra o valor.
+- **Provedor GitHub Copilot CLI**: a IA do Hub pode usar o Copilot CLI, sem chave de API. Cada resposta avisa que consome créditos da conta Copilot.
+
+## [1.89.1] - 2026-12-07
 ### Alterado
-- **Ajuda da Base de Conhecimento reescrita**: a Central de Ajuda agora tem perguntas curtas e práticas sobre a Base de Conhecimento compartilhada (APIs Java + TDN): o que é e onde usar; como conectar e importar; como usar o **GitHub Copilot CLI** como motor do chat, sem chave de API (instalar, `copilot login`, testar e o caminho do executável); como perguntar bem e ler as fontes `[n]`; como ler a tela de Divergências (incluindo os campos padrão de resposta); como usar pelo assistente de IA via MCP; e o que fazer em cada erro. O card do módulo Documentação e o tour da página citam as duas abas novas.
+- **Ajuda da Base de Conhecimento reescrita**: a Central de Ajuda tem perguntas curtas sobre a Base de Conhecimento compartilhada: o que é e onde usar, como conectar e importar, como usar o **GitHub Copilot CLI** como motor do chat sem chave de API, como ler as fontes `[n]`, como ler a tela de Divergências e o que fazer em cada erro. O card do módulo Documentação e o tour citam as abas novas.
+
+## [1.89.0] - 2026-12-07
+### Adicionado
+- **Evidências de dev e QA**: uma mesma evidência serve para o desenvolvedor e para o QA, com passos pelo Zephyr DC e gravação em MP4.
+- **Base compartilhada: chat com trechos**: o chat mostra os trechos usados na resposta, com tabelas e um aviso enquanto o modelo responde.
+
+### Corrigido
+- **Base compartilhada**: o chat deixa de depender da IA para mostrar os trechos quando o modelo demora ou falha.
+
+## [1.88.0] - 2026-12-07
+### Adicionado
+- **Evidências: passos do caso pelo Zephyr Data Center**: a lista de passos de um caso de teste vem direto do Zephyr DC, sem copiar e colar.
+- **Evidências: prova de API no passo**: o passo de teste aceita a prova de uma chamada de API (requisição, resposta e regras), com o resultado publicado junto ao caso.
+
+## [1.87.0] - 2026-12-04
+### Adicionado
+- **Evidências: gravação em MP4**: a gravação de tela sai em MP4 e você escolhe a qualidade do vídeo (alta, média ou leve) antes de gravar. Arquivos menores para anexar no Jira.
+
+## [1.86.0] - 2026-12-04
+### Adicionado
+- **Base compartilhada: busca sem IA**: a Base de Conhecimento ganhou o botão *Só buscar na base*, que mostra os trechos encontrados sem chamar o modelo. Use quando quiser conferir a fonte sem gastar créditos de IA.
 
 ## [1.85.0] - 2026-12-04
 ### Adicionado
@@ -21,6 +54,10 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 
 ### Corrigido
 - **Evidências: gravação de cliques**: o primeiro clique fora do Hub era descartado enquanto o Hub ainda tinha o foco; agora vale a janela sob o cursor.
+
+## [1.84.1] - 2026-12-04
+### Corrigido
+- **Jira: autenticação com Bearer**: as chamadas ao Jira usam sempre `Authorization: Bearer` com o PAT do Data Center. Antes, algumas chamadas falhavam quando o token estava salvo no formato de nuvem (usuário e token); agora basta o PAT em *Configurações › Integrações & Tokens*.
 
 ## [1.84.0] - 2026-12-03
 ### Adicionado
