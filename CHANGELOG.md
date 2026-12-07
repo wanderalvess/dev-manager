@@ -8,6 +8,11 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 ### Alterado
 - **Ajuda da Base de Conhecimento reescrita**: a Central de Ajuda agora tem perguntas curtas e práticas sobre a Base de Conhecimento compartilhada (APIs Java + TDN): o que é e onde usar; como conectar e importar; como usar o **GitHub Copilot CLI** como motor do chat, sem chave de API (instalar, `copilot login`, testar e o caminho do executável); como perguntar bem e ler as fontes `[n]`; como ler a tela de Divergências (incluindo os campos padrão de resposta); como usar pelo assistente de IA via MCP; e o que fazer em cada erro. O card do módulo Documentação e o tour da página citam as duas abas novas.
 
+## [1.88.0] - 2026-12-07
+### Adicionado
+- **Evidências: passos do caso pelo Zephyr Data Center**: a lista de passos de um caso de teste vem direto do Zephyr DC, sem copiar e colar.
+- **Evidências: prova de API no passo**: o passo de teste aceita a prova de uma chamada de API (requisição, resposta e regras), com o resultado publicado junto ao caso.
+
 ## [1.87.0] - 2026-12-04
 ### Adicionado
 - **Evidências: gravação em MP4**: a gravação de tela sai em MP4 e você escolhe a qualidade do vídeo (alta, média ou leve) antes de gravar. Arquivos menores para anexar no Jira.
