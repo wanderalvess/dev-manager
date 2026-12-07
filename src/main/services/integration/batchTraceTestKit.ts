@@ -56,6 +56,8 @@ export function makeDeps(overrides: Partial<BatchTraceDeps> = {}) {
     getTraces: vi.fn(async () => [apmTrace()]),
     readLogLines: vi.fn(async (path: string) => (path.includes('wsh') ? ['10:00 INFO lote 48213 aberto'] : ['10:01 INFO lote 48213 recebido'])),
     lookupPdvSync,
+    // Sem conexão Oracle do WSH por padrão; os testes do envio passam a sua
+    queryWsh: vi.fn(async (_sql: string, _binds: Record<string, string>) => null),
     ...overrides
   };
   return { deps, runQuery, lookupPdvSync };

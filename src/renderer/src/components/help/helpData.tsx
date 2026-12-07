@@ -1478,6 +1478,30 @@ export function getFaqList({
       )
     },
     {
+      id: 'integration-batch-trace-send-step',
+      question: 'Como saber se um lote chegou do WinThor ao PDV e onde ele parou?',
+      category: 'Integração & MCP',
+      tags: ['rastreio', 'lote', 'wsh', 'pdvsync', 'ch', 'pdv', 'winthor', 'envio', 'integracao', 'ponta a ponta', 'pcintegracaocore'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Em <strong className="text-foreground">Integração ponta a ponta</strong>, o rastreio de lote mostra cada etapa, do WinThor até o PDV. A etapa <strong className="text-foreground">Envio ao lote</strong> lê o que o WSH gravou no Oracle do WinThor (tabela <code className="font-mono text-primary">PCINTEGRACAOCORE</code>):
+          </p>
+          <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
+            <ul className="list-disc pl-4 space-y-1.5">
+              <li><strong className="text-success">Verde:</strong> os itens foram integrados e o CH respondeu com sucesso.</li>
+              <li><strong className="text-warning">Amarelo:</strong> o CH aceitou os itens, mas o WSH ainda não gravou a confirmação final (status 11).</li>
+              <li><strong className="text-danger">Vermelho:</strong> algum item foi recusado pelo CH; a resposta do CH aparece no detalhe da etapa.</li>
+              <li><strong className="text-foreground">Cinza:</strong> não há item de envio desse lote no período, ou a conexão Oracle do WinThor não está escolhida em Configurações.</li>
+            </ul>
+          </div>
+          <p>
+            As consultas de status que o próprio WSH faz para o lote não contam como envio; aparecem como nota na etapa.
+          </p>
+        </div>
+      )
+    },
+    {
       id: 'qa-regression-suite-runner',
       question: 'Como funciona o Validador Regressivo (QA Studio) para checagem de dados e asserções no Oracle?',
       category: 'Qualidade & Homologação',
