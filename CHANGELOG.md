@@ -22,6 +22,10 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 ### Corrigido
 - **Evidências: gravação de cliques**: o primeiro clique fora do Hub era descartado enquanto o Hub ainda tinha o foco; agora vale a janela sob o cursor.
 
+## [1.84.1] - 2026-12-04
+### Corrigido
+- **Jira: autenticação com Bearer**: as chamadas ao Jira usam sempre `Authorization: Bearer` com o PAT do Data Center. Antes, algumas chamadas falhavam quando o token estava salvo no formato de nuvem (usuário e token); agora basta o PAT em *Configurações › Integrações & Tokens*.
+
 ## [1.84.0] - 2026-12-03
 ### Adicionado
 - **Evidências: duplicar passo**: botão no cabeçalho do passo cria uma cópia logo abaixo, com print próprio, roteiro e provas. Nas provas de API/SQL ficam a requisição e as regras, e a resposta é limpa para rodar de novo; o resultado volta a Pendente.
