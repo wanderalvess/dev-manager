@@ -8,6 +8,8 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import {
   MCP_SECRET_PLACEHOLDER,
+  parseMcpConfigFile,
+  type McpImportCandidate,
   isValidMcpServer,
   toServerView,
   type McpCallResult,
@@ -83,6 +85,47 @@ export class McpClientService {
     const tmp = `${this.file}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(forDisk, null, 2), 'utf-8');
     fs.renameSync(tmp, this.file);
+  }
+
+  /** Arquivos mcp.json comuns na máquina (VS Code, Claude, Copilot CLI). Só os que existem e têm servidor aparecem. */
+  detectImportCandidates(home: string, appData: string): McpImportCandidate[] {
+    const files: { path: string; label: string }[] = [
+      { path: path.join(appData, 'Code', 'User', 'mcp.json'), label: 'VS Code (perfil do usuário)' },
+      { path: path.join(appData, 'Code - Insiders', 'User', 'mcp.json'), label: 'VS Code Insiders' },
+      { path: path.join(home, '.mcp.json'), label: '.mcp.json (Claude)' },
+      { path: path.join(home, '.claude.json'), label: '.claude.json (Claude)' },
+      { path: path.join(home, '.copilot', 'mcp-config.json'), label: 'Copilot CLI' }
+    ];
+    const out: McpImportCandidate[] = [];
+    for (const f of files) {
+      if (!fs.existsSync(f.path)) continue;
+      const count = this.readMcpFile(f.path).length;
+      if (count > 0) out.push({ path: f.path, label: f.label, servers: count });
+    }
+    return out;
+  }
+
+  private readMcpFile(file: string): McpServerConfig[] {
+    try {
+      return parseMcpConfigFile(JSON.parse(fs.readFileSync(file, 'utf-8')), file);
+    } catch {
+      return [];
+    }
+  }
+
+  /** Copia os servidores de um mcp.json para o Hub. Mesmo nome e mesma origem é atualizado, não duplicado. */
+  importFile(file: string): McpServerView[] {
+    const parsed = this.readMcpFile(file);
+    if (parsed.length === 0) throw new Error('Nenhum servidor com URL ou comando encontrado nesse arquivo.');
+    const all = this.readAll();
+    for (const p of parsed) {
+      const i = all.findIndex((s) => s.name === p.name && s.origin === file);
+      const next = { ...p, id: i >= 0 ? all[i].id : crypto.randomUUID() };
+      if (i >= 0) all[i] = next;
+      else all.push(next);
+    }
+    this.writeAll(all);
+    return this.list();
   }
 
   list(): McpServerView[] {

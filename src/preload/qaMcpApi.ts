@@ -1,11 +1,14 @@
 import { ipcRenderer } from 'electron';
-import { MCP_ELICITATION_EVENT, type McpCallResult, type McpElicitationRequest, type McpServerConfig, type McpServerView, type McpToolsResult } from '../shared/mcpHub';
+import { MCP_ELICITATION_EVENT, type McpCallResult, type McpElicitationRequest, type McpImportCandidate, type McpServerConfig, type McpServerView, type McpToolsResult } from '../shared/mcpHub';
 
 /** Servidores MCP do Hub (Jira/Zephyr). Canais qa-mcp:* */
 export const qaMcpApi = {
   qaMcpList: (): Promise<McpServerView[]> => ipcRenderer.invoke('qa-mcp:list'),
   qaMcpSave: (server: McpServerConfig): Promise<McpServerView[]> => ipcRenderer.invoke('qa-mcp:save', server),
   qaMcpRemove: (id: string): Promise<McpServerView[]> => ipcRenderer.invoke('qa-mcp:remove', id),
+  qaMcpDetect: (): Promise<McpImportCandidate[]> => ipcRenderer.invoke('qa-mcp:detect'),
+  qaMcpImport: (file: string): Promise<McpServerView[]> => ipcRenderer.invoke('qa-mcp:import', file),
+  qaMcpPickAndImport: (): Promise<McpServerView[] | null> => ipcRenderer.invoke('qa-mcp:pick-and-import'),
   qaMcpTools: (id: string): Promise<McpToolsResult> => ipcRenderer.invoke('qa-mcp:tools', id),
   qaMcpCall: (id: string, name: string, args: Record<string, unknown>): Promise<McpCallResult> => ipcRenderer.invoke('qa-mcp:call', id, name, args),
   qaMcpAnswerElicitation: (requestId: string, ok: boolean): Promise<boolean> => ipcRenderer.invoke('qa-mcp:elicitation-answer', requestId, ok),

@@ -17,6 +17,8 @@ export interface McpServerConfig {
   /** stdio: variáveis de ambiente do processo. Os valores são segredos. */
   env?: Record<string, string>;
   enabled: boolean;
+  /** Arquivo de onde foi importado (vazio = cadastro manual). */
+  origin?: string;
 }
 
 /** O que a tela recebe: nunca os valores de cabeçalho/env, só os nomes. */
@@ -105,4 +107,43 @@ export function isValidMcpServer(s: Partial<McpServerConfig>): string | null {
     }
   }
   return 'Tipo de servidor inválido.';
+}
+
+/** De onde veio o servidor (arquivo importado), para a tela mostrar e não confundir com cadastro manual. */
+export interface McpImportCandidate {
+  path: string;
+  label: string;
+  servers: number;
+}
+
+/**
+ * Lê um mcp.json no formato do VS Code (`servers`) ou do Claude (`mcpServers`).
+ * Só importa o que o Hub consegue usar: URL (http/sse) ou comando (stdio). Ids são provisórios: quem salva atribui.
+ */
+export function parseMcpConfigFile(raw: unknown, origin: string): McpServerConfig[] {
+  const root = (raw ?? {}) as Record<string, unknown>;
+  const list = (root.servers ?? root.mcpServers) as Record<string, Record<string, unknown>> | undefined;
+  if (!list || typeof list !== 'object') return [];
+  const strMap = (v: unknown): Record<string, string> | undefined => {
+    if (!v || typeof v !== 'object') return undefined;
+    const out: Record<string, string> = {};
+    for (const [k, val] of Object.entries(v as Record<string, unknown>)) if (typeof val === 'string') out[k] = val;
+    return Object.keys(out).length ? out : undefined;
+  };
+  const out: McpServerConfig[] = [];
+  for (const [name, s] of Object.entries(list)) {
+    if (!s || typeof s !== 'object') continue;
+    const url = typeof s.url === 'string' ? s.url.trim() : '';
+    const command = typeof s.command === 'string' ? s.command.trim() : '';
+    const base = { id: '', name, origin, enabled: true };
+    if (url) {
+      const requestInit = s.requestInit as { headers?: unknown } | undefined;
+      const headers = { ...(strMap(s.headers) ?? {}), ...(strMap(requestInit?.headers) ?? {}) };
+      out.push({ ...base, transport: s.type === 'sse' ? 'sse' : 'http', url, headers: Object.keys(headers).length ? headers : undefined });
+    } else if (command) {
+      const args = Array.isArray(s.args) ? s.args.filter((a): a is string => typeof a === 'string') : [];
+      out.push({ ...base, transport: 'stdio', command, args, cwd: typeof s.cwd === 'string' ? s.cwd : undefined, env: strMap(s.env) });
+    }
+  }
+  return out;
 }

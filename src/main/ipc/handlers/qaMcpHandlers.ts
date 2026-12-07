@@ -1,4 +1,5 @@
-import { ipcMain } from 'electron';
+import { dialog, ipcMain } from 'electron';
+import os from 'os';
 import path from 'path';
 import type { McpElicitationRequest, McpServerConfig } from '../../../shared/mcpHub';
 import { MCP_ELICITATION_EVENT } from '../../../shared/mcpHub';
@@ -27,6 +28,14 @@ export function registerQaMcpHandlers(ctx: IpcContext): void {
   });
 
   ipcMain.handle('qa-mcp:list', () => service.list());
+  // Importação: detecta os mcp.json da máquina; se não houver, o usuário escolhe o arquivo ou cadastra à mão.
+  ipcMain.handle('qa-mcp:detect', () => service.detectImportCandidates(os.homedir(), process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming')));
+  ipcMain.handle('qa-mcp:import', (_, file: string) => service.importFile(file));
+  ipcMain.handle('qa-mcp:pick-and-import', async () => {
+    const res = await dialog.showOpenDialog(mainWindow, { title: 'Escolha o mcp.json', properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] });
+    if (res.canceled || !res.filePaths[0]) return null;
+    return service.importFile(res.filePaths[0]);
+  });
   ipcMain.handle('qa-mcp:save', (_, server: McpServerConfig) => service.save(server));
   ipcMain.handle('qa-mcp:remove', (_, id: string) => service.remove(id));
   ipcMain.handle('qa-mcp:tools', (_, id: string) => service.listTools(id));
