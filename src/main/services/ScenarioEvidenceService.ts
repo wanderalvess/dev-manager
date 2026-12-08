@@ -116,11 +116,17 @@ export class ScenarioEvidenceService {
       } else {
         session = this.evidenceService.addStep(session.id, null, 'Execução da API');
         const step = session.steps[0];
-        const actual = api.error !== undefined
-          ? redactSensitiveQueryParameters(api.error)
-          : api.response
-            ? `HTTP ${api.response.status}${api.response.body ? `\n${api.response.body}` : ''}`
-            : 'Sem resposta da API.';
+        const actualParts: string[] = [];
+        if (api.response) {
+          actualParts.push(`HTTP ${api.response.status}`);
+          if (api.response.body) actualParts.push(api.response.body);
+        }
+        for (const error of [api.error, api.response?.error]) {
+          if (!error) continue;
+          const safeError = redactSensitiveQueryParameters(error);
+          if (!actualParts.includes(safeError)) actualParts.push(safeError);
+        }
+        const actual = actualParts.length ? actualParts.join('\n') : 'Sem resposta da API.';
         session = this.evidenceService.updateStep(session.id, step.id, {
           actual,
           result: api.success ? 'passed' : 'failed'
@@ -133,7 +139,14 @@ export class ScenarioEvidenceService {
         phase: 'single',
         title: 'Execução da API',
         request: JSON.stringify({ ...api.request, url: redactSensitiveQueryParameters(api.request.url) }, null, 2),
-        response: api.response ? JSON.stringify(api.response, null, 2) : undefined,
+        response: api.response
+          ? JSON.stringify({
+            ...api.response,
+            ...(api.response.error !== undefined
+              ? { error: redactSensitiveQueryParameters(api.response.error) }
+              : {})
+          }, null, 2)
+          : undefined,
         meta: JSON.stringify({
           historyRunId: record.id,
           requestId: api.requestId,

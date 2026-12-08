@@ -163,6 +163,40 @@ describe('ScenarioEvidenceService', () => {
     expect(result.session.steps[0].blocks).toHaveLength(1);
   });
 
+  it('preserva status, corpo e erros sem regras e mascara query sensível no erro da resposta', async () => {
+    const responseError = `Falha de transporte em https://api.example.test/pedidos?access_token=${CONFIGURED_TOKEN}&page=2`;
+    const historyRunId = await saveApiRun(apiRun({
+      success: false,
+      error: 'A chamada falhou durante o transporte',
+      rules: [],
+      response: {
+        ...apiRun().response!,
+        status: 0,
+        body: 'Corpo parcial da resposta',
+        error: responseError
+      }
+    }));
+    const result = await service.saveRunAsEvidence(historyRunId);
+    const step = result.session.steps[0];
+    const blockResponse = JSON.parse(step.blocks[0].response ?? '{}');
+    const storedEvidence = fs.readFileSync(path.join(result.evidencePath, 'session.json'), 'utf-8');
+    const reportHtml = fs.readFileSync(result.reportPath, 'utf-8');
+
+    expect(step.actual).toBe([
+      'HTTP 0',
+      'Corpo parcial da resposta',
+      'A chamada falhou durante o transporte',
+      'Falha de transporte em https://api.example.test/pedidos?access_token=***&page=2'
+    ].join('\n'));
+    expect(blockResponse.error).toBe(
+      'Falha de transporte em https://api.example.test/pedidos?access_token=***&page=2'
+    );
+    expect(storedEvidence).not.toContain(CONFIGURED_TOKEN);
+    expect(reportHtml).not.toContain(CONFIGURED_TOKEN);
+    expect(storedEvidence).toContain('&page=2');
+    expect(reportHtml).toContain('&amp;page=2');
+  });
+
   it('mascara tokens em URLs embutidas em erros de preflight sem regras', async () => {
     const error = `Falha de autenticação no preflight para https://api.example.test/oauth?access_token=${CONFIGURED_TOKEN}`;
     const historyRunId = await saveApiRun(apiRun({
