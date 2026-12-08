@@ -4,6 +4,7 @@ import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiScenarioRunResult } from '../../shared/apiScenarioTypes';
 import type { AuthLockoutRunResult } from '../../shared/authLockoutTypes';
+import type { EvidenceSession } from '../../shared/evidenceTypes';
 import type { AppSettings } from '../../shared/types';
 import { EvidenceService } from './EvidenceService';
 import { ScenarioHistoryService } from './ScenarioHistoryService';
@@ -11,6 +12,11 @@ import { ScenarioEvidenceService } from './ScenarioEvidenceService';
 
 const CONFIGURED_TOKEN = 'real-token';
 
+function firstBlock(step: EvidenceSession['steps'][number]) {
+  const block = step.blocks?.[0];
+  if (!block) throw new Error('A execução deveria incluir um bloco de evidência.');
+  return block;
+}
 describe('ScenarioEvidenceService', () => {
   let root: string;
   let history: ScenarioHistoryService;
@@ -95,11 +101,12 @@ describe('ScenarioEvidenceService', () => {
       { expected: 'pedido', actual: 'erro', result: 'failed' }
     ]);
     expect(session.steps[0].blocks).toHaveLength(1);
-    expect(session.steps[0].blocks[0]).toMatchObject({ kind: 'api', phase: 'single' });
-    expect(session.steps[0].blocks[0].meta).toContain(historyRunId);
-    expect(session.steps[0].blocks[0].meta).toContain('dm-test-123');
-    expect(session.steps[0].blocks[0].meta).toContain('"status":500');
-    expect(session.steps[0].blocks[0].meta).toContain('"durationMs":120');
+    const block = firstBlock(session.steps[0]);
+    expect(block).toMatchObject({ kind: 'api', phase: 'single' });
+    expect(block.meta).toContain(historyRunId);
+    expect(block.meta).toContain('dm-test-123');
+    expect(block.meta).toContain('"status":500');
+    expect(block.meta).toContain('"durationMs":120');
     expect(stored).not.toContain('real-token');
     expect(stored).not.toContain(CONFIGURED_TOKEN);
     expect(path.extname(result.reportPath)).toBe('.html');
@@ -115,7 +122,7 @@ describe('ScenarioEvidenceService', () => {
     expect(sourceRecord?.api?.request.url).toBe(sourceUrl);
 
     const result = await service.saveRunAsEvidence(historyRunId);
-    const blockRequest = result.session.steps[0].blocks[0].request ?? '';
+    const blockRequest = firstBlock(result.session.steps[0]).request ?? '';
     const storedEvidence = fs.readFileSync(path.join(result.evidencePath, 'session.json'), 'utf-8');
     const reportHtml = fs.readFileSync(result.reportPath, 'utf-8');
 
@@ -126,6 +133,53 @@ describe('ScenarioEvidenceService', () => {
     expect(storedEvidence).not.toContain('aws-session-token');
     expect(reportHtml).not.toContain(CONFIGURED_TOKEN);
     expect(reportHtml).not.toContain('aws-session-token');
+  });
+
+  it('redacts credentials throughout persisted API proof while preserving ordinary values', async () => {
+    const [requestApiKey, requestClientSecret, querySecret, urlUser, urlPassword, responseHeaderSecret, responseBodySecret, responseQuerySecret] = [
+      'raw-request-api-key', 'raw-request-client-secret', 'raw-query-client-secret', 'raw-url-user',
+      'raw-url-password', 'raw-response-api-token', 'raw-response-password', 'raw-response-url-token'
+    ];
+    const request = {
+      ...apiRun().request,
+      url: `https://${urlUser}:${urlPassword}@api.example.test/items?client_secret=${querySecret}&page=2`,
+      headers: { 'X-API-Key': requestApiKey, 'X-Request-Id': 'ordinary-request-id' },
+      body: JSON.stringify({ client_secret: requestClientSecret, productName: 'Ordinary Widget', page: 2 })
+    };
+    const response = {
+      ...apiRun().response!,
+      headers: { 'X-API-Token': responseHeaderSecret, 'X-Debug-Url': `https://${urlUser}:${urlPassword}@api.example.test/items?token=${responseQuerySecret}`, 'x-request-id': 'ordinary-response-id' },
+      body: JSON.stringify({ password: responseBodySecret, productName: 'Ordinary Widget', page: 2, message: `Observed https://${urlUser}:${urlPassword}@api.example.test/items?access_token=${responseQuerySecret}` })
+    };
+    const historyRunId = await saveApiRun(apiRun({
+      request, response,
+      rules: [{ ruleId: 'echo', label: 'Secret echo', passed: false,
+        expected: `client_secret=${requestClientSecret}`,
+        actual: `Response echoed ${responseBodySecret}, ${requestApiKey}, and ${urlPassword}`
+      }]
+    }));
+    const result = await service.saveRunAsEvidence(historyRunId);
+    const storedEvidence = fs.readFileSync(path.join(result.evidencePath, 'session.json'), 'utf-8');
+    const reportHtml = fs.readFileSync(result.reportPath, 'utf-8');
+    const block = firstBlock(result.session.steps[0]);
+    const requestProof = JSON.parse(block.request ?? '{}'), responseProof = JSON.parse(block.response ?? '{}');
+    const proofRequestBody = JSON.parse(requestProof.body), proofResponseBody = JSON.parse(responseProof.body);
+
+    for (const secret of [requestApiKey, requestClientSecret, querySecret, urlUser, urlPassword, responseHeaderSecret, responseBodySecret, responseQuerySecret]) {
+      expect(storedEvidence).not.toContain(secret);
+      expect(reportHtml).not.toContain(secret);
+    }
+    expect(requestProof.url).toContain('***:***@');
+    expect(requestProof.url).toContain('page=2');
+    expect(requestProof.headers).toMatchObject({ 'X-API-Key': '***', 'X-Request-Id': 'ordinary-request-id' });
+    expect(proofRequestBody).toMatchObject({ client_secret: '***', productName: 'Ordinary Widget', page: 2 });
+    expect(responseProof.headers).toMatchObject({ 'X-API-Token': '***', 'x-request-id': 'ordinary-response-id' });
+    expect(responseProof.headers['X-Debug-Url']).toContain('***:***@');
+    expect(proofResponseBody).toMatchObject({ password: '***', productName: 'Ordinary Widget', page: 2 });
+    expect(result.session.steps[0].actual).not.toContain(responseBodySecret);
+    expect(reportHtml).toContain('ordinary-request-id');
+    expect(reportHtml).toContain('Ordinary Widget');
+    expect(reportHtml).toContain('page=2');
   });
 
   it('resolve requestId e devolve a mesma sessão em chamadas repetidas', async () => {
@@ -178,7 +232,7 @@ describe('ScenarioEvidenceService', () => {
     }));
     const result = await service.saveRunAsEvidence(historyRunId);
     const step = result.session.steps[0];
-    const blockResponse = JSON.parse(step.blocks[0].response ?? '{}');
+    const blockResponse = JSON.parse(firstBlock(step).response ?? '{}');
     const storedEvidence = fs.readFileSync(path.join(result.evidencePath, 'session.json'), 'utf-8');
     const reportHtml = fs.readFileSync(result.reportPath, 'utf-8');
 
