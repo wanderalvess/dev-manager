@@ -5,6 +5,42 @@ import type { EvidenceService } from './EvidenceService';
 import type { ScenarioHistoryService } from './ScenarioHistoryService';
 import type { ScenarioRunRecord } from '../../shared/scenarioHistoryTypes';
 
+const SENSITIVE_URL_QUERY_PARAMETERS = new Set([
+  'access_token', 'refresh_token', 'id_token', 'session_token', 'security_token', 'oauth_token', 'token', 'jwt',
+  'api_key', 'apikey', 'x_api_key', 'xapi_key', 'key', 'access_key', 'password', 'passwd', 'pwd',
+  'client_secret', 'secret', 'secret_key', 'private_key', 'auth', 'authorization', 'x_auth_token',
+  'signature', 'sig', 'x_amz_signature', 'x_amz_credential', 'credential'
+]);
+
+function redactSensitiveQueryParameters(url: string): string {
+  const queryStart = url.indexOf('?');
+  if (queryStart < 0) return url;
+
+  const fragmentStart = url.indexOf('#', queryStart);
+  const queryEnd = fragmentStart < 0 ? url.length : fragmentStart;
+  const query = url.slice(queryStart + 1, queryEnd);
+  const redactedQuery = query.split('&').map((parameter) => {
+    const valueStart = parameter.indexOf('=');
+    if (valueStart < 0) return parameter;
+
+    let name = parameter.slice(0, valueStart);
+    try {
+      name = decodeURIComponent(name.replace(/\+/g, ' '));
+    } catch {
+      name = parameter.slice(0, valueStart);
+    }
+    const normalizedName = name
+      .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+      .replace(/[^a-z0-9]+/gi, '_')
+      .replace(/^_+|_+$/g, '')
+      .toLowerCase();
+    if (!SENSITIVE_URL_QUERY_PARAMETERS.has(normalizedName)) return parameter;
+    return `${parameter.slice(0, valueStart + 1)}***`;
+  }).join('&');
+
+  return `${url.slice(0, queryStart + 1)}${redactedQuery}${url.slice(queryEnd)}`;
+}
+
 export interface ScenarioEvidenceMetadata {
   issueKey?: string;
   kind?: 'dev' | 'qa';
@@ -94,7 +130,7 @@ export class ScenarioEvidenceService {
         kind: 'api',
         phase: 'single',
         title: 'Execução da API',
-        request: JSON.stringify(api.request, null, 2),
+        request: JSON.stringify({ ...api.request, url: redactSensitiveQueryParameters(api.request.url) }, null, 2),
         response: api.response ? JSON.stringify(api.response, null, 2) : undefined,
         meta: JSON.stringify({
           historyRunId: record.id,

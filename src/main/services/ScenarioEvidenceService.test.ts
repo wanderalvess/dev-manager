@@ -107,6 +107,24 @@ describe('ScenarioEvidenceService', () => {
     expect(evidence.list()).toMatchObject([{ id: result.session.id, task: 'MATCON-123', stepCount: 2 }]);
   });
 
+  it('mascara tokens da URL antes de salvar a evidencia e gerar o relatorio', async () => {
+    const sourceUrl = `https://api.example.test/pedidos?access_token=${CONFIGURED_TOKEN}&page=2`;
+    const request = { ...apiRun().request, url: sourceUrl };
+    const historyRunId = await saveApiRun(apiRun({ request }));
+    const sourceRecord = await history.get(historyRunId);
+    expect(sourceRecord?.api?.request.url).toBe(sourceUrl);
+
+    const result = await service.saveRunAsEvidence(historyRunId);
+    const blockRequest = result.session.steps[0].blocks[0].request ?? '';
+    const storedEvidence = fs.readFileSync(path.join(result.evidencePath, 'session.json'), 'utf-8');
+    const reportHtml = fs.readFileSync(result.reportPath, 'utf-8');
+
+    expect(JSON.parse(blockRequest).url).toBe('https://api.example.test/pedidos?access_token=***&page=2');
+    expect(blockRequest).not.toContain(CONFIGURED_TOKEN);
+    expect(storedEvidence).not.toContain(CONFIGURED_TOKEN);
+    expect(reportHtml).not.toContain(CONFIGURED_TOKEN);
+  });
+
   it('resolve requestId e devolve a mesma sessão em chamadas repetidas', async () => {
     const historyRunId = await saveApiRun();
     const [first, second] = await Promise.all([
