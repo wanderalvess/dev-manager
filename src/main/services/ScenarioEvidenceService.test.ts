@@ -108,7 +108,7 @@ describe('ScenarioEvidenceService', () => {
   });
 
   it('mascara tokens da URL antes de salvar a evidencia e gerar o relatorio', async () => {
-    const sourceUrl = `https://api.example.test/pedidos?access_token=${CONFIGURED_TOKEN}&page=2`;
+    const sourceUrl = `https://api.example.test/pedidos?access_token=${CONFIGURED_TOKEN}&X-Amz-Security-Token=aws-session-token&page=2`;
     const request = { ...apiRun().request, url: sourceUrl };
     const historyRunId = await saveApiRun(apiRun({ request }));
     const sourceRecord = await history.get(historyRunId);
@@ -119,10 +119,13 @@ describe('ScenarioEvidenceService', () => {
     const storedEvidence = fs.readFileSync(path.join(result.evidencePath, 'session.json'), 'utf-8');
     const reportHtml = fs.readFileSync(result.reportPath, 'utf-8');
 
-    expect(JSON.parse(blockRequest).url).toBe('https://api.example.test/pedidos?access_token=***&page=2');
+    expect(JSON.parse(blockRequest).url).toBe('https://api.example.test/pedidos?access_token=***&X-Amz-Security-Token=***&page=2');
     expect(blockRequest).not.toContain(CONFIGURED_TOKEN);
+    expect(blockRequest).not.toContain('aws-session-token');
     expect(storedEvidence).not.toContain(CONFIGURED_TOKEN);
+    expect(storedEvidence).not.toContain('aws-session-token');
     expect(reportHtml).not.toContain(CONFIGURED_TOKEN);
+    expect(reportHtml).not.toContain('aws-session-token');
   });
 
   it('resolve requestId e devolve a mesma sessão em chamadas repetidas', async () => {
@@ -158,6 +161,25 @@ describe('ScenarioEvidenceService', () => {
     expect(result.session.steps).toHaveLength(1);
     expect(result.session.steps[0]).toMatchObject({ title: 'Execução da API', result: 'failed', actual: 'Conexão recusada' });
     expect(result.session.steps[0].blocks).toHaveLength(1);
+  });
+
+  it('mascara tokens em URLs embutidas em erros de preflight sem regras', async () => {
+    const error = `Falha de autenticação no preflight para https://api.example.test/oauth?access_token=${CONFIGURED_TOKEN}`;
+    const historyRunId = await saveApiRun(apiRun({
+      success: false,
+      error,
+      rules: [],
+      response: undefined
+    }));
+    const result = await service.saveRunAsEvidence(historyRunId);
+    const storedEvidence = fs.readFileSync(path.join(result.evidencePath, 'session.json'), 'utf-8');
+    const reportHtml = fs.readFileSync(result.reportPath, 'utf-8');
+
+    expect(result.session.steps[0].actual).toBe(
+      'Falha de autenticação no preflight para https://api.example.test/oauth?access_token=***'
+    );
+    expect(storedEvidence).not.toContain(CONFIGURED_TOKEN);
+    expect(reportHtml).not.toContain(CONFIGURED_TOKEN);
   });
 
   it('rejeita execução inexistente e IDs do histórico de bloqueio de login', async () => {

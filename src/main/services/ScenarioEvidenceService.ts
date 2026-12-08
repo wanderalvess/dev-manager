@@ -9,7 +9,7 @@ const SENSITIVE_URL_QUERY_PARAMETERS = new Set([
   'access_token', 'refresh_token', 'id_token', 'session_token', 'security_token', 'oauth_token', 'token', 'jwt',
   'api_key', 'apikey', 'x_api_key', 'xapi_key', 'key', 'access_key', 'password', 'passwd', 'pwd',
   'client_secret', 'secret', 'secret_key', 'private_key', 'auth', 'authorization', 'x_auth_token',
-  'signature', 'sig', 'x_amz_signature', 'x_amz_credential', 'credential'
+  'signature', 'sig', 'x_amz_signature', 'x_amz_credential', 'x_amz_security_token', 'credential'
 ]);
 
 function redactSensitiveQueryParameters(url: string): string {
@@ -116,9 +116,11 @@ export class ScenarioEvidenceService {
       } else {
         session = this.evidenceService.addStep(session.id, null, 'Execução da API');
         const step = session.steps[0];
-        const actual = api.error ?? (api.response
-          ? `HTTP ${api.response.status}${api.response.body ? `\n${api.response.body}` : ''}`
-          : 'Sem resposta da API.');
+        const actual = api.error !== undefined
+          ? redactSensitiveQueryParameters(api.error)
+          : api.response
+            ? `HTTP ${api.response.status}${api.response.body ? `\n${api.response.body}` : ''}`
+            : 'Sem resposta da API.';
         session = this.evidenceService.updateStep(session.id, step.id, {
           actual,
           result: api.success ? 'passed' : 'failed'
