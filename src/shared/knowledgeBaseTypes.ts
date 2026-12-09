@@ -203,3 +203,36 @@ export interface KbChatResponse {
   model?: string;
   usageWarning?: string;
 }
+
+/** Um documento de endpoint gerado a partir do código (rascunho até ser publicado na pasta do prompt-hub). */
+export interface KbGeneratedDoc {
+  id: string;
+  /** Caminho dentro do prompt-hub (`docs/Documentação do Código/<módulo>/mapeamento-api-*.md`). */
+  relPath: string;
+  title: string;
+  method: string;
+  url: string;
+  controller: string;
+  /** Arquivo do controller, relativo ao projeto. */
+  sourceFile: string;
+  content: string;
+  /** Em relação ao arquivo que já está na pasta do prompt-hub (`unknown` se a pasta não está configurada). */
+  status: 'new' | 'changed' | 'same' | 'unknown';
+}
+
+export interface KbCodeScan {
+  scanId: string;
+  projectPath: string;
+  module: string;
+  controllers: number;
+  javaFiles: number;
+  /** A varredura parou no limite de arquivos. */
+  truncated: boolean;
+  docs: KbGeneratedDoc[];
+}
+
+export interface KbPublishCodeResult {
+  written: number;
+  root: string;
+  files: string[];
+}

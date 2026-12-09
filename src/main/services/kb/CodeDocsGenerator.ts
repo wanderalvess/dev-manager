@@ -1,0 +1,143 @@
+import fs from 'fs';
+import path from 'path';
+import { randomUUID } from 'crypto';
+import type { KbCodeScan, KbGeneratedDoc, KbPublishCodeResult } from '../../../shared/knowledgeBaseTypes';
+import {
+  dtoTypeName,
+  endpointFileName,
+  parseJavaController,
+  parseJavaDto,
+  renderEndpointDoc,
+  type JavaDto
+} from '../../../shared/javaApiMapper';
+import { isInsideDir, isSafeLocalPath } from '../../utils/security';
+
+const IGNORED_DIRS = new Set(['.git', 'node_modules', 'target', 'build', 'out', '.idea', '.gradle', 'test']);
+const MAX_JAVA_FILES = 4000;
+const MAX_FILE_BYTES = 600_000;
+const MODULE_RE = /^[A-Za-z0-9._-]{1,60}$/;
+/** Pasta do prompt-hub que a Base de Conhecimento reconhece como documentação de código (ver classifyDocPath). */
+export const CODE_DOCS_DIR = 'docs/Documentação do Código';
+const KEEP_SCANS = 5;
+
+/** Módulo padrão: o nome da pasta do projeto, em minúsculas e sem caracteres estranhos. */
+export function defaultModuleName(projectPath: string): string {
+  const base = path.basename(path.resolve(projectPath)).toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
+  return base || 'projeto';
+}
+
+function listJavaFiles(root: string): { files: string[]; truncated: boolean } {
+  const files: string[] = [];
+  let truncated = false;
+  const walk = (dir: string): void => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (truncated) return;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!IGNORED_DIRS.has(entry.name)) walk(full);
+      } else if (entry.name.endsWith('.java')) {
+        if (files.length >= MAX_JAVA_FILES) truncated = true;
+        else files.push(full);
+      }
+    }
+  };
+  walk(root);
+  return { files, truncated };
+}
+
+const read = (file: string): string | null => {
+  try {
+    return fs.statSync(file).size > MAX_FILE_BYTES ? null : fs.readFileSync(file, 'utf-8');
+  } catch {
+    return null;
+  }
+};
+
+/** Varre um projeto Spring e gera um rascunho de documento por endpoint; guarda as últimas varreduras para publicar por id. */
+export class CodeDocsGenerator {
+  private readonly scans = new Map<string, { root: string; docs: KbGeneratedDoc[] }>();
+
+  scan(projectPath: string, module: string | undefined, promptHubRoot: string): KbCodeScan {
+    if (!isSafeLocalPath(projectPath)) throw new Error('Caminho do projeto inválido ou remoto não permitido.');
+    const root = path.resolve(projectPath);
+    if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) throw new Error('Pasta do projeto não encontrada.');
+    const mod = (module ?? '').trim() || defaultModuleName(root);
+    if (!MODULE_RE.test(mod)) throw new Error('Nome do módulo inválido: use letras, números, ponto, hífen ou sublinhado.');
+
+    const sourceRoot = fs.existsSync(path.join(root, 'src', 'main', 'java')) ? path.join(root, 'src', 'main', 'java') : root;
+    const { files, truncated } = listJavaFiles(sourceRoot);
+    const byClass = new Map<string, string>();
+    for (const f of files) byClass.set(path.basename(f, '.java'), f);
+
+    const dtoCache = new Map<string, JavaDto | null>();
+    const dtos = new Map<string, JavaDto>();
+    const dtoOf = (name: string): void => {
+      if (dtos.has(name) || dtoCache.has(name)) return;
+      const file = byClass.get(name);
+      const text = file ? read(file) : null;
+      const dto = text ? parseJavaDto(text) : null;
+      dtoCache.set(name, dto);
+      if (dto) dtos.set(name, dto);
+    };
+
+    const docs: KbGeneratedDoc[] = [];
+    let controllers = 0;
+    const seen = new Set<string>();
+    for (const file of files) {
+      const text = read(file);
+      if (!text || !/@(RestController|Controller)\b/.test(text)) continue;
+      const endpoints = parseJavaController(text);
+      if (endpoints.length === 0) continue;
+      controllers += 1;
+      const rel = path.relative(root, file).split(path.sep).join('/');
+      for (const ep of endpoints) {
+        for (const p of ep.params) if (p.kind === 'body') dtoOf(dtoTypeName(p.type));
+        let name = endpointFileName(ep);
+        for (let n = 2; seen.has(name); n += 1) name = endpointFileName(ep).replace(/\.md$/, `-${n}.md`);
+        seen.add(name);
+        const relPath = `${CODE_DOCS_DIR}/${mod}/${name}`;
+        const content = renderEndpointDoc(ep, mod, { file: rel, dtos });
+        docs.push({
+          id: relPath,
+          relPath,
+          title: `${ep.method} ${ep.url}`,
+          method: ep.method,
+          url: ep.url,
+          controller: `${ep.controller}.${ep.handler}`,
+          sourceFile: rel,
+          content,
+          status: promptHubRoot ? this.statusOf(promptHubRoot, relPath, content) : 'unknown'
+        });
+      }
+    }
+    docs.sort((a, b) => a.url.localeCompare(b.url) || a.method.localeCompare(b.method));
+
+    const scanId = randomUUID();
+    this.scans.set(scanId, { root, docs });
+    while (this.scans.size > KEEP_SCANS) this.scans.delete(this.scans.keys().next().value as string);
+    return { scanId, projectPath: root, module: mod, controllers, javaFiles: files.length, truncated, docs };
+  }
+
+  private statusOf(promptHubRoot: string, relPath: string, content: string): KbGeneratedDoc['status'] {
+    const target = path.join(promptHubRoot, relPath);
+    if (!fs.existsSync(target)) return 'new';
+    return fs.readFileSync(target, 'utf-8').replace(/\r\n/g, '\n') === content ? 'same' : 'changed';
+  }
+
+  /** Grava os documentos escolhidos (por id da varredura) na pasta do prompt-hub, sem sair dela. */
+  publish(scanId: string, ids: string[], promptHubRoot: string): KbPublishCodeResult {
+    const scan = this.scans.get(scanId);
+    if (!scan) throw new Error('Varredura expirada. Mapeie o projeto de novo.');
+    if (!promptHubRoot) throw new Error('Informe a pasta do prompt-hub nas configurações da Base de Conhecimento.');
+    const chosen = scan.docs.filter((d) => ids.includes(d.id));
+    const files: string[] = [];
+    for (const doc of chosen) {
+      const target = path.join(promptHubRoot, doc.relPath);
+      if (!isInsideDir(target, path.join(promptHubRoot, CODE_DOCS_DIR))) throw new Error('Caminho de destino inválido.');
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, doc.content, 'utf-8');
+      files.push(doc.relPath);
+    }
+    return { written: files.length, root: promptHubRoot, files };
+  }
+}

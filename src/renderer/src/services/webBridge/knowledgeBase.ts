@@ -2,7 +2,9 @@ import type {
   KbAskResponse,
   KbChatRequest,
   KbChatResponse,
+  KbCodeScan,
   KbDivergenceReport,
+  KbPublishCodeResult,
   KbRelatedLinks,
   KbSearchRequest,
   KbSearchResponse
@@ -33,6 +35,8 @@ export function createKnowledgeBaseApi({ apiFetch, wsManager }: BridgeDeps) {
     kbRelatedLinks: () => apiFetch<KbRelatedLinks>('/api/knowledge-base/related-links'),
     kbSetRelatedLinks: (code: string, tdnIds: string[]) =>
       post<KbRelatedLinks>('/api/knowledge-base/related-links', { code, tdnIds }),
+    kbScanCode: (projectPath: string, module?: string) => post<KbCodeScan>('/api/knowledge-base/scan-code', { projectPath, module }),
+    kbPublishCode: (scanId: string, ids: string[]) => post<KbPublishCodeResult>('/api/knowledge-base/publish-code', { scanId, ids }),
     kbImport: (version?: string) => post<KbImportSummary>('/api/knowledge-base/import', { version }),
     kbSyncEmbeddings: () => post<EmbeddingSyncResult>('/api/knowledge-base/sync-embeddings', {}),
     onKbEmbeddingsProgress: (callback: (progress: KbEmbeddingsProgress) => void) =>

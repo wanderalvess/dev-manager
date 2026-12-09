@@ -9,11 +9,14 @@ import type {
   KbAskResponse,
   KbChatRequest,
   KbChatResponse,
+  KbCodeScan,
   KbDivergenceReport,
+  KbPublishCodeResult,
   KbRelatedLinks,
   KbSearchRequest,
   KbSearchResponse
 } from '../../../shared/knowledgeBaseTypes';
+import { CodeDocsGenerator } from './CodeDocsGenerator';
 import { runCopilot, type SpawnFn } from './copilotCli';
 import { KnowledgeBaseClient, type KbAskParams } from './KnowledgeBaseClient';
 import { KnowledgeBaseEmbedder, type EmbedderProgress } from './KnowledgeBaseEmbedder';
@@ -151,6 +154,26 @@ export class KnowledgeBaseService {
 
   divergences(module?: string, limit?: number): Promise<KbDivergenceReport> {
     return this.client().divergences(module, limit);
+  }
+
+  private readonly codeDocs = new CodeDocsGenerator();
+
+  private promptHubRoot(required: boolean): string {
+    const root = (this.configService.getSettings().knowledgeBase?.sourcePath ?? '').trim();
+    if (!root && required) throw new Error('Informe a pasta do prompt-hub nas configurações da Base de Conhecimento.');
+    if (root && !isSafeLocalPath(root)) throw new Error('Caminho da pasta do prompt-hub inválido ou remoto não permitido.');
+    return root;
+  }
+
+  /** Mapeia os controllers Spring de um projeto e devolve um rascunho de documento por endpoint (nada é gravado). */
+  scanCode(projectPath: string, module?: string): KbCodeScan {
+    return this.codeDocs.scan(projectPath, module, this.promptHubRoot(false));
+  }
+
+  /** Grava na pasta do prompt-hub os documentos escolhidos de uma varredura; a importação é um passo à parte. */
+  publishCode(scanId: string, ids: string[]): KbPublishCodeResult {
+    if (typeof scanId !== 'string' || !Array.isArray(ids) || !ids.every((i) => typeof i === 'string')) throw new Error('Pedido inválido.');
+    return this.codeDocs.publish(scanId, ids, this.promptHubRoot(true));
   }
 
   /** Pasta do prompt-hub configurada e válida; o mapa de vínculos fica dentro dela. */

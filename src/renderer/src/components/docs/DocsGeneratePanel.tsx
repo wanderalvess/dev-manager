@@ -1,0 +1,246 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, CheckCircle2, FolderOpen, Loader2, Play, Upload } from 'lucide-react';
+import type { GitProjectInfo } from '../../../../shared/types';
+import type { KbCodeScan, KbGeneratedDoc, KbPublishCodeResult } from '../../../../shared/knowledgeBaseTypes';
+import { MarkdownBlocks } from '../markdown/MarkdownBlocks';
+import { parseMarkdownBlocks } from '../../utils/markdownReaderParser';
+import { countByDocStatus, defaultSelection, DOC_STATUS_LABEL, stripFrontmatter } from '../../utils/codeDocsView';
+import { friendlyKbError } from '../../utils/knowledgeBaseView';
+import type { DocsSection } from './DocsSidebar';
+
+const errorText = (e: unknown): string => friendlyKbError(e instanceof Error ? e.message : String(e));
+const OTHER = '__other__';
+
+const STEPS = ['Escolher projeto', 'Mapear', 'Revisar', 'Publicar'];
+
+const STATUS_TONE: Record<KbGeneratedDoc['status'], string> = {
+  new: 'bg-success/10 text-success',
+  changed: 'bg-warning/10 text-warning',
+  same: 'bg-muted text-muted-foreground',
+  unknown: 'bg-muted text-muted-foreground'
+};
+
+/** Gerar do código: mapeia os controllers Spring de um projeto e gera um rascunho de documento por endpoint para revisar e publicar. */
+export const DocsGeneratePanel: React.FC<{ onGo: (section: DocsSection) => void; onNavigateToSettings?: () => void }> = ({ onGo, onNavigateToSettings }) => {
+  const [projects, setProjects] = useState<GitProjectInfo[]>([]);
+  const [choice, setChoice] = useState<string>('');
+  const [customPath, setCustomPath] = useState('');
+  const [module, setModule] = useState('');
+  const [scan, setScan] = useState<KbCodeScan | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [busy, setBusy] = useState<'scan' | 'publish' | 'import' | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [published, setPublished] = useState<KbPublishCodeResult | null>(null);
+  const [imported, setImported] = useState<string | null>(null);
+  const [copied, setCopied] = useState<number | null>(null);
+
+  useEffect(() => {
+    window.electronAPI.listProjects?.().then(setProjects).catch(() => setProjects([]));
+  }, []);
+
+  const projectPath = choice === OTHER ? customPath : choice;
+  const preview = scan?.docs.find((d) => d.id === previewId) ?? null;
+  const blocks = useMemo(() => parseMarkdownBlocks(preview ? stripFrontmatter(preview.content) : ''), [preview]);
+  const counts = useMemo(() => countByDocStatus(scan?.docs ?? []), [scan]);
+  const step = published ? 4 : scan ? 3 : busy === 'scan' ? 2 : projectPath ? 1 : 0;
+
+  const pickFolder = async () => {
+    const dir = await window.electronAPI.selectDirectory();
+    if (dir) {
+      setCustomPath(dir);
+      setChoice(OTHER);
+    }
+  };
+
+  const runScan = async () => {
+    setBusy('scan');
+    setError(null);
+    setPublished(null);
+    setImported(null);
+    try {
+      const res = await window.electronAPI.kbScanCode(projectPath, module.trim() || undefined);
+      setScan(res);
+      setSelected(defaultSelection(res.docs));
+      setPreviewId(res.docs[0]?.id ?? null);
+    } catch (err) {
+      setScan(null);
+      setError(errorText(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const publish = async () => {
+    if (!scan) return;
+    setBusy('publish');
+    setError(null);
+    try {
+      setPublished(await window.electronAPI.kbPublishCode(scan.scanId, selected));
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const importNow = async () => {
+    setBusy('import');
+    setError(null);
+    try {
+      const s = await window.electronAPI.kbImport();
+      setImported(`Importado: ${s.created} novo(s), ${s.updated} atualizado(s), ${s.unchanged} sem mudança${s.errors ? `, ${s.errors} com erro` : ''}.`);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const toggle = (id: string) => setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  const field = 'h-9 rounded-lg border border-border bg-card px-3 text-xs text-foreground outline-none focus:border-primary';
+
+  return (
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
+      <div className="shrink-0">
+        <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground">Gerar do código</h1>
+        <p className="text-xs text-muted-foreground">
+          Mapeia os controllers Spring de um projeto Java e gera um documento por endpoint. Nada é publicado sem você revisar e aprovar.
+        </p>
+      </div>
+
+      <ol className="shrink-0 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border border-border bg-card px-4 py-2.5 text-xs" aria-label="Etapas">
+        {STEPS.map((label, i) => {
+          const state = i < step ? 'done' : i === step ? 'now' : 'next';
+          return (
+            <li key={label} className={`flex items-center gap-2 font-semibold ${state === 'next' ? 'text-muted-foreground' : 'text-foreground'}`}>
+              <span className={`w-5 h-5 rounded-full border text-[11px] flex items-center justify-center ${state === 'done' ? 'border-success text-success' : state === 'now' ? 'border-primary text-primary' : 'border-border'}`}>
+                {state === 'done' ? '✓' : i + 1}
+              </span>
+              {label}
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="shrink-0 flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-2xs text-muted-foreground">
+          Projeto
+          <select aria-label="Projeto" value={choice} onChange={(e) => setChoice(e.target.value)} className={`${field} min-w-[220px]`}>
+            <option value="">Escolha um projeto…</option>
+            {projects.map((p) => (
+              <option key={p.path} value={p.path}>{p.name}</option>
+            ))}
+            <option value={OTHER}>Outra pasta…</option>
+          </select>
+        </label>
+        {choice === OTHER && (
+          <button type="button" onClick={() => void pickFolder()} className="h-9 inline-flex items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground cursor-pointer">
+            <FolderOpen className="w-3.5 h-3.5" /> {customPath ? customPath : 'Escolher pasta'}
+          </button>
+        )}
+        <label className="flex flex-col gap-1 text-2xs text-muted-foreground">
+          Módulo (opcional)
+          <input aria-label="Módulo" value={module} onChange={(e) => setModule(e.target.value)} placeholder="nome da pasta do projeto" className={`${field} w-56`} />
+        </label>
+        <button type="button" onClick={() => void runScan()} disabled={!projectPath || busy !== null} className="h-9 inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-4 text-xs font-semibold disabled:opacity-50 cursor-pointer">
+          {busy === 'scan' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />} Mapear projeto
+        </button>
+      </div>
+
+      {error && (
+        <div className="shrink-0 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-xs text-destructive flex items-start gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <span>
+            {error}{' '}
+            {/prompt-hub/i.test(error) && onNavigateToSettings && (
+              <button type="button" onClick={onNavigateToSettings} className="font-semibold underline cursor-pointer">Abrir Configurações → IA &amp; LLM</button>
+            )}
+          </span>
+        </div>
+      )}
+
+      {scan && scan.docs.length === 0 && (
+        <div className="shrink-0 rounded-xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground">
+          Nenhum endpoint encontrado em {scan.javaFiles} arquivo(s) Java. O mapeamento lê classes com <code className="font-mono">@RestController</code> ou <code className="font-mono">@Controller</code> e anotações <code className="font-mono">@GetMapping</code>, <code className="font-mono">@PostMapping</code> etc.
+        </div>
+      )}
+
+      {scan && scan.docs.length > 0 && (
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-4">
+          <section aria-label="Endpoints encontrados" className="lg:w-[420px] shrink-0 min-h-0 flex flex-col gap-2">
+            <div className="text-2xs text-muted-foreground">
+              {scan.docs.length} endpoint(s) em {scan.controllers} controller(s) · módulo <span className="font-mono text-foreground">{scan.module}</span>
+              {` · ${counts.new} novo(s), ${counts.changed} alteram, ${counts.same} iguais`}
+              {scan.truncated && ' · varredura cortada no limite de arquivos'}
+            </div>
+            <div className="flex items-center gap-3 text-2xs">
+              <button type="button" onClick={() => setSelected(scan.docs.map((d) => d.id))} className="font-semibold text-primary hover:underline cursor-pointer">Marcar todos</button>
+              <button type="button" onClick={() => setSelected([])} className="font-semibold text-primary hover:underline cursor-pointer">Desmarcar</button>
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1">
+              {scan.docs.map((d) => (
+                <div key={d.id} className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 ${previewId === d.id ? 'border-primary/60 bg-muted/40' : 'border-border bg-card'}`}>
+                  <input type="checkbox" aria-label={`Publicar ${d.title}`} checked={selected.includes(d.id)} onChange={() => toggle(d.id)} />
+                  <button type="button" onClick={() => setPreviewId(d.id)} className="min-w-0 flex-1 text-left cursor-pointer" aria-current={previewId === d.id ? 'true' : undefined}>
+                    <div className="text-xs font-mono font-semibold text-foreground truncate"><span className="text-primary">{d.method}</span> {d.url}</div>
+                    <div className="text-2xs text-muted-foreground truncate">{d.controller}</div>
+                  </button>
+                  <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-md shrink-0 ${STATUS_TONE[d.status]}`}>{d.status === 'unknown' ? '—' : DOC_STATUS_LABEL[d.status]}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <article aria-label="Revisão" className="flex-1 min-w-0 min-h-0 flex flex-col rounded-[14px] border border-border bg-card">
+            {preview && (
+              <>
+                <header className="px-4 py-3 border-b border-border shrink-0">
+                  <div className="text-sm font-bold font-mono text-foreground">{preview.method} {preview.url}</div>
+                  <div className="text-2xs text-muted-foreground">{preview.controller} · {preview.sourceFile}</div>
+                </header>
+                <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 text-[13px]">
+                  <MarkdownBlocks
+                    blocks={blocks}
+                    searchTerm=""
+                    copiedCodeIndex={copied}
+                    onCopyCode={(code, i) => {
+                      void navigator.clipboard.writeText(code);
+                      setCopied(i);
+                      setTimeout(() => setCopied(null), 2000);
+                    }}
+                  />
+                </div>
+              </>
+            )}
+            <footer className="shrink-0 border-t border-border px-4 py-3 flex flex-wrap items-center gap-3">
+              {!published ? (
+                <>
+                  <span className="text-xs text-muted-foreground flex-1 min-w-[200px]">{selected.length} de {scan.docs.length} selecionado(s). Vai para <code className="font-mono">docs/Documentação do Código/{scan.module}/</code> na pasta do prompt-hub.</span>
+                  <button type="button" onClick={() => void publish()} disabled={selected.length === 0 || busy !== null} className="inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-4 py-2 text-xs font-semibold disabled:opacity-50 cursor-pointer">
+                    {busy === 'publish' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />} Publicar {selected.length} na pasta
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="text-xs text-foreground flex-1 min-w-[220px] flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
+                    {published.written} arquivo(s) gravado(s) em <code className="font-mono">{published.root}</code>. {imported ?? 'Importe para o servidor receber os documentos.'}
+                  </span>
+                  {!imported && (
+                    <button type="button" onClick={() => void importNow()} disabled={busy !== null} className="inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-4 py-2 text-xs font-semibold disabled:opacity-50 cursor-pointer">
+                      {busy === 'import' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />} Importar agora
+                    </button>
+                  )}
+                  {imported && (
+                    <button type="button" onClick={() => onGo('links')} className="text-xs font-semibold text-primary hover:underline cursor-pointer">Ligar ao TDN em Vínculos →</button>
+                  )}
+                </>
+              )}
+            </footer>
+          </article>
+        </div>
+      )}
+    </div>
+  );
+};

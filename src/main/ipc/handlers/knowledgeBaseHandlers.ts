@@ -20,6 +20,8 @@ export function registerKnowledgeBaseHandlers(ctx: IpcContext): void {
   ipcMain.handle('kb:set-related-links', (_, code: string, tdnIds: string[]) =>
     knowledgeBaseService.setRelatedLinks(code, tdnIds)
   );
+  ipcMain.handle('kb:scan-code', (_, projectPath: string, module?: string) => knowledgeBaseService.scanCode(projectPath, module));
+  ipcMain.handle('kb:publish-code', (_, scanId: string, ids: string[]) => knowledgeBaseService.publishCode(scanId, ids));
   ipcMain.handle('kb:sync-embeddings', () =>
     knowledgeBaseService.syncEmbeddings({
       downloadModel: true,

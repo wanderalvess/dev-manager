@@ -46,6 +46,20 @@ export function createKnowledgeBaseRouter(
     })
   );
   router.post(
+    '/scan-code',
+    safe((req, res) => {
+      const { projectPath, module } = req.body ?? {};
+      res.json(service.scanCode(projectPath, typeof module === 'string' ? module : undefined));
+    })
+  );
+  router.post(
+    '/publish-code',
+    safe((req, res) => {
+      const { scanId, ids } = req.body ?? {};
+      res.json(service.publishCode(scanId, ids));
+    })
+  );
+  router.post(
     '/sync-embeddings',
     safe(async (_req, res) => {
       res.json(

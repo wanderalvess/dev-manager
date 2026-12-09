@@ -3,7 +3,9 @@ import type {
   KbAskResponse,
   KbChatRequest,
   KbChatResponse,
+  KbCodeScan,
   KbDivergenceReport,
+  KbPublishCodeResult,
   KbRelatedLinks,
   KbSearchRequest,
   KbSearchResponse
@@ -25,6 +27,8 @@ export const knowledgeBaseApi = {
   kbRelatedLinks: (): Promise<KbRelatedLinks> => ipcRenderer.invoke('kb:related-links'),
   kbSetRelatedLinks: (code: string, tdnIds: string[]): Promise<KbRelatedLinks> =>
     ipcRenderer.invoke('kb:set-related-links', code, tdnIds),
+  kbScanCode: (projectPath: string, module?: string): Promise<KbCodeScan> => ipcRenderer.invoke('kb:scan-code', projectPath, module),
+  kbPublishCode: (scanId: string, ids: string[]): Promise<KbPublishCodeResult> => ipcRenderer.invoke('kb:publish-code', scanId, ids),
   kbImport: (version?: string): Promise<KbImportSummary> => ipcRenderer.invoke('kb:import', version),
   kbSyncEmbeddings: (): Promise<EmbeddingSyncResult> => ipcRenderer.invoke('kb:sync-embeddings'),
   onKbEmbeddingsProgress: (callback: (progress: KbEmbeddingsProgress) => void) => {

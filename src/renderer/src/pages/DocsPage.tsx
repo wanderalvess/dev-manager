@@ -11,6 +11,7 @@ import { DocsLibrary } from '../components/docs/DocsLibrary';
 import { KbChatPanel } from '../components/docs/KbChatPanel';
 import { DocsLinksPanel } from '../components/docs/DocsLinksPanel';
 import { DocsCoveragePanel } from '../components/docs/DocsCoveragePanel';
+import { DocsGeneratePanel } from '../components/docs/DocsGeneratePanel';
 import { KbDivergencePanel } from '../components/docs/KbDivergencePanel';
 import { DocsSearchBar } from '../components/docs/DocsSearchBar';
 import { DocsEmptyIndex } from '../components/docs/DocsEmptyIndex';
@@ -180,6 +181,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
         {section === 'ask' && <KbChatPanel chat={chat} prefill={askPrefill} onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
         {section === 'links' && <DocsLinksPanel onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
         {section === 'coverage' && <DocsCoveragePanel onGo={setSection} />}
+        {section === 'generate' && <DocsGeneratePanel onGo={setSection} onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
         {section === 'divergences' && <KbDivergencePanel />}
         {section === 'sources' && sourcesView}
       </div>
