@@ -54,7 +54,8 @@ const CSS = `
   .attention.failed{border-left-color:#b91c1c;background:#fef2f2}.attention ul{margin:4px 0 0;padding-left:20px}.attention a{color:inherit}
   .shot,.shot img{break-inside:avoid;page-break-inside:avoid}
   .shot img{max-height:240mm;object-fit:contain}
-  @media print{body{padding:0}.step{break-inside:auto}}
+  /* Grid não quebra entre páginas no Chromium: um bloco grande ia inteiro para a página seguinte e deixava um vazio. */
+  @media print{body{padding:0}.step{break-inside:auto}.pair.one{display:block}.block{break-inside:auto}}
   .field{font-size:13px;margin:4px 0}.field b{color:#374151}
   table.summary{border-collapse:collapse;margin:8px 0;font-size:13px}table.summary td{padding:2px 14px 2px 0}
   .shot{position:relative;display:inline-block;max-width:100%;margin-top:8px}.shot img{display:block}
@@ -88,9 +89,32 @@ const shot = (image: string, n: number, marker: EvidenceMarker | undefined): str
   return `<span class="shot"><img src="${image}" alt="Print do passo ${n}">${ring}</span>`;
 };
 
+/** Deixa legível o JSON da prova de API: formata e desaninha o `body` que veio como texto JSON escapado. */
+export const prettyApiText = (text: string | undefined): string | undefined => {
+  if (!text) return text;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const obj = parsed as Record<string, unknown>;
+      if (typeof obj.body === 'string') {
+        try {
+          obj.body = JSON.parse(obj.body);
+        } catch {
+          // body não é JSON: fica como texto.
+        }
+      }
+      delete obj.isJson;
+    }
+    return JSON.stringify(parsed, null, 2);
+  } catch {
+    return text;
+  }
+};
+
 const renderBlock = (block: EvidenceBlock, phase: keyof typeof PHASE_LABEL): string => {
   const requestLabel = block.kind === 'sql' ? 'Consulta' : 'Requisição';
   const responseLabel = block.kind === 'sql' ? 'Resultado' : 'Resposta';
+  if (block.kind === 'api') block = { ...block, request: prettyApiText(block.request), response: prettyApiText(block.response) };
   const body =
     block.kind === 'text'
       ? `<pre>${esc(block.response)}</pre>`

@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Corrigido
+- **Relatório de evidências de API mais legível**: o corpo da requisição e da resposta aparece como JSON formatado (antes vinha como texto JSON escapado, cheio de `\n` e `\"`). No PDF, uma prova grande não pula mais inteira para a página seguinte deixando um espaço em branco.
+- **Evidências de API pelo MCP mais enxutas**: `qa_save_scenario_run_as_evidence` cria um passo por execução, com as regras listadas no esperado e no obtido (✔/✘), em vez de um passo por regra repetindo a mesma prova.
+
 ## [1.96.0] - 2026-12-09
 ### Adicionado
 - **Guia "Montagem do ambiente WinThor" na Ajuda**: em *Ajuda → Guias passo a passo*, o passo a passo de montar o ambiente (Oracle e WinThor por chamado, WTA, WSH com as rotinas 2650 e 2660, SiTef, PDV Omni, servidor 2099 e PDVSync), a primeira venda e uma tabela de onde baixar cada peça. É feito a partir dos documentos do time; senhas e segredos ficam de fora. O nível de log (TRACE) do Karaf entra a partir dos documentos do próprio Hub; apontar o Karaf para outro banco ainda não está coberto. O mesmo conteúdo está em `docs/MANUAL.md`.
