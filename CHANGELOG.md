@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.94.0] - 2026-12-09
+### Adicionado
+- **Assistente INFR: inspeção SSL**: o erro `PKIX path building failed` (rede com proxy que reassina o HTTPS) agora é uma falha conhecida: o diagnóstico explica a causa (a CA da empresa não está no `cacerts` do JDK do container) e a correção sem passo manual, importando a CA pela pasta de certificados do INFR-Docker (`--ca-certs` no WTA e `CA_CERTS_DIR` no WSH).
+- **Verificar ambiente: CAs extras**: dois comandos só de leitura, *CAs extras no truststore do WTA* e *do WSH*, listam as CAs importadas (`ca-*`) para conferir se a correção valeu.
+
 ## [1.93.0] - 2026-12-09
 ### Adicionado
 - **Containers: achar o container certo**: uma barra fixa no topo da lista filtra por texto, estado (inclusive *Com problema*: reiniciando ou parado com código de saída diferente de 0), tipo (Oracle, WTA, WSH) e ambiente (`oracle-develop`, `wta-develop` e `wsh-develop` são o ambiente *develop*), e ordena por ambiente, nome, estado, CPU, memória ou mais recente. `/` vai para a busca e `Esc` limpa; os filtros ficam salvos. Os contadores de rodando e parados viraram os botões de estado.

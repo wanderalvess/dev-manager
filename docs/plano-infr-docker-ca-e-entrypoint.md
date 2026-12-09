@@ -1,6 +1,6 @@
 # Plano: INFR-Docker confiar na CA do proxy de inspeção SSL e endurecer o WTA
 
-Status: rascunho para decisão. Nada disto está implementado. O código do INFR-Docker é externo a este repositório e ainda
+Status: implementado na branch `feature/imagem-por-versao` do INFR-Docker (commit local `2a85b34`, ainda não enviado ao remoto) e no Hub em 2026-12-09. Testado em containers reais (JDK 8 do WTA e imagem do WSH construída), **não** contra o proxy real. O que sobra está marcado abaixo como pendente.
 não foi acessado: o que vale para ele abaixo vem de comandos rodados nos containers e do `entrypoint.sh` do WTA lido em
 2026-12-08, e precisa ser confirmado no código quando houver acesso.
 
@@ -48,14 +48,14 @@ que importa o que estiver no diretório montado. Não adotar a 3.
 
 Requisitos:
 
-- [ ] A pasta/argumento de certificados é configurável e **opcional**: sem certificado, nada muda (quem não está atrás de proxy não é afetado).
-- [ ] Sem caminho de usuário chumbado; o certificado não é commitado a menos que a TI confirme que pode (é uma CA pública da empresa, não chave).
-- [ ] Alias fixo por arquivo (ex.: `ca-<nome-do-arquivo>`), importação idempotente (`keytool -list -alias` antes) e erro claro se o arquivo não for um certificado válido.
-- [ ] Verificação ao fim do build e do boot: `keytool -list -alias ...` e linha de log "CA importada: <alias>, SHA-256 <impressão digital>".
+- [x] A pasta/argumento de certificados é configurável e **opcional**: sem certificado, nada muda (quem não está atrás de proxy não é afetado).
+- [x] Sem caminho de usuário chumbado; o certificado não é commitado a menos que a TI confirme que pode (é uma CA pública da empresa, não chave).
+- [x] Alias fixo por arquivo (ex.: `ca-<nome-do-arquivo>`), importação idempotente (`keytool -list -alias` antes) e erro claro se o arquivo não for um certificado válido.
+- [x] Verificação ao fim do build e do boot: `keytool -list -alias ...` e linha de log "CA importada: <alias>, SHA-256 <impressão digital>".
 - [ ] Impressão digital da raiz conferida com a TI antes de distribuir.
-- [ ] Nunca desligar a validação de certificado (nem `-Dcom.sun.net.ssl.checkRevocation=false`, nem confiar em tudo).
-- [ ] Aplicar ao WTA **e** ao WSH (o JDK de cada um é diferente, ver tabela da seção 1).
-- [ ] Documentar a troca da CA (quando a TI rotaciona, reimportar).
+- [x] Nunca desligar a validação de certificado (nem `-Dcom.sun.net.ssl.checkRevocation=false`, nem confiar em tudo).
+- [x] Aplicar ao WTA **e** ao WSH (o JDK de cada um é diferente, ver tabela da seção 1).
+- [x] Documentar a troca da CA (quando a TI rotaciona, reimportar).
 
 Pronto quando: um ambiente criado do zero (ou recriado) chama o PDVSYNC sem `PKIX path building failed`, nos dois containers, sem passo manual.
 
@@ -63,20 +63,20 @@ Pronto quando: um ambiente criado do zero (ou recriado) chama o PDVSYNC sem `PKI
 
 Detalhe e evidência em `docs/plano-diagnostico-queda-wta-infr.md`, seções 1 e 7.
 
-- [ ] `etc/org.ops4j.pax.logging.cfg` com `log4j2.rootLogger.level = INFO` por padrão (em TRACE o log gira vários arquivos por segundo e derruba o `tail -F`).
-- [ ] `entrypoint.sh`: o processo principal não pode ser um `exec tail -F` sem proteção. Uma falha do `tail` não deve encerrar o container nem o Karaf (ex.: repetir o `tail` em laço, ou `tail -F ... || true` seguido de `tail -f /dev/null`).
-- [ ] `update_db_params`: registrar os erros (hoje `2>/dev/null`), e avaliar se deve rodar só na primeira execução (hoje sobrescreve parâmetros da tabela por filial a cada boot).
-- [ ] `HEALTHCHECK` do WTA (porta 8080 e rota de login), para o Docker mostrar o estado real.
-- [ ] `max-size`/`max-file` do `json-file` maiores, ou log persistido em arquivo (o início se perde com 50 MB × 5).
+- [x] `etc/org.ops4j.pax.logging.cfg` com `log4j2.rootLogger.level = INFO` por padrão (em TRACE o log gira vários arquivos por segundo e derruba o `tail -F`).
+- [x] `entrypoint.sh`: o processo principal não pode ser um `exec tail -F` sem proteção. Uma falha do `tail` não deve encerrar o container nem o Karaf (ex.: repetir o `tail` em laço, ou `tail -F ... || true` seguido de `tail -f /dev/null`).
+- [x] `update_db_params`: registrar os erros (hoje `2>/dev/null`), e avaliar se deve rodar só na primeira execução (hoje sobrescreve parâmetros da tabela por filial a cada boot).
+- [x] `HEALTHCHECK` do WTA (porta 8080 e rota de login), para o Docker mostrar o estado real.
+- [x] `max-size`/`max-file` do `json-file` maiores, ou log persistido em arquivo (o início se perde com 50 MB × 5).
 
 ## 5. Itens do dev-manager que acompanham
 
-- [ ] Catálogo de falhas (`src/shared/infrAiKnownFailures.ts`): nova entrada "PKIX path building failed / inspeção SSL", com o
+- [x] Catálogo de falhas (`src/shared/infrAiKnownFailures.ts`): nova entrada "PKIX path building failed / inspeção SSL", com o
   sintoma, a causa (CA do proxy ausente no `cacerts`), a verificação (`openssl s_client -showcerts`, ver o emissor) e a correção.
   Padrão: `PKIX path building failed|unable to find valid certification path`. Teste em `infrAiKnownFailures.test.ts` com o trecho do erro.
-- [ ] Se o INFR-Docker passar a ter opções novas de build (pasta de certificados), o Hub e o relatório de suporte
+- [x] Se o INFR-Docker passar a ter opções novas de build (pasta de certificados), o Hub e o relatório de suporte
   (`infrDiagnostic`, "se cada script conhece as opções que o Hub passa") precisam conhecê-las. Registrar no ADR 0004.
-- [ ] Comandos de verificação copiáveis para o WSH (`keytool -list`, ver truststore em uso), seguindo `infrCheckCommands`.
+- [x] Comandos de verificação copiáveis para o WSH (`keytool -list`, ver truststore em uso), seguindo `infrCheckCommands`.
 
 ## 6. Verificações que dependem do acesso ao INFR-Docker
 
@@ -112,3 +112,10 @@ Detalhe e evidência em `docs/plano-diagnostico-queda-wta-infr.md`, seções 1 e
 - Em um ambiente de teste: construir/recriar, rodar `keytool -list -alias ...` nos dois containers, disparar a integração do PDVSYNC e confirmar que não há `PKIX` no log.
 - Recriar o container e confirmar que a CA continua confiável sem passo manual.
 - Sem certificado na pasta: confirmar que o build e o boot seguem como antes.
+
+## 11. Resultado da implementação (2026-12-09) e o que sobra
+
+- **Descobertas no INFR-Docker:** o `wsh-winthor/Dockerfile` já copiava `certs/netskope-totvs-root.crt`, que não está no repositório: o build quebrava para quem não tinha o arquivo. Agora a pasta `certs/` é opcional. O WSH é imagem pré-construída (`docker load`), então o import no boot e a pasta montada cobrem ambientes existentes (D4). `/opt/pcsist` é volume: o nível de log TRACE vive nele e sobrevive à recriação, por isso o boot o baixa para INFO (a imagem já nasce em INFO).
+- **Decidido:** D2 os dois (build do WSH e boot de ambos); o build do WTA não importa (o import no boot basta e evita mexer em cinco Dockerfiles de distro além do `COPY`). D3 `update_db_params` continua em todo boot (o comentário do entrypoint o declara intencional), só passou a mostrar os erros.
+- **`HEALTHCHECK`:** só a porta 8080 (`nc`), como o próprio entrypoint espera; a rota de login não foi usada por não ser conhecida.
+- **Pendente:** D1 (onde guardar o certificado e quem o fornece: a pasta `wsh-winthor/certs/*.crt` está no `.gitignore` até a TI confirmar); conferir a impressão digital da raiz com a TI; testar contra o proxy real (Netskope) e a chamada do PDVSYNC; enviar o commit do INFR-Docker ao remoto (TFS) e reconstruir as imagens; opção na tela de criação do Hub para passar `--ca-certs` (hoje só por `CA_CERTS_DIR` no shell); log persistido em arquivo (só aumentamos o `json-file`).

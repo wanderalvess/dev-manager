@@ -145,6 +145,14 @@ export const KNOWN_FAILURES: KnownFailure[] = [
     cause: 'o container foi criado sem o wta.env completo (DB_USER, DB_PASSWORD ou outra variável vazia) e o validate_env do entrypoint sai com 1.',
     fix: 'ver quais variáveis estão vazias com docker inspect (só definida/vazia, nunca o valor) e recriar o container com o wta.env correto; recriar apaga o container, descreva no texto e só do ambiente em questão.',
     pattern: /Vari[aá]vel obrigat[oó]ria '?.+'? n[aã]o definida/i
+  },
+  {
+    id: 17,
+    name: 'inspeção SSL: CA do proxy ausente no truststore',
+    symptom: '"PKIX path building failed: ... unable to find valid certification path to requested target" numa chamada HTTPS externa do WSH (ex.: API do PDVSYNC) ou do WTA.',
+    cause: 'a rede corporativa faz inspeção SSL (ex.: Netskope): o certificado chega reassinado por uma CA da empresa, que o Windows conhece mas o cacerts do JDK do container não.',
+    fix: 'confirmar o emissor com openssl s_client -showcerts -connect <host>:443 (a cadeia termina numa raiz da empresa, não numa CA pública). Correção sem passo manual: pôr o certificado raiz (*.crt, *.pem ou *.cer, um por arquivo, impressão digital conferida com a TI) numa pasta e recriar o container com ela montada: wsh_setup.sh com CA_CERTS_DIR=<pasta> e wta_setup.sh --ca-certs <pasta>; o entrypoint importa no cacerts do JDK a cada boot e o log mostra "[ca] CA importada: ca-<nome>, SHA-256 ...". Exige o entrypoint novo do INFR-Docker (imagem reconstruída). Nunca desligar a validação do certificado. Recriar o container apaga o atual: descreva no texto, só do ambiente em questão.',
+    pattern: /PKIX path building failed|unable to find valid certification path/i
   }
 ];
 
