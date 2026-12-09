@@ -55,8 +55,8 @@ export function createKnowledgeBaseRouter(
   router.post(
     '/publish-code',
     safe((req, res) => {
-      const { scanId, ids } = req.body ?? {};
-      res.json(service.publishCode(scanId, ids));
+      const { scanId, ids, overrides } = req.body ?? {};
+      res.json(service.publishCode(scanId, ids, overrides));
     })
   );
   router.post(

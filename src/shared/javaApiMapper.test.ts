@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dtoTypeName, endpointFileName, parseJavaController, parseJavaDto, renderEndpointDoc, stripJavaComments } from './javaApiMapper';
+import { dtoFields, dtoTypeName, parseJavaFieldTypes, parseJavaMethods, endpointFileName, parseJavaController, parseJavaDto, renderEndpointDoc, stripJavaComments } from './javaApiMapper';
 
 const CONTROLLER = `
 package br.com.app.preco;
@@ -126,5 +126,36 @@ describe('render e nomes', () => {
     expect(md).toContain('| Método HTTP | PUT |');
     expect(md).toContain('| preco | BigDecimal | @NotNull @Positive |');
     expect(md).toContain('lança `RegraException` ("Preço deve ser maior que zero")');
+  });
+});
+
+describe('camada de serviço e herança', () => {
+  it('parseJavaMethods lê exceções e chamadas de cada método, inclusive com throws', () => {
+    const methods = parseJavaMethods(`
+      public class S {
+        private final Repo repo;
+        public void a(int x) throws Exception {
+          if (x < 0) { throw new RegraException("negativo"); }
+          repo.gravar(x);
+        }
+        private int b() { return 1; }
+      }`);
+    expect(methods.map((m) => m.name)).toEqual(['a', 'b']);
+    expect(methods[0].rules).toEqual([{ exception: 'RegraException', message: 'negativo', condition: 'x < 0' }]);
+    expect(methods[0].calls).toEqual(['repo.gravar']);
+  });
+
+  it('parseJavaFieldTypes mapeia dependência → tipo, ignorando genéricos', () => {
+    const types = parseJavaFieldTypes('class C { private final PrecoService svc; private List<Item> itens = new ArrayList<>(); }');
+    expect(types.get('svc')).toBe('PrecoService');
+    expect(types.get('itens')).toBe('List');
+  });
+
+  it('dtoFields junta os campos herdados antes dos próprios e não entra em ciclo', () => {
+    const base = { name: 'Base', fields: [{ name: 'id', type: 'Long', validations: [] }] };
+    const dto = { name: 'Filho', fields: [{ name: 'nome', type: 'String', validations: [] }], parent: 'Base' };
+    const dtos = new Map([['Base', { ...base, parent: 'Filho' }], ['Filho', dto]]);
+    expect(dtoFields(dto, dtos).map((f) => f.name)).toEqual(['id', 'nome']);
+    expect(parseJavaDto('class A extends B { private int x; }')?.parent).toBe('B');
   });
 });

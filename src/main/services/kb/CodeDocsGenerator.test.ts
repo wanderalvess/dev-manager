@@ -22,11 +22,31 @@ beforeEach(() => {
     path.join(pkg, 'PrecoController.java'),
     `@RestController @RequestMapping("/preco")
 public class PrecoController {
+  private final PrecoService svc;
   @PostMapping("/salvar") public void salvar(@Valid @RequestBody PrecoDto dto) { svc.salvar(dto); }
   @GetMapping("/{id}") public PrecoDto buscar(@PathVariable Long id) { throw new NaoEncontrado("x"); }
 }`
   );
-  write(path.join(pkg, 'PrecoDto.java'), 'public class PrecoDto { @NotNull private Long codcli; }');
+  write(path.join(pkg, 'PrecoDto.java'), 'public class PrecoDto extends BaseDto { @NotNull private Long codcli; }');
+  write(path.join(pkg, 'BaseDto.java'), 'public class BaseDto { @NotBlank private String usuario; }');
+  write(
+    path.join(pkg, 'PrecoService.java'),
+    'public interface PrecoService { void salvar(PrecoDto dto); }'
+  );
+  write(
+    path.join(pkg, 'PrecoServiceImpl.java'),
+    `public class PrecoServiceImpl implements PrecoService {
+  private final ValidadorPreco validador;
+  public void salvar(PrecoDto dto) {
+    if (dto.getCodcli() == null) { throw new RegraException("Cliente obrigatório"); }
+    validador.validar(dto);
+  }
+}`
+  );
+  write(
+    path.join(pkg, 'ValidadorPreco.java'),
+    'public class ValidadorPreco { public void validar(PrecoDto d) { if (d.bloqueado()) throw new RegraException("Cliente bloqueado"); } }'
+  );
   write(path.join(project, 'src', 'test', 'java', 'FakeController.java'), '@RestController class Fake { @GetMapping("/t") void t() {} }');
 });
 afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -46,6 +66,10 @@ describe('CodeDocsGenerator', () => {
       `${CODE_DOCS_DIR}/api-preco/mapeamento-api-post-preco-salvar.md`
     ]);
     expect(scan.docs[1].content).toContain('| codcli | Long | @NotNull |');
+    expect(scan.docs[1].content).toContain('| usuario | String | @NotBlank |');
+    expect(scan.docs[1].content).toContain('**PrecoServiceImpl.salvar**');
+    expect(scan.docs[1].content).toContain('lança `RegraException` ("Cliente obrigatório")');
+    expect(scan.docs[1].content).toContain('**ValidadorPreco.validar**');
     expect(scan.docs.every((d) => d.status === 'new')).toBe(true);
   });
 
@@ -60,6 +84,15 @@ describe('CodeDocsGenerator', () => {
     expect(again.docs.map((d) => d.status)).toEqual(['same', 'new']);
     fs.appendFileSync(path.join(hub, scan.docs[0].relPath), '\nedição manual');
     expect(gen.scan(project, 'meu-modulo', hub).docs[0].status).toBe('changed');
+  });
+
+  it('publica o texto editado no lugar do rascunho e recusa texto gigante', () => {
+    const gen = new CodeDocsGenerator();
+    const scan = gen.scan(project, 'm', hub);
+    const id = scan.docs[0].id;
+    gen.publish(scan.scanId, [id], hub, { [id]: '# editado à mão' });
+    expect(fs.readFileSync(path.join(hub, scan.docs[0].relPath), 'utf-8')).toBe('# editado à mão');
+    expect(() => gen.publish(scan.scanId, [id], hub, { [id]: 'x'.repeat(200_001) })).toThrow(/inválido/);
   });
 
   it('recusa módulo inválido, pasta inexistente, varredura desconhecida e prompt-hub vazio', () => {

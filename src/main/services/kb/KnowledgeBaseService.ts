@@ -171,9 +171,10 @@ export class KnowledgeBaseService {
   }
 
   /** Grava na pasta do prompt-hub os documentos escolhidos de uma varredura; a importação é um passo à parte. */
-  publishCode(scanId: string, ids: string[]): KbPublishCodeResult {
+  publishCode(scanId: string, ids: string[], overrides?: Record<string, string>): KbPublishCodeResult {
     if (typeof scanId !== 'string' || !Array.isArray(ids) || !ids.every((i) => typeof i === 'string')) throw new Error('Pedido inválido.');
-    return this.codeDocs.publish(scanId, ids, this.promptHubRoot(true));
+    if (overrides !== undefined && (typeof overrides !== 'object' || overrides === null || Array.isArray(overrides))) throw new Error('Pedido inválido.');
+    return this.codeDocs.publish(scanId, ids, this.promptHubRoot(true), overrides);
   }
 
   /** Pasta do prompt-hub configurada e válida; o mapa de vínculos fica dentro dela. */

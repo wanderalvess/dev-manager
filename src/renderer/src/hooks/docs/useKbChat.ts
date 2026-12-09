@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import type { KbChatResponse, KbSearchResponse, KbSource } from '../../../../shared/knowledgeBaseTypes';
 import type { DocSearchResult } from '../../../../shared/types';
 import { friendlyKbError } from '../../utils/knowledgeBaseView';
+import { recordUnanswered } from '../../utils/unansweredQuestions';
 
 export interface KbChatMessage {
   id: number;
@@ -133,9 +134,12 @@ export function useKbChat(initialScope: ChatScope = 'shared') {
 
       const fallbackSearch = async (): Promise<KbChatMessage> => {
         if (scope === 'mine') {
-          return buildLocalSearchMessage(nextId + 1, text, await window.electronAPI.searchDocs(text), withAi ? NO_LLM_NOTICE : undefined);
+          const results = await window.electronAPI.searchDocs(text);
+          if (results.length === 0) recordUnanswered(text, scope);
+          return buildLocalSearchMessage(nextId + 1, text, results, withAi ? NO_LLM_NOTICE : undefined);
         }
         const res = await window.electronAPI.kbSearch({ query: text, k: 6, source });
+        if (res.hits.length === 0) recordUnanswered(text, scope);
         return searchMessage(nextId + 1, text, res.hits, withAi ? NO_LLM_NOTICE : undefined);
       };
 
@@ -156,6 +160,7 @@ export function useKbChat(initialScope: ChatScope = 'shared') {
           return;
         }
         const res = await window.electronAPI.kbChat({ question: text, history, source });
+        if (!res.answerable) recordUnanswered(text, scope);
         push({
           id: nextId + 1,
           role: 'assistant',

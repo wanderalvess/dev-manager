@@ -28,7 +28,8 @@ export const knowledgeBaseApi = {
   kbSetRelatedLinks: (code: string, tdnIds: string[]): Promise<KbRelatedLinks> =>
     ipcRenderer.invoke('kb:set-related-links', code, tdnIds),
   kbScanCode: (projectPath: string, module?: string): Promise<KbCodeScan> => ipcRenderer.invoke('kb:scan-code', projectPath, module),
-  kbPublishCode: (scanId: string, ids: string[]): Promise<KbPublishCodeResult> => ipcRenderer.invoke('kb:publish-code', scanId, ids),
+  kbPublishCode: (scanId: string, ids: string[], overrides?: Record<string, string>): Promise<KbPublishCodeResult> =>
+    ipcRenderer.invoke('kb:publish-code', scanId, ids, overrides),
   kbImport: (version?: string): Promise<KbImportSummary> => ipcRenderer.invoke('kb:import', version),
   kbSyncEmbeddings: (): Promise<EmbeddingSyncResult> => ipcRenderer.invoke('kb:sync-embeddings'),
   onKbEmbeddingsProgress: (callback: (progress: KbEmbeddingsProgress) => void) => {

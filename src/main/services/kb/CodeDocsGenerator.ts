@@ -7,6 +7,10 @@ import {
   endpointFileName,
   parseJavaController,
   parseJavaDto,
+  parseJavaFieldTypes,
+  parseJavaMethods,
+  type JavaMethodInfo,
+  type JavaServiceRules,
   renderEndpointDoc,
   type JavaDto
 } from '../../../shared/javaApiMapper';
@@ -19,6 +23,7 @@ const MODULE_RE = /^[A-Za-z0-9._-]{1,60}$/;
 /** Pasta do prompt-hub que a Base de Conhecimento reconhece como documentação de código (ver classifyDocPath). */
 export const CODE_DOCS_DIR = 'docs/Documentação do Código';
 const KEEP_SCANS = 5;
+const MAX_EDITED_CHARS = 200_000;
 
 /** Módulo padrão: o nome da pasta do projeto, em minúsculas e sem caracteres estranhos. */
 export function defaultModuleName(projectPath: string): string {
@@ -77,7 +82,45 @@ export class CodeDocsGenerator {
       const text = file ? read(file) : null;
       const dto = text ? parseJavaDto(text) : null;
       dtoCache.set(name, dto);
-      if (dto) dtos.set(name, dto);
+      if (dto) {
+        dtos.set(name, dto);
+        if (dto.parent) dtoOf(dto.parent);
+      }
+    };
+
+    // Camada de serviço: lê as classes chamadas pelo controller (e as que elas chamam, até 2 níveis).
+    const classCache = new Map<string, { methods: JavaMethodInfo[]; fields: Map<string, string> } | null>();
+    const classInfo = (name: string) => {
+      if (classCache.has(name)) return classCache.get(name) ?? null;
+      const file = byClass.get(name);
+      const text = file ? read(file) : null;
+      const info = text ? { methods: parseJavaMethods(text), fields: parseJavaFieldTypes(text) } : null;
+      classCache.set(name, info);
+      return info;
+    };
+    const traceServices = (calls: string[], fields: Map<string, string>): JavaServiceRules[] => {
+      const found: JavaServiceRules[] = [];
+      const visited = new Set<string>();
+      const visit = (call: string, owner: Map<string, string>, depth: number): void => {
+        const [recv, method] = call.split('.');
+        const type = owner.get(recv);
+        if (!type || depth > 2) return;
+        // Interface sem corpo: a implementação costuma ser `<Interface>Impl`.
+        const candidates = [type, `${type}Impl`];
+        for (const cls of candidates) {
+          const key = `${cls}.${method}`;
+          const info = classInfo(cls);
+          const matches = info?.methods.filter((m) => m.name === method) ?? [];
+          if (!info || matches.length === 0 || visited.has(key)) continue;
+          visited.add(key);
+          const rules = matches.flatMap((m) => m.rules);
+          if (rules.length > 0) found.push({ via: key, rules });
+          for (const m of matches) for (const next of m.calls) visit(next, info.fields, depth + 1);
+          return;
+        }
+      };
+      for (const call of calls) visit(call, fields, 1);
+      return found;
     };
 
     const docs: KbGeneratedDoc[] = [];
@@ -89,8 +132,10 @@ export class CodeDocsGenerator {
       const endpoints = parseJavaController(text);
       if (endpoints.length === 0) continue;
       controllers += 1;
+      const controllerFields = parseJavaFieldTypes(text);
       const rel = path.relative(root, file).split(path.sep).join('/');
       for (const ep of endpoints) {
+        ep.serviceRules = traceServices(ep.calls, controllerFields);
         for (const p of ep.params) if (p.kind === 'body') dtoOf(dtoTypeName(p.type));
         let name = endpointFileName(ep);
         for (let n = 2; seen.has(name); n += 1) name = endpointFileName(ep).replace(/\.md$/, `-${n}.md`);
@@ -125,17 +170,20 @@ export class CodeDocsGenerator {
   }
 
   /** Grava os documentos escolhidos (por id da varredura) na pasta do prompt-hub, sem sair dela. */
-  publish(scanId: string, ids: string[], promptHubRoot: string): KbPublishCodeResult {
+  publish(scanId: string, ids: string[], promptHubRoot: string, overrides: Record<string, string> = {}): KbPublishCodeResult {
     const scan = this.scans.get(scanId);
     if (!scan) throw new Error('Varredura expirada. Mapeie o projeto de novo.');
     if (!promptHubRoot) throw new Error('Informe a pasta do prompt-hub nas configurações da Base de Conhecimento.');
     const chosen = scan.docs.filter((d) => ids.includes(d.id));
     const files: string[] = [];
     for (const doc of chosen) {
+      // O texto editado na revisão substitui o rascunho; o caminho continua sendo o da varredura, nunca vindo do cliente.
+      const edited = overrides[doc.id];
+      if (edited !== undefined && (typeof edited !== 'string' || edited.length > MAX_EDITED_CHARS)) throw new Error('Texto editado inválido.');
       const target = path.join(promptHubRoot, doc.relPath);
       if (!isInsideDir(target, path.join(promptHubRoot, CODE_DOCS_DIR))) throw new Error('Caminho de destino inválido.');
       fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.writeFileSync(target, doc.content, 'utf-8');
+      fs.writeFileSync(target, edited ?? doc.content, 'utf-8');
       files.push(doc.relPath);
     }
     return { written: files.length, root: promptHubRoot, files };

@@ -36,7 +36,8 @@ export function createKnowledgeBaseApi({ apiFetch, wsManager }: BridgeDeps) {
     kbSetRelatedLinks: (code: string, tdnIds: string[]) =>
       post<KbRelatedLinks>('/api/knowledge-base/related-links', { code, tdnIds }),
     kbScanCode: (projectPath: string, module?: string) => post<KbCodeScan>('/api/knowledge-base/scan-code', { projectPath, module }),
-    kbPublishCode: (scanId: string, ids: string[]) => post<KbPublishCodeResult>('/api/knowledge-base/publish-code', { scanId, ids }),
+    kbPublishCode: (scanId: string, ids: string[], overrides?: Record<string, string>) =>
+      post<KbPublishCodeResult>('/api/knowledge-base/publish-code', { scanId, ids, overrides }),
     kbImport: (version?: string) => post<KbImportSummary>('/api/knowledge-base/import', { version }),
     kbSyncEmbeddings: () => post<EmbeddingSyncResult>('/api/knowledge-base/sync-embeddings', {}),
     onKbEmbeddingsProgress: (callback: (progress: KbEmbeddingsProgress) => void) =>

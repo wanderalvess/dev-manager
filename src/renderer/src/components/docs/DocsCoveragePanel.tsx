@@ -1,8 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { useKbLinks } from '../../hooks/docs/useKbLinks';
 import { buildCoverage } from '../../utils/kbCoverageView';
 import { buildLinkRows, countLinkRows } from '../../utils/kbLinksView';
+import { clearUnanswered, loadUnanswered } from '../../utils/unansweredQuestions';
+import { SCOPE_LABEL, type ChatScope } from '../../hooks/docs/useKbChat';
 import type { DocsSection } from './DocsSidebar';
 
 interface DocsCoveragePanelProps {
@@ -26,6 +28,7 @@ export const DocsCoveragePanel: React.FC<DocsCoveragePanelProps> = ({ onGo }) =>
   const coverage = useMemo(() => buildCoverage(links.report), [links.report]);
   const pending = useMemo(() => countLinkRows(buildLinkRows(links.report, links.map?.links ?? {})).pending, [links.report, links.map]);
   const worst = coverage.modules.find((m) => m.unlinked > 0);
+  const [unanswered, setUnanswered] = useState(() => loadUnanswered());
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-1">
@@ -57,6 +60,7 @@ export const DocsCoveragePanel: React.FC<DocsCoveragePanelProps> = ({ onGo }) =>
             <Kpi label="Cobertura" value={`${coverage.percent}%`} hint={`${coverage.linked} de ${coverage.total} documentos de código com TDN`} tone="text-primary" />
             <Kpi label="Divergem" value={String(coverage.diverges)} hint={`${coverage.review} a revisar · ${coverage.aligned} alinhados`} tone={coverage.diverges > 0 ? 'text-warning' : 'text-foreground'} />
             <Kpi label="Sem página do TDN" value={String(coverage.unlinked)} hint="nada a comparar" />
+ <Kpi label="Sem resposta no chat" value={String(unanswered.length)} hint="perguntas que a base não soube responder" tone={unanswered.length > 0 ? 'text-warning' : 'text-foreground'} />
             <Kpi label="A importar" value={String(pending)} hint="vínculos só no mapa local" tone={pending > 0 ? 'text-primary' : 'text-foreground'} />
           </div>
 
@@ -129,7 +133,24 @@ export const DocsCoveragePanel: React.FC<DocsCoveragePanelProps> = ({ onGo }) =>
                   <button type="button" onClick={() => onGo('links')} className="text-xs font-semibold text-primary hover:underline cursor-pointer">Importar →</button>
                 </div>
               )}
-              {coverage.diverges === 0 && coverage.unlinked === 0 && pending === 0 && (
+              {unanswered.length > 0 && (
+                <div className="rounded-xl border border-border bg-card px-4 py-3 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-2xs font-bold text-warning">Falta documentar</div>
+                    <button type="button" onClick={() => { clearUnanswered(); setUnanswered([]); }} className="text-2xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer">Limpar lista</button>
+                  </div>
+                  <ul className="space-y-1">
+                    {unanswered.slice(0, 5).map((q) => (
+                      <li key={`${q.scope}|${q.question}`} className="text-xs text-foreground">
+                        “{q.question}” <span className="text-muted-foreground">· {SCOPE_LABEL[q.scope as ChatScope] ?? q.scope}{q.count > 1 ? ` · ${q.count}×` : ''}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {unanswered.length > 5 && <div className="text-2xs text-muted-foreground">e mais {unanswered.length - 5}.</div>}
+                  <p className="text-2xs text-muted-foreground">Guardado só neste computador, a partir das perguntas feitas no chat.</p>
+                </div>
+              )}
+              {coverage.diverges === 0 && coverage.unlinked === 0 && pending === 0 && unanswered.length === 0 && (
                 <div className="rounded-xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground">Nada pendente: tudo o que está na base tem TDN ligado e sem divergência.</div>
               )}
             </aside>

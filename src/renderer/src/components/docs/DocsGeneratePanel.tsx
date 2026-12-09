@@ -34,6 +34,8 @@ export const DocsGeneratePanel: React.FC<{ onGo: (section: DocsSection) => void;
   const [published, setPublished] = useState<KbPublishCodeResult | null>(null);
   const [imported, setImported] = useState<string | null>(null);
   const [copied, setCopied] = useState<number | null>(null);
+  const [edited, setEdited] = useState<Record<string, string>>({});
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     window.electronAPI.listProjects?.().then(setProjects).catch(() => setProjects([]));
@@ -41,7 +43,8 @@ export const DocsGeneratePanel: React.FC<{ onGo: (section: DocsSection) => void;
 
   const projectPath = choice === OTHER ? customPath : choice;
   const preview = scan?.docs.find((d) => d.id === previewId) ?? null;
-  const blocks = useMemo(() => parseMarkdownBlocks(preview ? stripFrontmatter(preview.content) : ''), [preview]);
+  const shownContent = preview ? (edited[preview.id] ?? preview.content) : '';
+  const blocks = useMemo(() => parseMarkdownBlocks(stripFrontmatter(shownContent)), [shownContent]);
   const counts = useMemo(() => countByDocStatus(scan?.docs ?? []), [scan]);
   const step = published ? 4 : scan ? 3 : busy === 'scan' ? 2 : projectPath ? 1 : 0;
 
@@ -58,6 +61,8 @@ export const DocsGeneratePanel: React.FC<{ onGo: (section: DocsSection) => void;
     setError(null);
     setPublished(null);
     setImported(null);
+    setEdited({});
+    setEditing(false);
     try {
       const res = await window.electronAPI.kbScanCode(projectPath, module.trim() || undefined);
       setScan(res);
@@ -76,7 +81,8 @@ export const DocsGeneratePanel: React.FC<{ onGo: (section: DocsSection) => void;
     setBusy('publish');
     setError(null);
     try {
-      setPublished(await window.electronAPI.kbPublishCode(scan.scanId, selected));
+      const overrides = Object.fromEntries(selected.filter((id) => id in edited).map((id) => [id, edited[id]]));
+      setPublished(await window.electronAPI.kbPublishCode(scan.scanId, selected, overrides));
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -198,8 +204,33 @@ export const DocsGeneratePanel: React.FC<{ onGo: (section: DocsSection) => void;
                 <header className="px-4 py-3 border-b border-border shrink-0">
                   <div className="text-sm font-bold font-mono text-foreground">{preview.method} {preview.url}</div>
                   <div className="text-2xs text-muted-foreground">{preview.controller} · {preview.sourceFile}</div>
+                  <div className="mt-2 flex items-center gap-3 text-2xs">
+                    <button type="button" onClick={() => setEditing((v) => !v)} className="font-semibold text-primary hover:underline cursor-pointer">
+                      {editing ? 'Ver formatado' : 'Editar texto'}
+                    </button>
+                    {preview.id in edited && (
+                      <>
+                        <span className="font-semibold text-warning">editado</span>
+                        <button
+                          type="button"
+                          onClick={() => setEdited(({ [preview.id]: _drop, ...rest }) => rest)}
+                          className="font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+                        >
+                          Restaurar rascunho
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </header>
                 <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 text-[13px]">
+                  {editing ? (
+                    <textarea
+                      aria-label="Texto do documento"
+                      value={shownContent}
+                      onChange={(e) => setEdited((cur) => ({ ...cur, [preview.id]: e.target.value }))}
+                      className="w-full h-full min-h-[320px] resize-none rounded-lg border border-border bg-background p-3 font-mono text-xs text-foreground outline-none focus:border-primary"
+                    />
+                  ) : (
                   <MarkdownBlocks
                     blocks={blocks}
                     searchTerm=""
@@ -210,6 +241,7 @@ export const DocsGeneratePanel: React.FC<{ onGo: (section: DocsSection) => void;
                       setTimeout(() => setCopied(null), 2000);
                     }}
                   />
+                  )}
                 </div>
               </>
             )}
