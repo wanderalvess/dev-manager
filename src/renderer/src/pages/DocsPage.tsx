@@ -181,7 +181,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
         {section === 'ask' && <KbChatPanel chat={chat} prefill={askPrefill} onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
         {section === 'links' && <DocsLinksPanel onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
         {section === 'coverage' && <DocsCoveragePanel onGo={setSection} />}
-        {section === 'generate' && <DocsGeneratePanel onGo={setSection} onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
+        {section === 'generate' && <DocsGeneratePanel activeLlmProvider={activeLlmProvider} onGo={setSection} onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
         {section === 'divergences' && <KbDivergencePanel />}
         {section === 'sources' && sourcesView}
       </div>
