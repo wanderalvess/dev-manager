@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { buildWshAutoInstallXml, buildWshDefaultsFile, validateWshAnswers, type LocalWshAnswers, type LocalWshAutoInstallResult, type LocalWshInstallCheck } from '../../../shared/localWshInstall';
+import { buildWshAutoInstallXml, buildWshDefaultsFile, validateWshAnswers, wshInstallerSupportsAuto, type LocalWshAnswers, type LocalWshAutoInstallResult, type LocalWshInstallCheck } from '../../../shared/localWshInstall';
 import { tailLines } from '../../../shared/localWshUpdate';
 import { scrubSecret } from '../../../shared/localWtaInstall';
 import { isValidWshVersion, type WshUpdateProgress } from '../../../shared/wshUpdate';
@@ -19,6 +19,8 @@ export interface LocalWshInstallDeps {
   portBusy: (port: number) => Promise<boolean>;
   download: (version: string, dest: string, onProgress: (percent: number | undefined, done: number) => void) => Promise<unknown>;
   extractTree: (archive: string, outDir: string) => Promise<void>;
+  /** userInputSpec.xml (a tela de configuração) de dentro do jar do instalador */
+  readSpec: (jar: string) => Promise<string>;
   run: (file: string, args: string[], cwd: string) => Promise<{ code: number; output: string }>;
 }
 
@@ -81,6 +83,10 @@ export class LocalWshInstallService {
       }
       const java = findFile(unpacked, 'java.exe');
       if (!jar || !java) return { success: false, error: 'O instalador mudou de formato: não achei o Java ou o jar dentro dele. Use "Baixar e abrir o instalador".' };
+
+      if (!wshInstallerSupportsAuto(await this.deps.readSpec(jar))) {
+        return { success: false, error: `O instalador da versão ${version} pede dados diferentes dos que o Hub sabe responder (é comum em versões antigas). Use "Baixar e abrir o instalador".` };
+      }
 
       tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-wsh-'));
       const record = path.join(tempDir, 'respostas.xml');

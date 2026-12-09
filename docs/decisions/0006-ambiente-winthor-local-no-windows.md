@@ -210,3 +210,34 @@ senha, porta do WSH e pasta) e o botão **Instalar automaticamente**, ao lado de
 sem rodá-lo. Dúvidas para o primeiro teste: se `-defaults-file` junto com o arquivo de respostas é aceito e chega a
 tempo para as validações do começo; se o modo automático reaplica a transformação da senha (aí a conexão do banco
 falharia logo na validação, sem instalar nada); e se instaladores de outras versões têm os mesmos painéis e pacotes.
+
+## Complementos para a integração do PDV (2026-12-09)
+
+O guia de configuração do ambiente do time lista, além de Oracle, WinThor, WTA e WSH: Servidor de Faturamento (2099),
+SiTef de demonstração, serviços do PDVSync e PDV Omni. Os três primeiros entram no assistente do modo local, no
+bloco **Complementos para a integração do PDV**; o PDV Omni fica de fora (é instalado pelo BUS, com ativação por
+máquina).
+
+- Os pacotes **não têm endereço público** (vêm do drive do time ou de um colega): a pessoa escolhe o arquivo e o Hub
+  instala sem telas, depois de uma confirmação e só como administrador.
+- **SiTef** (`.msi`, ou o `.zip` com ele): `msiexec /i ... /qn /norestart`.
+- **Servidor de Faturamento** (instalador Inno Setup, ou o `.zip` com ele): `/VERYSILENT /SUPPRESSMSGBOXES
+  /NORESTART`, ou seja, as opções padrão do instalador.
+- **PDVSync** (pacote `.7z`/`.zip`, não é instalador): o Hub copia para `C:\PdvSync` (pasta fixa nos scripts e
+  serviços do próprio pacote, não uma escolha do Hub) e roda o roteiro de serviços dele (`instala_servicos.bat` ou `servicos.bat`, o nome muda entre versões), que cria e liga os serviços e faz
+  `npm install` do serviço de controle. Antes, confere Node.js 16+, .NET 6 e que a pasta ainda não existe.
+- "Instalado" é detectado por serviço do Windows cujo nome casa com `*SiTef*`, `*Faturamento*` ou `PDVSync*`.
+- O que não dá para automatizar fica listado depois da instalação: token do SiTef, variáveis de ambiente e inquilino
+  do PDVSync, atualização de estruturas pelo Gerenciamento de Carga. O Hub não grava as variáveis `LOGCENTRAL_*`
+  (são credenciais do time); só avisa quais faltam.
+- Arquivos: `src/shared/localExtras.ts`, `src/main/services/winthor/LocalExtrasService.ts` (com teste),
+  `src/main/ipc/handlers/localExtrasHandlers.ts` e `components/winthor/LocalExtrasPanel.tsx`.
+
+Na mesma leva, a instalação sem telas do WSH passou a **conferir o instalador antes de rodar**: o da versão 1.35 pede
+endereço e porta do WTA em vez da porta do WSH, então o Hub só instala sem telas quando a tela de configuração do
+instalador pede exatamente os campos que ele sabe responder; senão manda usar o instalador.
+
+**Em aberto desta parte:** nada foi executado em Windows. Os nomes reais dos serviços do SiTef e do Servidor de
+Faturamento não são conhecidos (os padrões são um palpite; se não casarem, o Hub mostra "não encontrado" mesmo com o
+produto instalado e deixaria instalar de novo). O instalador do Faturamento não foi aberto por dentro: se ele tiver
+telas próprias pedindo dados, o modo silencioso usa os valores padrão.

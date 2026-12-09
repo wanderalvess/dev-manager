@@ -15,6 +15,7 @@ import { qaMcpApi } from './qaMcpApi';
 import { terminalApi } from './terminalApi';
 import { wshUpdateApi } from './wshUpdateApi';
 import { localWtaApi } from './localWtaApi';
+import { localExtrasApi } from './localExtrasApi';
 import type { DeployQueueProject } from '../shared/deployQueue';
 import type {
   InfrEnvSaveRequest,
@@ -400,6 +401,7 @@ const electronAPI = {
   ...terminalApi,
   ...wshUpdateApi,
   ...localWtaApi,
+  ...localExtrasApi,
 
   // Perfis de Deploy (Karaf / Docker / Comando Genérico)
   runDeployProfile: (

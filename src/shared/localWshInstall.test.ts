@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildWshAutoInstallXml, buildWshDefaultsFile, savedWshAnswers, validateWshAnswers, wshAnswersFromConnection, WSH_DEFAULT_ANSWERS, type LocalWshAnswers } from './localWshInstall';
+import { wshInstallerSupportsAuto, buildWshAutoInstallXml, buildWshDefaultsFile, savedWshAnswers, validateWshAnswers, wshAnswersFromConnection, WSH_DEFAULT_ANSWERS, type LocalWshAnswers } from './localWshInstall';
 
 const ok: LocalWshAnswers = { ...WSH_DEFAULT_ANSWERS, version: '1.39.22.31', dbSid: 'WINT', dbUser: 'local', dbPassword: 'x<1' };
 
@@ -39,5 +39,18 @@ describe('arquivos do instalador', () => {
     const saved = savedWshAnswers(ok);
     expect(saved).not.toHaveProperty('dbPassword');
     expect(saved).not.toHaveProperty('version');
+  });
+});
+
+describe('wshInstallerSupportsAuto', () => {
+  const field = (v: string) => `<field type="text" variable="${v}"/>`;
+  const current = ['hostname', 'port', 'sid', 'dbusername', 'dbpassword', 'wshport'].map(field).join('');
+
+  it('aceita o instalador que pede só o que o Hub responde, ignorando comentários', () => {
+    expect(wshInstallerSupportsAuto(`<panel>${current}<!-- ${field('wtaurl')} --></panel>`)).toBe(true);
+  });
+
+  it('recusa instalador antigo, que pede outros dados', () => {
+    expect(wshInstallerSupportsAuto(`<panel>${current.replace('wshport', 'wtaport')}${field('wtaurl')}</panel>`)).toBe(false);
   });
 });

@@ -27,6 +27,7 @@ describe('LocalWshInstallService', () => {
         fs.writeFileSync(path.join(outDir, 'winthor-jdk-windows', 'bin', 'java.exe'), '');
         fs.writeFileSync(path.join(outDir, 'WSH-setup-1.39.22.31-full.jar'), '');
       }),
+      readSpec: vi.fn(async () => ['hostname', 'port', 'sid', 'dbusername', 'dbpassword', 'wshport'].map((v) => `<field variable="${v}"/>`).join('')),
       run: vi.fn(async (_file, args) => {
         ran = true;
         seen = { defaults: fs.readFileSync(args[3], 'utf8'), record: fs.readFileSync(args[4], 'utf8') };
@@ -71,6 +72,12 @@ describe('LocalWshInstallService', () => {
     expect((await service.install(answers)).error).toContain('Já existe');
     expect(deps.run).not.toHaveBeenCalled();
     expect(deps.download).not.toHaveBeenCalled();
+  });
+
+  it('não roda instalador que pede outros dados (versão antiga)', async () => {
+    vi.mocked(deps.readSpec).mockResolvedValue('<field variable="wtaurl"/>');
+    expect((await new LocalWshInstallService(deps, stage).install(answers)).error).toContain('dados diferentes');
+    expect(deps.run).not.toHaveBeenCalled();
   });
 
   it('avisa quando o instalador não conclui', async () => {
