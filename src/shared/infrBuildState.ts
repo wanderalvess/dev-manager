@@ -1,5 +1,5 @@
 /**
- * Estado da distro que decide se a criação sobe do jeito que a pessoa espera, e a conferência dele (Assistente INFR →
+ * Estado da distro que decide se a criação sobe do jeito que a pessoa espera, e a conferência dele (Assistente do ambiente →
  * Nova versão, "Antes de criar"). O new_version_env.sh NÃO recria o que já existe: se `wta-<nome>` existe só dá
  * `docker start`, o volume `wta-<nome>-data` só recebe o conteúdo da imagem na primeira criação, e a imagem
  * `linux-winthor:<v>-debian` já existente pula o build. Aqui ficam o roteiro de leitura (só leitura), a leitura da saída e as

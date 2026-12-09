@@ -95,7 +95,7 @@ const NAVIGATION_ACTIONS: NavigationActionSpec[] = [
   {
     id: 'act-winthor',
     tab: 'winthor',
-    title: 'WinThor & WSL',
+    title: 'Ambiente WinThor',
     subtitle: 'Stack WinThor (Oracle XE, WTA, WSH), distros WSL2, snapshots e INFR',
     icon: Network
   },

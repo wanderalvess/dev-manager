@@ -62,7 +62,7 @@ function derive(form: InfrNewVersionForm, edited: Set<Derived>, clonePorts: Clon
 
 const toPort = (v: string) => (v.trim() ? parseInt(v, 10) : undefined);
 
-/** Aba Nova versão do Assistente INFR: escolhas do usuário, prévia pelo catálogo da 801 e geração. */
+/** Aba Nova versão do Assistente do ambiente: escolhas do usuário, prévia pelo catálogo da 801 e geração. */
 export function useInfrNewVersion(distro?: string, infrPath?: string, onGenerated?: (name: string) => void) {
   const [form, setForm] = useState<InfrNewVersionForm>(EMPTY);
   const [edited, setEdited] = useState<Set<Derived>>(new Set());

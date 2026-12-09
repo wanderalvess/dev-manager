@@ -72,7 +72,7 @@ export const ContainersPage: React.FC<ContainersPageProps> = ({ isActive, settin
       />
 
       <p className="mx-7 mb-1 text-xs text-muted-foreground" data-tour="containers-scope">
-        Aqui aparecem os containers do Docker escolhido em <strong className="text-foreground">Runtime</strong> (o do Windows ou o de uma distro do WSL). Para ligar, criar e atualizar o ambiente WinThor (banco Oracle, WTA e WSH), use a tela <strong className="text-foreground">WinThor &amp; WSL</strong>.
+        Aqui aparecem os containers do Docker escolhido em <strong className="text-foreground">Runtime</strong> (o do Windows ou o de uma distro do WSL). Para ligar, criar e atualizar o ambiente WinThor (banco Oracle, WTA e WSH), use a tela <strong className="text-foreground">Ambiente WinThor</strong>.
       </p>
 
       <ContainersMainArea

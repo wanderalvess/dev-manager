@@ -3,7 +3,7 @@ import { activeEnvGroup, type ActiveEnvInfo, type InfrActiveEnvList } from '../.
 import type { ContainerEnvironment } from '../../../../shared/types';
 
 /**
- * Ambiente ativo da tela WinThor & WSL: lista os ambientes da distro com as portas reais, aplica a escolha
+ * Ambiente ativo da tela Ambiente WinThor: lista os ambientes da distro com as portas reais, aplica a escolha
  * nas Configurações e dá ao resto da tela o grupo (oracle, wta, wsh) para subir e o nome para a topologia.
  * Relê quando os containers mudam de estado (o `signature` da lista), sem repetir a cada poll.
  */

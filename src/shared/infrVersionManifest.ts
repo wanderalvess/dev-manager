@@ -58,7 +58,7 @@ export interface WshDependencyCheck extends WshDependency {
   ok: boolean;
 }
 
-/** Pedido da prévia de uma versão nova (Assistente INFR → Nova versão). */
+/** Pedido da prévia de uma versão nova (Assistente do ambiente → Nova versão). */
 export interface InfrVersionPreviewRequest {
   distro?: string;
   infrPath?: string;

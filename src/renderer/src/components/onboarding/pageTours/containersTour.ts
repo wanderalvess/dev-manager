@@ -7,7 +7,7 @@ export const CONTAINERS_TOUR_STEPS: TourStep[] = [
   {
     target: 'page-header',
     title: 'Painel de Containers',
-    desc: 'Aqui você acompanha o status do Docker/Podman e gerencia containers, grupos e Compose. A stack WinThor e as distros WSL ficam na tela WinThor & WSL.'
+    desc: 'Aqui você acompanha o status do Docker/Podman e gerencia containers, grupos e Compose. A stack WinThor e as distros WSL ficam na tela Ambiente WinThor.'
   },
   {
     target: 'compose-panel',
