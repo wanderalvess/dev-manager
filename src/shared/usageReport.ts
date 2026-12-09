@@ -15,7 +15,7 @@ export const USAGE_REPORT_SCHEMA_VERSION = 1;
 /** Quantos dias, contando hoje, o relatório leva. O mesmo dia reenviado substitui o anterior no Portal. */
 export const USAGE_REPORT_DAYS = 30;
 
-/** Configuração do envio das métricas (Configurações → Uso). Tudo desligado até a pessoa configurar. */
+/** Configuração do envio das métricas (Configurações → Uso & privacidade). Tudo desligado até a pessoa configurar. */
 export interface UsageReportSettings {
   /** Envio diário à API do Portal Tech. */
   portalEnabled?: boolean;
@@ -27,7 +27,7 @@ export interface UsageReportSettings {
   sharedFolder?: string;
 }
 
-/** Estado do envio mostrado em Configurações → Uso. */
+/** Estado do envio mostrado em Configurações → Uso & privacidade. */
 export interface UsageReportStatus {
   portalEnabled: boolean;
   portalConfigured: boolean;

@@ -65,10 +65,10 @@ X-Api-Key: <chave>
 
 ## Caminho 2: JSON compartilhado
 
-- **Exportação manual** (Configurações → Uso → Exportar JSON): `hub-usage-<installId>-<AAAA-MM-DD>.json`.
+- **Exportação manual** (Configurações → Uso & privacidade → Exportar JSON): `hub-usage-<installId>-<AAAA-MM-DD>.json`.
 - **Pasta compartilhada (opcional)**, por exemplo `\\servidor\hub-metricas\`: o app grava e atualiza o próprio arquivo, `hub-usage-<installId>.json`, uma vez por dia, sem tocar nos de outras pessoas.
 - O arquivo entra no Portal por upload na página de adoção (admin).
 
 ## Ver antes de enviar
 
-Configurações → Uso → **Ver o que será enviado** mostra o JSON exato. A tool MCP `usage_get_report` devolve o mesmo conteúdo, somente leitura.
+Configurações → Uso & privacidade → **Ver o que será enviado** mostra o JSON exato. A tool MCP `usage_get_report` devolve o mesmo conteúdo, somente leitura.

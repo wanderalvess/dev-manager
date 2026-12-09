@@ -428,12 +428,12 @@ O Hub Manager vai medir quantas pessoas usam o app (Dev e QA) e quanto tempo cad
 * **Como os dados saem da máquina,** sempre depois de configurado e com opção de desligar:
   1. **API do Portal Tech V&D:** envio automático uma vez por dia, com fila e reenvio quando o Portal não estiver acessível.
   2. **JSON compartilhado:** exportação manual ou pasta de rede, importado no Portal por um admin.
-  Os dois levam o mesmo relatório (schema versionado em [docs/usage-report-schema.md](docs/usage-report-schema.md)), ficam desligados até serem configurados em **Configurações → Uso → Enviar métricas à equipe** e têm o botão **Ver o que será enviado**.
+  Os dois levam o mesmo relatório (schema versionado em [docs/usage-report-schema.md](docs/usage-report-schema.md)), ficam desligados até serem configurados em **Configurações → Uso & privacidade → Enviar métricas à equipe** e têm o botão **Ver o que será enviado**.
 * **Onde ver:**
   * equipe: página do Hub Manager no Portal Tech V&D (admin);
   * individual: **Configurações → Meu uso**, com o resumo de uso e o **Meu impacto**.
 * **Papel (Dev, QA ou ambos):** perguntado uma única vez e trocável em **Configurações → Aparência → Seu papel**. Só destaca e reordena os módulos no menu (QA sobe o grupo Qualidade; Dev destaca Ambiente, Karaf, Banco e Git); ninguém perde acesso a nada. O papel também entra no resumo de uso, para separar Dev e QA.
-* **Feedback e depoimentos:** botão **Enviar feedback** no cabeçalho, com nota de 1 a 5, módulo e comentário. Fica só na máquina; o envio a um webhook (os mesmos de Banco & Backup, escolhido em **Configurações → Uso → Feedback**) só acontece se a pessoa marcar na hora. O nome só é guardado e enviado quando ela autoriza o comentário como depoimento, e dá para ver e apagar tudo o que foi enviado. O pedido leve aparece só na tela de início, depois de bastante uso e no máximo uma vez a cada 14 dias.
+* **Feedback e depoimentos:** botão **Enviar feedback** no cabeçalho, com nota de 1 a 5, módulo e comentário. Fica só na máquina; o envio a um webhook (os mesmos de Banco & Backup, escolhido em **Configurações → Uso & privacidade → Feedback**) só acontece se a pessoa marcar na hora. O nome só é guardado e enviado quando ela autoriza o comentário como depoimento, e dá para ver e apagar tudo o que foi enviado. O pedido leve aparece só na tela de início, depois de bastante uso e no máximo uma vez a cada 14 dias.
 * **Tempo economizado:** *usos com sucesso × o tempo que você levava à mão − o tempo real no app*. Falhas não contam e o resultado nunca é negativo. Você informa os minutos de cada automação; enquanto isso vale um tempo padrão, tratado como **estimativa**. A tela separa a economia **confirmada** da **estimada** e exporta CSV.
 
 A decisão completa, a tabela de onde pegar cada número e os comandos para medir o desenvolvimento com IA estão em [docs/decisions/0001-medir-adocao-e-impacto.md](docs/decisions/0001-medir-adocao-e-impacto.md).

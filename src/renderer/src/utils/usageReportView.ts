@@ -2,7 +2,7 @@ import type { UsageReportStatus } from '../../../shared/usageReport';
 
 const when = (iso: string | null): string => (iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '');
 
-/** Linhas do status do envio ao Portal, para Configurações → Uso. */
+/** Linhas do status do envio ao Portal, para Configurações → Uso & privacidade. */
 export function portalStatusLines(status: UsageReportStatus | null): string[] {
   if (!status) return [];
   const lines: string[] = [];

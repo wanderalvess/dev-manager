@@ -92,7 +92,7 @@ export function getRoleFaq(onNavigate?: (tab: string) => void): FaqItem[] {
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
             Clique no ícone de balão no cabeçalho (<strong className="text-foreground">Enviar feedback</strong>), ou em{' '}
-            <strong className="text-foreground">Configurações → Uso → Feedback</strong>. Dê uma nota de 1 a 5, escolha a parte do Hub e escreva o
+            <strong className="text-foreground">Configurações → Uso & privacidade → Feedback</strong>. Dê uma nota de 1 a 5, escolha a parte do Hub e escreva o
             comentário.
           </p>
           <ul className="list-disc pl-4 space-y-1">
@@ -128,7 +128,7 @@ export function getRoleFaq(onNavigate?: (tab: string) => void): FaqItem[] {
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Em <strong className="text-foreground">Configurações → Uso → Enviar métricas à equipe</strong> há dois caminhos, os dois desligados
+            Em <strong className="text-foreground">Configurações → Uso & privacidade → Enviar métricas à equipe</strong> há dois caminhos, os dois desligados
             até você configurar. Eles levam <strong className="text-foreground">exatamente o mesmo relatório</strong>.
           </p>
           <ul className="list-disc pl-4 space-y-1">
