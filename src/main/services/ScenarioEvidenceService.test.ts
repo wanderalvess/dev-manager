@@ -105,8 +105,8 @@ describe('ScenarioEvidenceService', () => {
     expect(block).toMatchObject({ kind: 'api', phase: 'single' });
     expect(block.meta).toContain(historyRunId);
     expect(block.meta).toContain('dm-test-123');
-    expect(block.meta).toContain('"status":500');
-    expect(block.meta).toContain('"durationMs":120');
+    expect(block.meta).toContain('HTTP 500 · 120 ms · requestId dm-test-123');
+    expect(block.meta).toContain(`historyRunId ${historyRunId}`);
     expect(stored).not.toContain('real-token');
     expect(stored).not.toContain(CONFIGURED_TOKEN);
     expect(path.extname(result.reportPath)).toBe('.html');
@@ -184,14 +184,14 @@ describe('ScenarioEvidenceService', () => {
 
   it('resolve requestId e devolve a mesma sessão em chamadas repetidas', async () => {
     const historyRunId = await saveApiRun();
-    const [first, second] = await Promise.all([
-      service.saveRunAsEvidence('dm-test-123'),
+    const [byHistoryId, byRequestId] = await Promise.all([
+      service.saveRunAsEvidence(historyRunId),
       service.saveRunAsEvidence('dm-test-123')
     ]);
 
-    expect(first.historyRunId).toBe(historyRunId);
-    expect(first.session.id).toBe(second.session.id);
-    expect(second.alreadySaved).toBe(true);
+    expect(byHistoryId.historyRunId).toBe(historyRunId);
+    expect(byHistoryId.session.id).toBe(byRequestId.session.id);
+    expect(byRequestId.alreadySaved).toBe(true);
     expect(evidence.list()).toHaveLength(1);
   });
 

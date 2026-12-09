@@ -56,7 +56,10 @@ import { wslService } from '../main/services/WslService';
 import { registerAuthLockoutTools } from './tools/authLockoutTools';
 import { registerApiScenarioTools } from './tools/apiScenarioTools';
 import { registerScenarioHistoryTools } from './tools/scenarioHistoryTools';
+import { registerScenarioEvidenceTools } from './tools/scenarioEvidenceTools';
 import { ScenarioHistoryService } from '../main/services/ScenarioHistoryService';
+import { ScenarioEvidenceService } from '../main/services/ScenarioEvidenceService';
+import { EvidenceService } from '../main/services/EvidenceService';
 import { ApiScenarioService } from '../main/services/ApiScenarioService';
 import { AuthLockoutTestService } from '../main/services/AuthLockoutTestService';
 import { HttpCollectionService } from '../main/services/HttpCollectionService';
@@ -2522,7 +2525,18 @@ registerAuthLockoutTools(server, { authLockoutTestService: new AuthLockoutTestSe
 
 // --- Validação de API: status e campos do JSON confrontados com o esperado ---
 registerApiScenarioTools(server, { apiScenarioService: new ApiScenarioService(configService, databaseService), ok, fail });
-registerScenarioHistoryTools(server, { scenarioHistoryService: new ScenarioHistoryService(configService), ok, fail });
+const scenarioHistoryService = new ScenarioHistoryService(configService);
+registerScenarioHistoryTools(server, { scenarioHistoryService, ok, fail });
+const evidenceService = new EvidenceService({
+  rootDir: path.join(path.dirname(configService.getConfigFilePath()), 'evidencias'),
+  getSettings: () => configService.getSettings(),
+  fetchImpl: fetch,
+  renderPdf: async () => {
+    throw new Error('A geração de PDF não está disponível no processo MCP.');
+  }
+});
+const scenarioEvidenceService = new ScenarioEvidenceService(configService, scenarioHistoryService, evidenceService);
+registerScenarioEvidenceTools(server, { scenarioEvidenceService, ok, fail });
 
 // --- Rotina 801: Catálogo Oficial e Instalação de Serviços Web ---
 server.registerTool(

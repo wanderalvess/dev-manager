@@ -4,88 +4,7 @@ import type { ConfigService } from './ConfigService';
 import type { EvidenceService } from './EvidenceService';
 import type { ScenarioHistoryService } from './ScenarioHistoryService';
 import type { ScenarioRunRecord } from '../../shared/scenarioHistoryTypes';
-import { maskSecrets } from '../../shared/authLockoutAnalysis';
-
-function redactSensitiveQueryParameters(url: string): string {
-  const start = url.indexOf('?');
-  if (start < 0) return url;
-  const hash = url.indexOf('#', start);
-  const end = hash < 0 ? url.length : hash;
-  const query = url.slice(start + 1, end).split('&').map((part) => {
-    const equal = part.indexOf('=');
-    if (equal < 0) return part;
-    let name = part.slice(0, equal);
-    try { name = decodeURIComponent(name.replace(/\+/g, ' ')); } catch {}
-    return isSensitiveName(name) ? `${part.slice(0, equal + 1)}***` : part;
-  }).join('&');
-  return `${url.slice(0, start + 1)}${query}${url.slice(end)}`;
-}
-function isSensitiveName(name: string): boolean {
-  const normalized = name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[^a-z0-9]+/gi, '_').toLowerCase();
-  return /(?:^|_)(?:auth|authorization|cookie|credential|credentials|jwt|password|passwd|pwd|secret|sig|signature|token)(?:_|$)|(?:^|_)(?:x_?)?api_?key(?:_|$)|(?:^|_)key$/.test(normalized);
-}
-const SENSITIVE_PAIR_PATTERN = /(["']?)([a-z][\w.-]*)\1(\s*[:=]\s*)("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;&}\]]+)/gi;
-function sanitizeText(value: string, secrets: readonly string[]): string {
-  const masked = maskSecrets(value, secrets, Math.max(value.length, 1), true).replace(
-    SENSITIVE_PAIR_PATTERN,
-    (match, quote: string, name: string, separator: string, raw: string) => {
-      if (!isSensitiveName(name)) return match;
-      const q = raw[0] === '"' || raw[0] === "'" ? raw[0] : '';
-      return `${quote}${name}${quote}${separator}${q}***${q}`;
-    }
-  );
-  return masked.replace(/https?:\/\/[^\s"'<>]+/gi, (url) => {
-    const match = url.match(/^(https?:\/\/)([^/?#]*)(.*)$/i);
-    if (!match) return url;
-    const authority = match[2].includes('@') ? `***:***@${match[2].split('@').pop()}` : match[2];
-    return `${match[1]}${authority}${redactSensitiveQueryParameters(match[3])}`;
-  });
-}
-function sanitizeJson(value: unknown, secrets: readonly string[]): unknown {
-  if (Array.isArray(value)) return value.map((item) => sanitizeJson(item, secrets));
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) =>
-    [key, isSensitiveName(key) ? '***' : sanitizeJson(item, secrets)]));
-  return typeof value === 'string' ? sanitizeText(value, secrets) : value;
-}
-function sanitizeBody(body: string, secrets: readonly string[]): string {
-  try { return JSON.stringify(sanitizeJson(JSON.parse(body), secrets), null, 2); }
-  catch { return sanitizeText(body, secrets); }
-}
-function addSecret(value: unknown, secrets: string[]): void {
-  const secret = typeof value === 'string' ? value.trim() : ''; if (secret.length >= 4 && secret !== '***' && !/^(?:bearer|basic)$/i.test(secret)) secrets.push(secret);
-}
-function collectSensitive(value: unknown, secrets: string[], sensitive = false): void {
-  if (Array.isArray(value)) value.forEach((item) => collectSensitive(item, secrets, sensitive));
-  else if (value && typeof value === 'object') {
-    Object.entries(value).forEach(([key, item]) => collectSensitive(item, secrets, sensitive || isSensitiveName(key)));
-  } else if (typeof value === 'string') {
-    if (sensitive) {
-      addSecret(value, secrets);
-      value.split(/[\s;,]+/).forEach((part) => addSecret(part.split('=').pop(), secrets));
-    } else {
-      try { collectSensitive(JSON.parse(value), secrets); return; } catch {}
-      value.replace(SENSITIVE_PAIR_PATTERN, (match, _quote: string, key: string, _separator: string, raw: string) => {
-        if (isSensitiveName(key)) addSecret(raw.replace(/^["']|["']$/g, ''), secrets);
-        return match;
-      });
-    }
-  }
-}
-function collectApiSecrets(api: NonNullable<ScenarioRunRecord['api']>): string[] {
-  const secrets: string[] = [];
-  collectSensitive(api.request, secrets);
-  collectSensitive(api.response, secrets);
-  try {
-    const url = new URL(api.request.url);
-    [url.username, url.password].forEach((part) => { addSecret(part, secrets); try { addSecret(decodeURIComponent(part), secrets); } catch {} });
-    url.searchParams.forEach((value, key) => { if (isSensitiveName(key)) addSecret(value, secrets); });
-  } catch {}
-  return secrets;
-}
-function sanitizeHeaders(headers: Record<string, string> | undefined, secrets: readonly string[]): Record<string, string> | undefined {
-  return headers && Object.fromEntries(Object.entries(headers).map(([key, value]) =>
-    [key, isSensitiveName(key) ? '***' : sanitizeText(value, secrets)]));
-}
+import { createApiEvidenceRedactor } from './scenarioEvidenceRedaction';
 export interface ScenarioEvidenceMetadata {
   issueKey?: string;
   kind?: 'dev' | 'qa';
@@ -140,19 +59,9 @@ export class ScenarioEvidenceService {
     let sessionId: string | undefined;
     try {
       const api = record.api!;
-      const secrets = collectApiSecrets(api);
-      const safeRequest = {
-        ...api.request,
-        url: sanitizeText(api.request.url, secrets),
-        ...(api.request.headers ? { headers: sanitizeHeaders(api.request.headers, secrets) } : {}),
-        ...(api.request.body !== undefined ? { body: sanitizeBody(api.request.body, secrets) } : {})
-      };
-      const safeResponse = api.response ? {
-        ...api.response,
-        headers: sanitizeHeaders(api.response.headers, secrets) ?? {},
-        body: sanitizeBody(api.response.body, secrets),
-        ...(api.response.error !== undefined ? { error: sanitizeText(api.response.error, secrets) } : {})
-      } : undefined;
+      const redactor = createApiEvidenceRedactor(api);
+      const safeRequest = redactor.sanitizeRequest(api.request);
+      const safeResponse = redactor.sanitizeResponse(api.response);
       let session = this.evidenceService.createSession({
         task: metadata?.issueKey ?? '',
         title: record.api!.scenarioName,
@@ -164,12 +73,12 @@ export class ScenarioEvidenceService {
 
       if (api.rules.length) {
         for (const rule of api.rules) {
-          session = this.evidenceService.addStep(session.id, null, sanitizeText(rule.label, secrets), {
-            expected: sanitizeText(rule.expected, secrets)
+          session = this.evidenceService.addStep(session.id, null, redactor.sanitizeText(rule.label), {
+            expected: redactor.sanitizeText(rule.expected)
           });
           const step = session.steps[session.steps.length - 1];
           session = this.evidenceService.updateStep(session.id, step.id, {
-            actual: sanitizeText(rule.actual, secrets),
+            actual: redactor.sanitizeText(rule.actual),
             result: rule.passed ? 'passed' : 'failed'
           });
         }
@@ -183,12 +92,12 @@ export class ScenarioEvidenceService {
         }
         for (const error of [api.error, api.response?.error]) {
           if (!error) continue;
-          const safeError = sanitizeText(error, secrets);
+          const safeError = redactor.sanitizeText(error);
           if (!actualParts.includes(safeError)) actualParts.push(safeError);
         }
         const actual = actualParts.length ? actualParts.join('\n') : 'Sem resposta da API.';
         session = this.evidenceService.updateStep(session.id, step.id, {
-          actual,
+          actual: redactor.sanitizeText(actual),
           result: api.success ? 'passed' : 'failed'
         });
       }
@@ -200,12 +109,7 @@ export class ScenarioEvidenceService {
         title: 'Execução da API',
         request: JSON.stringify(safeRequest, null, 2),
         response: safeResponse ? JSON.stringify(safeResponse, null, 2) : undefined,
-        meta: JSON.stringify({
-          historyRunId: record.id,
-          requestId: api.requestId,
-          status: api.response?.status ?? 0,
-          durationMs: api.response?.durationMs ?? record.durationMs
-        })
+        meta: `HTTP ${api.response?.status ?? 0} · ${api.response?.durationMs ?? record.durationMs} ms · requestId ${api.requestId} · historyRunId ${record.id}`
       });
 
       const report = await this.evidenceService.generateReport(session.id, false);

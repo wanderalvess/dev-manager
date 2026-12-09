@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Adicionado
+- **Evidências de API pelo MCP**: salve uma execução da Validação de API como sessão editável na tela *Evidências* e como relatório HTML na pasta `evidencias`.
+
 ## [1.91.0] - 2026-12-07
 ### Adicionado
 - **Integração: envio pelo WSH na linha do lote**: o envio pelo WSH sai direto da linha do lote, sem abrir outra tela.
