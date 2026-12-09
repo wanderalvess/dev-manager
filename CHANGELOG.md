@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Alterado
+- **Documentação reorganizada em um menu lateral**: as três abas (*Documentação local*, *Base compartilhada* e *Divergências*) viraram quatro áreas — *Biblioteca*, *Perguntar*, *Divergências* e *Fontes & índice*. A *Biblioteca* mostra todos os documentos com as fontes como filtros (com contagem), a árvore de pastas e a lista; busca e "Perguntar à IA" continuam no topo dela. Configurações, sincronizações, indexação e o aviso do modelo offline ficam em *Fontes & índice*, fora do caminho de quem só quer ler.
+
 ## [1.95.0] - 2026-12-09
 ### Adicionado
 - **Evidências: cliques e reexecução mais confiáveis**: a reexecução espera a janela do programa aparecer (até 15 s, ajustável) em vez de falhar na hora, traz a janela para a frente antes de clicar e tenta de novo quando uma ação falha. Ao gravar cliques, o tempo real entre um clique e outro vira uma espera no roteiro, então a reexecução segue o ritmo da gravação. O novo botão *Ajustes* configura a espera pela janela, a contagem inicial, as pausas entre ações, antes do clique e antes do print, as tentativas, o ritmo (mais lento ou mais rápido) e se a reexecução continua quando um passo falha.

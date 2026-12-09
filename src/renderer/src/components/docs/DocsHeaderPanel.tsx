@@ -17,6 +17,7 @@ interface DocsHeaderPanelProps {
   onOpenSync: () => void;
   onReindex: () => void;
   onOpenModelHelp: () => void;
+  title?: string;
 }
 
 export const DocsHeaderPanel: React.FC<DocsHeaderPanelProps> = ({
@@ -32,13 +33,14 @@ export const DocsHeaderPanel: React.FC<DocsHeaderPanelProps> = ({
   onOpenSettings,
   onOpenSync,
   onReindex,
-  onOpenModelHelp
+  onOpenModelHelp,
+  title = 'Documentação'
 }) => (
   <div className="shrink-0">
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground flex items-center gap-3 flex-wrap">
-          Documentação
+          {title}
           {hasIndex && status && (
             <span className="text-[13px] bg-muted text-muted-foreground px-2.5 py-0.5 rounded-full font-medium">
               {status.totalChunks} trechos · {status.totalFiles} arquivos · {status.totalSources} fontes
