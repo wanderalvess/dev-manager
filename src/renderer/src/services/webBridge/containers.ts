@@ -9,6 +9,7 @@ import type {
 } from '../../../../shared/types';
 import type { ElectronAPI } from '../../../../preload/index';
 import type { BridgeDeps } from './core';
+import type { DockerExecResult } from '../../../../shared/containerCommandSuggestions';
 
 /** Adaptador web (REST/WebSocket) dos canais: Gerenciador de Containers (Docker / Podman); Ferramentas Especializadas Oracle (INFR-Docker). */
 export function createContainersApi({ apiFetch, wsManager }: BridgeDeps) {
@@ -42,6 +43,36 @@ export function createContainersApi({ apiFetch, wsManager }: BridgeDeps) {
       const res = await apiFetch<{ logs: string }>(`/api/docker/containers/${containerId}/logs?${qs}`);
       return res.logs;
     },
+
+    // Sem streaming no navegador: streamId vazio faz a tela voltar ao polling.
+    startDockerLogStream: async (_containerId: string, _tail?: number, _since?: string): Promise<{ streamId: string }> => ({ streamId: '' }),
+    stopDockerLogStream: async (_streamId: string): Promise<boolean> => false,
+    onDockerLogStreamData: (_callback: (data: { streamId: string; chunk: string }) => void) => () => {},
+    onDockerLogStreamEnd: (_callback: (data: { streamId: string; code: number | null }) => void) => () => {},
+
+    // No navegador o servidor não tem login: só comandos de leitura do catálogo, por id (ADR 0005).
+    execInDockerContainer: async (
+      _runId: string,
+      req: { containerId: string; command?: string; shell?: string; suggestionId?: string }
+    ): Promise<DockerExecResult> => {
+      if (!req.suggestionId) {
+        return {
+          success: false,
+          output: '',
+          exitCode: null,
+          truncated: false,
+          timedOut: false,
+          cancelled: false,
+          error: 'No navegador só os comandos de leitura do catálogo podem rodar. Comando livre só no app desktop.'
+        };
+      }
+      return apiFetch<DockerExecResult>(`/api/docker/containers/${req.containerId}/exec`, {
+        method: 'POST',
+        body: JSON.stringify({ suggestionId: req.suggestionId })
+      });
+    },
+    cancelDockerExec: async (_runId: string): Promise<boolean> => false,
+    onDockerExecOutput: (_callback: (data: { runId: string; chunk: string }) => void) => () => {},
 
     removeDockerContainer: async (containerId: string): Promise<boolean> => {
       const res = await apiFetch<{ success: boolean }>(`/api/docker/containers/${containerId}`, { method: 'DELETE' });

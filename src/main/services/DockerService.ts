@@ -21,6 +21,8 @@ import * as sequence from './docker/dockerSequence';
 import * as images from './docker/dockerImages';
 import * as compose from './docker/dockerCompose';
 import * as oracle from './docker/dockerOracle';
+import { DockerLogStreams } from './docker/dockerLogStream';
+import { DockerExecRunner } from './docker/dockerExec';
 
 /**
  * Fachada fina: mantém o estado (motor detectado, distro WSL) e a API pública; a lógica vive em
@@ -34,6 +36,10 @@ export class DockerService {
   private autoDetectedWsl = false;
   private activeProcess: ChildProcess | null = null;
   private readonly ctx: DockerContext;
+  /** `docker logs -f` do modal de logs (só Electron). */
+  public readonly logStreams: DockerLogStreams;
+  /** Console sem TTY (`docker exec ... -lc`). */
+  public readonly execRunner: DockerExecRunner;
 
   constructor() {
     // eslint-disable-next-line @typescript-eslint/no-this-alias -- necessário para os getters/setters do estado privado
@@ -57,6 +63,8 @@ export class DockerService {
       stopContainer: (id) => self.stopContainer(id),
       ensureDockerRunning: (distro) => self.ensureDockerRunning(distro)
     };
+    this.logStreams = new DockerLogStreams(this.ctx);
+    this.execRunner = new DockerExecRunner(this.ctx);
   }
 
   /**

@@ -32,6 +32,8 @@ import {
   type ContainerLogLevel
 } from '../../../utils/containerLogLevels';
 import { startOfTodayIso } from '../../../../../shared/dockerLogsSince';
+import { useLiveLogStream } from '../../../hooks/containers/useLiveLogStream';
+import { ContainerConsolePanel } from './ContainerConsolePanel';
 
 export interface ContainerLogsModalProps {
   container: DockerContainerInfo;
@@ -45,6 +47,10 @@ export interface ContainerLogsModalProps {
   onDownloadLogs: (text?: string) => void;
   onCopyLogs: (text?: string) => void;
   onCopyForSupport: (text?: string) => void;
+  /** Aba inicial: Logs ou Console. */
+  initialTab?: 'logs' | 'console';
+  onCopyText: (text: string, key: string) => void;
+  onStartContainer: () => void;
   copyFeedback: string | null;
   onClose: () => void;
 }
@@ -84,9 +90,13 @@ export const ContainerLogsModal: React.FC<ContainerLogsModalProps> = ({
   onDownloadLogs,
   onCopyLogs,
   onCopyForSupport,
+  initialTab = 'logs',
+  onCopyText,
+  onStartContainer,
   copyFeedback,
   onClose
 }) => {
+  const [tab, setTab] = useState<'logs' | 'console'>(initialTab);
   const [query, setQuery] = useState('');
   const [isLive, setIsLive] = useState(false);
   const [isWrap, setIsWrap] = useState(true);
@@ -108,13 +118,15 @@ export const ContainerLogsModal: React.FC<ContainerLogsModalProps> = ({
     window.localStorage.setItem(HIDE_VERBOSE_KEY, verboseHidden ? '1' : '0');
   }, [hidden]);
 
-  useEffect(() => {
-    if (!isLive) return;
-    const timer = setInterval(() => onRefreshLogs(true), 3000);
-    return () => clearInterval(timer);
-  }, [isLive, onRefreshLogs]);
+  const live = useLiveLogStream({
+    containerId: container.id,
+    enabled: isLive,
+    initialText: logs,
+    onPoll: () => onRefreshLogs(true)
+  });
+  const shownLogs = live.text ?? logs;
 
-  const classified = useMemo(() => classifyLogLines(logs ? logs.split(/\r?\n/) : []), [logs]);
+  const classified = useMemo(() => classifyLogLines(shownLogs ? shownLogs.split(/\r?\n/) : []), [shownLogs]);
   const counts = useMemo(() => countLevels(classified), [classified]);
   const filtered = useMemo(
     () => filterLeveledLines(classified, hidden, onlyMatches ? query : ''),
@@ -190,13 +202,31 @@ export const ContainerLogsModal: React.FC<ContainerLogsModalProps> = ({
           <Terminal className="w-3.5 h-3.5" />
         </div>
         <h3 className="text-base font-semibold text-foreground truncate">
-          Logs: <span className="font-mono text-primary">{container.names.replace(/^\//, '')}</span>
+          <span className="font-mono text-primary">{container.names.replace(/^\//, '')}</span>
         </h3>
         <span className="text-2xs text-muted-foreground font-mono bg-muted/70 px-1.5 rounded border border-border/50">
           {container.id.slice(0, 12)}
         </span>
+        <div className="ml-3 flex items-center rounded-lg border border-border overflow-hidden" role="tablist">
+          {(['logs', 'console'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => setTab(t)}
+              className={`px-3 py-1 text-xs font-semibold cursor-pointer ${
+                tab === t ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+              }`}
+            >
+              {t === 'logs' ? 'Logs' : 'Console'}
+            </button>
+          ))}
+        </div>
 
         <div className="ml-auto flex items-center gap-1.5">
+          {tab === 'logs' && (
+          <>
           <select
             value={logLines}
             onChange={(e) => onSetLogLines(Number(e.target.value))}
@@ -223,13 +253,21 @@ export const ContainerLogsModal: React.FC<ContainerLogsModalProps> = ({
           <button
             type="button"
             onClick={() => setIsLive(!isLive)}
-            title={isLive ? 'Parar de atualizar' : 'Atualizar a cada 3 s'}
+            title={
+              !isLive
+                ? 'Acompanhar o log ao vivo'
+                : live.status === 'streaming'
+                  ? 'Ao vivo (docker logs -f). Clique para parar.'
+                  : live.status === 'reconnecting'
+                    ? 'O stream terminou (container parou ou reiniciou). Reconectando...'
+                    : 'Atualizando a cada 3 s. Clique para parar.'
+            }
             className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${
               isLive ? 'bg-success/10 text-success border-success/30' : 'bg-muted/70 text-muted-foreground border-border/70 hover:text-foreground'
             }`}
           >
             <span className={`w-1.5 h-1.5 rounded-full ${isLive ? 'bg-success animate-pulse' : 'bg-muted-foreground/60'}`} />
-            Live
+            {live.status === 'reconnecting' ? 'Reconectando' : 'Live'}
           </button>
           <button type="button" onClick={() => onRefreshLogs(false)} disabled={isLoadingLogs} title="Atualizar" aria-label="Atualizar" className={iconBtn}>
             <RefreshCw className={`w-3.5 h-3.5 ${isLoadingLogs ? 'animate-spin text-primary' : ''}`} />
@@ -261,6 +299,8 @@ export const ContainerLogsModal: React.FC<ContainerLogsModalProps> = ({
             <Copy className="w-3 h-3" />
             {copyFeedback || 'Copiar'}
           </button>
+          </>
+          )}
           <button
             type="button"
             onClick={() => setIsMax(!isMax)}
@@ -276,6 +316,10 @@ export const ContainerLogsModal: React.FC<ContainerLogsModalProps> = ({
         </div>
       </div>
 
+      {tab === 'console' ? (
+        <ContainerConsolePanel container={container} fontSize={fontSize} onCopy={onCopyText} onStartContainer={onStartContainer} />
+      ) : (
+      <>
       {/* Linha 2: filtro, níveis, fonte, quebra */}
       <div className="px-4 pb-2.5 flex items-center gap-2 flex-wrap border-b border-border/80 shrink-0">
         <div className="relative flex-1 min-w-[200px] max-w-xl">
@@ -458,6 +502,8 @@ export const ContainerLogsModal: React.FC<ContainerLogsModalProps> = ({
         </span>
         {counts.none > 0 && <span>{counts.none} sem nível (sempre mostradas)</span>}
       </div>
+      </>
+      )}
     </Modal>
   );
 };

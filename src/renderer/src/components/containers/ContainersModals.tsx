@@ -41,6 +41,7 @@ export const ContainersModals: React.FC<ContainersModalsProps> = ({
   <>
     {logs.selectedContainer && (
       <ContainerLogsModal
+        key={`${logs.selectedContainer.id}-${logs.logsTab}`}
         container={logs.selectedContainer}
         logs={logs.logs}
         isLoadingLogs={logs.isLoadingLogs}
@@ -54,6 +55,11 @@ export const ContainersModals: React.FC<ContainersModalsProps> = ({
         onCopyLogs={logs.handleCopyLogs}
         copyFeedback={logs.copyFeedback}
         onClose={logs.closeLogs}
+        initialTab={logs.logsTab}
+        onCopyText={logs.copyToClipboard}
+        onStartContainer={() => {
+          if (logs.selectedContainer) void actions.handleContainerAction(logs.selectedContainer, 'start');
+        }}
       />
     )}
 

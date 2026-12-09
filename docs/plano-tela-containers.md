@@ -1,6 +1,6 @@
 # Plano: tela Containers com muitos containers, logs utilizáveis e console interno
 
-Status: em andamento (2026-12-09). Fases A e B feitas, menos B7 (streaming). Decisões: D1 modal grande; D2 visão compacta a partir de 8 containers sem preferência salva; D6 `localStorage` (`containers.listView.v1`, `containers.logs.*`). B3: o modal ganhou visualizador próprio em vez do `TerminalViewer` (precisava de nível herdado, destaque e janela de linhas). Faltam B7 e as fases C e D.
+Status: em andamento (2026-12-09). Fases A, B e C (menos C5) feitas. Decisões: D1 modal grande; D2 visão compacta a partir de 8 containers sem preferência salva; D3 conforme ADR 0005 (texto livre só no Electron; servidor e MCP só leitura do catálogo por id; "altera" pede confirmação); D6 `localStorage`. B3: visualizador próprio em vez do `TerminalViewer`. C1: abas Logs e Console; Inspecionar continua no modal próprio. Faltam C5 (spike do terminal interativo), D5 (catálogo do WSH) e a fase D.
 
 ## 1. O que o usuário relatou
 
@@ -75,7 +75,7 @@ o prefixo de `--timestamps`) e `package.json` (se há biblioteca de lista virtua
 - [x] **B5 Busca melhor.** Destaque das ocorrências, "anterior/próximo", contador, "ir ao fim" e pausar a rolagem automática.
 - [x] **B6 Mais linhas e janela de tempo.** Até 5.000 e "desde" (`--since`: 5 min, 1 h, hoje). Aviso quando o log retornado começa depois da criação do
   container (rotação do `json-file`, `HostConfig.LogConfig`): o início se perdeu.
-- [ ] **B7 Streaming de verdade.** Hoje "Live" é uma chamada completa a cada 3 s. Novo canal que roda `docker logs -f --tail N --timestamps` e envia
+- [x] **B7 Streaming de verdade.** Hoje "Live" é uma chamada completa a cada 3 s. Novo canal que roda `docker logs -f --tail N --timestamps` e envia
   pedaços por `safeSend`, para ao fechar o painel ou trocar de container, reconecta com `--since` quando o container reinicia (`-f` termina quando o
   container para) e limita o buffer do renderer (ex.: 20 mil linhas). No servidor HTTP, manter o polling (ou SSE depois).
 - [x] **B8 Desempenho de render.** O modal renderiza o log inteiro como uma string; com milhares de linhas fica pesado. Renderizar linhas em lista
@@ -95,12 +95,12 @@ Estado: o terminal é externo (`wt.exe`/`cmd.exe`), sem PTY embutido (não há x
 
 Proposta: entregar o primeiro, manter o externo como "Abrir no Windows Terminal", e decidir o segundo por spike depois de ver se a falta de TTY incomoda.
 
-- [ ] **C1 Painel com abas.** O painel do container (que é o de logs da Fase B) ganha abas **Logs · Console · Inspecionar** (o inspecionar atual
+- [x] **C1 Painel com abas.** O painel do container (que é o de logs da Fase B) ganha abas **Logs · Console · Inspecionar** (o inspecionar atual
   passa a abrir aqui, sem outro modal).
-- [ ] **C2 Console.** Campo de comando com histórico por container (↑/↓), cancelamento (`onAbort`), saída com limite de tamanho (ex.: 2 MB) e tempo
+- [x] **C2 Console.** Campo de comando com histórico por container (↑/↓), cancelamento (`onAbort`), saída com limite de tamanho (ex.: 2 MB) e tempo
   máximo (ex.: 60 s). Só roda em container `running`; em parado, oferece iniciar. Novo IPC `docker:exec` (id validado por `isValidContainerId`, shell
   na lista `bash|sh|zsh`), em `containersHandlers.ts` + `preload/index.ts` + `electronAPI.d.ts`.
-- [ ] **C3 Sugestões por tipo.** Catálogo puro `shared/containerCommandSuggestions.ts` por `containerCardKinds`, cada item com título, descrição, comando
+- [x] **C3 Sugestões por tipo.** Catálogo puro `shared/containerCommandSuggestions.ts` por `containerCardKinds`, cada item com título, descrição, comando
   e risco: **leitura**, **altera o container**, **destrutivo**. Leitura executa com um clique; altera pede `requestConfirm`; destrutivo só mostra para
   copiar (regra do projeto). Candidatos, todos já usados na investigação de 2026-12-08:
   - Todos: `ps aux`, `df -h`, `cat /etc/os-release`. `env` só com saída mascarada (traz senha).
@@ -109,7 +109,7 @@ Proposta: entregar o primeiro, manter o externo como "Abrir no Windows Terminal"
   - Oracle: `lsnrctl status`, consultas somente leitura de sessões e locks via `sqlplus -s / as sysdba`.
   - WSH: não inventar; completar com quem mantém o INFR-Docker (D5).
   Os caminhos do WTA (`/opt/pcsist/produtos/winthor`) vêm do `entrypoint.sh` do INFR-Docker: ficam numa constante documentada como suposição, como as do ADR 0004.
-- [ ] **C4 Segurança.** Texto livre só pelo Electron (IPC). Servidor HTTP e MCP, se expuserem algo, só os comandos do catálogo **de leitura, por id**
+- [x] **C4 Segurança.** Texto livre só pelo Electron (IPC). Servidor HTTP e MCP, se expuserem algo, só os comandos do catálogo **de leitura, por id**
   (a tela/cliente nunca manda o texto) (D3). Saída copiada/exportada passa por `maskDiagnostic`. Registrar a decisão em um ADR novo (0005) quando implementar.
 - [ ] **C5 Spike do terminal interativo.** xterm.js + node-pty: custo de build, instalador, comportamento no WSL, e se vale. Só depois de C1 a C4 em uso.
 - Testes: catálogo (cada item tem risco e comando válido, sem segredos), `docker:exec` (validação de id, shell, limites) com `vi.fn()` nos dublês.

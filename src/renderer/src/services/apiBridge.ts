@@ -42,6 +42,8 @@ export function initApiBridge() {
   console.log('[API Bridge] Inicializando Web Adapter (Modo Docker / Navegador)...');
 
   const deps = createBridgeDeps();
+  // Marca para telas que precisam saber que não há IPC do Electron (ex.: console do container só com catálogo).
+  (window as unknown as { __HUB_WEB_BRIDGE__?: boolean }).__HUB_WEB_BRIDGE__ = true;
 
   window.electronAPI = {
     ...createSystemApi(deps),

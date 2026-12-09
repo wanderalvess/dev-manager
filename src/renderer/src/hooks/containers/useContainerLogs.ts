@@ -12,9 +12,11 @@ export function useContainerLogs() {
   const [logLines, setLogLines] = useState<number>(200);
   /** '' = sem janela; senão valor de `docker logs --since`. */
   const [logSince, setLogSince] = useState<string>('');
+  const [logsTab, setLogsTab] = useState<'logs' | 'console'>('logs');
   const { copy: copyToClipboard, copiedKey: copyFeedback } = useCopyToClipboard();
 
-  const handleOpenLogs = async (container: DockerContainerInfo) => {
+  const handleOpenLogs = async (container: DockerContainerInfo, tab: 'logs' | 'console' = 'logs') => {
+    setLogsTab(tab);
     setSelectedContainer(container);
     setIsLoadingLogs(true);
     try {
@@ -72,6 +74,9 @@ export function useContainerLogs() {
     setLogLines,
     logSince,
     setLogSince,
+    logsTab,
+    /** Abre o modal do container já na aba Console. */
+    handleOpenConsole: (container: DockerContainerInfo) => handleOpenLogs(container, 'console'),
     copyToClipboard,
     copyFeedback,
     handleOpenLogs,

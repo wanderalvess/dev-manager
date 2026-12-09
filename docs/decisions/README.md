@@ -8,3 +8,4 @@ Decisões de produto e arquitetura, uma por arquivo, numeradas e datadas (`NNNN-
 | [0002](0002-divergencia-de-versao-osgi-guiada.md) | 2026-10-22 | Divergência de versão OSGi: o operador decide e confirma |
 | [0003](0003-rastreio-de-integracao-ponta-a-ponta.md) | 2026-10-25 | Rastreio de Integração ponta a ponta (WinThor → WSH → CH → PDV) |
 | [0004](0004-ambientes-winthor-infr-docker.md) | 2026-11-04 | Ambientes WinThor (INFR-Docker): criar, verificar e diagnosticar pelo Hub |
+| [0005](0005-console-do-container.md) | 2026-12-09 | Console do container: texto livre só no Electron; servidor e MCP só leitura do catálogo |

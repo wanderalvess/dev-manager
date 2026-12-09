@@ -75,8 +75,9 @@ export const ContainerListSection: React.FC<ContainerListSectionProps> = ({
         selectedIds={batch.selectedContainerIds}
         onToggleSelect={batch.handleToggleSelectContainer}
         onAction={actions.handleContainerAction}
-        onOpenLogs={logs.handleOpenLogs}
+        onOpenLogs={(c) => logs.handleOpenLogs(c)}
         onOpenTerminal={actions.handleOpenTerminal}
+        onOpenConsole={logs.handleOpenConsole}
         onInspect={actions.handleInspectContainer}
       />
     ) : (
@@ -99,7 +100,7 @@ export const ContainerListSection: React.FC<ContainerListSectionProps> = ({
             onContainerAction={actions.handleContainerAction}
             onTogglePause={actions.handleTogglePause}
             onOpenTerminal={actions.handleOpenTerminal}
-            onOpenLogs={logs.handleOpenLogs}
+            onOpenLogs={(c) => logs.handleOpenLogs(c)}
             isSelected={batch.selectedContainerIds.has(container.id)}
             onToggleSelect={batch.handleToggleSelectContainer}
           />

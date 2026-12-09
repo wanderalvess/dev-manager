@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Square, RotateCw, FileText, Terminal, Info, Loader2 } from 'lucide-react';
+import { Play, Square, RotateCw, FileText, Terminal, Info, Loader2, TerminalSquare } from 'lucide-react';
 import type { DockerContainerInfo, DockerContainerStats } from '../../../../shared/types';
 import { INFR_ROLE_LABEL } from '../../../../shared/infrEnvCheck';
 import { getStateBadge } from './ContainerStateBadge';
@@ -15,6 +15,7 @@ interface ContainerCompactTableProps {
   onAction: (c: DockerContainerInfo, action: 'start' | 'stop' | 'restart') => void;
   onOpenLogs: (c: DockerContainerInfo) => void;
   onOpenTerminal: (c: DockerContainerInfo) => void;
+  onOpenConsole: (c: DockerContainerInfo) => void;
   onInspect: (c: DockerContainerInfo) => void;
 }
 
@@ -31,6 +32,7 @@ export const ContainerCompactTable: React.FC<ContainerCompactTableProps> = ({
   onAction,
   onOpenLogs,
   onOpenTerminal,
+  onOpenConsole,
   onInspect
 }) => (
   <div className="overflow-x-auto rounded-xl border border-border bg-card">
@@ -96,7 +98,10 @@ export const ContainerCompactTable: React.FC<ContainerCompactTableProps> = ({
                   <button type="button" className={iconBtn} onClick={() => onOpenLogs(c)} title="Logs" aria-label={`Logs de ${name}`}>
                     <FileText className="w-3.5 h-3.5" />
                   </button>
-                  <button type="button" className={iconBtn} disabled={!running} onClick={() => onOpenTerminal(c)} title="Terminal" aria-label={`Terminal de ${name}`}>
+                  <button type="button" className={iconBtn} onClick={() => onOpenConsole(c)} title="Console no Hub (comandos e sugestões)" aria-label={`Console de ${name}`}>
+                    <TerminalSquare className="w-3.5 h-3.5" />
+                  </button>
+                  <button type="button" className={iconBtn} disabled={!running} onClick={() => onOpenTerminal(c)} title="Abrir no Windows Terminal" aria-label={`Terminal de ${name}`}>
                     <Terminal className="w-3.5 h-3.5" />
                   </button>
                   <button type="button" className={iconBtn} onClick={() => onInspect(c)} title="Inspecionar" aria-label={`Inspecionar ${name}`}>
