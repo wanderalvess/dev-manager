@@ -20,6 +20,8 @@ import { useContainerToolModals } from '../hooks/containers/useContainerToolModa
 import { useWslSnapshots } from '../hooks/containers/useWslSnapshots';
 import { useInfrBootstrap } from '../hooks/containers/useInfrBootstrap';
 import { useActiveEnvironment } from '../hooks/containers/useActiveEnvironment';
+import { useLocalWinthor } from '../hooks/containers/useLocalWinthor';
+import { computeLocalWinthorGuide, localStackTopology } from '../utils/localWinthorTopology';
 
 interface WinthorPageProps {
   isActive?: boolean;
@@ -48,9 +50,15 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
   // Relê os ambientes quando algum container muda de estado, não a cada poll
   const containersSignature = useMemo(() => data.containers.map((c) => `${c.names}:${c.state}`).join('|'), [data.containers]);
   const activeEnv = useActiveEnvironment(data.selectedDistro || data.daemonStatus?.wslDistro || undefined, containersSignature);
-  const stackTopology = useMemo(() => computeStackTopology(data.containers, activeEnv.activeName), [data.containers, activeEnv.activeName]);
+  const local = useLocalWinthor(isActive);
+  // Uma topologia só para a tela: a dos serviços do Windows (Local) ou a dos containers
+  const stackTopology = useMemo(
+    () => (local.selected ? localStackTopology(local.status) : computeStackTopology(data.containers, activeEnv.activeName)),
+    [local.selected, local.status, data.containers, activeEnv.activeName]
+  );
   // Sem distro do WinThor e sem containers: a tela vira o ponto de partida do zero
   const noWinthorDistro =
+    !local.selected &&
     !data.isLoading && data.containers.length === 0 && !data.availableDistros.some((d) => d.name.toLowerCase().includes('winthor'));
 
   const startStack = async () => {
@@ -61,8 +69,11 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
   const winthorDistro = useMemo(() => data.availableDistros.find((d) => d.name.toLowerCase().includes('winthor'))?.name, [data.availableDistros]);
 
   const guide = useMemo(
-    () => computeWinthorGuide({ daemonRunning: data.daemonStatus ? data.daemonStatus.running : null, sequenceRunning: sequence.sequenceProgress.running, selectedDistro: data.selectedDistro, winthorDistro, topology: stackTopology }),
-    [data.daemonStatus, sequence.sequenceProgress.running, data.selectedDistro, winthorDistro, stackTopology]
+    () =>
+      local.selected
+        ? computeLocalWinthorGuide(local.status, local.error)
+        : computeWinthorGuide({ daemonRunning: data.daemonStatus ? data.daemonStatus.running : null, sequenceRunning: sequence.sequenceProgress.running, selectedDistro: data.selectedDistro, winthorDistro, topology: stackTopology }),
+    [local.selected, local.status, local.error, data.daemonStatus, sequence.sequenceProgress.running, data.selectedDistro, winthorDistro, stackTopology]
   );
 
   const onGuideAction = (id: GuideActionId, value?: string) => {
@@ -92,10 +103,11 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
         containersCount={data.containers.length}
         onStartWinThorSequence={startStack}
         activeEnv={activeEnv}
+        local={local}
         onOpenSnapshotsModal={snapshots.openSnapshotsModal}
         onOpenInfrModal={() => infr.openInfrModal()}
-        isLoading={data.isLoading}
-        onRefreshData={data.loadDockerData}
+        isLoading={local.selected ? local.loading : data.isLoading}
+        onRefreshData={local.selected ? local.refresh : data.loadDockerData}
         onOpenTour={tour.open}
         copyWslIp={wsl.copyWslIp}
         wslIpFeedback={wsl.wslIpFeedback}
@@ -110,7 +122,9 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
           />
         ) : (
           <>
-          {data.isLoading ? (
+          {local.selected && !local.status && !local.error ? (
+            <p className="mx-7 mt-3 text-xs text-muted-foreground" role="status">Lendo os serviços do Windows…</p>
+          ) : !local.selected && data.isLoading ? (
             <p className="mx-7 mt-3 text-xs text-muted-foreground" role="status">Lendo o estado do Docker e dos containers… (pode levar alguns segundos)</p>
           ) : (
             <WinthorGuide guide={guide} onAction={onGuideAction} />
@@ -126,6 +140,7 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
             copyFeedback={logs.copyFeedback}
             onCopyText={(text, key) => logs.copyToClipboard(text, key)}
             containers={data.containers}
+            local={local.selected ? { supported: local.status?.supported ?? false } : undefined}
           />
           </>
         )}

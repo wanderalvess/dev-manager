@@ -29,7 +29,7 @@ export const TopologyWshNode: React.FC<TopologyWshNodeProps> = ({ node, containe
           <div className="text-[13px] text-muted-foreground">
             WinThor Hub (WSH)
           </div>
-          <div className="text-sm font-semibold text-foreground font-mono truncate max-w-[120px]">{node.name}</div>
+          <div className="text-sm font-semibold text-foreground font-mono truncate max-w-[120px]" title={node.name}>{node.name}</div>
         </div>
       </div>
       <TopologyNodeBadge node={node} runningLabel={node.port ? `:${node.port}` : undefined} />
@@ -55,6 +55,8 @@ export const TopologyWshNode: React.FC<TopologyWshNodeProps> = ({ node, containe
         Rotina 2650
       </button>
     </div>
+
+    {!node.container && node.hint && <div className="text-[13px] text-muted-foreground truncate" title={node.hint}>{node.hint}</div>}
 
     {node.container && (
     <button

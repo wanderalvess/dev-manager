@@ -27,14 +27,14 @@ export const TopologyWtaNode: React.FC<TopologyWtaNodeProps> = ({ node, onOpenWt
           <div className="text-[13px] text-muted-foreground">
             Servidor WTA (Karaf)
           </div>
-          <div className="text-sm font-semibold text-foreground font-mono truncate max-w-[120px]">{node.name}</div>
+          <div className="text-sm font-semibold text-foreground font-mono truncate max-w-[120px]" title={node.name}>{node.name}</div>
         </div>
       </div>
       <TopologyNodeBadge node={node} runningLabel={`:${node.port}`} />
     </div>
 
     <div className="pt-1 flex items-center justify-between gap-1 text-[13px]">
-      {node.running ? (
+      {node.running && node.port ? (
         <button
           type="button"
           onClick={() => window.electronAPI?.openExternal?.(`http://localhost:${node.port}/wta/`)}
@@ -44,8 +44,9 @@ export const TopologyWtaNode: React.FC<TopologyWtaNodeProps> = ({ node, onOpenWt
           <ExternalLink className="w-3 h-3" />
         </button>
       ) : (
-        <span className="text-muted-foreground text-[13px]">{node.exists ? 'Sobe com Subir WinThor' : 'Ainda não criado'}</span>
+        <span className="text-muted-foreground text-[13px]">{node.hint ?? (node.exists ? 'Sobe com Subir WinThor' : 'Ainda não criado')}</span>
       )}
+      {node.running && node.port && node.hint && <span className="text-muted-foreground truncate" title={node.hint}>{node.hint}</span>}
       {node.container && (
         <button
           type="button"

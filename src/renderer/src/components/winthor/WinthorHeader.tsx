@@ -7,6 +7,7 @@ import { ContainersSequenceBanner } from '../containers/header/ContainersSequenc
 import { ContainersDaemonAlert } from '../containers/header/ContainersDaemonAlert';
 import { WinthorActiveEnv } from './WinthorActiveEnv';
 import type { ActiveEnvironmentState } from '../../hooks/containers/useActiveEnvironment';
+import type { LocalWinthorState } from '../../hooks/containers/useLocalWinthor';
 
 interface WinthorHeaderProps {
   daemonStatus: DockerDaemonStatus | null;
@@ -38,6 +39,7 @@ interface WinthorHeaderProps {
   copyWslIp: (text: string, key: string) => void;
   wslIpFeedback: string | null;
   activeEnv: ActiveEnvironmentState;
+  local: LocalWinthorState;
 }
 
 const SECONDARY_BTN =
@@ -51,7 +53,7 @@ export const WinthorHeader: React.FC<WinthorHeaderProps> = (p) => (
       data-tour="winthor-header"
     >
       <ContainersHeaderTitle
-        daemonStatus={p.daemonStatus}
+        daemonStatus={p.local.selected ? null : p.daemonStatus}
         onOpenTour={p.onOpenTour}
         copyWslIp={p.copyWslIp}
         wslIpFeedback={p.wslIpFeedback}
@@ -60,30 +62,33 @@ export const WinthorHeader: React.FC<WinthorHeaderProps> = (p) => (
       />
 
       <div className="flex flex-wrap items-center gap-3">
-        <ContainersRuntimeControls
-          selectedDistro={p.selectedDistro}
-          availableDistros={p.availableDistros}
-          isSwitchingDistro={p.isSwitchingDistro}
-          isOpeningWslTerminal={p.isOpeningWslTerminal}
-          isTerminatingDistro={p.isTerminatingDistro}
-          onSelectDistro={p.onSelectDistro}
-          onOpenWslTerminal={p.onOpenWslTerminal}
-          onTerminateDistro={p.onTerminateDistro}
-          environments={[]}
-          selectedEnvId=""
-          onSelectEnvId={() => undefined}
-          onStartEnvironment={() => undefined}
-          onDeleteEnvironmentClick={() => undefined}
-          sequenceRunning={p.sequenceProgress.running}
-        />
+        {/* Runtime (distro do WSL) e backups da distro só existem para os ambientes de container */}
+        {!p.local.selected && (
+          <ContainersRuntimeControls
+            selectedDistro={p.selectedDistro}
+            availableDistros={p.availableDistros}
+            isSwitchingDistro={p.isSwitchingDistro}
+            isOpeningWslTerminal={p.isOpeningWslTerminal}
+            isTerminatingDistro={p.isTerminatingDistro}
+            onSelectDistro={p.onSelectDistro}
+            onOpenWslTerminal={p.onOpenWslTerminal}
+            onTerminateDistro={p.onTerminateDistro}
+            environments={[]}
+            selectedEnvId=""
+            onSelectEnvId={() => undefined}
+            onStartEnvironment={() => undefined}
+            onDeleteEnvironmentClick={() => undefined}
+            sequenceRunning={p.sequenceProgress.running}
+          />
+        )}
 
-        <WinthorActiveEnv env={p.activeEnv} />
+        <WinthorActiveEnv env={p.activeEnv} local={p.local} />
 
         <div className="flex items-center gap-2" data-tour="winthor-actions">
           <button
             onClick={p.onStartWinThorSequence}
-            disabled={p.sequenceProgress.running || p.containersCount === 0}
-            title={p.containersCount === 0 ? 'Ainda não há containers: crie o ambiente primeiro (Assistente do ambiente)' : 'Liga o banco Oracle, espera ficar pronto, liga o WTA e por fim o WSH, nessa ordem'}
+            disabled={p.sequenceProgress.running || p.local.selected || p.containersCount === 0}
+            title={p.local.selected ? 'No ambiente local o Hub ainda só mostra o estado: ligue os serviços pelo services.msc (banco, depois WTA, depois WSH)' : p.containersCount === 0 ? 'Ainda não há containers: crie o ambiente primeiro (Assistente do ambiente)' : 'Liga o banco Oracle, espera ficar pronto, liga o WTA e por fim o WSH, nessa ordem'}
             className="flex items-center space-x-1.5 px-4 h-10 bg-primary hover:bg-primary/90 text-primary-foreground rounded-[10px] text-sm font-medium transition-colors disabled:opacity-50 cursor-pointer"
           >
             {p.sequenceProgress.running ? (
@@ -94,14 +99,16 @@ export const WinthorHeader: React.FC<WinthorHeaderProps> = (p) => (
             <span>Subir WinThor</span>
           </button>
 
-          <button
-            onClick={p.onOpenSnapshotsModal}
-            title="Backup da distro do WSL em arquivo .tar: exportar, importar ou remover (para guardar ou levar o ambiente para outra máquina)"
-            className={SECONDARY_BTN}
-          >
-            <Archive className="w-4 h-4 text-muted-foreground" />
-            <span className="hidden lg:inline">Backups da distro</span>
-          </button>
+          {!p.local.selected && (
+            <button
+              onClick={p.onOpenSnapshotsModal}
+              title="Backup da distro do WSL em arquivo .tar: exportar, importar ou remover (para guardar ou levar o ambiente para outra máquina)"
+              className={SECONDARY_BTN}
+            >
+              <Archive className="w-4 h-4 text-muted-foreground" />
+              <span className="hidden lg:inline">Backups da distro</span>
+            </button>
+          )}
 
           <button
             onClick={p.onOpenInfrModal}
@@ -134,7 +141,7 @@ export const WinthorHeader: React.FC<WinthorHeaderProps> = (p) => (
       />
     )}
 
-    {p.daemonStatus && !p.daemonStatus.running && (
+    {!p.local.selected && p.daemonStatus && !p.daemonStatus.running && (
       <ContainersDaemonAlert
         daemonStatus={p.daemonStatus}
         selectedDistro={p.selectedDistro}

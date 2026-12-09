@@ -73,7 +73,7 @@ import { createHttpClientRouter } from './routes/httpClientRoutes';
 import { createAzurePipelineRouter } from './routes/azurePipelineRoutes';
 import { createDelphiRouter } from './routes/delphiRoutes';
 import { createKarafStreamRouter } from './routes/karafStreamRoutes';
-import { createKarafInstallRouter } from './routes/karafInstallRoutes';
+import { createKarafInstallRouter, createLocalWinthorRouter } from './routes/karafInstallRoutes';
 import { createDeployWorkspaceRouter } from './routes/deployWorkspaceRoutes';
 import { PomGraphService } from '../main/services/PomGraphService';
 import { DelphiBuildService } from '../main/services/DelphiBuildService';
@@ -2482,6 +2482,7 @@ app.post('/api/taut/abort', (_req, res) => {
 app.use('/api/http-client', createHttpClientRouter(httpClientService, httpCollectionService));
 app.use('/api/karaf/stream', createKarafStreamRouter(karafService, broadcastWs));
 app.use('/api/karaf/install', createKarafInstallRouter(configService));
+app.use('/api/winthor', createLocalWinthorRouter(configService));
 app.use('/api/deploy', createDeployWorkspaceRouter(new PomGraphService(configService)));
 app.use('/api/delphi', createDelphiRouter(new DelphiBuildService(configService, windowsService), broadcastWs));
 app.use(

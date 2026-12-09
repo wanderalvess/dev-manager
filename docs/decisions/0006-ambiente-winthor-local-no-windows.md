@@ -1,7 +1,8 @@
 # 0006 — Ambiente WinThor em dois modos: containers e local no Windows
 
 - **Data:** 2026-12-09
-- **Estado:** proposta, com os fatos do ambiente local confirmados pelo time. Só os nomes da tela foram feitos; o modo local ainda não existe.
+- **Estado:** em andamento. Feitos os passos 1 e 2 da entrega (camada comum de topologia e modo local só leitura, pelo
+  seletor Ambiente → Local (Windows)). Ligar e parar pelo Hub e o assistente do modo local ainda não existem. Só os nomes da tela foram feitos; o modo local ainda não existe.
 - **Fontes:** Tutorial WinThor Anywhere v1.11, TDN "WSH - Winthor Smart Hub", guia interno "Configuração inicial
   integração" e o relato do time sobre como Dev e QA usam hoje.
 
@@ -78,5 +79,17 @@ O que o Hub precisa respeitar:
 ## Em aberto
 
 - Banco remoto (QA apontando para um servidor): o cartão do banco vira só "responde na porta".
-- Como a tela apresenta os dois modos juntos: um seletor de ambiente (o local e cada ambiente de container) ou os
-  dois lado a lado.
+- Aviso de porta em disputa entre o WTA local e um WTA de container: hoje o cartão só diz que a porta responde com
+  o serviço parado ("karaf.bat ou container"), sem distinguir quem é.
+- O modo local ainda não foi testado numa máquina Windows real: a leitura dos serviços foi conferida só com dados
+  simulados a partir do `services.msc` do time.
+
+## Como foi feito (passos 1 e 2)
+
+- Decidido: **seletor de ambiente**, com "Local (Windows)" ao lado dos ambientes de container. A escolha de Local
+  fica no navegador (`localStorage`) e não mexe nas Configurações.
+- `src/shared/localWinthorEnv.ts`: formato do estado e leitura pura da lista de serviços.
+- `src/main/services/winthor/localWinthorStatus.ts`: `Get-Service` pelos padrões de nome, pasta do Karaf das
+  Configurações (ou a padrão do instalador) para as portas, e teste da porta HTTP do WTA.
+- `src/renderer/src/utils/localWinthorTopology.ts`: converte para o mesmo `StackTopology` dos containers e monta o
+  "o que fazer agora" do modo local.

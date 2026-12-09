@@ -3,6 +3,7 @@ import type { DockerExecResult } from '../shared/containerCommandSuggestions';
 import { delphiApi } from './delphiApi';
 import { karafStreamApi } from './karafStreamApi';
 import { karafInstallApi } from './karafInstallApi';
+import { localWinthorApi } from './localWinthorApi';
 import { remoteControlApi } from './remoteControlApi';
 import { integrationApi } from './integrationApi';
 import { authLockoutApi } from './authLockoutApi';
@@ -386,6 +387,7 @@ const electronAPI = {
   ...delphiApi,
   ...karafStreamApi,
   ...karafInstallApi,
+  ...localWinthorApi,
   ...remoteControlApi,
   ...integrationApi,
   ...authLockoutApi,

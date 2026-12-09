@@ -1,19 +1,38 @@
 import React from 'react';
-import { Terminal } from 'lucide-react';
+import { Monitor, Terminal } from 'lucide-react';
 import type { DockerDaemonStatus } from '../../../../../shared/types';
 
 interface TopologyHostNodeProps {
   selectedDistro?: string;
   daemonStatus: DockerDaemonStatus | null;
   onOpenWslTerminal: () => void;
+  /** Ambiente instalado no Windows: o cartão vira a máquina, sem distro nem terminal do WSL */
+  local?: { supported: boolean };
 }
 
 /** Nó 1: WSL2 Runtime Host. */
 export const TopologyHostNode: React.FC<TopologyHostNodeProps> = ({
   selectedDistro,
   daemonStatus,
-  onOpenWslTerminal
-}) => (
+  onOpenWslTerminal,
+  local
+}) => local ? (
+  <div className="bg-card border border-border rounded-xl p-3.5 flex flex-col justify-between space-y-2">
+    <div className="flex items-start justify-between gap-1">
+      <div className="flex items-center gap-2">
+        <div className="w-8 h-8 rounded-[10px] bg-muted flex items-center justify-center text-muted-foreground shrink-0">
+          <Monitor className="w-3.5 h-3.5" />
+        </div>
+        <div>
+          <div className="text-[13px] text-muted-foreground">Máquina local</div>
+          <div className="text-sm font-semibold text-foreground font-mono">Windows</div>
+        </div>
+      </div>
+      <span className={`w-2 h-2 rounded-full mt-1 ${local.supported ? 'bg-success' : 'bg-muted-foreground'}`} title={local.supported ? 'Serviços do Windows lidos' : 'Sem leitura dos serviços do Windows'} />
+    </div>
+    <div className="pt-1 text-[13px] text-muted-foreground">Serviços do Windows · banco pelo tnsnames.ora</div>
+  </div>
+) : (
   <div className="bg-card border border-border rounded-xl p-3.5 flex flex-col justify-between space-y-2 relative group transition">
     <div className="flex items-start justify-between gap-1">
       <div className="flex items-center gap-2">

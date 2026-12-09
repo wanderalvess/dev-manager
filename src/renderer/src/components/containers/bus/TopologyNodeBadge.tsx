@@ -8,7 +8,7 @@ const TONE = {
 } as const;
 
 /** Selo do nó da topologia: NO AR (com a porta, se houver), PARADO ou NÃO CRIADO (antes tudo isso era "OFF"). */
-export const TopologyNodeBadge: React.FC<{ node: { exists: boolean; running: boolean }; runningLabel?: string }> = ({ node, runningLabel }) => {
+export const TopologyNodeBadge: React.FC<{ node: { exists: boolean; running: boolean; absentLabel?: string }; runningLabel?: string }> = ({ node, runningLabel }) => {
   const s = nodeStatusLabel(node);
-  return <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${TONE[s.tone]}`}>{s.tone === 'running' && runningLabel ? runningLabel : s.label}</span>;
+  return <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${TONE[s.tone]}`}>{s.tone === 'running' && runningLabel && runningLabel !== ':' ? runningLabel : s.label}</span>;
 };

@@ -26,6 +26,8 @@ export interface ContainerTopologyBusProps {
   copyFeedback: string | null;
   onCopyText: (text: string, key: string) => void;
   containers: DockerContainerInfo[];
+  /** Ambiente instalado no Windows em vez de containers */
+  local?: { supported: boolean };
 }
 
 export const ContainerTopologyBus: React.FC<ContainerTopologyBusProps> = ({
@@ -40,7 +42,8 @@ export const ContainerTopologyBus: React.FC<ContainerTopologyBusProps> = ({
   onOpenWshTools,
   copyFeedback,
   onCopyText,
-  containers
+  containers,
+  local
 }) => {
   if (!showTopologyBus) return null;
 
@@ -52,13 +55,13 @@ export const ContainerTopologyBus: React.FC<ContainerTopologyBusProps> = ({
           <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
             <span>Serviços do ambiente</span>
             <span className="text-[13px] px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">
-              ligam nesta ordem: distro → banco → WTA → WSH
+              {local ? 'local no Windows · ligam nesta ordem: banco → WTA → WSH' : 'ligam nesta ordem: distro → banco → WTA → WSH'}
             </span>
           </h3>
         </div>
 
         <div className="flex items-center gap-2">
-          <TopologyStackBadge state={topologyBusStackState(stackTopology)} />
+          <TopologyStackBadge state={topologyBusStackState(stackTopology)} local={Boolean(local)} />
 
           {onClose && (
           <button
@@ -79,6 +82,7 @@ export const ContainerTopologyBus: React.FC<ContainerTopologyBusProps> = ({
           selectedDistro={selectedDistro}
           daemonStatus={daemonStatus}
           onOpenWslTerminal={onOpenWslTerminal}
+          local={local}
         />
         <TopologyOracleNode
           node={stackTopology.oracle}

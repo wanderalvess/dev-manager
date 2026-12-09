@@ -7,6 +7,7 @@ import { createRoutine801Api } from './webBridge/routine801';
 import { createDelphiApi } from './webBridge/delphi';
 import { createKarafStreamApi } from './webBridge/karafStream';
 import { createKarafInstallApi } from './webBridge/karafInstall';
+import { createLocalWinthorApi } from './webBridge/localWinthor';
 import { createDeployApi } from './webBridge/deploy';
 import { createGitApi } from './webBridge/git';
 import { createRoutinesApi } from './webBridge/routines';
@@ -54,6 +55,7 @@ export function initApiBridge() {
     ...createDelphiApi(deps),
     ...createKarafStreamApi(deps),
     ...createKarafInstallApi(deps),
+    ...createLocalWinthorApi(deps),
     ...createDeployApi(deps),
     ...createGitApi(deps),
     ...createRoutinesApi(deps),

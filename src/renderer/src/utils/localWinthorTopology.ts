@@ -1,0 +1,102 @@
+import type { LocalServiceInfo, LocalWinthorStatus } from '../../../shared/localWinthorEnv';
+import type { StackTopology } from './dockerContainerUtils';
+import type { WinthorGuide } from './winthorGuide';
+
+/** Valor do seletor de ambiente para o ambiente instalado no Windows (os de container usam o nome do ambiente). */
+export const LOCAL_ENV_VALUE = '__local__';
+export const LOCAL_ENV_STORAGE_KEY = 'winthor.envSource';
+
+const up = (s?: LocalServiceInfo) => s?.state === 'RUNNING';
+const NOT_INSTALLED = 'NÃO INSTALADO';
+
+/** O mesmo formato de topologia dos containers, lido dos serviços do Windows (sem container: as ferramentas de container somem). */
+export function localStackTopology(status: LocalWinthorStatus | null): StackTopology {
+  const oracle = status?.oracle ?? {};
+  const wta = status?.wta ?? { httpOpen: false };
+  const wsh = status?.wsh ?? {};
+
+  const oracleRunning = up(oracle.service) && (!oracle.listener || up(oracle.listener));
+  const wtaByService = up(wta.service);
+  const wtaRunning = wtaByService || wta.httpOpen;
+  const wshRunning = up(wsh.service);
+  const wtaExists = Boolean(wta.service || wta.root);
+
+  const oracleHint = !oracle.service
+    ? 'Serviço OracleService<SID> não encontrado'
+    : up(oracle.service) && oracle.listener && !up(oracle.listener)
+      ? `Listener parado (${oracle.listener.name})`
+      : oracle.sid
+        ? `SID ${oracle.sid}`
+        : undefined;
+  const wtaHint = !wtaExists
+    ? 'Serviço WinThor não encontrado'
+    : wtaByService
+      ? 'Rodando pelo serviço'
+      : wta.httpOpen
+        ? `Serviço parado, mas a porta ${wta.httpPort} responde (karaf.bat ou container)`
+        : 'Serviço parado';
+
+  return {
+    oracle: { container: null, name: oracle.service?.name ?? 'OracleService', running: oracleRunning, port: '1521', exists: Boolean(oracle.service), hint: oracleHint, absentLabel: NOT_INSTALLED },
+    wta: { container: null, name: wta.service?.name ?? 'WinThor', running: wtaRunning, port: wta.httpPort ? String(wta.httpPort) : '', exists: wtaExists, hint: wtaHint, absentLabel: NOT_INSTALLED },
+    wsh: {
+      container: null,
+      name: wsh.service?.name ?? 'winthor-integracao-core',
+      running: wshRunning,
+      port: '',
+      exists: Boolean(wsh.service),
+      hint: wsh.service ? (wshRunning ? 'Rodando pelo serviço' : 'Serviço parado') : 'Serviço não encontrado',
+      absentLabel: NOT_INSTALLED
+    },
+    isStackComplete: oracleRunning && wtaRunning && (!wsh.service || wshRunning),
+    hasMissingDependency: (wtaRunning || wshRunning) && !oracleRunning
+  };
+}
+
+const join = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`);
+
+/** "O que fazer agora" do ambiente local. Por enquanto só leitura: o Hub mostra o estado e diz o que ligar no Windows. */
+export function computeLocalWinthorGuide(status: LocalWinthorStatus | null, error?: string): WinthorGuide {
+  const t = localStackTopology(status);
+  const done = [t.oracle.running, t.wta.running, t.wsh.running];
+  const current = done.findIndex((d) => !d);
+  const steps = ['Banco no ar', 'WTA no ar', 'WSH no ar'].map((label, index) => ({ label, state: done[index] ? ('done' as const) : index === current ? ('current' as const) : ('todo' as const) }));
+  const base = { steps, secondary: [] };
+
+  if (error) return { ...base, status: 'docker-off', tone: 'danger', title: 'Não consegui ler os serviços do Windows', detail: error };
+  if (status && !status.supported) {
+    return { ...base, status: 'wrong-runtime', tone: 'warning', title: 'O ambiente local só é lido no Windows', detail: status.note ?? 'Escolha um ambiente de container no seletor Ambiente.' };
+  }
+
+  const missing = [!t.oracle.exists && 'o banco Oracle', !t.wta.exists && 'o WTA (WinThor Anywhere)', !t.wsh.exists && 'o WSH (Winthor integracao core)'].filter(Boolean) as string[];
+  if (!t.oracle.exists && !t.wta.exists && !t.wsh.exists) {
+    return {
+      ...base,
+      status: 'not-created',
+      tone: 'info',
+      title: 'Não achei o ambiente WinThor instalado neste Windows',
+      detail: 'Procurei os serviços OracleService<SID>, WinThor e winthor-integracao-core. O WTA e o WSH são instalados pelos instaladores da Central de Controle (Downloads: WinThor Anywhere e Winthor integracao core).'
+    };
+  }
+  if (t.isStackComplete) {
+    return {
+      ...base,
+      status: 'running',
+      tone: 'success',
+      title: 'Ambiente local no ar',
+      detail: missing.length ? `Banco e WTA estão funcionando. Não achei ${join(missing)} instalado.` : 'Banco, WTA e WSH estão funcionando no Windows.',
+      primary: t.wta.port ? { id: 'open-portal', label: 'Abrir o portal do WTA' } : undefined
+    };
+  }
+
+  const stopped = [t.oracle.exists && !t.oracle.running && 'o banco Oracle', t.wta.exists && !t.wta.running && 'o WTA', t.wsh.exists && !t.wsh.running && 'o WSH'].filter(Boolean) as string[];
+  const anyRunning = t.oracle.running || t.wta.running || t.wsh.running;
+  return {
+    ...base,
+    status: anyRunning ? 'partial' : 'stopped',
+    tone: t.hasMissingDependency ? 'danger' : anyRunning ? 'warning' : 'info',
+    title: t.hasMissingDependency ? 'O banco está parado, mas há serviços ligados' : stopped.length ? `Parado: ${join(stopped)}` : `Falta instalar ${join(missing)}`,
+    detail:
+      'Ligue na ordem banco → WTA → WSH pelo services.msc. O WTA sobe pelo serviço WinThor ou pelo karaf.bat (debug), nunca os dois: eles usam as mesmas portas. O Hub ainda só mostra o estado do ambiente local; ligar e parar por aqui vem depois.'
+  };
+}

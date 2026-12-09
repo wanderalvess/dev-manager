@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import type { LocalWinthorStatus } from '../../../shared/localWinthorEnv';
+import { computeLocalWinthorGuide, localStackTopology } from './localWinthorTopology';
+
+const svc = (name: string, state: 'RUNNING' | 'STOPPED') => ({ name, state });
+const status = (over: Partial<LocalWinthorStatus> = {}): LocalWinthorStatus => ({
+  supported: true,
+  oracle: { service: svc('OracleServiceORCL', 'RUNNING'), listener: svc('OracleOraDb11g_home1_32bitTNSListener', 'RUNNING'), sid: 'ORCL' },
+  wta: { service: svc('WinThor', 'RUNNING'), httpPort: 8181, httpOpen: true },
+  wsh: { service: svc('winthor-integracao-core', 'RUNNING') },
+  ...over
+});
+
+describe('localStackTopology', () => {
+  it('tudo rodando: ambiente completo, sem container', () => {
+    const t = localStackTopology(status());
+    expect(t.isStackComplete).toBe(true);
+    expect(t.wta.port).toBe('8181');
+    expect(t.oracle.container).toBeNull();
+  });
+
+  it('banco com listener parado não conta como no ar', () => {
+    const t = localStackTopology(status({ oracle: { service: svc('OracleServiceORCL', 'RUNNING'), listener: svc('XTNSListener', 'STOPPED') } }));
+    expect(t.oracle.running).toBe(false);
+    expect(t.oracle.hint).toContain('Listener parado');
+    expect(t.hasMissingDependency).toBe(true);
+  });
+
+  it('WTA com serviço parado e porta respondendo: no ar pelo karaf.bat', () => {
+    const t = localStackTopology(status({ wta: { service: svc('WinThor', 'STOPPED'), httpPort: 8181, httpOpen: true } }));
+    expect(t.wta.running).toBe(true);
+    expect(t.wta.hint).toContain('karaf.bat');
+  });
+
+  it('sem nada instalado', () => {
+    const t = localStackTopology({ supported: true, oracle: {}, wta: { httpOpen: false }, wsh: {} });
+    expect([t.oracle.exists, t.wta.exists, t.wsh.exists]).toEqual([false, false, false]);
+    expect(t.oracle.absentLabel).toBe('NÃO INSTALADO');
+  });
+
+  it('ainda sem leitura não quebra', () => {
+    expect(localStackTopology(null).isStackComplete).toBe(false);
+  });
+});
+
+describe('computeLocalWinthorGuide', () => {
+  it('no ar oferece abrir o portal', () => {
+    const g = computeLocalWinthorGuide(status());
+    expect(g.status).toBe('running');
+    expect(g.primary?.id).toBe('open-portal');
+  });
+
+  it('parado diz o que ligar e não oferece ação', () => {
+    const g = computeLocalWinthorGuide(status({ wta: { service: svc('WinThor', 'STOPPED'), httpOpen: false }, wsh: { service: svc('winthor-integracao-core', 'STOPPED') } }));
+    expect(g.status).toBe('partial');
+    expect(g.title).toBe('Parado: o WTA e o WSH');
+    expect(g.primary).toBeUndefined();
+  });
+
+  it('nada instalado aponta os instaladores', () => {
+    const g = computeLocalWinthorGuide({ supported: true, oracle: {}, wta: { httpOpen: false }, wsh: {} });
+    expect(g.status).toBe('not-created');
+  });
+
+  it('fora do Windows avisa', () => {
+    expect(computeLocalWinthorGuide({ supported: false, oracle: {}, wta: { httpOpen: false }, wsh: {} }).status).toBe('wrong-runtime');
+  });
+});
