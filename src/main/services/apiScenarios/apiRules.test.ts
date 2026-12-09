@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ApiRule } from '../../../shared/apiScenarioTypes';
-import { evaluateDbRule, evaluateRule, statusMatchesList } from './apiRules';
+import { evaluateDbRule, evaluateRule, showValue, statusMatchesList } from './apiRules';
 
 const json = {
   codigo: 42,
@@ -134,5 +134,16 @@ describe('evaluateDbRule', () => {
 
   it('campo ausente na resposta reprova', () => {
     expect(evaluateDbRule(rule({ kind: 'db', path: '$.semCampo' }), ok, { value: 1 })).toMatchObject({ passed: false, actual: '(campo não existe)' });
+  });
+});
+
+describe('showValue', () => {
+  it('mantém mensagens de erro longas inteiras', () => {
+    const message = `(WT-IM-000000) -> Erro ao validar itens ${'detailedMessage: O campo é obrigatório. '.repeat(12)}`;
+    expect(showValue(message)).toBe(`"${message}"`);
+  });
+
+  it('abrevia só textos muito grandes', () => {
+    expect(showValue('x'.repeat(5000)).endsWith('…')).toBe(true);
   });
 });
