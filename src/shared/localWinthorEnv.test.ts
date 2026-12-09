@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseGetServiceJson, pickLocalWinthorServices } from './localWinthorEnv';
+import { parseGetServiceJson, pickLocalWinthorServices, wshDbUrlFromProperties } from './localWinthorEnv';
 
 describe('parseGetServiceJson', () => {
   it('lê uma lista de serviços', () => {
@@ -52,5 +52,19 @@ describe('pickLocalWinthorServices', () => {
     const picked = pickLocalWinthorServices([s('winthor-smartlink', 'RUNNING')]);
     expect(picked.wtaService).toBeUndefined();
     expect(picked.wsh.service).toBeUndefined();
+  });
+});
+
+describe('wshDbUrlFromProperties', () => {
+  it('lê a URL', () => {
+    expect(wshDbUrlFromProperties('# x\ndb.datasource.url=jdbc:oracle:thin:@SERVIDOR:1521/WINT\ndb.datasource.password=segredo')).toBe('jdbc:oracle:thin:@SERVIDOR:1521/WINT');
+  });
+
+  it('descarta usuário e senha embutidos na URL', () => {
+    expect(wshDbUrlFromProperties('db.datasource.url = jdbc:oracle:thin:user/senha@host:1521:ORCL')).toBe('jdbc:oracle:thin:@host:1521:ORCL');
+  });
+
+  it('sem a propriedade devolve undefined', () => {
+    expect(wshDbUrlFromProperties('db.datasource.username=x')).toBeUndefined();
   });
 });

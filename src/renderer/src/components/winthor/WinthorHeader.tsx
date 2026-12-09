@@ -125,7 +125,7 @@ export const WinthorHeader: React.FC<WinthorHeaderProps> = (p) => (
 
           <button
             onClick={p.onOpenInfrModal}
-            title="Cria ou conserta o ambiente passo a passo: banco Oracle, WTA e WSH (também troca de versão do WinThor)"
+            title={p.local.selected ? 'Confere o que está instalado neste Windows (banco, WTA e WSH), o que falta e como atualizar o WSH' : 'Cria ou conserta o ambiente passo a passo: banco Oracle, WTA e WSH (também troca de versão do WinThor)'}
             className={SECONDARY_BTN}
           >
             <Sliders className="w-4 h-4 text-muted-foreground" />

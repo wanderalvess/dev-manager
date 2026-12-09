@@ -75,7 +75,8 @@ export function computeLocalWinthorGuide(status: LocalWinthorStatus | null, erro
       status: 'not-created',
       tone: 'info',
       title: 'Não achei o ambiente WinThor instalado neste Windows',
-      detail: 'Procurei os serviços OracleService<SID>, WinThor e winthor-integracao-core. O WTA e o WSH são instalados pelos instaladores da Central de Controle (Downloads: WinThor Anywhere e Winthor integracao core).'
+      detail: 'Procurei os serviços OracleService<SID>, WinThor e winthor-integracao-core. O assistente mostra o que falta e onde baixar cada instalador.',
+      primary: { id: 'create', label: 'Abrir o assistente' }
     };
   }
   if (sequenceRunning) {
@@ -102,7 +103,7 @@ export function computeLocalWinthorGuide(status: LocalWinthorStatus | null, erro
     title: t.hasMissingDependency ? 'O banco está parado, mas há serviços ligados' : stopped.length ? `Parado: ${join(stopped)}` : `Falta instalar ${join(missing)}`,
     detail:
       'Subir WinThor liga os serviços do Windows na ordem banco → WTA → WSH e espera cada um ficar pronto (o Hub precisa estar aberto como administrador). Vai depurar? Suba só o banco e inicie o WTA pelo karaf.bat: serviço e karaf.bat usam as mesmas portas e não rodam juntos.',
-    primary: stopped.length ? { id: 'start-stack', label: 'Subir WinThor' } : undefined,
+    primary: stopped.length ? { id: 'start-stack', label: 'Subir WinThor' } : { id: 'create', label: 'Abrir o assistente' },
     secondary: stopped.length && t.wta.exists && !t.wta.running ? [{ id: 'start-local-db', label: 'Subir só o banco (WTA pelo karaf.bat)' }] : []
   };
 }

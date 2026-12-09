@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { OnboardingTour } from '../components/onboarding/OnboardingTour';
 import { usePageTour } from '../components/onboarding/usePageTour';
 import { WINTHOR_TOUR_STEPS, WINTHOR_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/winthorTour';
 import { computeStackTopology } from '../utils/dockerContainerUtils';
 import { WinthorHeader } from '../components/winthor/WinthorHeader';
 import { WinthorModals } from '../components/winthor/WinthorModals';
+import { LocalWinthorAssistantModal } from '../components/winthor/LocalWinthorAssistantModal';
 import { WinthorEmptyState } from '../components/winthor/WinthorEmptyState';
 import { WinthorGuide } from '../components/winthor/WinthorGuide';
 import { computeWinthorGuide, type GuideActionId } from '../utils/winthorGuide';
@@ -53,6 +54,9 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
   const activeEnv = useActiveEnvironment(data.selectedDistro || data.daemonStatus?.wslDistro || undefined, containersSignature);
   const local = useLocalWinthor(isActive);
   const localActions = useLocalWinthorActions(local);
+  const [localAssistantOpen, setLocalAssistantOpen] = useState(false);
+  // O assistente do ambiente escolhido: a conferência do Windows (Local) ou o dos containers
+  const openAssistant = () => (local.selected ? setLocalAssistantOpen(true) : infr.openInfrModal());
   // A faixa de progresso é a mesma: a sequência dos containers ou a dos serviços do Windows
   const sequenceProgress = local.selected ? localActions.progress : sequence.sequenceProgress;
   // Uma topologia só para a tela: a dos serviços do Windows (Local) ou a dos containers
@@ -87,7 +91,7 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
     else if (id === 'start-stack') void startStack();
     else if (id === 'start-local-db') void localActions.startAll({ wtaByBat: true });
     else if (id === 'stop-stack') void localActions.stopAll();
-    else if (id === 'create') infr.openInfrModal();
+    else if (id === 'create') openAssistant();
     else if (id === 'open-portal') window.electronAPI?.openExternal?.(`http://localhost:${stackTopology.wta.port}/wta/`);
     else if (id === 'update-wsh') tools.openWshTools(stackTopology.wsh.container, 'update');
   };
@@ -113,7 +117,7 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
         local={local}
         onStopLocal={() => void localActions.stopAll()}
         onOpenSnapshotsModal={snapshots.openSnapshotsModal}
-        onOpenInfrModal={() => infr.openInfrModal()}
+        onOpenInfrModal={openAssistant}
         isLoading={local.selected ? local.loading : data.isLoading}
         onRefreshData={local.selected ? local.refresh : data.loadDockerData}
         onOpenTour={tour.open}
@@ -154,6 +158,8 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
           </>
         )}
       </div>
+
+      <LocalWinthorAssistantModal open={localAssistantOpen && local.selected} onClose={() => setLocalAssistantOpen(false)} local={local} />
 
       <WinthorModals data={data} errors={errors} wsl={wsl} tools={tools} snapshots={snapshots} infr={infr} />
 

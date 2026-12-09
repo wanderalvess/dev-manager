@@ -1,9 +1,8 @@
 # 0006 — Ambiente WinThor em dois modos: containers e local no Windows
 
 - **Data:** 2026-12-09
-- **Estado:** em andamento. Feitos os passos 1 a 3 da entrega: camada comum de topologia, modo local pelo seletor
-  Ambiente → Local (Windows) e ligar e parar os serviços pelo Hub. Falta o assistente do modo local. Nada disso foi
-  testado ainda numa máquina Windows real.
+- **Estado:** os quatro passos da entrega estão feitos (topologia comum, modo local, ligar e parar, assistente do
+  modo local). Nada disso foi testado ainda numa máquina Windows real.
 - **Fontes:** Tutorial WinThor Anywhere v1.11, TDN "WSH - Winthor Smart Hub", guia interno "Configuração inicial
   integração" e o relato do time sobre como Dev e QA usam hoje.
 
@@ -111,3 +110,16 @@ O que o Hub precisa respeitar:
   administrador. Quando o Windows recusa, o aviso diz isso (confere com `checkAdmin`).
 - Lógica pura em `src/renderer/src/utils/localWinthorActions.ts` (com teste); a execução em
   `hooks/containers/useLocalWinthorActions.ts`.
+
+## Assistente do modo local (passo 4)
+
+- Com Local escolhido, **Assistente do ambiente** abre uma conferência em vez do assistente dos containers: banco
+  (serviço, listener, `tnsnames.ora` das Configurações), WTA (serviço, pasta, portas, porta respondendo fora do
+  serviço) e WSH (serviço, URL do banco no `dbConfig.properties`, log, ligado sem o WTA).
+- **Não instala nada.** O que falta leva à página de Downloads da Central de Controle; o banco é da infraestrutura.
+- A URL do banco do WSH é mostrada sem o que vier entre `thin:` e `@`; senha e usuário do arquivo nunca são lidos.
+- Atualizar o WSH é um passo a passo (opção 3 do instalador), com o lembrete dos layouts da 2650.
+- Fica para depois: conferir pelo Hub os serviços `winthor-integracao-2650` e `-config` da rotina 801, e baixar o
+  instalador do WSH pela versão (o Hub já sabe a URL pública para o modo containers).
+- Lógica pura em `src/shared/localWinthorChecklist.ts` (com teste); a janela em
+  `components/winthor/LocalWinthorAssistantModal.tsx`.

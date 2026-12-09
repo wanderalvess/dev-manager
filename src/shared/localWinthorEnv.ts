@@ -22,6 +22,9 @@ export interface LocalWinthorStatus {
     /** O serviço cujo nome termina em TNSListener */
     listener?: LocalServiceInfo;
     sid?: string;
+    /** tnsnames.ora das Configurações e se o arquivo existe */
+    tnsnamesPath?: string;
+    tnsnamesFound?: boolean;
   };
   wta: {
     service?: LocalServiceInfo;
@@ -31,8 +34,18 @@ export interface LocalWinthorStatus {
     sshPort?: number;
     /** A porta HTTP aceita conexão agora (serviço, karaf.bat ou outro processo na mesma porta) */
     httpOpen: boolean;
+    /** JDK fixado no script de início da instalação */
+    javaHome?: string;
   };
-  wsh: { service?: LocalServiceInfo };
+  wsh: {
+    service?: LocalServiceInfo;
+    /** Pasta da instalação (winthor-integracao-core), quando encontrada */
+    root?: string;
+    /** db.datasource.url do dbConfig.properties, sem usuário nem senha */
+    dbUrl?: string;
+    /** Log principal, quando o arquivo existe */
+    logFile?: string;
+  };
 }
 
 /** Nomes fixos dos instaladores do WTA e do WSH; os do Oracle mudam com o SID e o home, por isso vão por padrão. */
@@ -73,7 +86,7 @@ const isUp = (s: LocalServiceInfo) => s.state === 'RUNNING' || s.state === 'STAR
 const prefer = (list: LocalServiceInfo[]) => list.find(isUp) ?? list[0];
 
 /** Separa da lista os serviços de cada peça do ambiente. */
-export function pickLocalWinthorServices(services: LocalServiceInfo[]): Pick<LocalWinthorStatus, 'oracle' | 'wsh'> & { wtaService?: LocalServiceInfo } {
+export function pickLocalWinthorServices(services: LocalServiceInfo[]): { oracle: Pick<LocalWinthorStatus['oracle'], 'service' | 'listener' | 'sid'>; wsh: { service?: LocalServiceInfo }; wtaService?: LocalServiceInfo } {
   const by = (test: (name: string) => boolean) => services.filter((s) => test(s.name));
   const oracleService = prefer(by((n) => /^OracleService.+/i.test(n)));
   return {
@@ -88,3 +101,14 @@ export function pickLocalWinthorServices(services: LocalServiceInfo[]): Pick<Loc
 }
 
 export type LocalWinthorStatusResponse = { success: true; status: LocalWinthorStatus } | { success: false; error: string };
+
+/**
+ * db.datasource.url do dbConfig.properties do WSH, só o endereço: o que vier entre "thin:" e "@" (usuário/senha, que
+ * a URL do Oracle aceita ali) é descartado.
+ */
+export function wshDbUrlFromProperties(text: string): string | undefined {
+  const line = text.split(/\r?\n/).find((l) => /^\s*db\.datasource\.url\s*[=:]/.test(l));
+  const value = line?.replace(/^\s*db\.datasource\.url\s*[=:]\s*/, '').trim();
+  if (!value) return undefined;
+  return value.replace(/(jdbc:oracle:thin:)[^@]*@/i, '$1@');
+}
