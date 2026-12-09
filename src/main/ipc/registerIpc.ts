@@ -17,6 +17,7 @@ import { registerDatabaseHandlers } from './handlers/databaseHandlers';
 import { registerWslHandlers } from './handlers/wslHandlers';
 import { registerWshUpdateHandlers } from './handlers/wshUpdateHandlers';
 import { registerLocalWtaHandlers } from './handlers/localWtaHandlers';
+import { registerLocalExtrasHandlers } from './handlers/localExtrasHandlers';
 import { registerContainerHandlers } from './handlers/containersHandlers';
 import { registerNetworkHandlers } from './handlers/networkHandlers';
 import { registerLogsHandlers } from './handlers/logsHandlers';
@@ -56,6 +57,7 @@ export function registerIpcHandlers(ctx: IpcContext): void {
     registerWslHandlers(ctx);
     registerWshUpdateHandlers(ctx);
     registerLocalWtaHandlers(ctx);
+    registerLocalExtrasHandlers(ctx);
     registerContainerHandlers(ctx);
     registerNetworkHandlers(ctx);
     registerLogsHandlers(ctx);

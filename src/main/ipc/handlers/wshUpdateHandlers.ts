@@ -1,11 +1,14 @@
 import { execFile } from 'child_process';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import { ipcMain, shell } from 'electron';
 import { wslService } from '../../services/WslService';
 import { WshUpdateService } from '../../services/wsh/WshUpdateService';
 import { defaultLocalWshIo, LocalWshUpdateService } from '../../services/wsh/LocalWshUpdateService';
 import { LocalWshInstallService } from '../../services/wsh/LocalWshInstallService';
 import { downloadInstaller } from '../../services/wsh/wshInstallerDownload';
-import { extractArchiveTree } from '../../services/wsh/sevenZipExtract';
+import { extractArchiveTree, extractFromArchive } from '../../services/wsh/sevenZipExtract';
 import { findLocalWshRoot, portOpen } from '../../services/winthor/localWinthorStatus';
 import type { LocalWshAnswers } from '../../../shared/localWshInstall';
 import { LOCAL_WSH_SERVICE } from '../../../shared/localWinthorEnv';
@@ -52,6 +55,15 @@ export function registerWshUpdateHandlers(ctx: IpcContext): void {
     portBusy: portOpen,
     download: downloadInstaller,
     extractTree: (archive, outDir) => extractArchiveTree(archive, outDir),
+    readSpec: async (jar) => {
+      const out = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-wsh-spec-'));
+      try {
+        await extractFromArchive(jar, out, ['resources/userInputSpec.xml'], 120000);
+        return fs.readFileSync(path.join(out, 'userInputSpec.xml'), 'utf8');
+      } finally {
+        fs.rmSync(out, { recursive: true, force: true });
+      }
+    },
     run: (file, args, cwd) =>
       new Promise((resolve) => {
         execFile(file, args, { cwd, timeout: 30 * 60 * 1000, windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (err, stdout, stderr) => {
