@@ -78,3 +78,39 @@ describe('banco de destino parado antes do build', () => {
     expect(wakeDbCommand({ name: 'x; rm -rf /' })).toBe('');
   });
 });
+
+describe('queda do WTA, nível de log e porta do Karaf (fase 2)', () => {
+  const stopped = (extra: Partial<InfrContainerCheck>) => c('wta', '2026-11-04T14:00:00Z', { state: 'exited', exitCode: 1, finishedAt: '2026-11-04T14:01:30Z', ...extra });
+  const db = c('oracle', '2026-11-04T13:50:00Z', { health: 'healthy' });
+
+  it('WTA parado pela rotação do log: o item "queda" traz a causa e o resumo a repete', () => {
+    const wta = stopped({ logLevel: 'TRACE', entryLines: ['tail: x.log: cannot seek to offset 0: Bad file descriptor'] });
+    const cs = [db, wta];
+    const items = postChecks(cs, undefined, undefined, NOW);
+    expect(items.find((i) => i.id === 'queda')).toMatchObject({ status: 'fail', detail: expect.stringContaining('rotação do log') });
+    expect(items.find((i) => i.id === 'logs')).toMatchObject({ status: 'warn' });
+    expect(items.find((i) => i.id === 'karaf')?.fix).toMatchObject({ role: 'wta', action: 'start' });
+    const s = refineSummary(summarizeEnvCheck(cs, undefined), items);
+    expect(s.status).toBe('fail');
+    expect(s.detail).toContain('rotação do log');
+  });
+
+  it('causa desconhecida vira aviso, não afirma nada', () => {
+    const items = postChecks([db, stopped({ exitCode: 2 })], undefined, undefined, NOW);
+    expect(items.find((i) => i.id === 'queda')).toMatchObject({ status: 'warn', title: expect.stringContaining('não identificada') });
+  });
+
+  it('WTA rodando com log em TRACE: aviso de risco, sem a queda', () => {
+    const items = postChecks([db, c('wta', '2026-11-04T14:00:00Z', { logLevel: 'TRACE' })], http, undefined, NOW);
+    expect(items.find((i) => i.id === 'logs')?.detail).toContain('TRACE');
+    expect(items.some((i) => i.id === 'queda')).toBe(false);
+    expect(postChecks([db, c('wta', '2026-11-04T14:00:00Z', { logLevel: 'INFO' })], http, undefined, NOW).some((i) => i.id === 'logs')).toBe(false);
+  });
+
+  it('porta 8101 do host publicada por outro ambiente: aviso; pelo próprio ambiente: nada', () => {
+    const other = postChecks([db, c('wta', '2026-11-04T14:00:00Z', { portOwners: ['wta-outro'] })], http, undefined, NOW);
+    expect(other.find((i) => i.id === 'portas')).toMatchObject({ status: 'warn', detail: expect.stringContaining('wta-outro') });
+    const own = postChecks([db, c('wta', '2026-11-04T14:00:00Z', { portOwners: ['wta-homolog'] })], http, undefined, NOW);
+    expect(own.some((i) => i.id === 'portas')).toBe(false);
+  });
+});

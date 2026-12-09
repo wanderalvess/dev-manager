@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { infrCheckCommands, multilineCommand, parseEnvCheckOutput, summarizeEnvCheck, wtaHostPort, type InfrContainerCheck } from './infrEnvCheck';
+import { describeStop, parseLogLevel, infrCheckCommands, multilineCommand, parseEnvCheckOutput, summarizeEnvCheck, wtaHostPort, type InfrContainerCheck } from './infrEnvCheck';
 
 const OUTPUT = `@@c oracle-suporte_38
 running|healthy|0|2026-10-30T20:40:00Z|oracle-winthor:11.2.0.2-xe
@@ -82,14 +82,89 @@ describe('verificação do ambiente', () => {
 
   it('comandos para copiar ou executar, só com nome válido', () => {
     const cmds = infrCheckCommands('suporte_38', 8087);
-    expect(cmds.map((c) => c.id)).toEqual(['ps', 'logs-oracle', 'logs-wta', 'logs-wsh', 'wta-http']);
+    expect(cmds.map((c) => c.id)).toEqual(['ps', 'logs-oracle', 'logs-wta', 'logs-wsh', 'karaf-client', 'oracle-locks', 'fix-log-level', 'wta-http']);
     expect(cmds[0].command).toBe('docker ps -a --filter name=suporte_38');
-    expect(cmds[4].command).toContain('http://localhost:8087/');
+    expect(cmds[7].command).toContain('http://localhost:8087/');
     expect(infrCheckCommands('suporte_38').map((c) => c.id)).not.toContain('wta-http');
     expect(infrCheckCommands('x; rm -rf /')).toEqual([]);
   });
 
   it('comando longo da criação em várias linhas, uma opção por linha', () => {
     expect(multilineCommand('./new_version_env.sh --version 40 --name a')).toBe('./new_version_env.sh \\\n  --version 40 \\\n  --name a');
+  });
+});
+
+describe('causa da parada (docker inspect ampliado)', () => {
+  const stopped = (inspect: string, extra = '') =>
+    parseEnvCheckOutput(`@@c wta-x\n${inspect}\n@@ports\n@@logs\nfim\n${extra}`, 'x').find((c) => c.role === 'wta')!;
+
+  it('lê código de saída, OOMKilled e FinishedAt', () => {
+    const c = stopped('exited||0|2026-12-08T14:00:00Z|linux-winthor:40-debian|1|false|2026-12-08T14:01:30Z|');
+    expect(c).toMatchObject({ state: 'exited', exitCode: 1, oomKilled: false, finishedAt: '2026-12-08T14:01:30Z' });
+    expect(c.stateError).toBeUndefined();
+    expect(describeStop(c)).toContain('saiu com código 1');
+  });
+
+  it('State.Error com | fica inteiro', () => {
+    const c = stopped('exited||0|2026-12-08T14:00:00Z|img|126|false|2026-12-08T14:01:30Z|failed: a|b|c');
+    expect(c.stateError).toBe('failed: a|b|c');
+  });
+
+  it('linha antiga, sem os campos novos, continua válida', () => {
+    const c = stopped('running|healthy|2|2026-12-08T14:00:00Z|img');
+    expect(c).toMatchObject({ state: 'running', restarts: 2 });
+    expect(c.exitCode).toBeUndefined();
+    expect(c.oomKilled).toBeUndefined();
+    expect(describeStop(c)).toBeUndefined();
+  });
+
+  it('container que nunca parou não tem FinishedAt, e rodando não tem parada', () => {
+    const c = stopped('running||0|2026-12-08T14:00:00Z|img|0|false|0001-01-01T00:00:00Z|');
+    expect(c.finishedAt).toBeUndefined();
+    expect(describeStop(c)).toBeUndefined();
+  });
+
+  it('137: OOMKilled=true é memória; sem OOM é docker stop', () => {
+    expect(describeStop(stopped('exited||0|2026-12-08T14:00:00Z|img|137|true|2026-12-08T14:01:30Z|'))).toContain('OOMKilled');
+    expect(describeStop(stopped('exited||0|2026-12-08T14:00:00Z|img|137|false|2026-12-08T14:01:30Z|'))).toContain('docker stop');
+  });
+
+  it('lê as linhas do entrypoint e do tail', () => {
+    const c = stopped(
+      'exited||0|2026-12-08T14:00:00Z|img|1|false|2026-12-08T14:01:30Z|',
+      "@@entry\n[ERRO] Variável obrigatória 'DB_USER' não definida no wta.env.\ntail: x: cannot seek to offset 0: Bad file descriptor\n"
+    );
+    expect(c.entryLines).toHaveLength(2);
+  });
+});
+
+describe('nível de log, porta do Karaf e comandos novos (fase 2)', () => {
+  it('lê o nível de log e quem publica a porta do console', () => {
+    const out =
+      '@@c wta-x\nrunning||0|2026-12-08T14:00:00Z|img|0|false|0001-01-01T00:00:00Z|\n@@ports\n@@logs\nfim\n@@level\nlog4j2.rootLogger.level = trace\n@@owners\nwta-outro\n';
+    const w = parseEnvCheckOutput(out, 'x').find((c) => c.role === 'wta')!;
+    expect(w.logLevel).toBe('TRACE');
+    expect(w.portOwners).toEqual(['wta-outro']);
+    expect(parseLogLevel(['# nada'])).toBeUndefined();
+    expect(parseLogLevel(['log4j2.rootLogger.level=INFO'])).toBe('INFO');
+  });
+
+  it('sem os dados, o nível e os donos da porta ficam ausentes', () => {
+    const w = parseEnvCheckOutput('@@c wta-x\nrunning||0|2026-12-08T14:00:00Z|img\n@@ports\n@@logs\n@@level\n@@owners\n', 'x').find((c) => c.role === 'wta')!;
+    expect(w.logLevel).toBeUndefined();
+    expect(w.portOwners).toBeUndefined();
+  });
+
+  it('karaf-client usa o container do ambiente; oracle-locks só lê; o nível de log é só para copiar', () => {
+    const list = infrCheckCommands('dev', 8087);
+    const by = (id: string) => list.find((c) => c.id === id)!;
+    expect(by('karaf-client').command).toBe('docker exec -it wta-dev /opt/pcsist/produtos/winthor/bin/client');
+    expect(by('oracle-locks').command).toContain('oracle-dev');
+    expect(by('oracle-locks').command).toContain(String.raw`v\$session`);
+    expect(by('oracle-locks').command).not.toMatch(/\b(delete|update|drop|alter system|kill)\b/i);
+    expect(by('oracle-locks').copyOnly).toBeUndefined();
+    expect(by('fix-log-level').copyOnly).toBe(true);
+    expect(by('fix-log-level').command).toContain('.bak');
+    expect(by('fix-log-level').command).toContain('INFO');
   });
 });

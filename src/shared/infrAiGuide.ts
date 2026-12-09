@@ -3,7 +3,8 @@
  * contrato dessas ações, a validação (o Hub só aceita o que está na lista e com valores válidos), a mensagem de contexto
  * (sempre com credenciais mascaradas) e a leitura da resposta. Quem executa é a tela, com confirmação nos pontos de risco.
  */
-import type { InfrEnvCheck } from './infrEnvCheck';
+import { describeStop, type InfrEnvCheck } from './infrEnvCheck';
+import { exitCause } from './infrExitCause';
 import { maskDiagnostic } from './infrDiagnostic';
 import { knownFailuresPrompt, matchKnownFailures } from './infrAiKnownFailures';
 import { maskUrlCredentials } from './infrFeatureArtifacts';
@@ -58,6 +59,12 @@ export function describeEnvCheckForAi(check: InfrEnvCheck): NonNullable<GuideCon
         ? `${c.container}: ${c.state ?? '?'}${c.health ? `/${c.health}` : ''}, reinícios ${c.restarts ?? 0}, portas ${c.ports.join(' ') || 'nenhuma'}`
         : `${c.container}: não existe`
     );
+    const stop = describeStop(c);
+    if (stop) lines.push(`  parada: ${stop}`);
+    const cause = exitCause(c, check.containers.find((o) => o.role === 'oracle'));
+    if (cause) lines.push(`  causa provável: ${cause.verdict} ${cause.next}`);
+    if (c.logLevel) lines.push(`  nível de log: ${c.logLevel}`);
+    if (c.exists && c.state !== 'running') lines.push(...(c.entryLines ?? []).slice(-6).map((l) => `  entrypoint: ${l}`));
     if (c.exists && c.state !== 'running') lines.push(...c.logTail.slice(-8).map((l) => `  log: ${l}`));
   }
   if (check.wtaHttp) lines.push(`WTA HTTP ${check.wtaHttp.url}: ${check.wtaHttp.status ?? check.wtaHttp.error ?? 'sem resposta'}`);

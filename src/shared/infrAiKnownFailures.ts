@@ -100,8 +100,8 @@ export const KNOWN_FAILURES: KnownFailure[] = [
     id: 11,
     name: 'memória do WSL',
     symptom: 'container "Exited (137)" / OOMKilled / "Killed"; vários ambientes no ar.',
-    cause: '137 é falta de memória (ou docker stop): dois Oracles, dois WTAs (-Xmx2g) e WSH estouram a memória do WSL.',
-    fix: 'ver free -m, parar um ambiente que não está em uso (descreva docker stop no texto) ou aumentar memory= no .wslconfig e reiniciar o WSL (wsl --shutdown, no texto).',
+    cause: '137 só é falta de memória com OOMKilled=true (docker inspect); dois Oracles, dois WTAs (-Xmx2g) e WSH estouram a memória do WSL. Com OOMKilled=false e "SIGTERM received" ou "Stopping container" no log, foi docker stop, não memória.',
+    fix: 'confirmar com docker inspect -f "{{.State.OOMKilled}}" <container>; se for false e o log tem SIGTERM, só dar docker start (banco primeiro). Se for true, ver free -m, parar um ambiente que não está em uso (descreva docker stop no texto) ou aumentar memory= no .wslconfig e reiniciar o WSL (wsl --shutdown, no texto).',
     pattern: /Exited \(137\)|OOMKilled|\b137\b.*(?:exit|sa[ií]u)|\bKilled\b/i
   },
   {
@@ -120,6 +120,31 @@ export const KNOWN_FAILURES: KnownFailure[] = [
     cause: 'o Karaf travou: bundles (Spring DM/blueprint) estouraram o tempo esperando serviços de outros bundles que não aparecem. Diferente do Karaf ainda subindo (item 7): aqui o tempo passou e não vai terminar sozinho.',
     fix: 'ver os bundles citados com docker logs --tail 200 wta-<nome>; reiniciar o WTA (docker restart wta-<nome>) às vezes destrava; se o mesmo bundle estoura de novo, falta uma feature ou um serviço de que ele depende (conferir a lista de features da versão e o WSH/Oracle no ar).',
     pattern: /O WTA não termina de subir|has timed out waiting|pacotes em transi/i
+  },
+  {
+    id: 14,
+    name: 'WTA cai sozinho com o log em TRACE',
+    symptom:
+      'o WTA fica "Exited (1)" uns 90 s depois de subir (parecia travado na subida); o fim do docker logs tem "tail: ... has been replaced; following new file", "tail: ...: cannot seek to offset 0: Bad file descriptor" e "Recursive call to appender PaxOsgi"; o log é só linhas DEBUG/TRACE de JSP.',
+    cause: 'com log4j2.rootLogger.level = TRACE o Karaf gira o log de 32 MB várias vezes por segundo; o tail -F que sustenta o container (PID 1 do entrypoint) perde o arquivo, sai com 1 e leva o container.',
+    fix: 'com o container parado, trocar log4j2.rootLogger.level para INFO em etc/org.ops4j.pax.logging.cfg (dentro do WTA_HOME) e dar docker start. A edição é do usuário: descreva no texto, não em commands. A causa de fundo é da imagem do INFR-Docker.',
+    pattern: /tail: .*(?:Bad file descriptor|cannot seek)|has been replaced;\s+following new file|Recursive call to appender PaxOsgi/i
+  },
+  {
+    id: 15,
+    name: 'pool de conexões não criado',
+    symptom: '"Falha ao criar Pool de Conex..." para o tenant do banco, "Could not determine driver to use" ou ORA-NNNNN no log do WTA; vários bundles em Failure.',
+    cause: 'o WTA não conseguiu abrir conexão com o banco (host, serviço, usuário ou driver). Os bundles em Failure em cascata, com a autenticação primeiro, costumam ser consequência dessa falha e não problemas separados.',
+    fix: 'conferir o Oracle do mesmo ambiente (docker ps, saudável) e os DB_* do wta.env (só se estão definidos, nunca repetir a senha); corrigir a primeira falha do log e reiniciar o WTA depois. Cuidado: o console em localhost:8101 pode ser de outro ambiente (ver quem publica a porta com docker ps).',
+    pattern: /Falha ao criar Pool de Conex|Could not determine driver to use|ORA-\d{5}/i
+  },
+  {
+    id: 16,
+    name: 'variável obrigatória não definida',
+    symptom: "[ERRO] Variável obrigatória 'DB_USER' não definida no wta.env no começo do log; o container sai com código 1 logo ao ligar.",
+    cause: 'o container foi criado sem o wta.env completo (DB_USER, DB_PASSWORD ou outra variável vazia) e o validate_env do entrypoint sai com 1.',
+    fix: 'ver quais variáveis estão vazias com docker inspect (só definida/vazia, nunca o valor) e recriar o container com o wta.env correto; recriar apaga o container, descreva no texto e só do ambiente em questão.',
+    pattern: /Vari[aá]vel obrigat[oó]ria '?.+'? n[aã]o definida/i
   }
 ];
 
