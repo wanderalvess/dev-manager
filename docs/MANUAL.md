@@ -6,7 +6,7 @@ Fontes usadas (todas enviadas pelo time):
 - **[WSH]** *WSH – Winthor Smart Hub – Integrações* (PDF do TDN, 114 páginas).
 - **[WTA]** *Tutorial WinThor Anywhere v1.11* (PDF, PC Sistemas, 2019).
 
-> **O que este manual não cobre.** Nenhuma das fontes explica como configurar **trava (lock) no Karaf** nem como **apontar o Karaf para um banco específico**. Essas seções estão em [Lacunas](#lacunas-o-que-ainda-falta-nas-fontes). A página da Central de Atendimento (seção *Linha Winthor*) recusou acesso automatizado e não foi lida.
+> **O que este manual não cobre.** Nenhuma das fontes explica como **apontar o Karaf para um banco específico**. O nível de log (TRACE) do Karaf está na seção do WTA, mas vem do repositório, não dos PDFs. Essas seções estão em [Lacunas](#lacunas-o-que-ainda-falta-nas-fontes). A página da Central de Atendimento (seção *Linha Winthor*) recusou acesso automatizado e não foi lida.
 >
 > **Segredos.** Os PDFs trazem senhas, `client_secret`, senha de certificado e usuário do BUS. Elas **não foram copiadas** aqui. Pegue-as no documento original ou com o responsável do time.
 
@@ -102,6 +102,29 @@ Na tela de boas-vindas digite `1` e Enter; o resto é pergunta e resposta, com o
 ### Rotinas do WinThor dentro do WTA [WTA]
 
 Para abrir rotinas do WinThor (não web) pelo menu do WTA, o terminal precisa ser Windows, com WinThor e **WinThor Start** instalados. Se faltar, o WTA oferece o instalador: *Modo Padrão* (estação própria) ou *Modo Navegador* (terminal server). Um ícone aparece ao lado do relógio.
+
+### Nível de log do Karaf (TRACE) [Hub]
+
+> Esta seção **não vem dos PDFs**: vem da investigação registrada em `docs/plano-diagnostico-queda-wta-infr.md` (caso de 2026-12-08, WTA em Docker) e do catálogo de comandos do Hub (`src/shared/containerCommandSuggestions.ts`). Os caminhos são os do WTA do INFR-Docker (`/opt/pcsist/produtos/winthor`); confira no seu ambiente.
+
+- O nível fica em `etc/org.ops4j.pax.logging.cfg`, na chave `log4j2.rootLogger.level`.
+- **Em `TRACE` o log vira uma enxurrada:** o Karaf girou o arquivo de 32 MB várias vezes por segundo (~800 mil linhas em ~30 s) e derrubou o `tail -F` do container, que caiu sozinho. Use `INFO` no dia a dia e `TRACE` só por poucos minutos, para diagnosticar.
+- Ver o nível atual:
+
+```bash
+grep rootLogger <WTA_HOME>/etc/org.ops4j.pax.logging.cfg
+<WTA_HOME>/bin/client "log:get"
+```
+
+- Mudar **sem editar o arquivo** (vale até reiniciar; o cliente do Karaf aceita o comando como argumento e sai):
+
+```bash
+<WTA_HOME>/bin/client "log:set TRACE"
+<WTA_HOME>/bin/client "log:set INFO"
+```
+
+- Para fixar, troque `log4j2.rootLogger.level` no arquivo (com o container parado, se for Docker) e reinicie.
+- No Hub, a tela de containers tem chips ERROR/WARN/INFO/DEBUG/TRACE e "ocultar DEBUG/TRACE" para achar o `ERROR` em um log em TRACE.
 
 ## 5. WSH (Winthor Smart Hub)
 
@@ -337,7 +360,7 @@ Peça o pacote ao DEV/QA do SYNC. Exige o PDV Omni instalado [CI].
 
 Nada nos três PDFs explica o que segue; **não inventei os passos**.
 
-1. **Trava (lock) no Karaf.** Falta saber o que "trava" significa para o time (lock de instância do Karaf, trava de deploy de bundle, trava de integração?) e onde está documentado. Se for o lock de instância do Karaf, a configuração fica em `etc/system.properties` (`karaf.lock`, `karaf.lock.class` etc.); isso é conhecimento geral do Apache Karaf, **não vem das suas fontes**, e precisa ser conferido na versão do WTA.
+1. **Nível de log (TRACE) no Karaf.** Estava como "trava" por engano; é *trace*. Está na seção [Nível de log do Karaf](#nível-de-log-do-karaf-trace-hub), mas **não vem dos PDFs**: vem dos documentos do próprio repositório. Falta confirmar caminhos e comandos no WTA do cliente.
 2. **Apontar o Karaf para um banco específico.** O WTA guarda a conexão informada no instalador (usuário, senha, host, porta, alias ou TNS), mas as fontes não dizem em qual arquivo do Karaf ela fica nem como trocá-la depois de instalado. Para o WSH, a resposta está em `dbConfig.properties` ([seção 5](#5-wsh-winthor-smart-hub)).
 3. **Artigos da Central de Atendimento (seção Linha Winthor).** O acesso automatizado foi recusado. Se você colar o texto dos artigos sobre Karaf, trava e banco, eu os incorporo.
 4. **Oracle 11g:** só há o processo de chamado, sem o passo a passo da instalação em si.

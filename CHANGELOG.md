@@ -6,7 +6,7 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 
 ## [1.96.0] - 2026-12-09
 ### Adicionado
-- **Guia "Montagem do ambiente WinThor" na Ajuda**: em *Ajuda → Guias passo a passo*, o passo a passo de montar o ambiente (Oracle e WinThor por chamado, WTA, WSH com as rotinas 2650 e 2660, SiTef, PDV Omni, servidor 2099 e PDVSync), a primeira venda e uma tabela de onde baixar cada peça. É feito a partir dos documentos do time; senhas e segredos ficam de fora. Trava no Karaf e troca de banco no Karaf ainda não estão cobertos. O mesmo conteúdo está em `docs/MANUAL.md`.
+- **Guia "Montagem do ambiente WinThor" na Ajuda**: em *Ajuda → Guias passo a passo*, o passo a passo de montar o ambiente (Oracle e WinThor por chamado, WTA, WSH com as rotinas 2650 e 2660, SiTef, PDV Omni, servidor 2099 e PDVSync), a primeira venda e uma tabela de onde baixar cada peça. É feito a partir dos documentos do time; senhas e segredos ficam de fora. O nível de log (TRACE) do Karaf entra a partir dos documentos do próprio Hub; apontar o Karaf para outro banco ainda não está coberto. O mesmo conteúdo está em `docs/MANUAL.md`.
 
 ### Alterado
 - **Documentação reorganizada em um menu lateral**: as três abas (*Documentação local*, *Base compartilhada* e *Divergências*) viraram quatro áreas — *Biblioteca*, *Perguntar*, *Divergências* e *Fontes & índice*. A *Biblioteca* mostra todos os documentos com as fontes como filtros (com contagem), a árvore de pastas e a lista; busca e "Perguntar à IA" continuam no topo dela. Configurações, sincronizações, indexação e o aviso do modelo offline ficam em *Fontes & índice*, fora do caminho de quem só quer ler.

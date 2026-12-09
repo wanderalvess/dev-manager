@@ -18,7 +18,7 @@ export const SETUP_GUIDE_SOURCES =
   'Baseado em três documentos do time: "Configuração inicial integração", o TDN do Winthor Smart Hub e o "Tutorial WinThor Anywhere v1.11". Senhas, client secret e tokens ficam nos documentos originais.';
 
 export const SETUP_GUIDE_GAPS =
-  'Trava (lock) no Karaf e apontar o Karaf para um banco específico não estão nesses documentos, então este guia não ensina esses dois passos. Para o WSH, o banco é definido no dbConfig.properties (seção WSH).';
+  'Apontar o Karaf para um banco específico não está nesses documentos, então este guia não ensina esse passo. Para o WSH, o banco é definido no dbConfig.properties (seção WSH). O nível de log do Karaf (TRACE) vem dos documentos do próprio Hub, não dos três documentos do time.';
 
 export const SETUP_SECTIONS: SetupSection[] = [
   {
@@ -77,6 +77,30 @@ export const SETUP_SECTIONS: SetupSection[] = [
         kind: 'note',
         text: 'Linux por console: rode os dois comandos acima, digite 1 na boas-vindas e responda às perguntas, que seguem os mesmos passos. Rotinas do WinThor (não web) pelo menu do WTA só abrem em Windows com WinThor Start instalado.'
       }
+    ]
+  },
+  {
+    id: 'trace',
+    label: 'Log TRACE do Karaf',
+    title: 'Nível de log do Karaf (TRACE)',
+    blocks: [
+      {
+        kind: 'note',
+        text: 'Esta parte vem da investigação do Hub com um WTA em Docker (2026-12-08), não dos documentos do time. Os caminhos são os do WTA do INFR-Docker (/opt/pcsist/produtos/winthor); confira no seu ambiente.'
+      },
+      {
+        kind: 'ul',
+        items: [
+          'O nível fica em etc/org.ops4j.pax.logging.cfg, na chave log4j2.rootLogger.level.',
+          'Em TRACE o Karaf gira o arquivo de log de 32 MB várias vezes por segundo (~800 mil linhas em ~30 s) e pode derrubar o container. Use INFO no dia a dia e TRACE só por poucos minutos.',
+          'Para fixar o nível, troque a chave no arquivo (com o container parado, se for Docker) e reinicie.'
+        ]
+      },
+      {
+        kind: 'code',
+        text: '# ver o nível atual\ngrep rootLogger <WTA_HOME>/etc/org.ops4j.pax.logging.cfg\n<WTA_HOME>/bin/client "log:get"\n\n# mudar sem editar o arquivo (vale até reiniciar)\n<WTA_HOME>/bin/client "log:set TRACE"\n<WTA_HOME>/bin/client "log:set INFO"'
+      },
+      { kind: 'p', text: 'Na tela de containers do Hub, os chips ERROR, WARN, INFO, DEBUG e TRACE e o "ocultar DEBUG/TRACE" ajudam a achar o ERROR em um log em TRACE.' }
     ]
   },
   {
