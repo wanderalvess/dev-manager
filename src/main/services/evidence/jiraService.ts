@@ -1,0 +1,159 @@
+import fs from 'fs';
+import path from 'path';
+import { buildJiraAuthorization, resolveJiraSources } from '../../../shared/integrationCredentials';
+import { EVIDENCE_JIRA_MAX_VIDEO_BYTES, evidenceReportBase, normalizeJiraKey, type EvidenceJiraIssue, type EvidenceJiraPreview, type EvidenceJiraPreviewAttachment, type EvidenceJiraResult, type EvidenceReportFiles } from '../../../shared/evidenceTypes';
+import { describeJiraError, pickJiraSource } from '../../../shared/jiraToday';
+import { isSafeUrl } from '../../utils/security';
+import { buildJiraComment } from './evidenceReport';
+import type { EvidenceServiceDeps } from './dependencies';
+import type { EvidenceReportService } from './reportService';
+import type { EvidenceSessionStore } from './sessionStore';
+
+async function jiraDetail(res: { text?: () => Promise<string> }): Promise<string> {
+  try {
+    const body = JSON.parse((await res.text?.()) ?? '') as { errorMessages?: string[]; errors?: Record<string, string>; message?: string };
+    const first = body.errorMessages?.[0] ?? Object.values(body.errors ?? {})[0] ?? body.message ?? '';
+    return String(first).replace(/\s+/g, ' ').trim().slice(0, 160);
+  } catch {
+    return '';
+  }
+}
+
+class JiraStepError extends Error {
+  constructor(
+    readonly step: 'attach' | 'comment',
+    readonly status: number,
+    readonly detail: string,
+    readonly file?: string,
+    readonly url?: string
+  ) {
+    super(`HTTP ${status}`);
+  }
+
+  describe(alreadyAttached: readonly string[]): string {
+    const where = this.url ? ` Endereço chamado: ${this.url}. Se o seu Jira usa um caminho extra (ex.: /jira), inclua-o na URL base.` : '';
+    const why = this.detail ? ` Resposta do Jira: "${this.detail}".` : '';
+    if (this.status === 401) return 'O Jira recusou o token (HTTP 401). Confira o token em Configurações › Integrações & Tokens.';
+    if (this.step === 'attach') {
+      const cause = this.status === 403 || this.status === 404 ? ' Costuma ser anexo desativado no Jira ou falta da permissão "Criar anexos" nessa tarefa.' : '';
+      const state = alreadyAttached.length ? ` Já foram enviados: ${alreadyAttached.join(', ')}.` : ' Nada foi publicado ainda; dá para publicar só o comentário.';
+      return `O Jira não aceitou o anexo${this.file ? ` ${this.file}` : ''} (HTTP ${this.status}).${cause}${why}${where}${state}`;
+    }
+    const cause = this.status === 403 || this.status === 404 ? ' Costuma ser falta da permissão "Adicionar comentários" nessa tarefa.' : '';
+    const sent = alreadyAttached.length ? ` Os anexos já foram enviados (${alreadyAttached.join(', ')}): ao tentar de novo, vão duplicar.` : '';
+    return `O Jira não aceitou o comentário (HTTP ${this.status}).${cause}${why}${where}${sent}`;
+  }
+}
+
+export class EvidenceJiraService {
+  constructor(
+    private readonly sessions: EvidenceSessionStore,
+    private readonly reports: EvidenceReportService,
+    private readonly deps: EvidenceServiceDeps
+  ) {}
+
+  previewJiraPublication(id: string, includeVideos: boolean, attachFiles = true): EvidenceJiraPreview {
+    const session = this.sessions.get(id);
+    const dir = this.sessions.getSessionDir(id);
+    const attachments: EvidenceJiraPreviewAttachment[] = attachFiles ? [{ name: `${evidenceReportBase('document', session.task)}.pdf`, kind: 'report' }] : [];
+    if (attachFiles && includeVideos) {
+      for (const video of session.videos) {
+        const file = path.join(dir, video);
+        if (!fs.existsSync(file)) continue;
+        const sizeBytes = fs.statSync(file).size;
+        attachments.push({ name: video, kind: 'video', sizeBytes, skipped: sizeBytes > EVIDENCE_JIRA_MAX_VIDEO_BYTES });
+      }
+    }
+    const comment = buildJiraComment(session, attachments.filter((a) => !a.skipped).map((a) => a.name));
+    return { comment, attachments };
+  }
+
+  async publishToJira(id: string, rawKey: string, opts: { includeVideos: boolean; attachFiles?: boolean }): Promise<EvidenceJiraResult> {
+    const issueKey = normalizeJiraKey(rawKey);
+    if (!issueKey) return { success: false, error: 'Chave do Jira inválida (ex.: WT-123).' };
+    const source = pickJiraSource(resolveJiraSources(this.deps.getSettings()));
+    if (!source) return { success: false, error: 'Cadastre o token do Jira em Configurações › Integrações & Tokens.' };
+    const baseUrl = source.baseUrl.trim().replace(/\/+$/, '');
+    if (!isSafeUrl(baseUrl)) return { success: false, error: 'URL do Jira inválida.' };
+
+    const attached: string[] = [];
+    try {
+      const session = this.sessions.get(id);
+      const dir = this.sessions.getSessionDir(id);
+      const attachFiles = opts.attachFiles !== false;
+      let report: EvidenceReportFiles | null = null;
+      if (attachFiles) {
+        try {
+          report = await this.reports.generateReport(id, true);
+        } catch (err) {
+          const why = err instanceof Error && err.message ? ` (${err.message})` : '';
+          return {
+            success: false,
+            failedStep: 'report',
+            attached,
+            error: `Não consegui gerar o relatório em PDF${why}. Nada foi publicado; dá para publicar só o comentário e anexar o relatório à mão (ele fica na pasta da evidência).`
+          };
+        }
+      }
+      const files = report ? [report.pdf ?? report.html] : [];
+      const skipped: string[] = [];
+      if (attachFiles && opts.includeVideos) {
+        for (const video of session.videos) {
+          const file = path.join(dir, video);
+          if (!fs.existsSync(file)) continue;
+          if (fs.statSync(file).size > EVIDENCE_JIRA_MAX_VIDEO_BYTES) skipped.push(video);
+          else files.push(file);
+        }
+      }
+
+      const headers = { Authorization: buildJiraAuthorization(source.authToken), 'X-Atlassian-Token': 'no-check' };
+      for (const file of files) {
+        const form = new FormData();
+        const name = path.basename(file);
+        form.append('file', new Blob([new Uint8Array(fs.readFileSync(file))]), name);
+        const url = `${baseUrl}/rest/api/2/issue/${issueKey}/attachments`;
+        const res = await this.deps.fetchImpl(url, { method: 'POST', headers, body: form });
+        if (!res.ok) throw new JiraStepError('attach', res.status, await jiraDetail(res), name, url);
+        attached.push(name);
+      }
+
+      const commentUrl = `${baseUrl}/rest/api/2/issue/${issueKey}/comment`;
+      const res = await this.deps.fetchImpl(commentUrl, {
+        method: 'POST',
+        headers: { Authorization: headers.Authorization, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body: buildJiraComment(session, attached) })
+      });
+      if (!res.ok) throw new JiraStepError('comment', res.status, await jiraDetail(res), undefined, commentUrl);
+      return { success: true, issueKey, attached, skipped };
+    } catch (err) {
+      if (err instanceof JiraStepError) return { success: false, error: err.describe(attached), failedStep: err.step, attached };
+      return { success: false, error: describeJiraError(err) };
+    }
+  }
+
+  async lookupIssue(rawKey: string): Promise<EvidenceJiraIssue> {
+    const issueKey = normalizeJiraKey(rawKey);
+    if (!issueKey) return { success: false, error: 'Chave do Jira inválida (ex.: WT-123).' };
+    const source = pickJiraSource(resolveJiraSources(this.deps.getSettings()));
+    if (!source) return { success: false, error: 'Cadastre o token do Jira em Configurações › Integrações & Tokens.' };
+    const baseUrl = source.baseUrl.trim().replace(/\/+$/, '');
+    if (!isSafeUrl(baseUrl)) return { success: false, error: 'URL do Jira inválida.' };
+    try {
+      const res = await this.deps.fetchImpl(`${baseUrl}/rest/api/2/issue/${issueKey}?fields=summary,status,assignee`, {
+        headers: { Authorization: buildJiraAuthorization(source.authToken), Accept: 'application/json' }
+      });
+      if (res.status === 404) return { success: false, error: `Issue ${issueKey} não encontrada.` };
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as { fields?: { summary?: string; status?: { name?: string }; assignee?: { displayName?: string } } };
+      return {
+        success: true,
+        issueKey,
+        summary: data.fields?.summary,
+        status: data.fields?.status?.name,
+        assignee: data.fields?.assignee?.displayName
+      };
+    } catch (err) {
+      return { success: false, error: describeJiraError(err) };
+    }
+  }
+}

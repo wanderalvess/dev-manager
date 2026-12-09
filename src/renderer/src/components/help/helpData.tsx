@@ -15,6 +15,7 @@ import { getKnowledgeBaseFaq } from './faq/knowledgeBaseFaq';
 import { getIntegrationTraceFaq } from './faq/integrationTraceFaq';
 import { getAuthLockoutFaq } from './faq/authLockoutFaq';
 import { getApiScenarioFaq } from './faq/apiScenarioFaq';
+import { getScenarioEvidenceFaq } from './faq/scenarioEvidenceFaq';
 import { getRemoteControlFaq } from './faq/remoteControlFaq';
 import { getDeployCancellationFaq } from './faq/deployCancellationFaq';
 import { getUpdateFaq } from './faq/updateFaq';
@@ -1786,6 +1787,7 @@ export function getFaqList({
     ...getIntegrationTraceFaq(onNavigate),
     ...getAuthLockoutFaq(),
     ...getApiScenarioFaq(),
+    ...getScenarioEvidenceFaq(),
     ...getDeployCancellationFaq(onNavigate),
     ...getInfrVersionFaq(),
     ...getUpdateFaq(handleOpenLink),
