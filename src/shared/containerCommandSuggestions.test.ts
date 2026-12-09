@@ -48,9 +48,13 @@ describe('catálogo de comandos', () => {
     expect(CONTAINER_COMMAND_SUGGESTIONS.find((x) => x.id === 'wsh-db-config')?.maskOutput).toBe(true);
   });
 
-  it('comandos do Oracle rodam como o usuário oracle, nunca como root', () => {
+  it('comandos do Oracle rodam como oracle, com su só quando o container entra como root', () => {
     const ora = CONTAINER_COMMAND_SUGGESTIONS.filter((x) => x.kind === 'oracle');
     expect(ora.length).toBeGreaterThan(0);
-    for (const x of ora) expect(x.command).toMatch(/^su -p oracle -c "\$ORACLE_HOME\/bin\//);
+    for (const x of ora) {
+      expect(x.command).toContain('su -p oracle -c');
+      expect(x.command).toContain('[ "$(id -un)" = oracle ]');
+      expect(x.command).toContain('ora "$ORACLE_HOME/bin/');
+    }
   });
 });
