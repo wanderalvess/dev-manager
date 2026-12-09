@@ -111,7 +111,14 @@ Proposta: entregar o primeiro, manter o externo como "Abrir no Windows Terminal"
   Os caminhos do WTA (`/opt/pcsist/produtos/winthor`) vêm do `entrypoint.sh` do INFR-Docker: ficam numa constante documentada como suposição, como as do ADR 0004.
 - [x] **C4 Segurança.** Texto livre só pelo Electron (IPC). Servidor HTTP e MCP, se expuserem algo, só os comandos do catálogo **de leitura, por id**
   (a tela/cliente nunca manda o texto) (D3). Saída copiada/exportada passa por `maskDiagnostic`. Registrar a decisão em um ADR novo (0005) quando implementar.
-- [ ] **C5 Spike do terminal interativo.** xterm.js + node-pty: custo de build, instalador, comportamento no WSL, e se vale. Só depois de C1 a C4 em uso.
+- [x] **C5 Spike do terminal interativo (estudo no repositório, sem instalar nada).** xterm.js + node-pty: custo de build, instalador, comportamento no WSL, e se vale. Só depois de C1 a C4 em uso.
+  Achados em 2026-12-09: Electron 44 e electron-builder 26 (alvos nsis e portable); o projeto não tem xterm.js nem node-pty;
+  nesta máquina há Node 22 e Python, mas não achei o compilador C++ do Windows (`cl`), que o node-pty precisa se não houver binário
+  pronto para o Electron 44. Já existe precedente de módulo nativo desempacotado do asar (`asarUnpack` do onnxruntime e do tokenizers),
+  então o empacotamento comporta mais um. Sem PTY, `spawn` com `-it` falha ("the input device is not a TTY"): o Console atual usa
+  `docker exec` sem `-t` de propósito. **Não testado:** compilar ou baixar o node-pty para o Electron 44, nem o ConPTY com `wsl docker exec -it`.
+  **Recomendação:** adiar (D4). O Console sem TTY cobre os comandos do dia a dia e o terminal externo cobre os interativos; só reabrir
+  se alguém pedir vim/sqlplus interativo dentro do Hub. Se reabrir, o primeiro teste é instalar `node-pty` e rodar `electron-rebuild`.
 - Testes: catálogo (cada item tem risco e comando válido, sem segredos), `docker:exec` (validação de id, shell, limites) com `vi.fn()` nos dublês.
 - Pronto quando: no container do WTA o usuário abre Console, clica "Falhas no Karaf" e vê o resultado sem sair do Hub.
 
