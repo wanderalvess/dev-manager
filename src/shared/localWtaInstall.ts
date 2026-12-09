@@ -1,0 +1,221 @@
+/**
+ * Instalação do WTA (WinThor Anywhere) no Windows a partir do Hub (decisão 0006). O instalador oficial é um IzPack;
+ * aqui ficam as respostas que ele pede, a conferência delas e o arquivo de respostas da instalação automática.
+ * Lógica pura: quem baixa, extrai e executa é o LocalWtaInstallService.
+ */
+
+/** Instalador oficial para Windows, no mesmo bucket público do WSH (sempre a versão mais recente). */
+export const WTA_INSTALLER_URL = 'https://storage.googleapis.com/artefatos-winthor/WTA-WinThorAnywhere/windows/winthor-setup.zip';
+export const WTA_INSTALLER_EXE = 'winthor-setup.exe';
+export const WTA_INSTALLER_JAR = 'winthor-setup-full.jar';
+/** Pasta que o instalador sugere; só é usada como valor inicial do formulário. */
+export const WTA_DEFAULT_INSTALL_PATH = 'C:\\pcsist\\produtos\\winthor';
+
+export interface LocalWtaAnswers {
+  /** true: conexão pelo alias do tnsnames.ora; false: host, porta e SID */
+  useTns: boolean;
+  tnsnamesPath: string;
+  alias: string;
+  dbHost: string;
+  dbPort: string;
+  dbSid: string;
+  dbUser: string;
+  /** Usada só na hora de instalar; nunca é guardada pelo Hub */
+  dbPassword: string;
+  loja: string;
+  empresa: string;
+  httpPort: string;
+  sshPort: string;
+  rmiPort: string;
+  brokerPort: string;
+  installPath: string;
+}
+
+export const WTA_DEFAULT_ANSWERS: LocalWtaAnswers = {
+  useTns: true,
+  tnsnamesPath: '',
+  alias: '',
+  dbHost: 'localhost',
+  dbPort: '1521',
+  dbSid: '',
+  dbUser: '',
+  dbPassword: '',
+  loja: '',
+  empresa: '',
+  httpPort: '80',
+  sshPort: '8101',
+  rmiPort: '1099',
+  brokerPort: '61616',
+  installPath: WTA_DEFAULT_INSTALL_PATH
+};
+
+const PORT_FIELDS = [
+  ['httpPort', 'HTTP'],
+  ['sshPort', 'SSH'],
+  ['rmiPort', 'RMI'],
+  ['brokerPort', 'do mensageiro']
+] as const;
+
+const validPort = (value: string) => /^\d{1,5}$/.test(value.trim()) && Number(value) >= 1 && Number(value) <= 65535;
+
+/** Portas que o WTA vai ocupar, na ordem do formulário. */
+export function wtaAnswerPorts(a: LocalWtaAnswers): number[] {
+  return PORT_FIELDS.map(([key]) => Number(a[key])).filter((n) => Number.isInteger(n) && n > 0);
+}
+
+/** O que falta ou está errado nas respostas (lista vazia = pode instalar). */
+export function validateWtaAnswers(a: LocalWtaAnswers): string[] {
+  const errors: string[] = [];
+  const blank = (v: string) => !v.trim();
+  if (a.useTns) {
+    if (blank(a.tnsnamesPath)) errors.push('Informe o arquivo tnsnames.ora.');
+    if (blank(a.alias)) errors.push('Escolha o alias do banco.');
+  } else {
+    if (blank(a.dbHost)) errors.push('Informe o endereço do banco.');
+    if (!validPort(a.dbPort)) errors.push('A porta do banco precisa ser um número entre 1 e 65535.');
+    if (blank(a.dbSid)) errors.push('Informe o SID ou nome do serviço do banco.');
+  }
+  if (blank(a.dbUser)) errors.push('Informe o usuário do banco.');
+  if (!a.dbPassword) errors.push('Informe a senha do banco.');
+  if (blank(a.loja)) errors.push('Informe a loja (a mesma do login do WinThor).');
+  if (blank(a.empresa)) errors.push('Informe a empresa (a mesma do login do WinThor).');
+  for (const [key, label] of PORT_FIELDS) {
+    if (!validPort(a[key])) errors.push(`A porta ${label} precisa ser um número entre 1 e 65535.`);
+  }
+  const ports = wtaAnswerPorts(a);
+  if (new Set(ports).size !== ports.length) errors.push('As portas do WTA não podem se repetir.');
+  if (!/^[A-Za-z]:\\[^<>"|?*]+$/.test(a.installPath.trim())) errors.push('A pasta de instalação precisa ser um caminho do Windows, como C:\\pcsist\\produtos\\winthor.');
+  return errors;
+}
+
+const xml = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\r\n]/g, ' ');
+const entry = (key: string, value: string) => `    <entry key="${key}" value="${xml(value)}"/>`;
+const USER_INPUT = 'com.izforge.izpack.panels.userinput.UserInputPanel';
+
+/**
+ * Arquivo de respostas (registro de instalação automática do IzPack 5) para o instalador do WTA: os mesmos painéis,
+ * na mesma ordem, com os valores que a pessoa informou. A chave dos tokens é gerada por quem chama, porque no modo
+ * automático não há garantia de que o instalador a gere. Contém a senha do banco: grave em arquivo temporário e apague.
+ */
+export function buildWtaAutoInstallXml(a: LocalWtaAnswers, jwtKey: string): string {
+  const database = a.useTns
+    ? [entry('isTNS', 'true'), entry('tnsnames', a.tnsnamesPath.trim()), entry('sid', a.alias.trim())]
+    : [entry('isTNS', 'false'), entry('hostname', a.dbHost.trim()), entry('port', a.dbPort.trim()), entry('sid', a.dbSid.trim())];
+  return [
+    '<?xml version="1.0" encoding="UTF-8" standalone="no"?>',
+    '<AutomatedInstallation langpack="prt">',
+    '  <com.izforge.izpack.panels.htmlhello.HTMLHelloPanel id="hello.panel"/>',
+    '  <com.izforge.izpack.panels.htmlinfo.HTMLInfoPanel id="system.panel"/>',
+    `  <${USER_INPUT} id="database.panel">`,
+    ...database,
+    entry('dbusername', a.dbUser.trim()),
+    entry('dbpassword', a.dbPassword),
+    entry('loja', a.loja.trim().toUpperCase()),
+    entry('empresa', a.empresa.trim().toUpperCase()),
+    `  </${USER_INPUT}>`,
+    `  <${USER_INPUT} id="account.panel">`,
+    entry('account.skip', 'true'),
+    `  </${USER_INPUT}>`,
+    `  <${USER_INPUT} id="server.panel">`,
+    entry('hostserver.use', 'false'),
+    entry('http', a.httpPort.trim()),
+    entry('ssh', a.sshPort.trim()),
+    entry('rmi', a.rmiPort.trim()),
+    entry('brokerport', a.brokerPort.trim()),
+    entry('jwtKey', jwtKey),
+    entry('useProxy', 'false'),
+    `  </${USER_INPUT}>`,
+    '  <com.izforge.izpack.panels.defaulttarget.DefaultTargetPanel id="DefaultTargetPanel_6">',
+    `    <installpath>${xml(a.installPath.trim())}</installpath>`,
+    '  </com.izforge.izpack.panels.defaulttarget.DefaultTargetPanel>',
+    '  <com.izforge.izpack.panels.packs.PacksPanel id="packs.panel">',
+    '    <pack index="0" name="WinThor" selected="true"/>',
+    '    <pack index="1" name="WinThor Uninstaller" selected="true"/>',
+    '    <pack index="2" name="ActiveMQ ARTEMIS" selected="true"/>',
+    '    <pack index="3" name="Windows JDK" selected="true"/>',
+    '  </com.izforge.izpack.panels.packs.PacksPanel>',
+    '  <com.izforge.izpack.panels.summary.SummaryPanel id="summary.panel"/>',
+    '  <com.izforge.izpack.panels.install.InstallPanel id="install.panel"/>',
+    '  <com.izforge.izpack.panels.process.ProcessPanel id="job.configuration"/>',
+    '  <br.com.pcsist.winthor.installer.components.panels.WTAFinalPanel id="finish.panel"/>',
+    '</AutomatedInstallation>',
+    ''
+  ].join('\n');
+}
+
+export interface WtaGuidedRow {
+  panel: string;
+  label: string;
+  value: string;
+}
+
+/** O que digitar em cada tela do instalador, para o modo "abrir o instalador" (a senha não aparece). */
+export function wtaGuidedRows(a: LocalWtaAnswers): WtaGuidedRow[] {
+  const db = 'Banco de dados';
+  const server = 'Servidor';
+  const rows: WtaGuidedRow[] = a.useTns
+    ? [
+        { panel: db, label: 'Usar TNS', value: 'marcado' },
+        { panel: db, label: 'Arquivo tnsnames', value: a.tnsnamesPath.trim() },
+        { panel: db, label: 'Alias', value: a.alias.trim() }
+      ]
+    : [
+        { panel: db, label: 'Endereço do banco', value: a.dbHost.trim() },
+        { panel: db, label: 'Porta', value: a.dbPort.trim() },
+        { panel: db, label: 'SID/Nome do Serviço', value: a.dbSid.trim() }
+      ];
+  rows.push(
+    { panel: db, label: 'Usuário do Banco', value: a.dbUser.trim() },
+    { panel: db, label: 'Senha do Banco', value: '(a que você informou)' },
+    { panel: db, label: 'Loja', value: a.loja.trim().toUpperCase() },
+    { panel: db, label: 'Empresa', value: a.empresa.trim().toUpperCase() },
+    { panel: 'Administrador', label: 'Não desejo informar um usuário do sistema', value: 'marcado' },
+    { panel: server, label: 'Porta HTTP', value: a.httpPort.trim() },
+    { panel: server, label: 'Porta SSH', value: a.sshPort.trim() },
+    { panel: server, label: 'Porta RMI', value: a.rmiPort.trim() },
+    { panel: server, label: 'Porta Mensageiro', value: a.brokerPort.trim() },
+    { panel: 'Pasta', label: 'Caminho de instalação', value: a.installPath.trim() }
+  );
+  return rows.filter((r) => r.value);
+}
+
+/** Tira a senha de um texto (saída do instalador) antes de mostrar ou guardar. */
+export function scrubSecret(text: string, secret: string): string {
+  return secret ? text.split(secret).join('********') : text;
+}
+
+export interface LocalWtaProgress {
+  message: string;
+  percent?: number;
+}
+
+export interface LocalWtaInspectResult {
+  success: boolean;
+  /** Já existe o serviço WinThor ou a pasta da instalação */
+  installed?: boolean;
+  root?: string;
+  isAdmin?: boolean;
+  /** Caminho do tnsnames.ora das Configurações, se existir */
+  tnsnamesPath?: string;
+  error?: string;
+}
+
+export interface LocalWtaPortsResult {
+  success: boolean;
+  /** Portas das respostas que já estão em uso neste computador */
+  busy: number[];
+  error?: string;
+}
+
+export interface LocalWtaInstallResult {
+  success: boolean;
+  /** Instalação automática: código de saída do instalador */
+  exitCode?: number;
+  /** O serviço WinThor apareceu depois da instalação */
+  serviceFound?: boolean;
+  logTail?: string;
+  /** Modo guiado: instalador baixado */
+  file?: string;
+  opened?: boolean;
+  error?: string;
+}

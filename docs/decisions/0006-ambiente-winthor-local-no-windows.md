@@ -145,5 +145,41 @@ tudo do modo containers (lista de versões publicadas, download do instalador, l
   injetadas) e `components/winthor/LocalWshUpdatePanel.tsx`.
 
 **Em aberto desta parte:** o nome e o lugar do jar numa instalação real (assumido `winthor-integracao-core.jar` na
-raiz da pasta do WSH); o instalador do WTA (se aceita rodar sem telas e se há endereço direto de download); instalar
-o WSH sem telas.
+raiz da pasta do WSH); instalar o WSH sem telas.
+
+## Instalação semiautônoma: WTA (2026-12-09)
+
+No assistente do modo local, quando não há WTA instalado, aparece **Instalar o WTA**: a pessoa informa só o que o
+instalador pediria (conexão do banco por `tnsnames.ora` + alias ou por endereço/porta/SID, usuário e senha do banco,
+loja, empresa, as quatro portas e a pasta) e escolhe um de dois caminhos.
+
+- **Instalar automaticamente.** O Hub baixa o instalador oficial (zip público no mesmo bucket do WSH, ~420 MB,
+  sempre a versão mais recente), desempacota e roda o Java que vem dentro dele com um arquivo de respostas
+  (`java -jar winthor-setup-full.jar respostas.xml`). O instalador é um IzPack 5 e esse é o modo de instalação
+  automática do próprio IzPack; o instalador continua fazendo tudo o que faz com telas (valida o banco, copia os
+  arquivos, cria e liga os serviços do WinThor e do mensageiro, abre a regra de firewall).
+- **Baixar e abrir o instalador.** O Hub baixa, abre e mostra uma tabela com o que digitar em cada tela.
+
+Regras:
+
+- **Isto muda a regra "o Hub não executa instalador"** que valia até o WSH: aqui o Hub executa o instalador do WTA,
+  sempre depois de uma confirmação que diz o que ele vai fazer na máquina.
+- A senha do banco fica só na memória da tela e num arquivo temporário de respostas, apagado ao fim (deu certo ou
+  não). Não vai para as Configurações nem para log; a saída do instalador é mostrada com a senha mascarada.
+- Só instala em máquina **sem WTA** (sem serviço `WinThor` e sem pasta de instalação), com o Hub como administrador
+  e com as portas livres (o Hub confere antes; porta ocupada por um container do WinThor é o caso comum).
+- O Hub considera feito quando o instalador escreve que terminou **e** o serviço `WinThor` passa a existir. Caso
+  contrário mostra o fim da saída do instalador e avisa que pode ter ficado instalação pela metade.
+- O usuário do Windows para o serviço ("Configuração do Administrador") é sempre pulado; a chave dos tokens é gerada
+  pelo Hub.
+- Só no aplicativo desktop.
+- Arquivos: `src/shared/localWtaInstall.ts` (respostas, validação e o arquivo de respostas),
+  `src/main/services/winthor/LocalWtaInstallService.ts` (com teste, dependências injetadas),
+  `src/main/ipc/handlers/localWtaHandlers.ts` e `components/winthor/LocalWtaInstallPanel.tsx`.
+
+**Em aberto desta parte:** a instalação automática **nunca foi executada**. O formato do arquivo de respostas (ids
+dos painéis, nomes das variáveis e dos pacotes) foi tirado de dentro do instalador 40.0.7.2 sem rodá-lo; falta o
+primeiro teste em um Windows sem WTA, de preferência uma máquina virtual. Pontos a observar nesse teste: se os
+validadores do instalador aceitam o modo sem telas, se a chave dos tokens gerada pelo Hub serve, e o que sobra na
+máquina quando o banco recusa a conexão. Se o instalador mudar de formato numa versão futura, o caminho "abrir o
+instalador" continua valendo.

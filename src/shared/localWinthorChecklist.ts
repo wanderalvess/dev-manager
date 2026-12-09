@@ -58,7 +58,7 @@ export function buildLocalChecklist(status: LocalWinthorStatus): LocalCheckGroup
 
   const wtaItems: LocalCheckItem[] = [
     serviceItem('wta-service', 'WTA', wta.service, {
-      detail: 'Instale pelo instalador "WinThor Anywhere" (Central de Controle → Downloads). Ele pede a conexão do banco (TNS ou host/porta) e as portas, e cria o serviço WinThor.',
+      detail: 'Instale em "Instalar o WTA", aqui embaixo, ou pelo instalador "WinThor Anywhere" (Central de Controle → Downloads). Ele pede a conexão do banco (TNS ou host/porta) e as portas, e cria o serviço WinThor.',
       action: downloads('Abrir Downloads')
     })
   ];

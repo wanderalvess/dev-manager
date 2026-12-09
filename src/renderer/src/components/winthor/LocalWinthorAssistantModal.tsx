@@ -4,6 +4,8 @@ import { Modal } from '../ui/Modal';
 import type { LocalWinthorState } from '../../hooks/containers/useLocalWinthor';
 import { useLocalWshUpdate } from '../../hooks/containers/useLocalWshUpdate';
 import { LocalWshUpdatePanel } from './LocalWshUpdatePanel';
+import { useLocalWtaInstall } from '../../hooks/containers/useLocalWtaInstall';
+import { LocalWtaInstallPanel } from './LocalWtaInstallPanel';
 import { buildLocalChecklist, localChecklistSummary, LOCAL_DOWNLOADS_URL, LOCAL_WSH_UPDATE_STEPS, type LocalCheckState } from '../../../../shared/localWinthorChecklist';
 
 const STATE_ICON: Record<LocalCheckState, React.ReactNode> = {
@@ -23,14 +25,17 @@ interface LocalWinthorAssistantModalProps {
 
 /**
  * Assistente do ambiente no modo Local: confere o que está instalado no Windows (banco, WTA e WSH), diz o que falta
- * e leva ao download. Do WSH, baixa e abre o instalador (primeira vez) ou troca o jar (atualização); o WTA tem
- * instalador próprio e o banco é da infraestrutura.
+ * e leva ao download. Instala o WTA pelo instalador oficial (automático ou guiado); do WSH, baixa e abre o instalador
+ * (primeira vez) ou troca o jar (atualização). O banco é da infraestrutura.
  */
 export const LocalWinthorAssistantModal: React.FC<LocalWinthorAssistantModalProps> = ({ open, onClose, local }) => {
   const groups = useMemo(() => (local.status?.supported ? buildLocalChecklist(local.status) : []), [local.status]);
   const summary = useMemo(() => localChecklistSummary(groups), [groups]);
   const { refresh } = local;
   const wsh = useLocalWshUpdate(open && Boolean(local.status?.supported), () => void refresh());
+  const wta = useLocalWtaInstall(open && Boolean(local.status?.supported), () => void refresh());
+  // Some ao instalar; continua à vista enquanto mostra o resultado de uma instalação recém-feita
+  const showWtaInstall = wta.available && (!wta.info?.installed || Boolean(wta.result));
 
   return (
     <Modal
@@ -39,10 +44,10 @@ export const LocalWinthorAssistantModal: React.FC<LocalWinthorAssistantModalProp
       size="lg"
       icon={<Sliders className="w-4 h-4" />}
       title="Assistente do ambiente local"
-      description="Confere o que está instalado neste Windows e diz o que falta. O Hub não instala o banco nem o WTA; do WSH ele baixa o instalador e atualiza a versão."
+      description="Confere o que está instalado neste Windows e diz o que falta. O Hub não instala o banco; instala o WTA pelo instalador oficial e, do WSH, baixa o instalador e atualiza a versão."
       footer={
         <div className="flex items-center justify-between gap-2 w-full">
-          <button type="button" onClick={() => { void local.refresh(); void wsh.reload(); }} disabled={local.loading} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-sm font-medium text-foreground cursor-pointer disabled:opacity-50">
+          <button type="button" onClick={() => { void local.refresh(); void wsh.reload(); void wta.reload(); }} disabled={local.loading} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-sm font-medium text-foreground cursor-pointer disabled:opacity-50">
             <RefreshCw className={`w-3.5 h-3.5 ${local.loading ? 'animate-spin' : ''}`} /> Conferir de novo
           </button>
           <button type="button" onClick={onClose} className="h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-semibold cursor-pointer">
@@ -83,6 +88,8 @@ export const LocalWinthorAssistantModal: React.FC<LocalWinthorAssistantModalProp
                 </ul>
               </section>
             ))}
+
+            {showWtaInstall && <LocalWtaInstallPanel wta={wta} />}
 
             {wsh.available ? (
               <LocalWshUpdatePanel wsh={wsh} />

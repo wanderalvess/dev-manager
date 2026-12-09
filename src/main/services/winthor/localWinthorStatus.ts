@@ -28,7 +28,7 @@ async function queryServices(): Promise<LocalServiceInfo[]> {
   return parseGetServiceJson(stdout);
 }
 
-function portOpen(port: number): Promise<boolean> {
+export function portOpen(port: number): Promise<boolean> {
   return new Promise((resolve) => {
     const socket = net.createConnection({ host: '127.0.0.1', port });
     const done = (open: boolean) => {
