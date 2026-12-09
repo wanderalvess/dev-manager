@@ -5,7 +5,7 @@ import type { SettingsTab } from '../components/settings/settingsSearchData';
 import { OnboardingTour } from '../components/onboarding/OnboardingTour';
 import { usePageTour } from '../components/onboarding/usePageTour';
 import { DOCS_TOUR_STEPS, DOCS_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/docsTour';
-import { DocsHeaderPanel } from '../components/docs/DocsHeaderPanel';
+import { DocsSourcesPanel } from '../components/docs/DocsSourcesPanel';
 import { DocsSidebar, type DocsSection } from '../components/docs/DocsSidebar';
 import { DocsLibrary } from '../components/docs/DocsLibrary';
 import { KbChatPanel } from '../components/docs/KbChatPanel';
@@ -153,24 +153,20 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
   );
 
   const sourcesView = (
-    <div className="flex-1 min-h-0 overflow-y-auto pr-1">
-      <DocsHeaderPanel
-        title="Fontes & índice"
-        status={status}
-        hasIndex={hasIndex}
-        isIndexing={index.isIndexing}
-        progress={index.progress}
-        indexError={index.indexError}
-        settingsCount={settings.docFolders.length + settings.confluenceSources.length + settings.jiraSources.length}
-        enabledSyncTargetsCount={settings.syncTargets.filter((t) => t.enabled).length}
-        activeLlmProvider={activeLlmProvider}
-        onOpenTour={tour.open}
-        onOpenSettings={() => setShowDocSettingsModal(true)}
-        onOpenSync={() => sync.setShowSyncModal(true)}
-        onReindex={index.handleReindex}
-        onOpenModelHelp={openModelHelp}
-      />
-    </div>
+    <DocsSourcesPanel
+      status={status}
+      isIndexing={index.isIndexing}
+      progress={index.progress}
+      indexError={index.indexError}
+      settings={settings}
+      activeLlmProvider={activeLlmProvider}
+      onReindex={index.handleReindex}
+      onOpenSettings={() => setShowDocSettingsModal(true)}
+      onOpenSync={() => sync.setShowSyncModal(true)}
+      onOpenModelHelp={openModelHelp}
+      onOpenTour={tour.open}
+      onOpenAiSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))}
+    />
   );
 
   return (
