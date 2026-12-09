@@ -95,6 +95,32 @@ describe('CodeDocsGenerator', () => {
     expect(() => gen.publish(scan.scanId, [id], hub, { [id]: 'x'.repeat(200_001) })).toThrow(/inválido/);
   });
 
+  it('importa uma pasta de Markdown pronto: título do frontmatter ou do conteúdo, subpastas preservadas, ignora ocultas', () => {
+    const skillOut = path.join(tmp, 'saida-skill');
+    write(path.join(skillOut, 'a.md'), '---\ntitle: "Doc A"\n---\n# 1. Definição do Endpoint\n');
+    write(path.join(skillOut, 'sub', 'b.md'), '# Rotina B\ntexto');
+    write(path.join(skillOut, '.git', 'x.md'), 'ignorado');
+    write(path.join(skillOut, 'vazio.md'), '   ');
+    write(path.join(skillOut, 'imagem.png'), 'x');
+    const gen = new CodeDocsGenerator();
+    const scan = gen.scanFolder(skillOut, 'meu-mod', hub);
+    expect(scan.kind).toBe('folder');
+    expect(scan.docs.map((d) => [d.relPath, d.title])).toEqual([
+      [`${CODE_DOCS_DIR}/meu-mod/a.md`, 'Doc A'],
+      [`${CODE_DOCS_DIR}/meu-mod/sub/b.md`, 'Rotina B']
+    ]);
+    const res = gen.publish(scan.scanId, scan.docs.map((d) => d.id), hub);
+    expect(res.written).toBe(2);
+    expect(fs.readFileSync(path.join(hub, `${CODE_DOCS_DIR}/meu-mod/sub/b.md`), 'utf-8')).toBe('# Rotina B\ntexto');
+    expect(gen.scanFolder(skillOut, 'meu-mod', hub).docs.every((d) => d.status === 'same')).toBe(true);
+  });
+
+  it('recusa pasta inexistente e módulo inválido na importação de pasta', () => {
+    const gen = new CodeDocsGenerator();
+    expect(() => gen.scanFolder(path.join(tmp, 'nada'), undefined, hub)).toThrow(/não encontrada/);
+    expect(() => gen.scanFolder(tmp, '../x', hub)).toThrow(/módulo inválido/);
+  });
+
   it('recusa módulo inválido, pasta inexistente, varredura desconhecida e prompt-hub vazio', () => {
     const gen = new CodeDocsGenerator();
     expect(() => gen.scan(project, '../fuga', hub)).toThrow(/módulo inválido/);

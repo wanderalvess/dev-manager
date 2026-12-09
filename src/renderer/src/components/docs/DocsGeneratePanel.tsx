@@ -86,7 +86,7 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
   const [scan, setScan] = useState<KbCodeScan | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [previewId, setPreviewId] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'scan' | 'publish' | 'import' | null>(null);
+  const [busy, setBusy] = useState<'scan' | 'folder' | 'publish' | 'import' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [published, setPublished] = useState<KbPublishCodeResult | null>(null);
   const [imported, setImported] = useState<string | null>(null);
@@ -103,7 +103,7 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
   const shownContent = preview ? (edited[preview.id] ?? preview.content) : '';
   const blocks = useMemo(() => parseMarkdownBlocks(stripFrontmatter(shownContent)), [shownContent]);
   const counts = useMemo(() => countByDocStatus(scan?.docs ?? []), [scan]);
-  const step = published ? 4 : scan ? 3 : busy === 'scan' ? 2 : projectPath ? 1 : 0;
+  const step = published ? 4 : scan ? 3 : (busy === 'scan' || busy === 'folder') ? 2 : projectPath ? 1 : 0;
 
   const pickFolder = async () => {
     const dir = await window.electronAPI.selectDirectory();
@@ -122,6 +122,28 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
     setEditing(false);
     try {
       const res = await window.electronAPI.kbScanCode(projectPath, module.trim() || undefined);
+      setScan(res);
+      setSelected(defaultSelection(res.docs));
+      setPreviewId(res.docs[0]?.id ?? null);
+    } catch (err) {
+      setScan(null);
+      setError(errorText(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const runImportFolder = async () => {
+    const dir = await window.electronAPI.selectDirectory();
+    if (!dir) return;
+    setBusy('folder');
+    setError(null);
+    setPublished(null);
+    setImported(null);
+    setEdited({});
+    setEditing(false);
+    try {
+      const res = await window.electronAPI.kbScanCodeFolder(dir, module.trim() || undefined);
       setScan(res);
       setSelected(defaultSelection(res.docs));
       setPreviewId(res.docs[0]?.id ?? null);
@@ -168,7 +190,7 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
       <div className="shrink-0">
         <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground">Gerar do código</h1>
         <p className="text-xs text-muted-foreground">
-          Mapeia os controllers Spring de um projeto Java e gera um documento por endpoint. Nada é publicado sem você revisar e aprovar.
+          Mapeia os controllers Spring de um projeto Java e gera um documento por endpoint, ou importa uma pasta de Markdown pronto (ex.: saída das skills). Nada é publicado sem você revisar e aprovar.
         </p>
       </div>
 
@@ -209,6 +231,9 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
         <button type="button" onClick={() => void runScan()} disabled={!projectPath || busy !== null} className="h-9 inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-4 text-xs font-semibold disabled:opacity-50 cursor-pointer">
           {busy === 'scan' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />} Mapear projeto
         </button>
+        <button type="button" onClick={() => void runImportFolder()} disabled={busy !== null} title="Importa Markdown já pronto, como a saída das skills map-java-project e map-delphi-project" className="h-9 inline-flex items-center gap-1.5 rounded-lg border border-border px-4 text-xs font-semibold text-foreground disabled:opacity-50 cursor-pointer">
+          {busy === 'folder' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FolderOpen className="w-3.5 h-3.5" />} Importar pasta de documentos…
+        </button>
       </div>
 
       {!activeLlmProvider?.enabled && <SkillsHint projectPath={projectPath} reason="no-ai" onNavigateToSettings={onNavigateToSettings} />}
@@ -228,17 +253,21 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
       {scan && scan.docs.length === 0 && (
         <>
           <div className="shrink-0 rounded-xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground">
-            Nenhum endpoint encontrado em {scan.javaFiles} arquivo(s) Java. O mapeamento lê classes com <code className="font-mono">@RestController</code> ou <code className="font-mono">@Controller</code> e anotações <code className="font-mono">@GetMapping</code>, <code className="font-mono">@PostMapping</code> etc.
+            {scan.kind === 'folder' ? (
+              <>Nenhum documento .md ou .txt com conteúdo encontrado nessa pasta.</>
+            ) : (
+              <>Nenhum endpoint encontrado em {scan.javaFiles} arquivo(s) Java. O mapeamento lê classes com <code className="font-mono">@RestController</code> ou <code className="font-mono">@Controller</code> e anotações <code className="font-mono">@GetMapping</code>, <code className="font-mono">@PostMapping</code> etc.</>
+            )}
           </div>
-          {activeLlmProvider?.enabled && <SkillsHint projectPath={projectPath} reason="no-endpoints" />}
+          {activeLlmProvider?.enabled && scan.kind === 'project' && <SkillsHint projectPath={projectPath} reason="no-endpoints" />}
         </>
       )}
 
       {scan && scan.docs.length > 0 && (
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-4">
-          <section aria-label="Endpoints encontrados" className="lg:w-[420px] shrink-0 min-h-0 flex flex-col gap-2">
+          <section aria-label={scan.kind === 'folder' ? 'Documentos encontrados' : 'Endpoints encontrados'} className="lg:w-[420px] shrink-0 min-h-0 flex flex-col gap-2">
             <div className="text-2xs text-muted-foreground">
-              {scan.docs.length} endpoint(s) em {scan.controllers} controller(s) · módulo <span className="font-mono text-foreground">{scan.module}</span>
+              {scan.kind === 'folder' ? `${scan.docs.length} documento(s) na pasta` : `${scan.docs.length} endpoint(s) em ${scan.controllers} controller(s)`} · módulo <span className="font-mono text-foreground">{scan.module}</span>
               {` · ${counts.new} novo(s), ${counts.changed} alteram, ${counts.same} iguais`}
               {scan.truncated && ' · varredura cortada no limite de arquivos'}
             </div>
@@ -251,8 +280,17 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
                 <div key={d.id} className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 ${previewId === d.id ? 'border-primary/60 bg-muted/40' : 'border-border bg-card'}`}>
                   <input type="checkbox" aria-label={`Publicar ${d.title}`} checked={selected.includes(d.id)} onChange={() => toggle(d.id)} />
                   <button type="button" onClick={() => setPreviewId(d.id)} className="min-w-0 flex-1 text-left cursor-pointer" aria-current={previewId === d.id ? 'true' : undefined}>
-                    <div className="text-xs font-mono font-semibold text-foreground truncate"><span className="text-primary">{d.method}</span> {d.url}</div>
-                    <div className="text-2xs text-muted-foreground truncate">{d.controller}</div>
+                    {d.url ? (
+                      <>
+                        <div className="text-xs font-mono font-semibold text-foreground truncate"><span className="text-primary">{d.method}</span> {d.url}</div>
+                        <div className="text-2xs text-muted-foreground truncate">{d.controller}</div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="text-xs font-semibold text-foreground truncate">{d.title}</div>
+                        <div className="text-2xs text-muted-foreground truncate font-mono">{d.sourceFile}</div>
+                      </>
+                    )}
                   </button>
                   <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-md shrink-0 ${STATUS_TONE[d.status]}`}>{d.status === 'unknown' ? '—' : DOC_STATUS_LABEL[d.status]}</span>
                 </div>
@@ -264,8 +302,17 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
             {preview && (
               <>
                 <header className="px-4 py-3 border-b border-border shrink-0">
-                  <div className="text-sm font-bold font-mono text-foreground">{preview.method} {preview.url}</div>
-                  <div className="text-2xs text-muted-foreground">{preview.controller} · {preview.sourceFile}</div>
+                  {preview.url ? (
+                    <>
+                      <div className="text-sm font-bold font-mono text-foreground">{preview.method} {preview.url}</div>
+                      <div className="text-2xs text-muted-foreground">{preview.controller} · {preview.sourceFile}</div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-sm font-bold text-foreground">{preview.title}</div>
+                      <div className="text-2xs text-muted-foreground font-mono">{preview.sourceFile}</div>
+                    </>
+                  )}
                   <div className="mt-2 flex items-center gap-3 text-2xs">
                     <button type="button" onClick={() => setEditing((v) => !v)} className="font-semibold text-primary hover:underline cursor-pointer">
                       {editing ? 'Ver formatado' : 'Editar texto'}

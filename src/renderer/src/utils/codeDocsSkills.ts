@@ -26,4 +26,4 @@ export function buildSkillPrompt(skill: CodeDocsSkill, projectPath: string): str
 
 /** Texto do passo seguinte: levar os arquivos gerados para o prompt-hub e importar. */
 export const SKILLS_NEXT_STEP =
-  'Depois, copie os arquivos gerados para docs/Documentação do Código/<módulo>/ na pasta do prompt-hub, importe para o servidor e ligue ao TDN em Vínculos.';
+  'Depois, use "Importar pasta de documentos…" nesta tela com a pasta gerada: você revisa, publica em docs/Documentação do Código/<módulo>/, importa para o servidor e liga ao TDN em Vínculos.';

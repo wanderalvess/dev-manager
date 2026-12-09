@@ -14,6 +14,7 @@ import {
   renderEndpointDoc,
   type JavaDto
 } from '../../../shared/javaApiMapper';
+import { deriveTitle, parseFrontmatter } from '../../../shared/knowledgeBaseDocs';
 import { isInsideDir, isSafeLocalPath } from '../../utils/security';
 
 const IGNORED_DIRS = new Set(['.git', 'node_modules', 'target', 'build', 'out', '.idea', '.gradle', 'test']);
@@ -23,6 +24,7 @@ const MODULE_RE = /^[A-Za-z0-9._-]{1,60}$/;
 /** Pasta do prompt-hub que a Base de Conhecimento reconhece como documentação de código (ver classifyDocPath). */
 export const CODE_DOCS_DIR = 'docs/Documentação do Código';
 const KEEP_SCANS = 5;
+const MAX_FOLDER_DOCS = 2000;
 const MAX_EDITED_CHARS = 200_000;
 
 /** Módulo padrão: o nome da pasta do projeto, em minúsculas e sem caracteres estranhos. */
@@ -160,7 +162,61 @@ export class CodeDocsGenerator {
     const scanId = randomUUID();
     this.scans.set(scanId, { root, docs });
     while (this.scans.size > KEEP_SCANS) this.scans.delete(this.scans.keys().next().value as string);
-    return { scanId, projectPath: root, module: mod, controllers, javaFiles: files.length, truncated, docs };
+    return { scanId, kind: 'project', projectPath: root, module: mod, controllers, javaFiles: files.length, truncated, docs };
+  }
+
+  /**
+   * Lê uma pasta de documentos Markdown já prontos (ex.: a saída das skills de mapeamento) e os prepara para a mesma
+   * revisão e publicação do mapeamento: cada arquivo vai para `docs/Documentação do Código/<módulo>/<caminho relativo>`.
+   */
+  scanFolder(folderPath: string, module: string | undefined, promptHubRoot: string): KbCodeScan {
+    if (!isSafeLocalPath(folderPath)) throw new Error('Caminho da pasta inválido ou remoto não permitido.');
+    const root = path.resolve(folderPath);
+    if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) throw new Error('Pasta não encontrada.');
+    const mod = (module ?? '').trim() || defaultModuleName(root);
+    if (!MODULE_RE.test(mod)) throw new Error('Nome do módulo inválido: use letras, números, ponto, hífen ou sublinhado.');
+
+    const found: string[] = [];
+    let truncated = false;
+    const walk = (dir: string): void => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (truncated) return;
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (!IGNORED_DIRS.has(entry.name) && !entry.name.startsWith('.')) walk(full);
+        } else if (/\.(md|txt)$/i.test(entry.name)) {
+          if (found.length >= MAX_FOLDER_DOCS) truncated = true;
+          else found.push(full);
+        }
+      }
+    };
+    walk(root);
+
+    const docs: KbGeneratedDoc[] = [];
+    for (const file of found.sort()) {
+      const content = read(file);
+      if (!content || !content.trim()) continue;
+      const rel = path.relative(root, file).split(path.sep).join('/');
+      const relPath = `${CODE_DOCS_DIR}/${mod}/${rel}`;
+      const { data, body } = parseFrontmatter(content);
+      const title = (typeof data.title === 'string' && data.title) || deriveTitle(body, path.basename(file));
+      docs.push({
+        id: relPath,
+        relPath,
+        title,
+        method: '',
+        url: '',
+        controller: '',
+        sourceFile: rel,
+        content,
+        status: promptHubRoot ? this.statusOf(promptHubRoot, relPath, content) : 'unknown'
+      });
+    }
+
+    const scanId = randomUUID();
+    this.scans.set(scanId, { root, docs });
+    while (this.scans.size > KEEP_SCANS) this.scans.delete(this.scans.keys().next().value as string);
+    return { scanId, kind: 'folder', projectPath: root, module: mod, controllers: 0, javaFiles: found.length, truncated, docs };
   }
 
   private statusOf(promptHubRoot: string, relPath: string, content: string): KbGeneratedDoc['status'] {

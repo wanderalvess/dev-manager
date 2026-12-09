@@ -53,6 +53,13 @@ export function createKnowledgeBaseRouter(
     })
   );
   router.post(
+    '/scan-code-folder',
+    safe((req, res) => {
+      const { folderPath, module } = req.body ?? {};
+      res.json(service.scanCodeFolder(folderPath, typeof module === 'string' ? module : undefined));
+    })
+  );
+  router.post(
     '/publish-code',
     safe((req, res) => {
       const { scanId, ids, overrides } = req.body ?? {};

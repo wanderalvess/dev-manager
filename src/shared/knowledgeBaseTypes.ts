@@ -211,6 +211,7 @@ export interface KbGeneratedDoc {
   relPath: string;
   title: string;
   method: string;
+  /** Vazios nos documentos importados de uma pasta (o título já diz o que é). */
   url: string;
   controller: string;
   /** Arquivo do controller, relativo ao projeto. */
@@ -222,6 +223,8 @@ export interface KbGeneratedDoc {
 
 export interface KbCodeScan {
   scanId: string;
+  /** `project`: endpoints mapeados do código; `folder`: documentos Markdown já prontos (ex.: gerados por skills). */
+  kind: 'project' | 'folder';
   projectPath: string;
   module: string;
   controllers: number;

@@ -170,6 +170,11 @@ export class KnowledgeBaseService {
     return this.codeDocs.scan(projectPath, module, this.promptHubRoot(false));
   }
 
+  /** Lê uma pasta de documentos Markdown prontos (ex.: gerados pelas skills) para revisar e publicar como o mapeamento. */
+  scanCodeFolder(folderPath: string, module?: string): KbCodeScan {
+    return this.codeDocs.scanFolder(folderPath, module, this.promptHubRoot(false));
+  }
+
   /** Grava na pasta do prompt-hub os documentos escolhidos de uma varredura; a importação é um passo à parte. */
   publishCode(scanId: string, ids: string[], overrides?: Record<string, string>): KbPublishCodeResult {
     if (typeof scanId !== 'string' || !Array.isArray(ids) || !ids.every((i) => typeof i === 'string')) throw new Error('Pedido inválido.');
