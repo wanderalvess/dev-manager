@@ -34,7 +34,10 @@ describe('registerScenarioEvidenceTools', () => {
     const config = configs.get('qa_save_scenario_run_as_evidence');
     expect(config).toBeDefined();
     const schema = z.object(config!.inputSchema as z.ZodRawShape);
-    expect(schema.safeParse({}).success).toBe(false);
+    // executionId e executionIds são opcionais no schema; sem nenhum dos dois o handler recusa.
+    expect(schema.safeParse({ executionIds: [] }).success).toBe(false);
+    expect(schema.safeParse({ executionIds: ['run-1', 'run-2'], mode: 'single' }).success).toBe(true);
+    expect(schema.safeParse({ executionIds: ['run-1'], mode: 'other' }).success).toBe(false);
     expect(schema.safeParse({ executionId: 'run-1' }).success).toBe(true);
     expect(schema.safeParse({ executionId: 'run-1', kind: 'dev' }).success).toBe(true);
     expect(schema.safeParse({
@@ -61,6 +64,40 @@ describe('registerScenarioEvidenceTools', () => {
     });
     expect(ok).toHaveBeenCalledWith(result);
     expect(fail).not.toHaveBeenCalled();
+  });
+
+  it('rejects a call without executionId or executionIds', async () => {
+    const service = { saveRunAsEvidence: vi.fn() } as unknown as Pick<ScenarioEvidenceService, 'saveRunAsEvidence' | 'saveRunsAsCombinedEvidence'>;
+    const fail = vi.fn((message: string) => ({ error: message }));
+    const { server, handlers } = fakeServer();
+    registerScenarioEvidenceTools(server, { scenarioEvidenceService: service, ok: vi.fn(), fail });
+    await handlers.get('qa_save_scenario_run_as_evidence')!({});
+    expect(fail).toHaveBeenCalledWith('Informe executionId ou executionIds.');
+  });
+
+  it('combines several runs into a single evidence when mode is single', async () => {
+    const combined = { historyRunId: 'run-1,run-2', session: { id: 's' }, evidencePath: 'e', reportPath: 'r', alreadySaved: false };
+    const saveRunsAsCombinedEvidence = vi.fn().mockResolvedValue(combined);
+    const saveRunAsEvidence = vi.fn();
+    const service = { saveRunAsEvidence, saveRunsAsCombinedEvidence } as unknown as Pick<ScenarioEvidenceService, 'saveRunAsEvidence' | 'saveRunsAsCombinedEvidence'>;
+    const ok = vi.fn((data: unknown) => ({ data }));
+    const { server, handlers } = fakeServer();
+    registerScenarioEvidenceTools(server, { scenarioEvidenceService: service, ok, fail: vi.fn() });
+    await handlers.get('qa_save_scenario_run_as_evidence')!({ executionIds: ['run-1', 'run-2'], mode: 'single', title: 'DDW-1', saveJson: true });
+    expect(saveRunsAsCombinedEvidence).toHaveBeenCalledWith(['run-1', 'run-2'], expect.objectContaining({ title: 'DDW-1', saveJson: true }));
+    expect(saveRunAsEvidence).not.toHaveBeenCalled();
+    expect(ok).toHaveBeenCalledWith({ mode: 'single', evidences: [combined] });
+  });
+
+  it('saves one evidence per run when mode is separate', async () => {
+    const saveRunAsEvidence = vi.fn().mockImplementation(async (id: string) => ({ historyRunId: id }));
+    const service = { saveRunAsEvidence, saveRunsAsCombinedEvidence: vi.fn() } as unknown as Pick<ScenarioEvidenceService, 'saveRunAsEvidence' | 'saveRunsAsCombinedEvidence'>;
+    const ok = vi.fn((data: unknown) => ({ data }));
+    const { server, handlers } = fakeServer();
+    registerScenarioEvidenceTools(server, { scenarioEvidenceService: service, ok, fail: vi.fn() });
+    await handlers.get('qa_save_scenario_run_as_evidence')!({ executionIds: ['a', 'b'] });
+    expect(saveRunAsEvidence).toHaveBeenCalledTimes(2);
+    expect(ok).toHaveBeenCalledWith({ mode: 'separate', evidences: [{ historyRunId: 'a' }, { historyRunId: 'b' }] });
   });
 
   it('forwards persistence failures through the MCP error response', async () => {

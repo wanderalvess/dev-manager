@@ -6,6 +6,7 @@ import { CaseStepsModal } from '../components/evidence/CaseStepsModal';
 import { PublishZephyrModal } from '../components/evidence/PublishZephyrModal';
 import { JiraPublishModal } from '../components/evidence/JiraPublishModal';
 import { PrDescriptionModal } from '../components/evidence/PrDescriptionModal';
+import { ReplaySettingsModal } from '../components/evidence/ReplaySettingsModal';
 import { ReportCustomizeModal } from '../components/evidence/ReportCustomizeModal';
 import { SessionDetails } from '../components/evidence/SessionDetails';
 import { StepCard, type AfterCaptureMode } from '../components/evidence/StepCard';
@@ -185,6 +186,7 @@ const ReportMenu: React.FC<{ busy: boolean; onReport: (withPdf: boolean, layout:
 export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) => {
   const ev = useEvidence(isActive);
   const { session } = ev;
+  const [replaySettingsOpen, setReplaySettingsOpen] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [publishingZephyr, setPublishingZephyr] = useState(false);
   const [prDescription, setPrDescription] = useState(false);
@@ -399,6 +401,12 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                 >
                   <Play className="w-3.5 h-3.5" /> Reexecutar roteiro
                 </button>}
+                {qa && (
+                  <button type="button" className={BTN} title="Esperas, foco da janela, tentativas e ritmo da gravação e reexecução de cliques" onClick={() => setReplaySettingsOpen(true)}>
+                    <SlidersHorizontal className="w-3.5 h-3.5" /> Ajustes
+                  </button>
+                )}
+                {replaySettingsOpen && <ReplaySettingsModal onClose={() => setReplaySettingsOpen(false)} />}
               </div>
 
               <ol className="space-y-3">

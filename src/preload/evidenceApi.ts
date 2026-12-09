@@ -1,5 +1,6 @@
 import { ipcRenderer } from 'electron';
 import type { EvidenceReportOptions } from '../shared/evidenceReportOptions';
+import type { EvidenceReplayOptions } from '../shared/evidenceReplayOptions';
 import {
   EVIDENCE_AUTO_ERROR_EVENT,
   EVIDENCE_AUTO_EVENT,
@@ -70,11 +71,11 @@ export const evidenceApi = {
     ipcRenderer.invoke('evidence:preview-jira', id, includeVideos, attachFiles),
   evidencePublishJira: (id: string, issueKey: string, includeVideos: boolean, attachFiles?: boolean): Promise<EvidenceJiraResult> =>
     ipcRenderer.invoke('evidence:publish-jira', id, issueKey, includeVideos, attachFiles),
-  evidenceRecordClicksStart: (id: string): Promise<boolean> => ipcRenderer.invoke('evidence:record-clicks-start', id),
+  evidenceRecordClicksStart: (id: string, options?: Partial<EvidenceReplayOptions>): Promise<boolean> => ipcRenderer.invoke('evidence:record-clicks-start', id, options),
   evidenceRecordClicksStop: (): Promise<boolean> => ipcRenderer.invoke('evidence:record-clicks-stop'),
   evidenceSetActions: (id: string, stepId: string, actions: EvidenceAction[]): Promise<EvidenceSession> =>
     ipcRenderer.invoke('evidence:set-actions', id, stepId, actions),
-  evidenceReplay: (id: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:replay', id),
+  evidenceReplay: (id: string, options?: Partial<EvidenceReplayOptions>): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:replay', id, options),
   onEvidenceAutoStep: (callback: (session: EvidenceSession | null) => void): (() => void) => {
     const listener = (_: unknown, session: EvidenceSession | null) => callback(session);
     ipcRenderer.on(EVIDENCE_AUTO_EVENT, listener);
