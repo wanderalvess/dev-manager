@@ -83,8 +83,8 @@ export function registerContainerHandlers(ctx: IpcContext): void {
     return await dockerService.restartContainer(containerId);
   });
 
-  ipcMain.handle('docker:logs', async (_, containerId: string, lines?: number) => {
-    return await dockerService.getContainerLogs(containerId, lines);
+  ipcMain.handle('docker:logs', async (_, containerId: string, lines?: number, since?: string) => {
+    return await dockerService.getContainerLogs(containerId, lines, since);
   });
 
   ipcMain.handle('docker:remove', async (_, containerId: string) => {

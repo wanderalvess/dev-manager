@@ -79,7 +79,7 @@ Ferramentas para manipular a stack do Docker. As ferramentas funcionam para cham
 *   **`docker_status` / `docker_list_containers` / `docker_get_stats`**: Lista containers locais em execução e seu consumo.
 *   **`docker_start_container` / `docker_stop_container` / `docker_restart_container` / `docker_remove_container`**: Gerencia o ciclo de vida dos containers.
 *   **`docker_start_sequence` / `docker_stop_sequence`**: Sobe ou derruba uma lista de containers em ordem, com atraso opcional entre eles.
-*   **`docker_get_container_logs`**: Traz logs de um container específico para diagnóstico.
+*   **`docker_get_container_logs`**: Traz logs de um container específico para diagnóstico (até 5.000 linhas; `since` opcional: `5m`, `1h` ou data ISO).
 *   **`docker_compose_up` / `docker_compose_down` / `docker_compose_status`**: Gerencia pilhas complexas de Docker Compose (ex. bancos de dados locais).
 
 **Exemplo de como pedir à IA:**

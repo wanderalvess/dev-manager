@@ -1124,12 +1124,12 @@ server.registerTool(
   'docker_get_container_logs',
   {
     title: 'Logs do container',
-    description: 'Retorna as últimas linhas de log de um container.',
-    inputSchema: { containerId: z.string(), lines: z.number().int().optional() }
+    description: 'Retorna as últimas linhas de log de um container (até 5000). since: "5m", "1h" ou data ISO.',
+    inputSchema: { containerId: z.string(), lines: z.number().int().optional(), since: z.string().optional() }
   },
-  async ({ containerId, lines }) => {
+  async ({ containerId, lines, since }) => {
     try {
-      return ok({ logs: await dockerService.getContainerLogs(containerId, lines) });
+      return ok({ logs: await dockerService.getContainerLogs(containerId, lines, since) });
     } catch (err: any) {
       return fail(err.message || 'Falha ao obter logs do container');
     }

@@ -765,8 +765,8 @@ const electronAPI = {
     ipcRenderer.invoke('docker:inspect', containerId),
   pruneDockerContainers: (): Promise<{ success: boolean; output: string }> =>
     ipcRenderer.invoke('docker:prune'),
-  getDockerLogs: (containerId: string, lines?: number): Promise<string> =>
-    ipcRenderer.invoke('docker:logs', containerId, lines),
+  getDockerLogs: (containerId: string, lines?: number, since?: string): Promise<string> =>
+    ipcRenderer.invoke('docker:logs', containerId, lines, since),
   removeDockerContainer: (containerId: string): Promise<boolean> => ipcRenderer.invoke('docker:remove', containerId),
   getDockerContainerStats: (): Promise<DockerContainerStats[]> =>
     ipcRenderer.invoke('docker:get-stats'),

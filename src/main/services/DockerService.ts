@@ -131,8 +131,8 @@ export class DockerService {
     return lifecycle.restartContainer(this.ctx, containerId);
   }
 
-  public async getContainerLogs(containerId: string, lines = 200): Promise<string> {
-    return queries.getContainerLogs(this.ctx, containerId, lines);
+  public async getContainerLogs(containerId: string, lines = 200, since?: string): Promise<string> {
+    return queries.getContainerLogs(this.ctx, containerId, lines, since);
   }
 
   public async removeContainer(containerId: string): Promise<boolean> {

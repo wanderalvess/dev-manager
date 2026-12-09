@@ -224,6 +224,7 @@ export function useContainerEnvironments(
     closeEnvironmentEditor,
     handleStartEnvironment,
     handleStopEnvironment,
+    handleStartActiveEnvironment,
     handleStartWinThorSequence,
     handleSaveEnvironment,
     handleDeleteEnvironment

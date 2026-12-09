@@ -37,8 +37,9 @@ export function createContainersApi({ apiFetch, wsManager }: BridgeDeps) {
       return res.success;
     },
 
-    getDockerLogs: async (containerId: string, lines?: number): Promise<string> => {
-      const res = await apiFetch<{ logs: string }>(`/api/docker/containers/${containerId}/logs?lines=${lines || 200}`);
+    getDockerLogs: async (containerId: string, lines?: number, since?: string): Promise<string> => {
+      const qs = new URLSearchParams({ lines: String(lines || 200), ...(since ? { since } : {}) });
+      const res = await apiFetch<{ logs: string }>(`/api/docker/containers/${containerId}/logs?${qs}`);
       return res.logs;
     },
 

@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import type { DockerContainerInfo } from '../../../../shared/types';
 import { useCopyToClipboard } from '../useCopyToClipboard';
 import { buildLogFileName } from '../../utils/dockerSequenceUtils';
+import { maskDiagnostic } from '../../../../shared/infrDiagnostic';
 
 /** Modal de logs (abrir/atualizar/baixar/copiar). Também expõe o clipboard compartilhado da página. */
 export function useContainerLogs() {
@@ -9,6 +10,8 @@ export function useContainerLogs() {
   const [logs, setLogs] = useState<string>('');
   const [isLoadingLogs, setIsLoadingLogs] = useState<boolean>(false);
   const [logLines, setLogLines] = useState<number>(200);
+  /** '' = sem janela; senão valor de `docker logs --since`. */
+  const [logSince, setLogSince] = useState<string>('');
   const { copy: copyToClipboard, copiedKey: copyFeedback } = useCopyToClipboard();
 
   const handleOpenLogs = async (container: DockerContainerInfo) => {
@@ -16,7 +19,7 @@ export function useContainerLogs() {
     setIsLoadingLogs(true);
     try {
       if (window.electronAPI?.getDockerLogs) {
-        const text = await window.electronAPI.getDockerLogs(container.id, logLines);
+        const text = await window.electronAPI.getDockerLogs(container.id, logLines, logSince || undefined);
         setLogs(text || '(Nenhum log retornado)');
       }
     } catch (err: any) {
@@ -31,7 +34,7 @@ export function useContainerLogs() {
       if (!selectedContainer || !window.electronAPI?.getDockerLogs) return;
       if (showLoading) setIsLoadingLogs(true);
       try {
-        const text = await window.electronAPI.getDockerLogs(selectedContainer.id, logLines);
+        const text = await window.electronAPI.getDockerLogs(selectedContainer.id, logLines, logSince || undefined);
         setLogs(text || '(Nenhum log retornado)');
       } catch (err: any) {
         if (showLoading) setLogs(`Erro ao atualizar logs: ${err.message || err}`);
@@ -39,12 +42,13 @@ export function useContainerLogs() {
         if (showLoading) setIsLoadingLogs(false);
       }
     },
-    [selectedContainer, logLines]
+    [selectedContainer, logLines, logSince]
   );
 
-  const handleDownloadLogs = () => {
-    if (!selectedContainer || !logs) return;
-    const blob = new Blob([logs], { type: 'text/plain;charset=utf-8' });
+  /** Baixa o texto dado (o log filtrado) ou o log inteiro. */
+  const handleDownloadLogs = (text: string = logs) => {
+    if (!selectedContainer || !text) return;
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -55,7 +59,9 @@ export function useContainerLogs() {
     URL.revokeObjectURL(url);
   };
 
-  const handleCopyLogs = () => copyToClipboard(logs, 'Logs copiados!');
+  const handleCopyLogs = (text: string = logs) => copyToClipboard(text, 'Logs copiados!');
+  /** Para colar em chamado: passa pela máscara de senhas, tokens e conexões. */
+  const handleCopyForSupport = (text: string = logs) => copyToClipboard(maskDiagnostic(text), 'Copiado (mascarado)!');
 
   return {
     selectedContainer,
@@ -64,12 +70,15 @@ export function useContainerLogs() {
     isLoadingLogs,
     logLines,
     setLogLines,
+    logSince,
+    setLogSince,
     copyToClipboard,
     copyFeedback,
     handleOpenLogs,
     handleRefreshLogs,
     handleDownloadLogs,
-    handleCopyLogs
+    handleCopyLogs,
+    handleCopyForSupport
   };
 }
 

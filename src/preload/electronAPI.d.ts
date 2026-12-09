@@ -483,7 +483,8 @@ export interface ElectronAPI {
   unpauseDockerContainer: (containerId: string) => Promise<boolean>;
   inspectDockerContainer: (containerId: string) => Promise<DockerContainerInspect | null>;
   pruneDockerContainers: () => Promise<{ success: boolean; output: string }>;
-  getDockerLogs: (containerId: string, lines?: number) => Promise<string>;
+  /** `since`: `5m`, `1h` ou data ISO (`docker logs --since`); outros valores são ignorados. */
+  getDockerLogs: (containerId: string, lines?: number, since?: string) => Promise<string>;
   removeDockerContainer: (containerId: string) => Promise<boolean>;
   getDockerContainerStats: () => Promise<DockerContainerStats[]>;
   openDockerContainerTerminal: (containerId: string, shell?: string) => Promise<boolean>;

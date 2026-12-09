@@ -1,6 +1,6 @@
 # Plano: tela Containers com muitos containers, logs utilizáveis e console interno
 
-Status: rascunho para decisão. Nada disto está implementado.
+Status: em andamento (2026-12-09). Fases A e B feitas, menos B7 (streaming). Decisões: D1 modal grande; D2 visão compacta a partir de 8 containers sem preferência salva; D6 `localStorage` (`containers.listView.v1`, `containers.logs.*`). B3: o modal ganhou visualizador próprio em vez do `TerminalViewer` (precisava de nível herdado, destaque e janela de linhas). Faltam B7 e as fases C e D.
 
 ## 1. O que o usuário relatou
 
@@ -39,48 +39,48 @@ o prefixo de `--timestamps`) e `package.json` (se há biblioteca de lista virtua
 
 ## 4. Fase A: encontrar o container certo (filtro, visões, ambientes)
 
-- [ ] **A1 Barra de filtros fixa.** Fica no topo da área rolável (sticky) com: texto (o atual, mais largo e com botão limpar),
+- [x] **A1 Barra de filtros fixa.** Fica no topo da área rolável (sticky) com: texto (o atual, mais largo e com botão limpar),
   chips de **status** (Todos / Rodando / Parados / Com problema: `restarting`, `exited` com código ≠ 0) com contagem,
   chips de **tipo** (Oracle / WTA / WSH / Outros, por `containerCardKinds`) e seletor de **ambiente** (ver A3).
   Os contadores atuais de `ContainersStatusBar` passam a ser esses chips.
-- [ ] **A2 Ordenação.** Nome, estado, ambiente, CPU, memória, mais recente. Padrão: ambiente, depois papel (oracle, wta, wsh).
-- [ ] **A3 Ambiente por nome.** Função pura `containerEnvName(nome)`: `oracle-<nome>`, `wta-<nome>`, `wsh-<nome>` → `<nome>` (os papéis
+- [x] **A2 Ordenação.** Nome, estado, ambiente, CPU, memória, mais recente. Padrão: ambiente, depois papel (oracle, wta, wsh).
+- [x] **A3 Ambiente por nome.** Função pura `containerEnvName(nome)`: `oracle-<nome>`, `wta-<nome>`, `wsh-<nome>` → `<nome>` (os papéis
   vêm de `INFR_ROLES` em `infrEnvCheck.ts`, não duplicar a lista). Containers fora do padrão ficam em "Outros".
   Não confundir com os **grupos** definidos pelo usuário (`ContainerGroupsBar`): o ambiente é automático, o grupo é manual.
-- [ ] **A4 Visão compacta.** Tabela densa (estado, nome, ambiente/papel, portas, CPU, memória, ações em ícones) alternável com os cartões
+- [x] **A4 Visão compacta.** Tabela densa (estado, nome, ambiente/papel, portas, CPU, memória, ações em ícones) alternável com os cartões
   atuais, preferência persistida. Medir a altura do cartão atual antes de fixar o limite; proposta: compacta por padrão a partir de 8 containers (D2).
-- [ ] **A5 Agrupar por ambiente.** Seções recolhíveis "develop", "homologacao"..., cada uma com subir/parar o ambiente na ordem certa
+- [x] **A5 Agrupar por ambiente.** Seções recolhíveis "develop", "homologacao"..., cada uma com subir/parar o ambiente na ordem certa
   (banco antes do WTA), reaproveitando o que `infrEnvStart`/`useContainerEnvironments` já fazem. Só como visão, sem duplicar a lógica de subida.
-- [ ] **A6 Espaço do topo.** Painéis Docker Compose e Grupos recolhidos por padrão quando há containers, com resumo em uma linha.
-- [ ] **A7 Estado vazio por filtro.** Texto "nenhum corresponde" com botão **Limpar filtros** e o resumo do que está ativo.
-- [ ] **A8 Lote.** `useContainerBatch` já recebe `filteredContainers`: "selecionar todos" deve agir só no que está filtrado e a barra de lote
+- [x] **A6 Espaço do topo.** Painéis Docker Compose e Grupos recolhidos por padrão quando há containers, com resumo em uma linha.
+- [x] **A7 Estado vazio por filtro.** Texto "nenhum corresponde" com botão **Limpar filtros** e o resumo do que está ativo.
+- [x] **A8 Lote.** `useContainerBatch` já recebe `filteredContainers`: "selecionar todos" deve agir só no que está filtrado e a barra de lote
   deve dizer quantos estão selecionados e quantos ocultos pelo filtro. Cobrir com teste.
-- [ ] **A9 Atalhos.** `/` foca o filtro, `Esc` limpa. Conferir conflitos com atalhos globais.
+- [x] **A9 Atalhos.** `/` foca o filtro, `Esc` limpa. Conferir conflitos com atalhos globais.
 - Lógica pura: ampliar `dockerContainerUtils.ts` (`filterContainers(containers, { texto, status, tipo, ambiente })`, `sortContainers`,
   `groupByEnvironment`, `containerEnvName`) com testes em `dockerContainerUtils.test.ts`.
 - Pronto quando: com 30 containers de 4 ambientes, achar "os parados do ambiente X" leva um clique, e o resultado respeita a seleção em lote.
 
 ## 5. Fase B: logs que dá para trabalhar
 
-- [ ] **B1 Tamanho.** Modal passa de `max-w-4xl h-[82vh]` para quase a tela toda (`max-w-[96vw] h-[92vh]`), com botão maximizar e tela cheia.
+- [x] **B1 Tamanho.** Modal passa de `max-w-4xl h-[82vh]` para quase a tela toda (`max-w-[96vw] h-[92vh]`), com botão maximizar e tela cheia.
   Alternativa maior: painel acoplado à tela, redimensionável, para ver a lista e o log juntos (D1). Recomendo começar pelo modal grande.
-- [ ] **B2 Fonte e barra.** Trocar `text-2xs` por tamanho ajustável (A− / A+, persistido, padrão `text-xs`); barra de ferramentas em duas linhas;
+- [x] **B2 Fonte e barra.** Trocar `text-2xs` por tamanho ajustável (A− / A+, persistido, padrão `text-xs`); barra de ferramentas em duas linhas;
   filtro com largura flexível e sempre visível (hoje `hidden sm:block`).
-- [ ] **B3 Reaproveitar `TerminalViewer`.** Ele já tem busca, tipo de filtro, quebra, rolagem automática, maximizar, copiar e limpar. O modal
+- [x] **B3 Reaproveitar `TerminalViewer`.** Ele já tem busca, tipo de filtro, quebra, rolagem automática, maximizar, copiar e limpar. O modal
   atual não rola para o fim sozinho. Verificar `TerminalLogLine` (cor por nível, prefixo `--timestamps`) antes de decidir entre reaproveitar e estender.
-- [ ] **B4 Filtro por nível.** Chips ERROR / WARN / INFO / DEBUG / TRACE com contagem, e **ocultar DEBUG/TRACE** com um clique: em um WTA com
+- [x] **B4 Filtro por nível.** Chips ERROR / WARN / INFO / DEBUG / TRACE com contagem, e **ocultar DEBUG/TRACE** com um clique: em um WTA com
   `rootLogger` em TRACE, as linhas úteis ficam soterradas (caso real de 2026-12-08, ver `plano-diagnostico-queda-wta-infr.md`).
   Parser de nível puro (`parseLogLevel`) para os formatos vistos: `| DEBUG |` do Karaf, `ERROR`/`WARN` soltos, linhas de continuação de stack trace
   herdam o nível da linha anterior. Verificar `logsFilterUtils.ts` antes de criar arquivo novo.
-- [ ] **B5 Busca melhor.** Destaque das ocorrências, "anterior/próximo", contador, "ir ao fim" e pausar a rolagem automática.
-- [ ] **B6 Mais linhas e janela de tempo.** Até 5.000 e "desde" (`--since`: 5 min, 1 h, hoje). Aviso quando o log retornado começa depois da criação do
+- [x] **B5 Busca melhor.** Destaque das ocorrências, "anterior/próximo", contador, "ir ao fim" e pausar a rolagem automática.
+- [x] **B6 Mais linhas e janela de tempo.** Até 5.000 e "desde" (`--since`: 5 min, 1 h, hoje). Aviso quando o log retornado começa depois da criação do
   container (rotação do `json-file`, `HostConfig.LogConfig`): o início se perdeu.
 - [ ] **B7 Streaming de verdade.** Hoje "Live" é uma chamada completa a cada 3 s. Novo canal que roda `docker logs -f --tail N --timestamps` e envia
   pedaços por `safeSend`, para ao fechar o painel ou trocar de container, reconecta com `--since` quando o container reinicia (`-f` termina quando o
   container para) e limita o buffer do renderer (ex.: 20 mil linhas). No servidor HTTP, manter o polling (ou SSE depois).
-- [ ] **B8 Desempenho de render.** O modal renderiza o log inteiro como uma string; com milhares de linhas fica pesado. Renderizar linhas em lista
+- [x] **B8 Desempenho de render.** O modal renderiza o log inteiro como uma string; com milhares de linhas fica pesado. Renderizar linhas em lista
   (virtualizada se `package.json` já tiver a biblioteca; se não, janelar manualmente as últimas N linhas visíveis).
-- [ ] **B9 Exportar.** Baixar o log filtrado ou inteiro; "copiar para suporte" com `maskDiagnostic`.
+- [x] **B9 Exportar.** Baixar o log filtrado ou inteiro; "copiar para suporte" com `maskDiagnostic`.
 - Testes: `parseLogLevel`, filtro por nível e texto, contagem por nível, janela de buffer (puros).
 - Pronto quando: abrir o log de um WTA em TRACE, ocultar DEBUG/TRACE e achar a linha `ERROR` leva segundos, em tela grande e com fonte legível.
 

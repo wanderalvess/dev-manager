@@ -1648,7 +1648,8 @@ app.post('/api/docker/containers/:id/restart', async (req, res) => {
 app.get('/api/docker/containers/:id/logs', async (req, res) => {
   try {
     const lines = req.query.lines ? Number(req.query.lines) : 200;
-    const logs = await dockerService.getContainerLogs(req.params.id, lines);
+    const since = typeof req.query.since === 'string' ? req.query.since : undefined;
+    const logs = await dockerService.getContainerLogs(req.params.id, lines, since);
     res.json({ logs });
   } catch (err: any) {
     res.status(500).json({ logs: `Erro: ${err.message}` });
