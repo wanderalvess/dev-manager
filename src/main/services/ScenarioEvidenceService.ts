@@ -179,16 +179,18 @@ export class ScenarioEvidenceService {
     let session = this.evidenceService.get(sessionId);
 
     if (api.rules.length) {
-      for (const rule of api.rules) {
-        session = this.evidenceService.addStep(sessionId, null, prefix + redactor.sanitizeText(rule.label), {
-          expected: redactor.sanitizeText(rule.expected)
-        });
-        const step = session.steps[session.steps.length - 1];
-        session = this.evidenceService.updateStep(sessionId, step.id, {
-          actual: redactor.sanitizeText(rule.actual),
-          result: rule.passed ? 'passed' : 'failed'
-        });
-      }
+      // Um passo por execução, com as regras listadas: um passo por regra deixava o relatório longo e repetitivo.
+      const title = prefixSteps ? redactor.sanitizeText(api.scenarioName) : 'Validação da resposta';
+      const expected = api.rules.map((rule) => `• ${redactor.sanitizeText(rule.label)}: ${redactor.sanitizeText(rule.expected)}`).join('\n');
+      const actual = api.rules
+        .map((rule) => `${rule.passed ? '✔' : '✘'} ${redactor.sanitizeText(rule.label)}: ${redactor.sanitizeText(rule.actual)}`)
+        .join('\n');
+      session = this.evidenceService.addStep(sessionId, null, title, { expected });
+      const step = session.steps[session.steps.length - 1];
+      session = this.evidenceService.updateStep(sessionId, step.id, {
+        actual,
+        result: api.rules.every((rule) => rule.passed) ? 'passed' : 'failed'
+      });
     } else {
       session = this.evidenceService.addStep(sessionId, null, prefix + 'Execução da API');
       const step = session.steps[session.steps.length - 1];

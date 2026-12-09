@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EvidenceSession } from '../../../shared/evidenceTypes';
-import { buildEvidenceHtml, buildJiraComment } from './evidenceReport';
+import { buildEvidenceHtml, buildJiraComment, prettyApiText } from './evidenceReport';
 
 const makeSession = (overrides: Partial<EvidenceSession> = {}): EvidenceSession => ({
   id: 'WT-1__20260101-100000',
@@ -184,5 +184,19 @@ describe('reprovados em destaque e dados de teste', () => {
     expect(buildEvidenceHtml(makeSession({ steps }), new Map(), 'document')).toContain('<b>Dados de teste:</b> user=ana');
     expect(buildEvidenceHtml(makeSession({ steps }), new Map(), 'slides')).toContain('<b>Dados de teste:</b> user=ana');
     expect(buildEvidenceHtml(makeSession({ steps, kind: 'dev' }), new Map(), 'document')).not.toContain('Dados de teste');
+  });
+});
+
+describe('prettyApiText', () => {
+  it('formata o JSON e desaninha o body escapado', () => {
+    const raw = JSON.stringify({ status: 422, body: '{"success":false}', isJson: true });
+    const out = prettyApiText(raw)!;
+    expect(JSON.parse(out)).toEqual({ status: 422, body: { success: false } });
+    expect(out).not.toContain('\\"');
+  });
+
+  it('mantém texto que não é JSON', () => {
+    expect(prettyApiText('GET /x')).toBe('GET /x');
+    expect(prettyApiText(JSON.stringify({ body: 'texto' }))).toContain('"body": "texto"');
   });
 });

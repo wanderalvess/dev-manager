@@ -95,11 +95,13 @@ describe('ScenarioEvidenceService', () => {
       environment: '1.2.3',
       title: 'Validação de pedido'
     });
-    expect(session.steps).toHaveLength(2);
-    expect(session.steps).toMatchObject([
-      { expected: '200', actual: '200', result: 'passed' },
-      { expected: 'pedido', actual: 'erro', result: 'failed' }
-    ]);
+    // Um passo por execução, com as regras listadas no esperado e no obtido.
+    expect(session.steps).toHaveLength(1);
+    expect(session.steps[0].result).toBe('failed');
+    expect(session.steps[0].expected).toContain(': 200');
+    expect(session.steps[0].expected).toContain(': pedido');
+    expect(session.steps[0].actual).toMatch(/✔ .*: 200/);
+    expect(session.steps[0].actual).toMatch(/✘ .*: erro/);
     expect(session.steps[0].blocks).toHaveLength(1);
     const block = firstBlock(session.steps[0]);
     expect(block).toMatchObject({ kind: 'api', phase: 'single' });
@@ -111,7 +113,7 @@ describe('ScenarioEvidenceService', () => {
     expect(stored).not.toContain(CONFIGURED_TOKEN);
     expect(path.extname(result.reportPath)).toBe('.html');
     expect(fs.existsSync(result.reportPath)).toBe(true);
-    expect(evidence.list()).toMatchObject([{ id: result.session.id, task: 'MATCON-123', stepCount: 2 }]);
+    expect(evidence.list()).toMatchObject([{ id: result.session.id, task: 'MATCON-123', stepCount: 1 }]);
   });
 
   it('mascara tokens da URL antes de salvar a evidencia e gerar o relatorio', async () => {
