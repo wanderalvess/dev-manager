@@ -29,6 +29,7 @@ import { InfrOriginCheckService } from '../main/services/infr/InfrOriginCheckSer
 import { InfrFirstStepsService } from '../main/services/infr/InfrFirstStepsService';
 import { InfrFirstStepsActions } from '../main/services/infr/InfrFirstStepsActions';
 import { InfrActiveEnvService } from '../main/services/infr/InfrActiveEnvService';
+import { InfrStartCapture } from '../main/services/infr/InfrStartCapture';
 import { InfrStartEnvService } from '../main/services/infr/InfrStartEnvService';
 import { NetworkService } from '../main/services/NetworkService';
 import { DeployService } from '../main/services/DeployService';
@@ -1430,12 +1431,14 @@ const infrOriginCheckService = new InfrOriginCheckService(wslService, routine801
 const infrFirstStepsService = new InfrFirstStepsService(wslService, routine801Service);
 const infrFirstStepsActions = new InfrFirstStepsActions(wslService);
 const infrActiveEnvService = new InfrActiveEnvService(infrVersionService, configService);
+const startCapture = InfrStartCapture.withDefaults(getAppDataDir);
 const infrStartEnvService = InfrStartEnvService.withDefaults(
   (distro) => infrVersionService.listEnvironments(distro),
   async (url) => {
     const r = await routine801Service.testWtaLogin(url);
     return { ok: r.ok, needsCredentials: r.needsCredentials, error: r.error };
-  }
+  },
+  (distro, env) => startCapture.begin(distro, env)
 );
 
 // Sobe o ambiente esperando cada parte ficar pronta (banco saudável, API do WTA, login, WSH estável)
