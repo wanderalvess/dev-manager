@@ -4,7 +4,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
-## [Não lançado]
+## [1.96.0] - 2026-12-09
 ### Alterado
 - **Documentação reorganizada em um menu lateral**: as três abas (*Documentação local*, *Base compartilhada* e *Divergências*) viraram quatro áreas — *Biblioteca*, *Perguntar*, *Divergências* e *Fontes & índice*. A *Biblioteca* mostra todos os documentos com as fontes como filtros (com contagem), a árvore de pastas e a lista; busca e "Perguntar à IA" continuam no topo dela. Configurações, sincronizações, indexação e o aviso do modelo offline ficam em *Fontes & índice*, fora do caminho de quem só quer ler.
 - **Leitura ao lado da lista**: na *Biblioteca*, *Ler* abre o documento num painel ao lado da lista (a lista fica estreita e o item aberto, destacado), sem janela por cima. O painel tem *Perguntar sobre este doc*, tela cheia (com sumário e busca no texto), abrir no editor e revelar na pasta.
