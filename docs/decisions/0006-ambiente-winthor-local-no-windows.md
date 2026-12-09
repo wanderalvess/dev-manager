@@ -224,7 +224,7 @@ máquina).
 - **Servidor de Faturamento** (instalador Inno Setup, ou o `.zip` com ele): `/VERYSILENT /SUPPRESSMSGBOXES
   /NORESTART`, ou seja, as opções padrão do instalador.
 - **PDVSync** (pacote `.7z`/`.zip`, não é instalador): o Hub copia para `C:\PdvSync` (pasta fixa nos scripts e
-  serviços do próprio pacote, não uma escolha do Hub) e roda o `servicos.bat` dele, que cria e liga os serviços e faz
+  serviços do próprio pacote, não uma escolha do Hub) e roda o roteiro de serviços dele (`instala_servicos.bat` ou `servicos.bat`, o nome muda entre versões), que cria e liga os serviços e faz
   `npm install` do serviço de controle. Antes, confere Node.js 16+, .NET 6 e que a pasta ainda não existe.
 - "Instalado" é detectado por serviço do Windows cujo nome casa com `*SiTef*`, `*Faturamento*` ou `PDVSync*`.
 - O que não dá para automatizar fica listado depois da instalação: token do SiTef, variáveis de ambiente e inquilino

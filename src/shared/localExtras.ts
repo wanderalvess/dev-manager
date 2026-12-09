@@ -54,7 +54,7 @@ export const LOCAL_EXTRAS: LocalExtraInfo[] = [
     fileHint: 'PdvSync.7z ou PDVSync-Client-....zip',
     extensions: ['7z', 'zip'],
     servicePatterns: ['PDVSync*', 'pdvsync*'],
-    action: `copia o pacote para ${PDVSYNC_ROOT} e roda o servicos.bat dele, que cria e liga os serviços e baixa as dependências do serviço de controle (npm install)`,
+    action: `copia o pacote para ${PDVSYNC_ROOT} e roda o roteiro de serviços dele (instala_servicos.bat ou servicos.bat), que cria e liga os serviços e baixa as dependências do serviço de controle (npm install)`,
     after: [
       `Confira as variáveis de ambiente do Windows: ${PDVSYNC_ENV_VARS.join(', ')} (os valores vêm do time do Sync).`,
       'Peça o inquilino ao time do Sync e grave na tabela loja do banco do PDV.',
