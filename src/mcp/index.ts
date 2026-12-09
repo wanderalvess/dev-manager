@@ -1,4 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { resolveReadOnlyExec } from '../main/services/docker/dockerExec';
+import { CONTAINER_COMMAND_SUGGESTIONS } from '../shared/containerCommandSuggestions';
+import { maskDiagnostic } from '../shared/infrDiagnostic';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import os from 'os';
@@ -1121,15 +1124,33 @@ server.registerTool(
 );
 
 server.registerTool(
+  'docker_run_read_command',
+  {
+    title: 'Comando de leitura no container',
+    description:
+      'Roda um comando de leitura do catálogo do Hub dentro do container (ex.: ps, df, falhas do Karaf, sessões do Oracle). ' +
+      'Só aceita o id do catálogo, nunca texto livre. Ids: ' +
+      CONTAINER_COMMAND_SUGGESTIONS.filter((s) => s.risk === 'read').map((s) => s.id).join(', ') + '.',
+    inputSchema: { containerId: z.string(), commandId: z.string() }
+  },
+  async ({ containerId, commandId }) => {
+    const resolved = resolveReadOnlyExec(containerId, commandId);
+    if ('error' in resolved) return fail(resolved.error);
+    const result = await dockerService.execRunner.run(`mcp-${Date.now()}`, resolved.req);
+    return ok(resolved.mask ? { ...result, output: maskDiagnostic(result.output) } : result);
+  }
+);
+
+server.registerTool(
   'docker_get_container_logs',
   {
     title: 'Logs do container',
-    description: 'Retorna as últimas linhas de log de um container.',
-    inputSchema: { containerId: z.string(), lines: z.number().int().optional() }
+    description: 'Retorna as últimas linhas de log de um container (até 5000). since: "5m", "1h" ou data ISO.',
+    inputSchema: { containerId: z.string(), lines: z.number().int().optional(), since: z.string().optional() }
   },
-  async ({ containerId, lines }) => {
+  async ({ containerId, lines, since }) => {
     try {
-      return ok({ logs: await dockerService.getContainerLogs(containerId, lines) });
+      return ok({ logs: await dockerService.getContainerLogs(containerId, lines, since) });
     } catch (err: any) {
       return fail(err.message || 'Falha ao obter logs do container');
     }

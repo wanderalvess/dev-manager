@@ -1479,6 +1479,58 @@ export function getFaqList({
       )
     },
     {
+      id: 'docker-container-filters-logs-console',
+      question: 'Como achar um container entre muitos, ler o log sem o DEBUG/TRACE e rodar comandos sem sair do Hub?',
+      category: 'Containers & Docker',
+      tags: ['containers', 'docker', 'filtro', 'ambiente', 'logs', 'trace', 'debug', 'console', 'exec', 'comandos', 'karaf', 'tabela'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
+            <span className="font-semibold text-foreground block text-xs text-primary">Encontrar o container:</span>
+            <ul className="list-disc pl-4 space-y-1.5">
+              <li>
+                A barra de filtros fica fixa no topo da lista: texto, estado (<strong className="text-foreground">Com problema</strong> = reiniciando ou parado com erro), tipo (Oracle, WTA, WSH) e ambiente. Tecle <code className="font-mono text-primary">/</code> para buscar e <code className="font-mono text-primary">Esc</code> para limpar.
+              </li>
+              <li>
+                O ambiente vem do nome: <code className="font-mono text-primary">oracle-develop</code>, <code className="font-mono text-primary">wta-develop</code> e <code className="font-mono text-primary">wsh-develop</code> são o ambiente <strong className="text-foreground">develop</strong>. Com <strong className="text-foreground">Por ambiente</strong>, cada seção tem Subir (banco, WTA, WSH) e Parar (na ordem inversa).
+              </li>
+              <li>
+                A tabela compacta mostra um container por linha; com 8 ou mais ela já é o padrão. "Selecionar todos" age só no que o filtro mostra.
+              </li>
+            </ul>
+          </div>
+          <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
+            <span className="font-semibold text-foreground block text-xs text-primary">Logs:</span>
+            <ul className="list-disc pl-4 space-y-1.5">
+              <li>
+                Clique em <strong className="text-foreground">Ocultar DEBUG/TRACE</strong> para achar os ERROR de um WTA em TRACE. Linhas de stack trace seguem o nível da linha de erro.
+              </li>
+              <li>
+                Busque com destaque e navegue com Enter / Shift+Enter, escolha a janela (5 min, 1 h, hoje) e até 5.000 linhas. <strong className="text-foreground">Live</strong> acompanha o log em tempo real no app desktop e reconecta quando o container reinicia.
+              </li>
+              <li>
+                O escudo copia as linhas mostradas com senhas e tokens mascarados, para colar em chamado.
+              </li>
+            </ul>
+          </div>
+          <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
+            <span className="font-semibold text-foreground block text-xs text-primary">Console:</span>
+            <ul className="list-disc pl-4 space-y-1.5">
+              <li>
+                Na aba <strong className="text-foreground">Console</strong> os comandos rodam com <code className="font-mono text-primary">docker exec</code>, sem terminal interativo (até 60 s e 2 MB de saída). Para vim ou sqlplus interativo use o Terminal externo.
+              </li>
+              <li>
+                As sugestões mudam com o tipo do container (ex.: <strong className="text-foreground">Falhas no Karaf</strong> no WTA, <strong className="text-foreground">Sessões</strong> no Oracle). Leitura roda com um clique; o que altera o container pede confirmação.
+              </li>
+              <li>
+                Comando livre só no app desktop. Pelo navegador e pelo MCP só rodam as sugestões de leitura.
+              </li>
+            </ul>
+          </div>
+        </div>
+      )
+    },
+    {
       id: 'integration-batch-trace-send-step',
       question: 'Como saber se um lote chegou do WinThor ao PDV e onde ele parou?',
       category: 'Integração & MCP',

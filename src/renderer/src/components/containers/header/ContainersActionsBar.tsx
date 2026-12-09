@@ -1,11 +1,9 @@
 import React from 'react';
-import { FolderPlus, Search, RefreshCw } from 'lucide-react';
+import { FolderPlus, RefreshCw } from 'lucide-react';
 
 interface ContainersActionsBarProps {
   containersCount: number;
   onOpenSaveEnvModal: () => void;
-  filter: string;
-  onFilterChange: (value: string) => void;
   isLoading: boolean;
   onRefreshData: () => void;
 }
@@ -14,8 +12,6 @@ interface ContainersActionsBarProps {
 export const ContainersActionsBar: React.FC<ContainersActionsBarProps> = ({
   containersCount,
   onOpenSaveEnvModal,
-  filter,
-  onFilterChange,
   isLoading,
   onRefreshData
 }) => (
@@ -30,18 +26,6 @@ export const ContainersActionsBar: React.FC<ContainersActionsBarProps> = ({
       <FolderPlus className="w-4 h-4" />
       <span className="hidden lg:inline">Novo grupo</span>
     </button>
-
-    {/* Campo de Busca */}
-    <div className="relative">
-      <Search className="w-4 h-4 absolute left-3 top-3 text-muted-foreground" />
-      <input
-        type="text"
-        value={filter}
-        onChange={(e) => onFilterChange(e.target.value)}
-        placeholder="Filtrar containers"
-        className="h-10 bg-card border border-input rounded-[10px] pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-44 transition"
-      />
-    </div>
 
     {/* Botão Atualizar */}
     <button

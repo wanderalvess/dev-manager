@@ -29,6 +29,8 @@ export interface ContainerGroupsBarProps {
   onEditGroup: (group: ContainerEnvironment) => void;
   onDeleteGroup: (group: ContainerEnvironment) => void;
   onCreateGroup: () => void;
+  /** Estado inicial enquanto o usuário não abre nem fecha o painel. */
+  defaultExpanded?: boolean;
 }
 
 export const ContainerGroupsBar: React.FC<ContainerGroupsBarProps> = ({
@@ -40,9 +42,11 @@ export const ContainerGroupsBar: React.FC<ContainerGroupsBarProps> = ({
   onStopGroup,
   onEditGroup,
   onDeleteGroup,
-  onCreateGroup
+  onCreateGroup,
+  defaultExpanded = true
 }) => {
-  const [isExpanded, setIsExpanded] = useState<boolean>(true);
+  const [userExpanded, setIsExpanded] = useState<boolean | null>(null);
+  const isExpanded = userExpanded ?? defaultExpanded;
 
   return (
     <div className="mx-7 mt-3 p-3 bg-card border border-border rounded-[14px] shadow-xs transition-all">
@@ -59,9 +63,11 @@ export const ContainerGroupsBar: React.FC<ContainerGroupsBarProps> = ({
                 {environments.length} {environments.length === 1 ? 'grupo' : 'grupos'}
               </span>
             </div>
-            <p className="text-2xs text-muted-foreground">
-              Agrupe containers relacionados para subir ou parar todos em sequência com um único clique
-            </p>
+            {isExpanded && (
+              <p className="text-2xs text-muted-foreground">
+                Agrupe containers relacionados para subir ou parar todos em sequência com um único clique
+              </p>
+            )}
           </div>
         </div>
 

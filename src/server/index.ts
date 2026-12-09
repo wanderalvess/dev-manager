@@ -1,4 +1,6 @@
 import express from 'express';
+import { maskDiagnostic } from '../shared/infrDiagnostic';
+import { resolveReadOnlyExec } from '../main/services/docker/dockerExec';
 import cors from 'cors';
 import http from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -1653,10 +1655,22 @@ app.post('/api/docker/containers/:id/restart', async (req, res) => {
   }
 });
 
+// Console no navegador: o servidor não tem login, então só comandos de leitura do catálogo, por id (ADR 0005).
+app.post('/api/docker/containers/:id/exec', async (req, res) => {
+  const resolved = resolveReadOnlyExec(req.params.id, req.body?.suggestionId);
+  if ('error' in resolved) {
+    res.status(400).json({ success: false, output: '', exitCode: null, truncated: false, timedOut: false, cancelled: false, error: resolved.error });
+    return;
+  }
+  const result = await dockerService.execRunner.run(`http-${Date.now()}-${Math.random().toString(36).slice(2)}`, resolved.req);
+  res.json(resolved.mask ? { ...result, output: maskDiagnostic(result.output) } : result);
+});
+
 app.get('/api/docker/containers/:id/logs', async (req, res) => {
   try {
     const lines = req.query.lines ? Number(req.query.lines) : 200;
-    const logs = await dockerService.getContainerLogs(req.params.id, lines);
+    const since = typeof req.query.since === 'string' ? req.query.since : undefined;
+    const logs = await dockerService.getContainerLogs(req.params.id, lines, since);
     res.json({ logs });
   } catch (err: any) {
     res.status(500).json({ logs: `Erro: ${err.message}` });

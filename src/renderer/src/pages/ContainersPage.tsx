@@ -1,8 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { OnboardingTour } from '../components/onboarding/OnboardingTour';
 import { usePageTour } from '../components/onboarding/usePageTour';
 import { CONTAINERS_TOUR_STEPS, CONTAINERS_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/containersTour';
-import { filterContainers } from '../utils/dockerContainerUtils';
 import { ContainersHeader } from '../components/containers/ContainersHeader';
 import { ContainersMainArea } from '../components/containers/ContainersMainArea';
 import { ContainersModals } from '../components/containers/ContainersModals';
@@ -17,6 +16,7 @@ import { useContainerLogs } from '../hooks/containers/useContainerLogs';
 import { useContainerToolModals } from '../hooks/containers/useContainerToolModals';
 import { useDockerCompose } from '../hooks/containers/useDockerCompose';
 import { useContainersSettingsSync } from '../hooks/containers/useContainersSettingsSync';
+import { useContainerListView } from '../hooks/containers/useContainerListView';
 
 interface ContainersPageProps {
   isActive?: boolean;
@@ -25,14 +25,14 @@ interface ContainersPageProps {
 
 export const ContainersPage: React.FC<ContainersPageProps> = ({ isActive, settingsVersion }) => {
   const tour = usePageTour(CONTAINERS_TOUR_STORAGE_KEY);
-  const [filter, setFilter] = useState<string>('');
 
   const data = useDockerData(isActive);
   const errors = useContainerErrors(data);
   const wsl = useWslDistroControls(data, errors);
   const sequence = useContainerSequenceProgress();
   const envs = useContainerEnvironments(data, errors, wsl, sequence);
-  const filteredContainers = useMemo(() => filterContainers(data.containers, filter), [data.containers, filter]);
+  const view = useContainerListView(data.containers, data.containerStats, isActive);
+  const filteredContainers = view.visible;
   const batch = useContainerBatch(data, errors, sequence, filteredContainers, envs.openCreateGroup);
   const actions = useContainerActions(data, errors);
   const logs = useContainerLogs();
@@ -64,8 +64,6 @@ export const ContainersPage: React.FC<ContainersPageProps> = ({ isActive, settin
         sequenceProgress={sequence.sequenceProgress}
         containersCount={data.containers.length}
         onOpenSaveEnvModal={() => envs.openCreateGroup()}
-        filter={filter}
-        onFilterChange={setFilter}
         isLoading={data.isLoading}
         onRefreshData={data.loadDockerData}
         onOpenTour={tour.open}
@@ -87,6 +85,7 @@ export const ContainersPage: React.FC<ContainersPageProps> = ({ isActive, settin
         tools={tools}
         compose={compose}
         filteredContainers={filteredContainers}
+        view={view}
       />
 
       <ContainersModals
