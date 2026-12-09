@@ -110,6 +110,22 @@ export function buildWshDefaultsFile(): string {
   return `INSTALL_GROUP=${WSH_INSTALL_GROUP}\n`;
 }
 
+/** Campos que o Hub sabe responder na tela de configuração do instalador. */
+export const WSH_AUTO_VARIABLES = ['dbpassword', 'dbusername', 'hostname', 'port', 'sid', 'wshport'];
+
+/**
+ * Campos que a tela de configuração de um instalador pede (userInputSpec.xml), sem os trechos comentados.
+ * Versões antigas pedem outros dados (endereço e porta do WTA, por exemplo): aí o Hub não instala sem telas.
+ */
+export function wshInstallerSpecVariables(specXml: string): string[] {
+  const live = specXml.replace(/<!--[\s\S]*?-->/g, '');
+  return [...new Set([...live.matchAll(/\bvariable="([^"]+)"/g)].map((m) => m[1]))].sort();
+}
+
+export function wshInstallerSupportsAuto(specXml: string): boolean {
+  return wshInstallerSpecVariables(specXml).join() === WSH_AUTO_VARIABLES.join();
+}
+
 export interface LocalWshInstallCheck {
   success: boolean;
   isAdmin?: boolean;

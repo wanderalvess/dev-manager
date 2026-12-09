@@ -31,6 +31,7 @@ import { createQaMcpApi } from './webBridge/qaMcp';
 import { createTerminalApi } from './webBridge/terminal';
 import { createWshUpdateApi } from './webBridge/wshUpdate';
 import { createLocalWtaApi } from './webBridge/localWta';
+import { createLocalExtrasApi } from './webBridge/localExtras';
 
 export function initApiBridge() {
   if (typeof window === 'undefined') return;
@@ -79,6 +80,7 @@ export function initApiBridge() {
     ...createTerminalApi(deps),
     ...createWshUpdateApi(),
     ...createLocalWtaApi(),
+    ...createLocalExtrasApi(),
     ...createRemoteControlApi()
   };
 }
