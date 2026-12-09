@@ -37,9 +37,13 @@ export interface LocalExtrasDeps {
   run: (file: string, args: string[], cwd: string) => Promise<{ code: number; output: string }>;
 }
 
-/** Pasta do pacote dentro do que foi extraído: a que tem o servicos.bat (o pacote vem com uma pasta por fora). */
+/** Roteiro que cria os serviços: o nome mudou entre versões do pacote (o guia do time cita instala_servicos.bat). */
+const PDVSYNC_SCRIPTS = ['instala_servicos.bat', 'servicos.bat'];
+const pdvSyncScript = (dir: string) => PDVSYNC_SCRIPTS.find((name) => fs.existsSync(path.join(dir, name)));
+
+/** Pasta do pacote dentro do que foi extraído: a que tem o roteiro dos serviços (o pacote vem com uma pasta por fora). */
 function findPackageRoot(dir: string, depth = 2): string | undefined {
-  if (fs.existsSync(path.join(dir, 'servicos.bat'))) return dir;
+  if (pdvSyncScript(dir)) return dir;
   if (depth <= 0) return undefined;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const found = e.isDirectory() ? findPackageRoot(path.join(dir, e.name), depth - 1) : undefined;
@@ -120,11 +124,11 @@ export class LocalExtrasService {
     onProgress({ id: 'pdvsync', message: 'Abrindo o pacote (são mais de mil arquivos)…' });
     await this.deps.extractTree(file, work);
     const source = findPackageRoot(work);
-    if (!source) return { success: false, error: 'O arquivo não parece o pacote do PDVSync: não achei o servicos.bat dentro dele.' };
+    if (!source) return { success: false, error: 'O arquivo não parece o pacote do PDVSync: não achei o instala_servicos.bat nem o servicos.bat dentro dele.' };
     onProgress({ id: 'pdvsync', message: `Copiando para ${this.pdvSyncRoot}…` });
     fs.cpSync(source, this.pdvSyncRoot, { recursive: true });
     onProgress({ id: 'pdvsync', message: 'Criando e ligando os serviços e baixando as dependências (npm install)…' });
-    const { code, output } = await this.deps.run('cmd.exe', ['/d', '/c', 'servicos.bat'], this.pdvSyncRoot);
+    const { code, output } = await this.deps.run('cmd.exe', ['/d', '/c', pdvSyncScript(source) ?? PDVSYNC_SCRIPTS[1]], this.pdvSyncRoot);
     const services = await this.deps.services(localExtra('pdvsync')?.servicePatterns ?? []);
     if (services.length >= 3) return { success: true, exitCode: code, logTail: tailLines(output, 15) };
     return { success: false, exitCode: code, logTail: tailLines(output), error: `Os arquivos foram copiados para ${this.pdvSyncRoot}, mas os serviços do PDVSync não apareceram. Veja a saída abaixo.` };

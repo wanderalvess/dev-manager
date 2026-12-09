@@ -71,6 +71,12 @@ describe('LocalExtrasService', () => {
     expect(vi.mocked(deps.run).mock.calls[0]).toEqual(['cmd.exe', ['/d', '/c', 'servicos.bat'], root]);
   });
 
+  it('PDVSync: usa o instala_servicos.bat quando o pacote traz esse nome', async () => {
+    vi.mocked(deps.extractTree).mockImplementation(async (_a, out) => fs.writeFileSync(path.join(out, 'instala_servicos.bat'), 'echo'));
+    await new LocalExtrasService(deps, root).install('pdvsync', file('PDVSync-Client-3.8.22.90.zip'));
+    expect(vi.mocked(deps.run).mock.calls[0][1]).toEqual(['/d', '/c', 'instala_servicos.bat']);
+  });
+
   it('PDVSync: não copia nada sem Node ou com a pasta já existente', async () => {
     vi.mocked(deps.query).mockResolvedValue('');
     const service = new LocalExtrasService(deps, root);
