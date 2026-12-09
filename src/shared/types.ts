@@ -489,6 +489,38 @@ export interface KarafWtaStatusResult {
   message: string;
 }
 
+/** Objeto de banco (migration) do WTA: pacote, permissão etc. exigido por uma rotina. */
+export interface WtaMigration {
+  nome: string;
+  descricao: string;
+  tipo: string;
+  /** Versão disponível no WTA */
+  versao: string;
+  /** Versão instalada no banco (00.00.00.000 = não instalado) */
+  versaoAtual: string;
+  data?: string;
+  status?: string;
+  updatable: boolean;
+}
+
+export interface RoutineDependenciesResult {
+  success: boolean;
+  routine: string;
+  /** Dependências conhecidas da rotina, já com a situação no banco */
+  items: WtaMigration[];
+  /** Nomes que o WTA não devolveu na busca */
+  notFound: string[];
+  message?: string;
+}
+
+export interface RoutineDependenciesUpdateResult {
+  success: boolean;
+  routine: string;
+  updated: string[];
+  failed: { nome: string; error: string }[];
+  message: string;
+}
+
 export interface PathStatusInfo {
   path: string;
   exists: boolean;

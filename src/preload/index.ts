@@ -71,6 +71,8 @@ import type {
   BatchRoutineDownloadResult,
   CcwCatalogResponse,
   KarafWtaStatusResult,
+  RoutineDependenciesResult,
+  RoutineDependenciesUpdateResult,
   PathStatusInfo,
   SelectFileOptions,
   SystemAppInfo,
@@ -482,6 +484,10 @@ const electronAPI = {
   launchRoutine: (fullPath: string, forceDirect?: boolean): Promise<RoutineLaunchResult> =>
     ipcRenderer.invoke('routines:launch', fullPath, forceDirect),
   checkRoutineKarafStatus: (): Promise<KarafWtaStatusResult> => ipcRenderer.invoke('routines:check-karaf-status'),
+  getRoutineDependencies: (routine: string): Promise<RoutineDependenciesResult> =>
+    ipcRenderer.invoke('routines:get-dependencies', routine),
+  updateRoutineDependencies: (routine: string): Promise<RoutineDependenciesUpdateResult> =>
+    ipcRenderer.invoke('routines:update-dependencies', routine),
   launchMappedProgram: (id: string): Promise<boolean> => ipcRenderer.invoke('routines:launch-mapped', id),
   toggleFavoriteRoutine: (id: string): Promise<AppSettings> => ipcRenderer.invoke('routines:toggle-favorite', id),
   downloadCcwRoutine: (req: RoutineDownloadRequest): Promise<RoutineDownloadResult> =>

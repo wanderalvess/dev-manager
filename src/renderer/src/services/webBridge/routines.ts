@@ -11,7 +11,9 @@ import type {
   BatchRoutineItemProgress,
   BatchRoutineDownloadResult,
   CcwCatalogResponse,
-  KarafWtaStatusResult
+  KarafWtaStatusResult,
+  RoutineDependenciesResult,
+  RoutineDependenciesUpdateResult
 } from '../../../../shared/types';
 import type { ElectronAPI } from '../../../../preload/index';
 import type { BridgeDeps } from './core';
@@ -33,6 +35,16 @@ export function createRoutinesApi({ apiFetch, wsManager }: BridgeDeps) {
 
     checkRoutineKarafStatus: async (): Promise<KarafWtaStatusResult> => {
       return apiFetch<KarafWtaStatusResult>('/api/routines/karaf-status');
+    },
+
+    getRoutineDependencies: async (routine: string): Promise<RoutineDependenciesResult> => {
+      return apiFetch<RoutineDependenciesResult>(`/api/routines/${encodeURIComponent(routine)}/dependencies`);
+    },
+
+    updateRoutineDependencies: async (routine: string): Promise<RoutineDependenciesUpdateResult> => {
+      return apiFetch<RoutineDependenciesUpdateResult>(`/api/routines/${encodeURIComponent(routine)}/dependencies/update`, {
+        method: 'POST'
+      });
     },
 
     launchMappedProgram: async (id: string): Promise<boolean> => {

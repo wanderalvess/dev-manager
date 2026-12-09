@@ -15,8 +15,12 @@ import {
   RoutineRollbackResult,
   BatchRoutineDownloadRequest,
   BatchRoutineItemProgress,
-  BatchRoutineDownloadResult
+  BatchRoutineDownloadResult,
+  WtaMigration,
+  RoutineDependenciesResult,
+  RoutineDependenciesUpdateResult
 } from '../../shared/types';
+import { ROUTINE_DEPENDENCIES, isMigrationPending, toMigrationPayload } from '../../shared/routineDependencies';
 import { ConfigService } from './ConfigService';
 import { isSafePath, isSafeLocalPath } from '../utils/security';
 import { readExecutableVersion } from '../utils/peVersionUtils';
@@ -139,6 +143,90 @@ export class RoutinesService {
       console.warn(`[RoutinesService] Erro durante login automático no WTA:`, err?.message || err);
     }
     return null;
+  }
+
+  /** Chamada autenticada ao WTA (cookie suukie + Bearer); em 401/403 refaz o login uma vez e repete. */
+  private async wtaFetch(path: string, init: { method?: string; body?: unknown } = {}): Promise<Response> {
+    const wtaUrl = (this.configService.getSettings().wtaUrl || 'http://localhost:8889').trim().replace(/\/+$/, '');
+    const call = (token?: string | null) => {
+      const headers: Record<string, string> = { Accept: 'application/json' };
+      if (init.body !== undefined) headers['Content-Type'] = 'application/json';
+      const clean = token?.trim().replace(/^suukie=/, '');
+      if (clean) {
+        headers['Cookie'] = `suukie=${clean}`;
+        headers['Authorization'] = `Bearer ${clean}`;
+      }
+      return fetch(`${wtaUrl}${path}`, {
+        method: init.method || 'GET',
+        headers,
+        body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+        signal: AbortSignal.timeout(60_000)
+      });
+    };
+    let res = await call(this.configService.getSettings().wtaAuthToken);
+    if (res.status === 401 || res.status === 403) {
+      const fresh = await this.loginWta();
+      if (fresh) res = await call(fresh);
+    }
+    return res;
+  }
+
+  /** Situação no banco dos objetos que a rotina exige (ex.: 814 → LOGISTICA e PERMISSAO_ACESSO.930). */
+  public async getRoutineDependencies(routine: string): Promise<RoutineDependenciesResult> {
+    const names = ROUTINE_DEPENDENCIES[routine];
+    if (!names) return { success: false, routine, items: [], notFound: [], message: `Sem dependências conhecidas para a rotina ${routine}.` };
+    const items: WtaMigration[] = [];
+    const notFound: string[] = [];
+    try {
+      for (const nome of names) {
+        const res = await this.wtaFetch(
+          `/winthor/ferramenta/servidor/v1/migrations/search?versao-winthor=Latest&nome=${encodeURIComponent(nome)}&page=0&size=25`
+        );
+        if (!res.ok) {
+          return { success: false, routine, items, notFound, message: `WTA recusou a busca de "${nome}" (HTTP ${res.status}). Confira login e senha do WTA em Configurações.` };
+        }
+        const data = (await res.json().catch(() => [])) as WtaMigration[];
+        const exact = Array.isArray(data) ? data.find((m) => m.nome?.toUpperCase() === nome.toUpperCase()) : undefined;
+        if (exact) items.push(exact);
+        else notFound.push(nome);
+      }
+      return { success: true, routine, items, notFound };
+    } catch (err: any) {
+      return { success: false, routine, items, notFound, message: `WTA inacessível: ${err?.message || 'erro de conexão'}.` };
+    }
+  }
+
+  /** Atualiza no banco, um a um, os objetos pendentes da rotina (o que o "Atualizar dependências" do PCINF000 faz). */
+  public async updateRoutineDependencies(routine: string): Promise<RoutineDependenciesUpdateResult> {
+    const deps = await this.getRoutineDependencies(routine);
+    if (!deps.success) return { success: false, routine, updated: [], failed: [], message: deps.message || 'Falha ao consultar dependências.' };
+    const pending = deps.items.filter((m) => isMigrationPending(m) && m.updatable);
+    if (pending.length === 0) {
+      return { success: true, routine, updated: [], failed: [], message: 'Nenhum objeto pendente: as dependências já estão atualizadas.' };
+    }
+    const updated: string[] = [];
+    const failed: { nome: string; error: string }[] = [];
+    for (const m of pending) {
+      try {
+        const res = await this.wtaFetch('/winthor/ferramenta/servidor/v1/database/update?versao-winthor=Latest', {
+          method: 'POST',
+          body: toMigrationPayload(m as WtaMigration & Record<string, unknown>)
+        });
+        if (res.ok) updated.push(m.nome);
+        else failed.push({ nome: m.nome, error: `HTTP ${res.status}` });
+      } catch (err: any) {
+        failed.push({ nome: m.nome, error: err?.message || 'erro de conexão' });
+      }
+    }
+    return {
+      success: failed.length === 0,
+      routine,
+      updated,
+      failed,
+      message: failed.length
+        ? `${updated.length} atualizado(s), ${failed.length} com falha.`
+        : `${updated.length} objeto(s) atualizado(s). Tente abrir a rotina ${routine} novamente.`
+    };
   }
 
   /**
