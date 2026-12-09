@@ -2,7 +2,7 @@ import React from 'react';
 import type { FaqItem } from '../helpData';
 import { requestSettingsTab } from '../../../utils/settingsDeepLink';
 
-// Papel (Dev/QA) e guia de instalação para QA (issue #15). Fora de helpData.tsx, que já passa do teto de linhas.
+// Papel (Dev/QA), guia de instalação para QA (issue #15) e feedback (issue #16). Fora de helpData.tsx, que já passa do teto de linhas.
 export function getRoleFaq(onNavigate?: (tab: string) => void): FaqItem[] {
   return [
     {
@@ -80,6 +80,43 @@ export function getRoleFaq(onNavigate?: (tab: string) => void): FaqItem[] {
             </li>
           </ol>
           <p>Os mesmos passos estão no README, na seção de instalação.</p>
+        </div>
+      )
+    },
+    {
+      id: 'feedback-send',
+      question: 'Como dou feedback sobre o Hub Manager, e o que acontece com ele?',
+      category: 'Segurança & Configurações',
+      tags: ['feedback', 'depoimento', 'avaliação', 'nota', 'comentário', 'webhook', 'privacidade', 'nome'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Clique no ícone de balão no cabeçalho (<strong className="text-foreground">Enviar feedback</strong>), ou em{' '}
+            <strong className="text-foreground">Configurações → Uso → Feedback</strong>. Dê uma nota de 1 a 5, escolha a parte do Hub e escreva o
+            comentário.
+          </p>
+          <ul className="list-disc pl-4 space-y-1">
+            <li>
+              <strong className="text-foreground">Fica nesta máquina.</strong> Nada sai sem você marcar. Se houver um webhook de feedback
+              configurado (Teams, Slack, Discord ou outro, dos mesmos de Banco &amp; Backup), aparece &quot;Enviar também para o webhook&quot;,
+              desmarcado por padrão.
+            </li>
+            <li>
+              <strong className="text-foreground">Seu nome só vai com autorização.</strong> Marque &quot;Autorizo usar este comentário como
+              depoimento, com meu nome&quot; e informe o nome. Sem isso, nenhum nome é guardado nem enviado, e só os comentários autorizados
+              podem entrar em relatório consolidado.
+            </li>
+            <li>
+              <strong className="text-foreground">Ver e apagar.</strong> Em <strong className="text-foreground">Meus envios</strong> você lê tudo o
+              que já mandou e apaga um comentário ou todos. Apagar não recolhe o que já foi enviado a um webhook.
+            </li>
+            <li>
+              <strong className="text-foreground">Pedido leve.</strong> Na tela de início o Hub pode perguntar como está sendo usar o app, só
+              depois de bastante uso e no máximo uma vez a cada 14 dias. &quot;Agora não&quot; adia o próximo pedido, e ele nunca aparece por
+              cima de uma tela em uso. Só pergunta com a contagem de uso ligada.
+            </li>
+          </ul>
+          <p>Não cole senhas, tokens nem dados de clientes no comentário.</p>
         </div>
       )
     }

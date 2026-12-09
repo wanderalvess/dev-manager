@@ -25,6 +25,7 @@ import { AiUsageService } from './services/AiUsageService';
 import { Routine801Service } from './services/Routine801Service';
 import { DelphiBuildService } from './services/DelphiBuildService';
 import { UsageMetricsService } from './services/UsageMetricsService';
+import { FeedbackService } from './services/FeedbackService';
 import { ApmService, getApmReceiverHandlePath } from './services/ApmService';
 import { QaRegressionService } from './services/QaRegressionService';
 import { QaPayloadService } from './services/QaPayloadService';
@@ -130,6 +131,7 @@ function createWindow() {
   const configService = new ConfigService();
   const usageMetricsService = new UsageMetricsService(configService);
   usageMetricsService.attachProcessHooks();
+  const feedbackService = new FeedbackService(configService, usageMetricsService);
   const karafService = new KarafService(configService);
   const databaseService = new DatabaseService(configService);
   // Sessões do editor SQL com transação aberta não podem vazar: ao sair, desfaz o pendente e fecha as conexões
@@ -262,6 +264,7 @@ function createWindow() {
     httpClientService,
     httpCollectionService,
     usageMetricsService,
+    feedbackService,
     aiUsageService,
     remoteControlService,
     integrationTraceService,

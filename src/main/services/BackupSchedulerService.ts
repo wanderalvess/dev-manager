@@ -11,7 +11,7 @@ import {
   BackupWebhookConfig,
   DatabaseConnectionConfig
 } from '../../shared/types';
-import { httpRequest } from '../utils/httpRequest';
+import { postWebhook } from '../utils/webhookSender';
 
 /** Mesma pasta, ignorando maiúsculas (Windows) e barra no fim. */
 function samePath(a: string | undefined, b: string | undefined): boolean {
@@ -508,12 +508,6 @@ export class BackupSchedulerService {
   }
 
   private async sendWebhook(target: BackupWebhookConfig, payload: string): Promise<void> {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    if (target.authHeader && target.authValue) {
-      headers[target.authHeader.trim()] = target.authValue.trim();
-    }
-    const res = await httpRequest(target.endpointUrl, { method: target.method || 'POST', headers, body: payload });
-    // URL revogada responde 404/403: isso é falha, não "notificado com sucesso".
-    if (!res.ok) throw new Error(`O webhook respondeu HTTP ${res.status} ${res.statusText}`.trim());
+    await postWebhook(target, payload);
   }
 }

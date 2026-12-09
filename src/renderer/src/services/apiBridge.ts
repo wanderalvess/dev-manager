@@ -13,6 +13,7 @@ import { createGitApi } from './webBridge/git';
 import { createRoutinesApi } from './webBridge/routines';
 import { createDocsApi } from './webBridge/docs';
 import { createSettingsApi } from './webBridge/settings';
+import { createFeedbackApi } from './webBridge/feedback';
 import { createDatabaseApi } from './webBridge/database';
 import { createContainersApi } from './webBridge/containers';
 import { createWslApi } from './webBridge/wsl';
@@ -62,6 +63,7 @@ export function initApiBridge() {
     ...createRoutinesApi(deps),
     ...createDocsApi(deps),
     ...createSettingsApi(deps),
+    ...createFeedbackApi(deps),
     ...createDatabaseApi(deps),
     ...createContainersApi(deps),
     ...createWslApi(deps),

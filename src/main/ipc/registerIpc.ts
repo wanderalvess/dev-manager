@@ -2,6 +2,7 @@ import { ipcMain } from 'electron';
 import type { IpcContext } from './ipcContext';
 import { installIpcUsageTracking } from './usageTracking';
 import { registerUsageHandlers } from './handlers/usageHandlers';
+import { registerFeedbackHandlers } from './handlers/feedbackHandlers';
 import { registerSystemHandlers } from './handlers/systemHandlers';
 import { registerEnvironmentHandlers } from './handlers/environmentHandlers';
 import { registerKarafHandlers } from './handlers/karafHandlers';
@@ -64,6 +65,7 @@ export function registerIpcHandlers(ctx: IpcContext): void {
     registerQualityHandlers(ctx);
     registerHttpClientHandlers(ctx);
     registerUsageHandlers(ctx);
+    registerFeedbackHandlers(ctx);
     registerRemoteControlHandlers(ctx);
     registerIntegrationHandlers(ctx);
     registerAuthLockoutHandlers(ctx);

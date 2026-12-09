@@ -3,6 +3,7 @@ import { ArrowRight, Moon } from 'lucide-react';
 import { REST_OPTIONS, readRestMinutes, writeRestMinutes } from '../../../hooks/app/useRestMode';
 import type { ChangelogHighlight } from '../../../utils/changelogUtils';
 import type { StartScreenData } from './useStartScreenData';
+import { FeedbackAsk } from '../../feedback/FeedbackAsk';
 import { SplashStartPanel } from './SplashStartPanel';
 import { greeting } from './startScreenUtils';
 import { heroSummary } from './startHomeUtils';
@@ -114,7 +115,10 @@ export const StartHome: React.FC<StartHomeProps> = ({ data, news, appVersion, re
       </section>
       <SplashStartPanel data={data} news={news} onOpenTab={onOpenTab} onWhatsNew={onWhatsNew} />
       <footer className="shrink-0 flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 text-xs text-muted-foreground">
-        <RestModeToggle />
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+          <RestModeToggle />
+          <FeedbackAsk />
+        </div>
         <span className="hidden sm:inline">
           <kbd className="px-1.5 py-0.5 rounded-md border border-border bg-card font-mono text-2xs">Alt+I</kbd> volta para esta tela de qualquer lugar
         </span>

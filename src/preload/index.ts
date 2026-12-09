@@ -40,6 +40,8 @@ import type {
   AiUsageReport,
   UsageSummary,
   UsageSummaryQuery,
+  FeedbackState,
+  FeedbackSubmitResult,
   KarafDeployRequest,
   KarafDeployHistoryEntry,
   EnvironmentLog,
@@ -575,6 +577,13 @@ const electronAPI = {
   getUsageDays: (): Promise<UsageDays> => ipcRenderer.invoke('usage:get-days'),
   getAiUsage: (period?: AiUsagePeriod): Promise<AiUsageReport> => ipcRenderer.invoke('usage:get-ai', period),
   clearUsageMetrics: (): Promise<void> => ipcRenderer.invoke('usage:clear'),
+  // Feedback e depoimentos dentro do app (issue #16)
+  getFeedbackState: (): Promise<FeedbackState> => ipcRenderer.invoke('feedback:get-state'),
+  submitFeedback: (input: unknown): Promise<FeedbackSubmitResult> => ipcRenderer.invoke('feedback:submit', input),
+  removeFeedback: (id: string): Promise<boolean> => ipcRenderer.invoke('feedback:remove', id),
+  clearFeedback: (): Promise<void> => ipcRenderer.invoke('feedback:clear'),
+  shouldAskFeedback: (): Promise<boolean> => ipcRenderer.invoke('feedback:should-ask'),
+  dismissFeedbackPrompt: (): Promise<void> => ipcRenderer.invoke('feedback:dismiss-prompt'),
 
   importSettings: (jsonString: string): Promise<{ success: boolean; error?: string; settings?: AppSettings; warnings?: string[] }> =>
     ipcRenderer.invoke('settings:import', jsonString),

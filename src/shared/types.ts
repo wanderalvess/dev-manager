@@ -685,6 +685,8 @@ export interface AppSettings {
   usageMetricsEnabled?: boolean;
   /** Papel de uso (Dev, QA ou ambos): só muda destaque e ordem dos módulos e vai nas métricas de uso. Vazio = ainda não perguntado. */
   userRole?: UserRole;
+  /** Webhook (um dos de `backupWebhooks`) que pode receber o feedback quando a pessoa marca o envio. Vazio = nenhum. */
+  feedbackWebhookId?: string;
   /** Cidade do clima da tela de início; vazia = clima desligado (nada é consultado) */
   startCity?: string;
   /** Aba aberta ao clicar em Entrar no Hub; vazia = a última aba usada */
@@ -3026,6 +3028,7 @@ export interface TautEnvSyncResult {
 export * from './httpClientTypes';
 export * from './usageMetricsTypes';
 export * from './userRole';
+export * from './feedback';
 export * from './aiUsageTypes';
 export * from './azurePipelineTypes';
 export * from './oracleTracerAnalysis';

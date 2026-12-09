@@ -5,6 +5,7 @@ import { UpdateNotifier } from './UpdateNotifier';
 import { OnboardingTour } from '../onboarding/OnboardingTour';
 import { SplashScreen } from '../onboarding/SplashScreen';
 import { OnboardingWizard } from '../onboarding/OnboardingWizard';
+import { FeedbackModal } from '../feedback/FeedbackModal';
 import { RolePromptModal } from '../onboarding/RolePromptModal';
 import type { UserRole } from '../../../../shared/userRole';
 import { PageToursPromptModal } from '../onboarding/PageToursPromptModal';
@@ -98,6 +99,8 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
     />
 
     <PageToursPromptModal isOpen={isPageToursPromptOpen} onSelectChoice={onClosePageToursPrompt} />
+
+    <FeedbackModal />
 
     <RolePromptModal isOpen={isRolePromptOpen} onSelect={onSelectRole} />
 
