@@ -25,6 +25,7 @@ export function registerLocalWtaHandlers(ctx: IpcContext): void {
       return { serviceExists: Boolean(status.wta?.service), root: status.wta?.root, tnsnamesPath: tns && fs.existsSync(tns) ? tns : undefined };
     },
     isAdmin: () => ctx.windowsService.checkAdminPrivileges(),
+    savedPassword: (id) => ctx.configService.getSettings().databaseConnections?.find((c) => c.id === id && c.type === 'oracle')?.password || undefined,
     portBusy: portOpen,
     download: (url, dest, onProgress) => downloadUrl(url, dest, onProgress, fetch, 60 * 60 * 1000),
     extractFiles: (archive, outDir, patterns) => extractFromArchive(archive, outDir, patterns, 600000),

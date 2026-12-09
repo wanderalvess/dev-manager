@@ -21,6 +21,7 @@ describe('LocalWtaInstallService', () => {
     deps = {
       current: vi.fn(async () => ({ serviceExists: ran && installedAfterRun, tnsnamesPath: 'C:\\ora\\tnsnames.ora' })),
       isAdmin: vi.fn(async () => true),
+      savedPassword: vi.fn((id: string) => (id === 'c1' ? 'guardada7' : undefined)),
       portBusy: vi.fn(async () => false),
       download: vi.fn(async (_url, dest) => fs.writeFileSync(dest, 'zip')),
       extractFiles: vi.fn(async (_archive, outDir) => fs.writeFileSync(path.join(outDir, WTA_INSTALLER_EXE), 'exe')),
@@ -49,6 +50,13 @@ describe('LocalWtaInstallService', () => {
     expect(args.slice(0, 2)).toEqual(['-jar', path.join(stage, 'unpacked', WTA_INSTALLER_JAR)]);
     expect(fs.existsSync(args[2])).toBe(false);
     expect(result.logTail).not.toContain('segredo9');
+  });
+
+  it('usa a senha da conexão salva quando nenhuma foi digitada', async () => {
+    const service = new LocalWtaInstallService(deps, stage);
+    expect((await service.install({ ...answers, dbPassword: '', connectionId: 'c1' })).success).toBe(true);
+    expect(recordSeen).toContain('key="dbpassword" value="guardada7"');
+    expect((await service.install({ ...answers, dbPassword: '', connectionId: 'outra' })).error).toContain('não tem senha salva');
   });
 
   it('não roda nada com respostas incompletas, WTA já instalado, sem administrador ou porta ocupada', async () => {

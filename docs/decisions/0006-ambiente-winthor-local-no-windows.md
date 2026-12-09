@@ -164,8 +164,10 @@ Regras:
 
 - **Isto muda a regra "o Hub não executa instalador"** que valia até o WSH: aqui o Hub executa o instalador do WTA,
   sempre depois de uma confirmação que diz o que ele vai fazer na máquina.
-- A senha do banco fica só na memória da tela e num arquivo temporário de respostas, apagado ao fim (deu certo ou
-  não). Não vai para as Configurações nem para log; a saída do instalador é mostrada com a senha mascarada.
+- As respostas ficam lembradas nas Configurações (`localWtaInstall`), **sem a senha**. A senha vem de uma conexão
+  Oracle já salva em Banco de Dados (cifrada em disco como os demais segredos; quem a lê é o processo principal, ela
+  não vai para a tela) ou é digitada na hora. Para o instalador ela vai num arquivo temporário de respostas, apagado
+  ao fim (deu certo ou não); a saída do instalador é mostrada com a senha mascarada.
 - Só instala em máquina **sem WTA** (sem serviço `WinThor` e sem pasta de instalação), com o Hub como administrador
   e com as portas livres (o Hub confere antes; porta ocupada por um container do WinThor é o caso comum).
 - O Hub considera feito quando o instalador escreve que terminou **e** o serviço `WinThor` passa a existir. Caso

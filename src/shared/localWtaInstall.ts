@@ -20,8 +20,10 @@ export interface LocalWtaAnswers {
   dbPort: string;
   dbSid: string;
   dbUser: string;
-  /** Usada só na hora de instalar; nunca é guardada pelo Hub */
+  /** Digitada na hora; vazia quando a senha vem de uma conexão salva (connectionId) */
   dbPassword: string;
+  /** Conexão Oracle das Configurações de onde vêm os dados do banco e a senha salva */
+  connectionId?: string;
   loja: string;
   empresa: string;
   httpPort: string;
@@ -48,6 +50,43 @@ export const WTA_DEFAULT_ANSWERS: LocalWtaAnswers = {
   brokerPort: '61616',
   installPath: WTA_DEFAULT_INSTALL_PATH
 };
+
+/** O que o Hub lembra entre uma vez e outra (Configurações): tudo menos a senha. */
+export type LocalWtaSavedAnswers = Omit<LocalWtaAnswers, 'dbPassword'>;
+
+export function savedWtaAnswers(a: LocalWtaAnswers): LocalWtaSavedAnswers {
+  const rest: Partial<LocalWtaAnswers> = { ...a };
+  delete rest.dbPassword;
+  return rest as LocalWtaSavedAnswers;
+}
+
+/** Conexão Oracle salva nas Configurações, só com o que o formulário precisa. */
+export interface WtaOracleConnection {
+  id: string;
+  name: string;
+  host: string;
+  port: number;
+  database: string;
+  user: string;
+  tnsAlias?: string;
+  hasPassword?: boolean;
+}
+
+/** Preenche o banco a partir de uma conexão salva: pelo alias quando ela veio do tnsnames.ora e há arquivo, senão por endereço. */
+export function answersFromConnection(a: LocalWtaAnswers, conn: WtaOracleConnection): LocalWtaAnswers {
+  const useTns = Boolean(conn.tnsAlias && a.tnsnamesPath.trim());
+  return {
+    ...a,
+    connectionId: conn.hasPassword ? conn.id : undefined,
+    dbPassword: '',
+    useTns,
+    alias: useTns ? (conn.tnsAlias ?? '') : a.alias,
+    dbHost: conn.host || a.dbHost,
+    dbPort: conn.port ? String(conn.port) : a.dbPort,
+    dbSid: conn.database || a.dbSid,
+    dbUser: conn.user
+  };
+}
 
 const PORT_FIELDS = [
   ['httpPort', 'HTTP'],
@@ -76,7 +115,7 @@ export function validateWtaAnswers(a: LocalWtaAnswers): string[] {
     if (blank(a.dbSid)) errors.push('Informe o SID ou nome do serviço do banco.');
   }
   if (blank(a.dbUser)) errors.push('Informe o usuário do banco.');
-  if (!a.dbPassword) errors.push('Informe a senha do banco.');
+  if (!a.dbPassword && !a.connectionId) errors.push('Informe a senha do banco.');
   if (blank(a.loja)) errors.push('Informe a loja (a mesma do login do WinThor).');
   if (blank(a.empresa)) errors.push('Informe a empresa (a mesma do login do WinThor).');
   for (const [key, label] of PORT_FIELDS) {

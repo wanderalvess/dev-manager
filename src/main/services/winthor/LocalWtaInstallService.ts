@@ -25,6 +25,8 @@ export interface LocalWtaDeps {
   /** Serviço WinThor existe? Pasta da instalação? tnsnames.ora das Configurações? */
   current: () => Promise<{ serviceExists: boolean; root?: string; tnsnamesPath?: string }>;
   isAdmin: () => Promise<boolean>;
+  /** Senha guardada nas Configurações para a conexão de banco escolhida */
+  savedPassword: (connectionId: string) => string | undefined;
   portBusy: (port: number) => Promise<boolean>;
   download: (url: string, dest: string, onProgress: (percent: number | undefined, done: number) => void) => Promise<unknown>;
   /** Tira do arquivo só os itens pedidos, sem pastas */
@@ -52,7 +54,8 @@ function findFile(dir: string, name: string, depth = 4): string | undefined {
 /**
  * Instala o WTA no Windows pelo instalador oficial (decisão 0006). Dois caminhos: abrir o instalador para a pessoa
  * seguir as telas, ou a instalação automática, em que o Hub entrega ao instalador um arquivo de respostas e ele
- * roda sem telas. A senha do banco só existe nesse arquivo temporário, apagado ao fim.
+ * roda sem telas. A senha do banco é digitada na hora ou vem da conexão salva nas
+ * Configurações (cifrada em disco); para o instalador ela vai num arquivo temporário, apagado ao fim.
  */
 export class LocalWtaInstallService {
   constructor(
@@ -107,9 +110,12 @@ export class LocalWtaInstallService {
   }
 
   /** Instalação automática: o instalador roda sem telas com as respostas informadas. */
-  public async install(answers: LocalWtaAnswers, onProgress: Progress = () => {}): Promise<LocalWtaInstallResult> {
-    const errors = validateWtaAnswers(answers);
+  public async install(request: LocalWtaAnswers, onProgress: Progress = () => {}): Promise<LocalWtaInstallResult> {
+    const errors = validateWtaAnswers(request);
     if (errors.length) return { success: false, error: errors.join(' ') };
+    const dbPassword = request.dbPassword || (request.connectionId ? this.deps.savedPassword(request.connectionId) : undefined);
+    if (!dbPassword) return { success: false, error: 'A conexão escolhida não tem senha salva nas Configurações. Digite a senha do banco.' };
+    const answers = { ...request, dbPassword };
     let recordFile: string | undefined;
     try {
       const current = await this.deps.current();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildWtaAutoInstallXml, scrubSecret, validateWtaAnswers, wtaAnswerPorts, wtaGuidedRows, WTA_DEFAULT_ANSWERS, type LocalWtaAnswers } from './localWtaInstall';
+import { answersFromConnection, buildWtaAutoInstallXml, savedWtaAnswers, scrubSecret, validateWtaAnswers, wtaAnswerPorts, wtaGuidedRows, WTA_DEFAULT_ANSWERS, type LocalWtaAnswers } from './localWtaInstall';
 
 const tns: LocalWtaAnswers = { ...WTA_DEFAULT_ANSWERS, tnsnamesPath: 'C:\\oracle\\network\\admin\\tnsnames.ora', alias: 'WINT', dbUser: 'local', dbPassword: 'se<nh&a"1', loja: 'loja1', empresa: 'emp' };
 const direct: LocalWtaAnswers = { ...tns, useTns: false, dbHost: '10.0.0.5', dbPort: '1521', dbSid: 'ORCL' };
@@ -42,6 +42,26 @@ describe('buildWtaAutoInstallXml', () => {
     expect(xml).toContain('<entry key="hostname" value="10.0.0.5"/>');
     expect(xml).toContain('<entry key="sid" value="ORCL"/>');
     expect(xml).not.toContain('key="tnsnames"');
+  });
+});
+
+describe('conexão salva', () => {
+  const conn = { id: 'c1', name: 'Local', host: 'srv', port: 1522, database: 'WINT', user: 'dono', tnsAlias: 'WINT', hasPassword: true };
+
+  it('preenche pelo alias quando há tnsnames e dispensa a senha', () => {
+    const filled = answersFromConnection(tns, conn);
+    expect(filled).toMatchObject({ useTns: true, alias: 'WINT', dbUser: 'dono', dbPassword: '', connectionId: 'c1' });
+    expect(validateWtaAnswers(filled)).toEqual([]);
+  });
+
+  it('sem tnsnames usa endereço; sem senha salva, pede a senha', () => {
+    const filled = answersFromConnection({ ...tns, tnsnamesPath: '' }, { ...conn, hasPassword: false });
+    expect(filled).toMatchObject({ useTns: false, dbHost: 'srv', dbPort: '1522', dbSid: 'WINT', connectionId: undefined });
+    expect(validateWtaAnswers(filled)).toEqual(['Informe a senha do banco.']);
+  });
+
+  it('o que vai para as Configurações não leva a senha', () => {
+    expect(JSON.stringify(savedWtaAnswers(tns))).not.toContain(tns.dbPassword);
   });
 });
 

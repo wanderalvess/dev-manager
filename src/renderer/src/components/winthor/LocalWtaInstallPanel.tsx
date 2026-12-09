@@ -7,14 +7,14 @@ const BTN = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-
 const PRIMARY = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-default';
 const INPUT = 'h-8 w-full px-2 rounded-lg border border-border bg-card text-xs text-foreground disabled:opacity-60';
 
-type TextKey = Exclude<keyof LocalWtaAnswers, 'useTns'>;
+type TextKey = Exclude<keyof LocalWtaAnswers, 'useTns' | 'connectionId'>;
 
 /**
  * Instalar o WTA pelo assistente do ambiente local: a pessoa informa só o que o instalador pediria (banco, loja,
  * empresa e portas) e escolhe entre a instalação automática e abrir o instalador com os valores ao lado.
  */
 export const LocalWtaInstallPanel: React.FC<{ wta: LocalWtaInstallState }> = ({ wta }) => {
-  const { answers, set, aliases, busyPorts, errors, result, guided, progress, busy, info } = wta;
+  const { answers, set, aliases, connections, busyPorts, errors, result, guided, progress, busy, info } = wta;
   const working = busy !== 'idle';
 
   const field = (key: TextKey, label: string, opts: { type?: string; width?: string; list?: string; mono?: boolean } = {}) => (
@@ -44,6 +44,19 @@ export const LocalWtaInstallPanel: React.FC<{ wta: LocalWtaInstallState }> = ({ 
 
       <fieldset className="space-y-2" disabled={working}>
         <legend className="text-xs font-semibold text-foreground mb-1">Banco de dados</legend>
+        {connections.length > 0 && (
+          <label className="flex flex-col gap-1 text-xs text-foreground">
+            Conexão salva em Banco de Dados
+            <select value={answers.connectionId ?? ''} onChange={(e) => wta.pickConnection(e.target.value)} className={INPUT}>
+              <option value="">Nenhuma (digitar os dados e a senha)</option>
+              {connections.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} · {c.user}{c.hasPassword ? '' : ' (sem senha salva)'}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="flex flex-wrap gap-4 text-xs text-foreground">
           <label className="inline-flex items-center gap-1.5 cursor-pointer">
             <input type="radio" name="wta-conn" checked={answers.useTns} onChange={() => set('useTns', true)} /> Pelo tnsnames.ora
@@ -76,11 +89,11 @@ export const LocalWtaInstallPanel: React.FC<{ wta: LocalWtaInstallState }> = ({ 
         )}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {field('dbUser', 'Usuário do banco')}
-          {field('dbPassword', 'Senha do banco', { type: 'password' })}
+          {field('dbPassword', answers.connectionId ? 'Senha (salva; digite para trocar)' : 'Senha do banco', { type: 'password' })}
           {field('loja', 'Loja')}
           {field('empresa', 'Empresa')}
         </div>
-        <p className="text-xs text-muted-foreground">Loja e empresa são as mesmas do login do menu do WinThor. A senha é usada só na instalação; o Hub não guarda.</p>
+        <p className="text-xs text-muted-foreground">Loja e empresa são as mesmas do login do menu do WinThor. Estes dados ficam lembrados nas Configurações; a senha vem da conexão salva (guardada cifrada) ou é digitada na hora.</p>
       </fieldset>
 
       <fieldset className="space-y-2" disabled={working}>
