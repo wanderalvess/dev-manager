@@ -1,3 +1,4 @@
+import { loadReplayOptions } from '../../utils/replayOptionsStorage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EvidenceReportOptions } from '../../../../shared/evidenceReportOptions';
 import type { EvidenceCaseStep } from '../../../../shared/evidenceCaseSteps';
@@ -131,7 +132,7 @@ export function useEvidence(isActive: boolean) {
   const startClickRecording = () =>
     session &&
     run(async () => {
-      await api.evidenceRecordClicksStart(session.id);
+      await api.evidenceRecordClicksStart(session.id, loadReplayOptions());
       setRecordingClicks(true);
       info('Registrando cliques: navegue em outras janelas; cada clique vira um passo com print. Volte ao Hub para parar.');
     });
@@ -147,7 +148,7 @@ export function useEvidence(isActive: boolean) {
     session &&
     run(async () => {
       setReplayProgress(null);
-      const result = await api.evidenceReplay(session.id);
+      const result = await api.evidenceReplay(session.id, loadReplayOptions());
       await refreshList();
       setSession(result);
       info(`Reexecução concluída em uma nova evidência (${result.steps.length} passos).`);

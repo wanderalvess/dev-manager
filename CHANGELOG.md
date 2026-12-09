@@ -6,6 +6,7 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 
 ## [Não lançado]
 ### Adicionado
+- **Evidências: cliques e reexecução mais confiáveis**: a reexecução espera a janela do programa aparecer (até 15 s, ajustável) em vez de falhar na hora, traz a janela para a frente antes de clicar e tenta de novo quando uma ação falha. Ao gravar cliques, o tempo real entre um clique e outro vira uma espera no roteiro, então a reexecução segue o ritmo da gravação. O novo botão *Ajustes* configura a espera pela janela, a contagem inicial, as pausas entre ações, antes do clique e antes do print, as tentativas, o ritmo (mais lento ou mais rápido) e se a reexecução continua quando um passo falha.
 - **Evidências de API em .json**: cada prova de API na tela *Evidências* ganhou os botões *Entrada .json*, *Saída .json* e *Entrada + saída .json* para baixar o que precisa anexar. No MCP, `qa_save_scenario_run_as_evidence` aceita `saveJson` e grava entrada e saída (mascaradas) como `.json` na pasta da evidência.
 - **Evidências de API: única ou separadas**: `qa_save_scenario_run_as_evidence` aceita `executionIds` e `mode`. Com `single`, todas as execuções (ex.: os testes de API de uma tarefa) viram uma única evidência, com um passo e uma prova por execução; com `separate` (padrão) cada execução gera sua própria evidência.
 
