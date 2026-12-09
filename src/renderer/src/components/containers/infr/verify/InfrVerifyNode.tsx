@@ -1,6 +1,6 @@
 import React from 'react';
 import type { InfrContainerCheck } from '../../../../../../shared/infrEnvCheck';
-import { INFR_ROLE_LABEL } from '../../../../../../shared/infrEnvCheck';
+import { INFR_ROLE_LABEL, describeStop } from '../../../../../../shared/infrEnvCheck';
 import { infrCheckBadge, type InfrPartTone } from '../../../../utils/infrBootstrapModalUtils';
 
 const TONE: Record<InfrPartTone, { box: string; dot: string; pill: string }> = {
@@ -14,6 +14,7 @@ const TONE: Record<InfrPartTone, { box: string; dot: string; pill: string }> = {
 export const InfrVerifyNode: React.FC<{ c: InfrContainerCheck; selected: boolean; onSelect: () => void; extra?: React.ReactNode }> = ({ c, selected, onSelect, extra }) => {
   const b = infrCheckBadge(c);
   const t = TONE[b.tone];
+  const stop = describeStop(c);
   return (
     <button
       type="button"
@@ -34,6 +35,7 @@ export const InfrVerifyNode: React.FC<{ c: InfrContainerCheck; selected: boolean
           ? `${[...new Set(c.ports.map((p) => p.replace(/^.*:(\d+)$/, ':$1')))].join(' ') || 'sem porta publicada'}${c.restarts ? ` · ${c.restarts} reinícios` : ''}`
           : 'A criação segue a ordem banco, WTA, WSH.'}
       </span>
+      {stop && <span className="text-2xs text-danger break-words">{stop}</span>}
       {extra}
     </button>
   );

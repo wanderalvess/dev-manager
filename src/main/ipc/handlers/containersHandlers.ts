@@ -1,6 +1,7 @@
-import { ipcMain } from 'electron';
+import { app, ipcMain } from 'electron';
 import { safeSend } from '../../utils/ipcSend';
 import type { IpcContext } from '../ipcContext';
+import { resolveExecRequest } from '../../services/docker/dockerExec';
 
 /** Containers (Docker/Podman) e Compose. Canais: docker:* */
 export function registerContainerHandlers(ctx: IpcContext): void {
@@ -83,9 +84,41 @@ export function registerContainerHandlers(ctx: IpcContext): void {
     return await dockerService.restartContainer(containerId);
   });
 
-  ipcMain.handle('docker:logs', async (_, containerId: string, lines?: number) => {
-    return await dockerService.getContainerLogs(containerId, lines);
+  ipcMain.handle('docker:logs', async (_, containerId: string, lines?: number, since?: string) => {
+    return await dockerService.getContainerLogs(containerId, lines, since);
   });
+
+  ipcMain.handle('docker:logs-stream-start', async (_, containerId: string, tail?: number, since?: string) => {
+    const streamId: string = await dockerService.logStreams.start(containerId, tail ?? 200, since, {
+      onData: (chunk) => safeSend(mainWindow, 'docker:logs-stream-data', { streamId, chunk }),
+      onEnd: (code) => safeSend(mainWindow, 'docker:logs-stream-end', { streamId, code })
+    });
+    return { streamId };
+  });
+
+  // `docker logs -f` e `docker exec` não morrem sozinhos com o app no Windows.
+  app.on('before-quit', () => {
+    dockerService.logStreams.stopAll();
+    dockerService.execRunner.cancelAll();
+  });
+
+  ipcMain.handle('docker:logs-stream-stop', async (_, streamId: string) => dockerService.logStreams.stop(String(streamId)));
+
+  // Texto livre só pelo Electron (ADR 0005). A saída também chega aos pedaços para o console mostrar enquanto roda.
+  ipcMain.handle(
+    'docker:exec',
+    async (_, runId: string, req: { containerId: string; command?: string; shell?: string; suggestionId?: string }) => {
+      const resolved = resolveExecRequest(req);
+      if ('error' in resolved) {
+        return { success: false, output: '', exitCode: null, truncated: false, timedOut: false, cancelled: false, error: resolved.error };
+      }
+      return dockerService.execRunner.run(String(runId), resolved, (chunk) =>
+        safeSend(mainWindow, 'docker:exec-output', { runId, chunk })
+      );
+    }
+  );
+
+  ipcMain.handle('docker:exec-cancel', async (_, runId: string) => dockerService.execRunner.cancel(String(runId)));
 
   ipcMain.handle('docker:remove', async (_, containerId: string) => {
     return await dockerService.removeContainer(containerId);

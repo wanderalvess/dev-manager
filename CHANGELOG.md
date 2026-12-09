@@ -8,6 +8,13 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 ### Adicionado
 - **Evidências de API pelo MCP**: salve uma execução da Validação de API como sessão editável na tela *Evidências* e como relatório HTML na pasta `evidencias`.
 
+## [1.92.0] - 2026-12-09
+### Adicionado
+- **Rotinas: botão "Rotina 814"**: no *Catálogo de Rotinas*, mostra a versão instalada e a disponível dos objetos de banco que impedem a 814 de abrir (`LOGISTICA` e `PERMISSAO_ACESSO.930`, o aviso "É necessário atualizar as rotinas abaixo" do PCINF000) e atualiza os pendentes, com confirmação antes de alterar o banco do WTA. Depois de atualizar, *Abrir rotina 814* abre a rotina. Exige o login do WTA configurado.
+
+### Segurança
+- A consulta e a atualização só aceitam rotinas conhecidas (código numérico), recusam URL do WTA insegura (metadados de nuvem) sem enviar o token e o token só vai ao WTA configurado.
+
 ## [1.91.0] - 2026-12-07
 ### Adicionado
 - **Integração: envio pelo WSH na linha do lote**: o envio pelo WSH sai direto da linha do lote, sem abrir outra tela.

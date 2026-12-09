@@ -6,6 +6,10 @@ import { wtArg } from '../../utils/windowsTerminal';
 import { isValidEnvName } from '../../../shared/infrWinthorVersion';
 import {
   INFR_ROLES,
+  INSPECT_FORMAT,
+  KARAF_HOST_PORT,
+  logLevelProbeCommand,
+  LOG_NOISE_FILTER,
   infrCheckCommands,
   parseEnvCheckOutput,
   summarizeEnvCheck,
@@ -36,13 +40,17 @@ export class InfrEnvCheckService {
     const distro = await this.distroOf(distroName);
     if (!distro) return { success: false, error: 'Distro WSL inválida.', containers: [] };
     const n = name.trim();
-    const format = '{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{end}}|{{.RestartCount}}|{{.State.StartedAt}}|{{.Config.Image}}';
+    const format = INSPECT_FORMAT;
     const script = INFR_ROLES.map(
       (role) =>
         `echo '@@c ${role}-${n}'; docker inspect -f '${format}' ${role}-${n} 2>/dev/null || echo MISSING; ` +
-        `echo '@@ports'; docker port ${role}-${n} 2>/dev/null; echo '@@logs'; docker logs --tail 30 ${role}-${n} 2>&1 | tail -n 30` +
+        `echo '@@ports'; docker port ${role}-${n} 2>/dev/null; echo '@@logs'; docker logs --tail 2000 ${role}-${n} 2>&1 | ${LOG_NOISE_FILTER} | tail -n 30 | cut -c1-300` +
         // Karaf travado: só o WTA, e no log inteiro (o fim do log pode já ter passado das linhas de timeout)
-        (role === 'wta' ? `; echo '@@stuck'; docker logs --timestamps ${role}-${n} 2>&1 | grep -E 'has timed out waiting|pacotes em transi' | tail -n 40 | cut -c1-300` : '')
+        (role === 'wta' ? `; echo '@@stuck'; docker logs --timestamps ${role}-${n} 2>&1 | grep -E 'has timed out waiting|pacotes em transi' | tail -n 40 | cut -c1-300` : '') +
+        // Linhas do entrypoint e erros do tail que sustenta o container (um WTA em TRACE cai por ele); lê o log inteiro porque o entrypoint escreve no começo
+        (role === 'wta' ? `; echo '@@entry'; docker logs ${role}-${n} 2>&1 | grep -E '^\\[(OK|WARN|ERRO|AGUARDANDO)\\]|^tail: ' | tail -n 20 | cut -c1-300` : '') +
+        // Nível de log do WTA (lido do arquivo, funciona com o container parado) e quem publica a porta do console do Karaf no host
+        (role === 'wta' ? `; echo '@@level'; ${logLevelProbeCommand(`${role}-${n}`)}; echo '@@owners'; docker ps -a --filter publish=${KARAF_HOST_PORT} --format '{{.Names}}' 2>/dev/null | head -n 5` : '')
     ).join('; ');
     let output: string;
     try {
@@ -121,6 +129,8 @@ export class InfrEnvCheckService {
     const distro = await this.distroOf(distroName);
     if (!distro) return { success: false, output: 'Distro WSL inválida.' };
     const cmd = infrCheckCommands(name, wtaPort).find((c) => c.id === id);
+    // O que altera o ambiente só aparece para copiar: o Hub nunca executa
+    if (cmd?.copyOnly) return { success: false, output: 'Este comando altera o ambiente: copie e cole no terminal do WSL.' };
     if (!cmd) return { success: false, output: 'Comando de verificação inválido.' };
     const title = `${cmd.label}: ${name.trim()}`;
     const script = `${cmd.command}; echo ''; echo 'Pressione Enter para fechar...'; read -r`;

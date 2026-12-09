@@ -142,6 +142,14 @@ export interface DiagnosticContainer {
   restarts?: number;
   image?: string;
   ports: string[];
+  /** Por que parou (código de saída, OOMKilled, hora), de describeStop */
+  stop?: string;
+  /** Veredito de "por que caiu?" e o próximo passo */
+  cause?: string;
+  /** log4j2.rootLogger.level do WTA */
+  logLevel?: string;
+  /** Linhas do entrypoint e erros do tail */
+  entry?: string[];
 }
 
 export interface DiagnosticInput {
@@ -222,6 +230,10 @@ export function buildCompactDiagnostic(i: DiagnosticInput): string {
   out.push('Containers:');
   for (const c of i.containers) {
     out.push(c.exists ? `- ${c.name}: ${c.state ?? '?'}${c.health ? `/${c.health}` : ''}${c.restarts ? `, ${c.restarts} reinícios` : ''}, ${c.image ?? '?'}` : `- ${c.name}: não existe`);
+    if (c.stop) out.push(`    parada: ${c.stop}`);
+    if (c.cause) out.push(`    causa provável: ${c.cause}`);
+    if (c.logLevel) out.push(`    nível de log: ${c.logLevel}`);
+    if (c.exists && c.state !== 'running' && c.entry?.length) out.push(...c.entry.slice(-4).map((l) => `    entrypoint: ${l}`));
     if (c.exists && (c.state !== 'running' || (c.health && c.health !== 'healthy'))) {
       out.push(...fit(clip(p(`c ${c.name}`), 6, true), 700).map((l) => `    log: ${l}`));
     }
@@ -293,6 +305,10 @@ export function buildDiagnosticReport(i: DiagnosticInput): string {
         ? `### ${c.name}: ${c.state}${c.health ? ` / ${c.health}` : ''}${c.restarts ? ` · ${c.restarts} reinícios` : ''} · ${c.image ?? '?'} · portas ${c.ports.join(', ') || '-'}`
         : `### ${c.name}: não existe`
     );
+    if (c.stop) out.push(`Parada: ${c.stop}`);
+    if (c.cause) out.push(`Causa provável: ${c.cause}`);
+    if (c.logLevel) out.push(`Nível de log (log4j2.rootLogger.level): ${c.logLevel}`);
+    if (c.entry?.length) out.push('Linhas do entrypoint e do tail:', block(c.entry));
     if (c.exists) out.push(block(p(`c ${c.name}`), '(sem log)'));
   }
 

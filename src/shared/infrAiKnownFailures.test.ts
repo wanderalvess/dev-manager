@@ -6,13 +6,29 @@ import { KNOWN_FAILURES, matchKnownFailures } from './infrAiKnownFailures';
 const ids = (text: string) => matchKnownFailures(text).map((f) => f.id);
 
 describe('catálogo de falhas conhecidas', () => {
-  it('está no prompt, com as 13 entradas, e o SQL e os comandos que apagam ficam no texto', () => {
-    expect(KNOWN_FAILURES).toHaveLength(13);
+  it('está no prompt, com as 16 entradas, e o SQL e os comandos que apagam ficam no texto', () => {
+    expect(KNOWN_FAILURES).toHaveLength(16);
     for (const f of KNOWN_FAILURES) expect(GUIDE_SYSTEM_PROMPT).toContain(`${f.id}. ${f.name}.`);
     expect(GUIDE_SYSTEM_PROMPT).toContain('git fetch origin && git checkout feature/imagem-por-versao && git pull');
     expect(GUIDE_SYSTEM_PROMPT).toContain('TRG_PCGRUPOSCAMPANHAI_LOG_EXCL');
     expect(GUIDE_SYSTEM_PROMPT).toContain('NUMBER(9)');
     expect(GUIDE_SYSTEM_PROMPT).toContain('ambiente de teste, com backup');
+  });
+
+  it('falhas 14 a 16: WTA que cai com log em TRACE, pool sem conexão e variável obrigatória', () => {
+    expect(ids("tail: '/opt/pcsist/produtos/winthor/data/log/2026-12-08_winthor.3.log' has been replaced;  following new file")).toContain(14);
+    expect(ids('tail: /opt/pcsist/produtos/winthor/data/log/2026-12-08_winthor.3.log: cannot seek to offset 0: Bad file descriptor')).toContain(14);
+    expect(ids('2026-12-08 14:30:49,252 EclipseGeminiBlueprintExtenderThread-1 ERROR Recursive call to appender PaxOsgi')).toContain(14);
+    expect(ids("java.lang.RuntimeException: Falha ao criar Pool de Conexões para o tenant 'OracleDatabase [hostname=<host>, port=1521]'")).toContain(15);
+    expect(ids('Could not determine driver to use. Specify either osgi.jdbc.driver.class or osgi.jdbc.driver.name')).toContain(15);
+    expect(ids("[ERRO] Variável obrigatória 'DB_USER' não definida no wta.env.")).toContain(16);
+    expect(ids('Stopping container. SIGTERM received, shutting down database!')).not.toContain(14);
+  });
+
+  it('137 só é memória com OOMKilled; SIGTERM no log é docker stop (item 11)', () => {
+    const f = KNOWN_FAILURES.find((x) => x.id === 11)!;
+    expect(f.cause).toMatch(/OOMKilled=true/);
+    expect(f.cause).toMatch(/docker stop/);
   });
 
   it('casos de log: cada sintoma acha a sua entrada', () => {

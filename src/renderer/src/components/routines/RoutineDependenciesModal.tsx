@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, AlertTriangle, Play, RefreshCw, DatabaseZap } from 'lucide-react';
 import { Modal } from '../ui/Modal';
+import { requestConfirm } from '../ui/confirmService';
 import type { RoutineDependenciesResult, RoutineItem } from '../../../../shared/types';
 import { isMigrationPending } from '../../../../shared/routineDependencies';
 
@@ -48,6 +49,24 @@ export const RoutineDependenciesModal: React.FC<RoutineDependenciesModalProps> =
   const pendingCount = deps?.items.filter((m) => isMigrationPending(m) && m.updatable).length ?? 0;
 
   const handleUpdate = async () => {
+    const pending = deps?.items.filter((m) => isMigrationPending(m) && m.updatable) ?? [];
+    const confirmed = await requestConfirm({
+      title: `Atualizar ${pending.length} objeto(s) do banco do WTA?`,
+      message:
+        'Isso altera o banco do WTA, o mesmo que o botão "Atualizar dependências" do PCINF000 faz. Use em homologação ou na sua máquina de desenvolvimento, e só se o aviso da rotina pedir.',
+      details: (
+        <ul className="font-mono text-xs space-y-0.5">
+          {pending.map((m) => (
+            <li key={m.nome}>
+              {m.nome}: {m.versaoAtual} → {m.versao}
+            </li>
+          ))}
+        </ul>
+      ),
+      confirmLabel: 'Atualizar',
+      tone: 'warning'
+    });
+    if (!confirmed) return;
     setUpdating(true);
     setFeedback(null);
     try {
@@ -107,7 +126,7 @@ export const RoutineDependenciesModal: React.FC<RoutineDependenciesModalProps> =
             <div key={m.nome} className="flex items-center gap-3 rounded-lg border border-border/80 px-3 py-2">
               {pending ? <AlertTriangle className="w-4 h-4 text-warning shrink-0" /> : <CheckCircle2 className="w-4 h-4 text-success shrink-0" />}
               <div className="min-w-0 flex-1">
-                <div className="font-mono text-[13px] text-foreground">{m.nome}</div>
+                <div className="font-mono text-xs text-foreground">{m.nome}</div>
                 <div className="text-xs text-muted-foreground truncate">{m.descricao}</div>
               </div>
               <div className="text-xs text-muted-foreground text-right font-mono">

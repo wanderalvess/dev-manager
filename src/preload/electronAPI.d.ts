@@ -14,6 +14,7 @@ import type { InfrOriginCheck } from '../shared/infrOriginCheck';
 import type { InfrFirstStepsActionRequest, InfrFirstStepsResult } from '../shared/infrFirstSteps';
 import type { InfrActiveEnvApplyResult, InfrActiveEnvList } from '../shared/infrActiveEnv';
 import type { StartEnvResult } from '../shared/infrEnvStart';
+import type { DockerExecResult } from '../shared/containerCommandSuggestions';
 import type {
   WshClearCacheResult,
   WshInstallerListResult,
@@ -487,7 +488,23 @@ export interface ElectronAPI {
   unpauseDockerContainer: (containerId: string) => Promise<boolean>;
   inspectDockerContainer: (containerId: string) => Promise<DockerContainerInspect | null>;
   pruneDockerContainers: () => Promise<{ success: boolean; output: string }>;
-  getDockerLogs: (containerId: string, lines?: number) => Promise<string>;
+  /** `since`: `5m`, `1h` ou data ISO (`docker logs --since`); outros valores são ignorados. */
+  getDockerLogs: (containerId: string, lines?: number, since?: string) => Promise<string>;
+  /** Só no Electron: `docker logs -f`. No navegador não existe e a tela volta ao polling. */
+  startDockerLogStream?: (containerId: string, tail?: number, since?: string) => Promise<{ streamId: string }>;
+  stopDockerLogStream?: (streamId: string) => Promise<boolean>;
+  onDockerLogStreamData?: (callback: (data: { streamId: string; chunk: string }) => void) => () => void;
+  onDockerLogStreamEnd?: (callback: (data: { streamId: string; code: number | null }) => void) => () => void;
+  /**
+   * Console do container. No Electron aceita texto livre; no navegador só `{ suggestionId }` de leitura do
+   * catálogo (ADR 0005).
+   */
+  execInDockerContainer?: (
+    runId: string,
+    req: { containerId: string; command?: string; shell?: string; suggestionId?: string }
+  ) => Promise<DockerExecResult>;
+  cancelDockerExec?: (runId: string) => Promise<boolean>;
+  onDockerExecOutput?: (callback: (data: { runId: string; chunk: string }) => void) => () => void;
   removeDockerContainer: (containerId: string) => Promise<boolean>;
   getDockerContainerStats: () => Promise<DockerContainerStats[]>;
   openDockerContainerTerminal: (containerId: string, shell?: string) => Promise<boolean>;

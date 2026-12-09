@@ -5,7 +5,7 @@
 export const MCP_TOOL_COUNT = 191;
 
 /** Tools de leitura: as únicas registradas com `HUB_MCP_MODE=readonly`. */
-export const MCP_READ_TOOL_COUNT = 101;
+export const MCP_READ_TOOL_COUNT = 102;
 
 /** Tools marcadas como destrutivas (`destructiveHint`): o cliente MCP pede aprovação antes de chamar. */
 export const MCP_DESTRUCTIVE_TOOL_COUNT = 33;

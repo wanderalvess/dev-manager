@@ -2,7 +2,7 @@
 
 ## Rotina 814 (WTA) + atualização de dependências
 
-**Status: implementado** (botão "Rotina 814" em Rotinas → `RoutineDependenciesModal`; `RoutinesService.getRoutineDependencies/updateRoutineDependencies`). Falta validar contra o WTA real.
+**Status: implementado e testado com um WTA simulado** (botão "Rotina 814" em Rotinas → `RoutineDependenciesModal`; lógica em `services/routines/RoutineDependenciesService`, com testes; confirmação antes de atualizar; Ajuda e CHANGELOG). **Falta validar contra o WTA real** (login/cookie `suukie`, o 200 vazio do `database/update` e a reconsulta de `versaoAtual`).
 
 Adicionar no catálogo de Rotinas uma opção para acessar/abrir a **rotina 814 (WTA)** e
 **atualizar os objetos de banco que impedem a rotina de abrir**.

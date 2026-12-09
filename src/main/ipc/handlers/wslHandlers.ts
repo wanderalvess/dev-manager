@@ -10,6 +10,7 @@ import { InfrOriginCheckService } from '../../services/infr/InfrOriginCheckServi
 import { InfrFirstStepsService } from '../../services/infr/InfrFirstStepsService';
 import { InfrFirstStepsActions } from '../../services/infr/InfrFirstStepsActions';
 import { InfrActiveEnvService } from '../../services/infr/InfrActiveEnvService';
+import { InfrStartCapture } from '../../services/infr/InfrStartCapture';
 import { InfrStartEnvService } from '../../services/infr/InfrStartEnvService';
 import { safeSend } from '../../utils/ipcSend';
 import type { InfrFirstStepsActionRequest } from '../../../shared/infrFirstSteps';
@@ -28,12 +29,14 @@ export function registerWslHandlers(ctx: IpcContext): void {
   const infrFirstStepsService = new InfrFirstStepsService(wslService, ctx.routine801Service);
   const infrFirstStepsActions = new InfrFirstStepsActions(wslService);
   const infrActiveEnvService = new InfrActiveEnvService(infrVersionService, ctx.configService);
+  const startCapture = InfrStartCapture.withDefaults(getAppDataDir);
   const infrStartEnvService = InfrStartEnvService.withDefaults(
     (distro) => infrVersionService.listEnvironments(distro),
     async (url) => {
       const r = await ctx.routine801Service.testWtaLogin(url);
       return { ok: r.ok, needsCredentials: r.needsCredentials, error: r.error };
-    }
+    },
+    (distro, env) => startCapture.begin(distro, env)
   );
 
   // Sobe o ambiente esperando cada parte ficar pronta; o progresso vai pelo mesmo canal da sequência de containers
