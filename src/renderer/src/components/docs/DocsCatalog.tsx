@@ -10,6 +10,9 @@ interface DocsCatalogProps {
   onOpenPreview: (filePath: string, title: string) => void;
   onOpenInEditor: (filePath: string) => void;
   onOpenInFolder: (filePath: string) => void;
+  selectedId?: string | null;
+  /** Uma coluna só (quando há um painel de leitura ao lado). */
+  compact?: boolean;
 }
 
 export const DocsCatalog: React.FC<DocsCatalogProps> = ({
@@ -18,17 +21,19 @@ export const DocsCatalog: React.FC<DocsCatalogProps> = ({
   onFileFilterChange,
   onOpenPreview,
   onOpenInEditor,
-  onOpenInFolder
+  onOpenInFolder,
+  selectedId = null,
+  compact = false
 }) => (
   <div className="space-y-3" data-tour="indexed-docs-catalog">
-    <div className="flex items-center justify-between gap-3 px-1">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-1">
       <div className="flex items-center gap-2">
         <FileText className="w-4 h-4 text-primary" />
         <h3 className="text-xs font-bold text-foreground">
           Documentos Indexados ({files.length})
         </h3>
       </div>
-      <div className="relative w-72">
+      <div className={`relative ${compact ? 'w-full max-w-[16rem]' : 'w-72'}`}>
         <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-2.5" />
         <input
           type="text"
@@ -54,11 +59,12 @@ export const DocsCatalog: React.FC<DocsCatalogProps> = ({
         <p className="text-xs text-muted-foreground">Nenhum documento encontrado com esse filtro.</p>
       </div>
     ) : (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+      <div className={`grid grid-cols-1 gap-2.5 ${compact ? '' : 'md:grid-cols-2'}`}>
         {files.map((file) => (
           <DocsFileCard
             key={file.id}
             file={file}
+            selected={file.id === selectedId}
             onOpenPreview={onOpenPreview}
             onOpenInEditor={onOpenInEditor}
             onOpenInFolder={onOpenInFolder}

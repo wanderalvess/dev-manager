@@ -6,7 +6,7 @@ export const DOCS_TOUR_STEPS: TourStep[] = [
   {
     target: 'docs-mode-switch',
     title: 'Quatro áreas no menu lateral',
-    desc: 'Biblioteca: ver e ler seus documentos. Perguntar: chat com a base compartilhada (APIs Java + TDN), citando as fontes [n]. Divergências: onde código e TDN discordam. Fontes & índice: pastas, Confluence, Jira, indexação, sincronizações e a IA ativa.'
+    desc: 'Biblioteca: ver e ler seus documentos. Perguntar: um chat para os seus documentos ou para a base compartilhada (APIs Java + TDN), citando as fontes. Divergências: onde código e TDN discordam. Fontes & índice: pastas, Confluence, Jira, indexação, sincronizações e a IA ativa.'
   },
   {
     target: 'search-input',

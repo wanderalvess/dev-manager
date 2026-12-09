@@ -3,6 +3,7 @@ import { Folder, FolderOpen } from 'lucide-react';
 import type { DocFileInfo } from '../../../../shared/types';
 import { ALL_SOURCES_FILTER, countFilesBySource, docFileFolder, groupFilesByFolder } from '../../utils/docsPageUtils';
 import { DocsCatalog } from './DocsCatalog';
+import { DocsReaderPane } from './DocsReaderPane';
 
 interface DocsLibraryProps {
   /** Todos os arquivos indexados (sem filtro). */
@@ -13,7 +14,9 @@ interface DocsLibraryProps {
   fileFilter: string;
   onSourceFilterChange: (value: string) => void;
   onFileFilterChange: (value: string) => void;
+  /** Abre o leitor em tela cheia. */
   onOpenPreview: (filePath: string, title: string) => void;
+  onAskAbout: (title: string) => void;
   onOpenInEditor: (filePath: string) => void;
   onOpenInFolder: (filePath: string) => void;
 }
@@ -27,9 +30,11 @@ export const DocsLibrary: React.FC<DocsLibraryProps> = ({
   onSourceFilterChange,
   onFileFilterChange,
   onOpenPreview,
+  onAskAbout,
   onOpenInEditor,
   onOpenInFolder
 }) => {
+  const [selected, setSelected] = useState<{ id: string; title: string } | null>(null);
   const [folder, setFolder] = useState<string | null>(null);
   const sources = useMemo(() => countFilesBySource(allFiles), [allFiles]);
   const folders = useMemo(() => groupFilesByFolder(files), [files]);
@@ -89,16 +94,31 @@ export const DocsLibrary: React.FC<DocsLibraryProps> = ({
             })}
           </aside>
         )}
-        <div className="flex-1 min-w-0">
+        <div className={selected ? 'md:w-80 lg:w-96 shrink-0 min-w-0' : 'flex-1 min-w-0'}>
           <DocsCatalog
             files={visible}
             fileFilter={fileFilter}
             onFileFilterChange={onFileFilterChange}
-            onOpenPreview={onOpenPreview}
+            onOpenPreview={(id, title) => setSelected({ id, title })}
             onOpenInEditor={onOpenInEditor}
             onOpenInFolder={onOpenInFolder}
+            selectedId={selected?.id ?? null}
+            compact={!!selected}
           />
         </div>
+        {selected && (
+          <div className="flex-1 min-w-0 md:sticky md:top-0 md:self-start">
+            <DocsReaderPane
+              filePath={selected.id}
+              title={selected.title}
+              onClose={() => setSelected(null)}
+              onOpenInEditor={onOpenInEditor}
+              onOpenInFolder={onOpenInFolder}
+              onExpand={onOpenPreview}
+              onAsk={onAskAbout}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

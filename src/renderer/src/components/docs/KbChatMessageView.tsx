@@ -116,6 +116,25 @@ export const KbChatMessageView: React.FC<KbChatMessageViewProps> = ({
             ))}
           </ul>
         )}
+
+        {message.localSources && message.localSources.length > 0 && (
+          <ul className="space-y-1 pl-1" aria-label="Documentos consultados">
+            {message.localSources.map((src) => (
+              <li key={src.path} className="flex items-center gap-2 text-2xs text-muted-foreground">
+                <span className="text-foreground font-semibold truncate" title={src.path}>
+                  {src.title}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void window.electronAPI.openDocFile(src.path, "editor")}
+                  className="inline-flex items-center gap-0.5 text-primary hover:underline cursor-pointer shrink-0"
+                >
+                  abrir <ExternalLink className="w-2.5 h-2.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );

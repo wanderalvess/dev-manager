@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { KbChatResponse, KbSearchResponse, KbSource } from '../../../../shared/knowledgeBaseTypes';
+import type { DocSearchResult } from '../../../../shared/types';
 import { friendlyKbError } from '../../utils/knowledgeBaseView';
 
 export interface KbChatMessage {
@@ -9,6 +10,8 @@ export interface KbChatMessage {
   /** Só nas respostas do assistente. */
   reply?: Pick<KbChatResponse, 'answerable' | 'mixedSources' | 'citations' | 'mode' | 'model' | 'usageWarning'>;
   isError?: boolean;
+  /** Fontes de uma resposta sobre os documentos locais (sem trechos [n] da base compartilhada). */
+  localSources?: Array<{ title: string; path: string }>;
   /** Resultado de "Só busca": trechos da base sem LLM; não entra no histórico enviado ao motor de IA. */
   search?: boolean;
 }
@@ -22,6 +25,21 @@ function searchMessage(id: number, query: string, hits: KbSearchResponse['hits']
 /** Erro de "sem motor de IA" (nenhum LLM ativo, Copilot ausente): dá para mostrar só os trechos da base. */
 function isNoLlmError(message: string): boolean {
   return /provedor de LLM|motor de IA|copilot/i.test(message);
+}
+
+/** Onde o chat procura: nos documentos locais ou na Base de Conhecimento compartilhada (toda ela, só código ou só TDN). */
+export type ChatScope = 'mine' | 'shared' | 'code' | 'tdn';
+
+export const SCOPE_LABEL: Record<ChatScope, string> = {
+  mine: 'Meus docs',
+  shared: 'Base compartilhada',
+  code: 'Só código',
+  tdn: 'Só TDN'
+};
+
+/** Origem a mandar para a base compartilhada (undefined = código e TDN). */
+export function scopeSource(scope: ChatScope): KbSource | undefined {
+  return scope === 'code' || scope === 'tdn' ? scope : undefined;
 }
 
 const SNIPPET_LIMIT = 600;
@@ -72,76 +90,108 @@ function buildSearchMessage(id: number, query: string, hits: KbSearchResponse['h
   };
 }
 
-/** Conversa com a Base de Conhecimento: guarda o histórico e manda as últimas mensagens a cada pergunta. */
-export function useKbChat() {
+/** Resultado de "só buscar" nos documentos locais: um trecho por arquivo, com a lista de arquivos como fontes. */
+export function buildLocalSearchMessage(id: number, query: string, results: DocSearchResult[], notice?: string): KbChatMessage {
+  if (results.length === 0) {
+    return { id, role: 'assistant', content: `Não encontrei "${query}" nos seus documentos. Tente outras palavras.`, search: true };
+  }
+  const top = results.slice(0, 6);
+  const body = top
+    .map((r) => {
+      const { snippet, truncated } = trimSnippet(r.chunk.text);
+      return `**${r.chunk.entryTitle}**\n\n${snippet}${truncated ? '\n\n…' : ''}`;
+    })
+    .join('\n\n---\n\n');
+  const seen = new Set<string>();
+  const localSources = top
+    .filter((r) => !seen.has(r.chunk.entryId) && seen.add(r.chunk.entryId))
+    .map((r) => ({ title: r.chunk.entryTitle, path: r.chunk.entryId }));
+  return { id, role: 'assistant', content: notice ? `${notice}\n\n---\n\n${body}` : body, search: true, localSources };
+}
+
+const NO_LLM_NOTICE =
+  '> Sem motor de IA ativo: mostrei só os trechos encontrados. Para respostas escritas, configure um provedor em Configurações → IA & LLM.';
+
+/** Conversa com a documentação (locais ou Base de Conhecimento): guarda o histórico e escolhe a origem a cada pergunta. */
+export function useKbChat(initialScope: ChatScope = 'shared') {
   const [messages, setMessages] = useState<KbChatMessage[]>([]);
   const [isAsking, setIsAsking] = useState<boolean>(false);
-  const [source, setSource] = useState<KbSource | ''>('');
+  const [scope, setScope] = useState<ChatScope>(initialScope);
+  const source = scopeSource(scope);
 
-  const send = useCallback(
-    async (question: string) => {
+  const run = useCallback(
+    async (question: string, withAi: boolean) => {
       const text = question.trim();
       if (!text || isAsking) return;
       const history = messages
         .filter((m) => !m.isError && !m.search && (m.role === 'user' || m.reply?.answerable))
         .map((m) => ({ role: m.role, content: m.content }));
       const nextId = messages.length + 1;
-      setMessages((prev) => [...prev, { id: nextId, role: 'user', content: text }]);
+      const push = (m: KbChatMessage) => setMessages((prev) => [...prev, m]);
+      push({ id: nextId, role: 'user', content: text });
       setIsAsking(true);
+
+      const fallbackSearch = async (): Promise<KbChatMessage> => {
+        if (scope === 'mine') {
+          return buildLocalSearchMessage(nextId + 1, text, await window.electronAPI.searchDocs(text), withAi ? NO_LLM_NOTICE : undefined);
+        }
+        const res = await window.electronAPI.kbSearch({ query: text, k: 6, source });
+        return searchMessage(nextId + 1, text, res.hits, withAi ? NO_LLM_NOTICE : undefined);
+      };
+
       try {
-        const res = await window.electronAPI.kbChat({ question: text, history, source: source || undefined });
-        const reply = {
-          answerable: res.answerable,
-          mixedSources: res.mixedSources,
-          citations: res.citations,
-          mode: res.mode,
-          model: res.model,
-          usageWarning: res.usageWarning
-        };
-        setMessages((prev) => [...prev, { id: nextId + 1, role: 'assistant', content: res.answer, reply }]);
+        if (!withAi) {
+          push(await fallbackSearch());
+          return;
+        }
+        if (scope === 'mine') {
+          const res = await window.electronAPI.askDocsWithAi({ query: text, topK: 5 });
+          push({
+            id: nextId + 1,
+            role: 'assistant',
+            content: res.answer,
+            reply: { answerable: true, mixedSources: false, citations: [], mode: 'meus docs', usageWarning: res.usageWarning },
+            localSources: (res.sources || []).map((src) => ({ title: src.title, path: src.path }))
+          });
+          return;
+        }
+        const res = await window.electronAPI.kbChat({ question: text, history, source });
+        push({
+          id: nextId + 1,
+          role: 'assistant',
+          content: res.answer,
+          reply: {
+            answerable: res.answerable,
+            mixedSources: res.mixedSources,
+            citations: res.citations,
+            mode: res.mode,
+            model: res.model,
+            usageWarning: res.usageWarning
+          }
+        });
       } catch (err) {
         const message = friendlyKbError(err instanceof Error ? err.message : String(err));
-        if (isNoLlmError(message)) {
-          // A base respondeu, só falta o motor de IA: mostra os trechos encontrados e como ligar a resposta escrita.
+        if (withAi && isNoLlmError(message)) {
+          // A busca funciona, só falta o motor de IA: mostra os trechos encontrados e como ligar a resposta escrita.
           try {
-            const res = await window.electronAPI.kbSearch({ query: text, k: 6, source: source || undefined });
-            const notice = '> Sem motor de IA ativo: mostrei só os trechos da base. Para respostas escritas, configure um provedor em Configurações → IA & LLM.';
-            setMessages((prev) => [...prev, searchMessage(nextId + 1, text, res.hits, notice)]);
+            push(await fallbackSearch());
             return;
           } catch {
             /* a busca também falhou: cai no erro original */
           }
         }
-        setMessages((prev) => [...prev, { id: nextId + 1, role: 'assistant', content: message, isError: true }]);
+        push({ id: nextId + 1, role: 'assistant', content: message, isError: true });
       } finally {
         setIsAsking(false);
       }
     },
-    [messages, isAsking, source]
+    [messages, isAsking, scope, source]
   );
 
+  const send = useCallback((question: string) => run(question, true), [run]);
   /** Só busca: mostra os trechos e as fontes, sem chamar o motor de IA. */
-  const search = useCallback(
-    async (query: string) => {
-      const text = query.trim();
-      if (!text || isAsking) return;
-      const nextId = messages.length + 1;
-      setMessages((prev) => [...prev, { id: nextId, role: 'user', content: text }]);
-      setIsAsking(true);
-      try {
-        const res = await window.electronAPI.kbSearch({ query: text, k: 6, source: source || undefined });
-        setMessages((prev) => [...prev, searchMessage(nextId + 1, text, res.hits)]);
-      } catch (err) {
-        const message = friendlyKbError(err instanceof Error ? err.message : String(err));
-        setMessages((prev) => [...prev, { id: nextId + 1, role: 'assistant', content: message, isError: true }]);
-      } finally {
-        setIsAsking(false);
-      }
-    },
-    [messages, isAsking, source]
-  );
-
+  const search = useCallback((query: string) => run(query, false), [run]);
   const clear = useCallback(() => setMessages([]), []);
 
-  return { messages, isAsking, source, setSource, send, search, clear };
+  return { messages, isAsking, scope, setScope, send, search, clear };
 }

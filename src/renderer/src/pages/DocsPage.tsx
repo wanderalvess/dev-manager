@@ -15,6 +15,7 @@ import { DocsEmptyIndex } from '../components/docs/DocsEmptyIndex';
 import { DocsSearchResults } from '../components/docs/DocsSearchResults';
 import { DocsModelHelpModal } from '../components/docs/modals/DocsModelHelpModal';
 import { DocsSyncModal } from '../components/docs/modals/DocsSyncModal';
+import { useKbChat, type ChatScope } from '../hooks/docs/useKbChat';
 import { useDocsIndex } from '../hooks/docs/useDocsIndex';
 import { useDocsSettings } from '../hooks/docs/useDocsSettings';
 import { useDocsSync } from '../hooks/docs/useDocsSync';
@@ -33,6 +34,8 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
   const [showDocSettingsModal, setShowDocSettingsModal] = useState<boolean>(false);
   const [fileFilter, setFileFilter] = useState<string>('');
   const [section, setSection] = useState<DocsSection>('library');
+  const chat = useKbChat();
+  const [askPrefill, setAskPrefill] = useState<{ id: number; text: string; scope: ChatScope } | null>(null);
 
   const index = useDocsIndex();
   const settings = useDocsSettings();
@@ -65,6 +68,10 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
   const openModelHelp = () => setShowModelHelp(true);
 
   const goToSources = () => setSection('sources');
+  const askAboutDoc = (title: string) => {
+    setAskPrefill({ id: Date.now(), text: `Sobre o documento "${title}": `, scope: 'mine' });
+    setSection('ask');
+  };
 
   const libraryView = (
     <div className="flex-1 min-h-0 flex flex-col gap-3">
@@ -134,6 +141,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
             onSourceFilterChange={search.setSourceFilter}
             onFileFilterChange={setFileFilter}
             onOpenPreview={search.handleOpenPreview}
+            onAskAbout={askAboutDoc}
             onOpenInEditor={search.handleOpenInEditor}
             onOpenInFolder={search.handleOpenInFolder}
           />
@@ -165,10 +173,13 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
 
   return (
     <div className="h-full flex flex-col md:flex-row gap-4 px-4 py-3 md:px-5 md:py-4 overflow-hidden">
-      <DocsSidebar section={section} onChange={setSection} status={status} isIndexing={index.isIndexing} activeLlmProvider={activeLlmProvider} />
+      <DocsSidebar section={section} onChange={(next) => {
+          if (next !== 'ask') setAskPrefill(null);
+          setSection(next);
+        }} status={status} isIndexing={index.isIndexing} activeLlmProvider={activeLlmProvider} />
       <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-3">
         {section === 'library' && libraryView}
-        {section === 'ask' && <KbChatPanel onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
+        {section === 'ask' && <KbChatPanel chat={chat} prefill={askPrefill} onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
         {section === 'divergences' && <KbDivergencePanel />}
         {section === 'sources' && sourcesView}
       </div>
