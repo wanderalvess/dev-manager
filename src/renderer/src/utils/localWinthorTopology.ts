@@ -55,8 +55,8 @@ export function localStackTopology(status: LocalWinthorStatus | null): StackTopo
 
 const join = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`);
 
-/** "O que fazer agora" do ambiente local. Por enquanto só leitura: o Hub mostra o estado e diz o que ligar no Windows. */
-export function computeLocalWinthorGuide(status: LocalWinthorStatus | null, error?: string): WinthorGuide {
+/** "O que fazer agora" do ambiente local: o estado dos serviços do Windows e a próxima ação (subir, parar ou abrir o portal). */
+export function computeLocalWinthorGuide(status: LocalWinthorStatus | null, error?: string, sequenceRunning = false): WinthorGuide {
   const t = localStackTopology(status);
   const done = [t.oracle.running, t.wta.running, t.wsh.running];
   const current = done.findIndex((d) => !d);
@@ -78,6 +78,9 @@ export function computeLocalWinthorGuide(status: LocalWinthorStatus | null, erro
       detail: 'Procurei os serviços OracleService<SID>, WinThor e winthor-integracao-core. O WTA e o WSH são instalados pelos instaladores da Central de Controle (Downloads: WinThor Anywhere e Winthor integracao core).'
     };
   }
+  if (sequenceRunning) {
+    return { ...base, status: 'starting', tone: 'info', title: 'Trabalhando nos serviços do Windows…', detail: 'Acompanhe na faixa acima. O WTA leva alguns minutos até o portal responder.' };
+  }
   if (t.isStackComplete) {
     return {
       ...base,
@@ -85,7 +88,8 @@ export function computeLocalWinthorGuide(status: LocalWinthorStatus | null, erro
       tone: 'success',
       title: 'Ambiente local no ar',
       detail: missing.length ? `Banco e WTA estão funcionando. Não achei ${join(missing)} instalado.` : 'Banco, WTA e WSH estão funcionando no Windows.',
-      primary: t.wta.port ? { id: 'open-portal', label: 'Abrir o portal do WTA' } : undefined
+      primary: t.wta.port ? { id: 'open-portal', label: 'Abrir o portal do WTA' } : undefined,
+      secondary: [{ id: 'stop-stack', label: 'Parar WTA e WSH' }]
     };
   }
 
@@ -97,6 +101,8 @@ export function computeLocalWinthorGuide(status: LocalWinthorStatus | null, erro
     tone: t.hasMissingDependency ? 'danger' : anyRunning ? 'warning' : 'info',
     title: t.hasMissingDependency ? 'O banco está parado, mas há serviços ligados' : stopped.length ? `Parado: ${join(stopped)}` : `Falta instalar ${join(missing)}`,
     detail:
-      'Ligue na ordem banco → WTA → WSH pelo services.msc. O WTA sobe pelo serviço WinThor ou pelo karaf.bat (debug), nunca os dois: eles usam as mesmas portas. O Hub ainda só mostra o estado do ambiente local; ligar e parar por aqui vem depois.'
+      'Subir WinThor liga os serviços do Windows na ordem banco → WTA → WSH e espera cada um ficar pronto (o Hub precisa estar aberto como administrador). Vai depurar? Suba só o banco e inicie o WTA pelo karaf.bat: serviço e karaf.bat usam as mesmas portas e não rodam juntos.',
+    primary: stopped.length ? { id: 'start-stack', label: 'Subir WinThor' } : undefined,
+    secondary: stopped.length && t.wta.exists && !t.wta.running ? [{ id: 'start-local-db', label: 'Subir só o banco (WTA pelo karaf.bat)' }] : []
   };
 }

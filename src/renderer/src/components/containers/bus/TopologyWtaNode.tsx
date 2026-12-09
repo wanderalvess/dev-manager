@@ -3,14 +3,16 @@ import { Globe, ExternalLink } from 'lucide-react';
 import type { DockerContainerInfo } from '../../../../../shared/types';
 import type { StackTopologyNode } from '../../../utils/dockerContainerUtils';
 import { TopologyNodeBadge } from './TopologyNodeBadge';
+import { TopologyLocalAction, type TopologyLocalActions } from './TopologyLocalAction';
 
 interface TopologyWtaNodeProps {
   node: StackTopologyNode;
   onOpenWtaTools: (container: DockerContainerInfo) => void;
+  localActions?: TopologyLocalActions;
 }
 
 /** Nó 3: WTA (Apache Karaf). */
-export const TopologyWtaNode: React.FC<TopologyWtaNodeProps> = ({ node, onOpenWtaTools }) => (
+export const TopologyWtaNode: React.FC<TopologyWtaNodeProps> = ({ node, onOpenWtaTools, localActions }) => (
   <div
     className={`bg-card border rounded-xl p-3.5 flex flex-col justify-between space-y-2 relative transition ${
       node.running
@@ -44,9 +46,9 @@ export const TopologyWtaNode: React.FC<TopologyWtaNodeProps> = ({ node, onOpenWt
           <ExternalLink className="w-3 h-3" />
         </button>
       ) : (
-        <span className="text-muted-foreground text-[13px]">{node.hint ?? (node.exists ? 'Sobe com Subir WinThor' : 'Ainda não criado')}</span>
+        <span className="text-muted-foreground text-[13px] truncate" title={node.hint}>{node.hint ?? (node.exists ? 'Sobe com Subir WinThor' : 'Ainda não criado')}</span>
       )}
-      {node.running && node.port && node.hint && <span className="text-muted-foreground truncate" title={node.hint}>{node.hint}</span>}
+      <TopologyLocalAction node={node} role="wta" actions={localActions} />
       {node.container && (
         <button
           type="button"

@@ -12,6 +12,7 @@ import { TopologyHostNode } from '../bus/TopologyHostNode';
 import { TopologyOracleNode } from '../bus/TopologyOracleNode';
 import { TopologyWtaNode } from '../bus/TopologyWtaNode';
 import { TopologyWshNode } from '../bus/TopologyWshNode';
+import type { TopologyLocalActions } from '../bus/TopologyLocalAction';
 
 export interface ContainerTopologyBusProps {
   showTopologyBus?: boolean;
@@ -28,6 +29,8 @@ export interface ContainerTopologyBusProps {
   containers: DockerContainerInfo[];
   /** Ambiente instalado no Windows em vez de containers */
   local?: { supported: boolean };
+  /** Ligar e parar os serviços do Windows pelos cartões (só no ambiente local) */
+  localActions?: TopologyLocalActions;
 }
 
 export const ContainerTopologyBus: React.FC<ContainerTopologyBusProps> = ({
@@ -43,7 +46,8 @@ export const ContainerTopologyBus: React.FC<ContainerTopologyBusProps> = ({
   copyFeedback,
   onCopyText,
   containers,
-  local
+  local,
+  localActions
 }) => {
   if (!showTopologyBus) return null;
 
@@ -89,9 +93,10 @@ export const ContainerTopologyBus: React.FC<ContainerTopologyBusProps> = ({
           copyFeedback={copyFeedback}
           onCopyText={onCopyText}
           onOpenOracleTools={onOpenOracleTools}
+          localActions={localActions}
         />
-        <TopologyWtaNode node={stackTopology.wta} onOpenWtaTools={onOpenWtaTools} />
-        <TopologyWshNode node={stackTopology.wsh} containers={containers} onOpenWshTools={onOpenWshTools} />
+        <TopologyWtaNode node={stackTopology.wta} onOpenWtaTools={onOpenWtaTools} localActions={localActions} />
+        <TopologyWshNode node={stackTopology.wsh} containers={containers} onOpenWshTools={onOpenWshTools} localActions={localActions} />
       </div>
     </div>
   );

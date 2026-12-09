@@ -21,6 +21,7 @@ import { useWslSnapshots } from '../hooks/containers/useWslSnapshots';
 import { useInfrBootstrap } from '../hooks/containers/useInfrBootstrap';
 import { useActiveEnvironment } from '../hooks/containers/useActiveEnvironment';
 import { useLocalWinthor } from '../hooks/containers/useLocalWinthor';
+import { useLocalWinthorActions } from '../hooks/containers/useLocalWinthorActions';
 import { computeLocalWinthorGuide, localStackTopology } from '../utils/localWinthorTopology';
 
 interface WinthorPageProps {
@@ -51,6 +52,9 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
   const containersSignature = useMemo(() => data.containers.map((c) => `${c.names}:${c.state}`).join('|'), [data.containers]);
   const activeEnv = useActiveEnvironment(data.selectedDistro || data.daemonStatus?.wslDistro || undefined, containersSignature);
   const local = useLocalWinthor(isActive);
+  const localActions = useLocalWinthorActions(local);
+  // A faixa de progresso é a mesma: a sequência dos containers ou a dos serviços do Windows
+  const sequenceProgress = local.selected ? localActions.progress : sequence.sequenceProgress;
   // Uma topologia só para a tela: a dos serviços do Windows (Local) ou a dos containers
   const stackTopology = useMemo(
     () => (local.selected ? localStackTopology(local.status) : computeStackTopology(data.containers, activeEnv.activeName)),
@@ -62,6 +66,7 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
     !data.isLoading && data.containers.length === 0 && !data.availableDistros.some((d) => d.name.toLowerCase().includes('winthor'));
 
   const startStack = async () => {
+    if (local.selected) return void localActions.startAll();
     const res = await envs.handleStartWinThorSequence(activeEnv.group);
     if (res?.success && res.notes.length) activeEnv.notify(res.notes.join(' '));
   };
@@ -71,15 +76,17 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
   const guide = useMemo(
     () =>
       local.selected
-        ? computeLocalWinthorGuide(local.status, local.error)
+        ? computeLocalWinthorGuide(local.status, local.error, localActions.progress.running)
         : computeWinthorGuide({ daemonRunning: data.daemonStatus ? data.daemonStatus.running : null, sequenceRunning: sequence.sequenceProgress.running, selectedDistro: data.selectedDistro, winthorDistro, topology: stackTopology }),
-    [local.selected, local.status, local.error, data.daemonStatus, sequence.sequenceProgress.running, data.selectedDistro, winthorDistro, stackTopology]
+    [local.selected, local.status, local.error, localActions.progress.running, data.daemonStatus, sequence.sequenceProgress.running, data.selectedDistro, winthorDistro, stackTopology]
   );
 
   const onGuideAction = (id: GuideActionId, value?: string) => {
     if (id === 'use-distro' && value) void wsl.handleSelectDistro(value);
     else if (id === 'start-docker') void wsl.handleStartDockerDaemon();
     else if (id === 'start-stack') void startStack();
+    else if (id === 'start-local-db') void localActions.startAll({ wtaByBat: true });
+    else if (id === 'stop-stack') void localActions.stopAll();
     else if (id === 'create') infr.openInfrModal();
     else if (id === 'open-portal') window.electronAPI?.openExternal?.(`http://localhost:${stackTopology.wta.port}/wta/`);
     else if (id === 'update-wsh') tools.openWshTools(stackTopology.wsh.container, 'update');
@@ -99,11 +106,12 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
         onTerminateDistro={wsl.handleTerminateDistro}
         onStartDockerDaemon={wsl.handleStartDockerDaemon}
         isStartingDaemon={wsl.isStartingDaemon}
-        sequenceProgress={sequence.sequenceProgress}
+        sequenceProgress={sequenceProgress}
         containersCount={data.containers.length}
         onStartWinThorSequence={startStack}
         activeEnv={activeEnv}
         local={local}
+        onStopLocal={() => void localActions.stopAll()}
         onOpenSnapshotsModal={snapshots.openSnapshotsModal}
         onOpenInfrModal={() => infr.openInfrModal()}
         isLoading={local.selected ? local.loading : data.isLoading}
@@ -141,6 +149,7 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
             onCopyText={(text, key) => logs.copyToClipboard(text, key)}
             containers={data.containers}
             local={local.selected ? { supported: local.status?.supported ?? false } : undefined}
+            localActions={local.selected ? { busy: localActions.progress.running, start: (role) => void localActions.startRole(role), stop: (role) => void localActions.stopRole(role) } : undefined}
           />
           </>
         )}

@@ -4,15 +4,17 @@ import type { DockerContainerInfo } from '../../../../../shared/types';
 import type { StackTopologyNode } from '../../../utils/dockerContainerUtils';
 import type { WshUtilsTab } from '../../../utils/wshUtilsModalUtils';
 import { TopologyNodeBadge } from './TopologyNodeBadge';
+import { TopologyLocalAction, type TopologyLocalActions } from './TopologyLocalAction';
 
 interface TopologyWshNodeProps {
   node: StackTopologyNode;
   containers: DockerContainerInfo[];
   onOpenWshTools: (container: DockerContainerInfo | null, tab?: WshUtilsTab) => void;
+  localActions?: TopologyLocalActions;
 }
 
 /** Nó 4: WSH (Smart Hub). Sem container WSH, as ferramentas abrem no primeiro container da lista. */
-export const TopologyWshNode: React.FC<TopologyWshNodeProps> = ({ node, containers, onOpenWshTools }) => (
+export const TopologyWshNode: React.FC<TopologyWshNodeProps> = ({ node, containers, onOpenWshTools, localActions }) => (
   <div
     className={`bg-card border rounded-xl p-3.5 flex flex-col justify-between space-y-2 relative transition ${
       node.running
@@ -56,7 +58,12 @@ export const TopologyWshNode: React.FC<TopologyWshNodeProps> = ({ node, containe
       </button>
     </div>
 
-    {!node.container && node.hint && <div className="text-[13px] text-muted-foreground truncate" title={node.hint}>{node.hint}</div>}
+    {!node.container && node.hint && (
+      <div className="flex items-center justify-between gap-2 text-[13px]">
+        <span className="text-muted-foreground truncate" title={node.hint}>{node.hint}</span>
+        <TopologyLocalAction node={node} role="wsh" actions={localActions} />
+      </div>
+    )}
 
     {node.container && (
     <button

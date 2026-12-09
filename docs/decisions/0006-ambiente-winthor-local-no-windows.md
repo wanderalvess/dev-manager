@@ -1,8 +1,9 @@
 # 0006 — Ambiente WinThor em dois modos: containers e local no Windows
 
 - **Data:** 2026-12-09
-- **Estado:** em andamento. Feitos os passos 1 e 2 da entrega (camada comum de topologia e modo local só leitura, pelo
-  seletor Ambiente → Local (Windows)). Ligar e parar pelo Hub e o assistente do modo local ainda não existem. Só os nomes da tela foram feitos; o modo local ainda não existe.
+- **Estado:** em andamento. Feitos os passos 1 a 3 da entrega: camada comum de topologia, modo local pelo seletor
+  Ambiente → Local (Windows) e ligar e parar os serviços pelo Hub. Falta o assistente do modo local. Nada disso foi
+  testado ainda numa máquina Windows real.
 - **Fontes:** Tutorial WinThor Anywhere v1.11, TDN "WSH - Winthor Smart Hub", guia interno "Configuração inicial
   integração" e o relato do time sobre como Dev e QA usam hoje.
 
@@ -81,8 +82,9 @@ O que o Hub precisa respeitar:
 - Banco remoto (QA apontando para um servidor): o cartão do banco vira só "responde na porta".
 - Aviso de porta em disputa entre o WTA local e um WTA de container: hoje o cartão só diz que a porta responde com
   o serviço parado ("karaf.bat ou container"), sem distinguir quem é.
-- O modo local ainda não foi testado numa máquina Windows real: a leitura dos serviços foi conferida só com dados
-  simulados a partir do `services.msc` do time.
+- O modo local ainda não foi testado numa máquina Windows real: leitura, subida e parada foram conferidas só com
+  dados simulados a partir do `services.msc` do time.
+- Subir o WTA pelo `karaf.bat` direto desta tela (hoje é pela tela Karaf & OSGi).
 
 ## Como foi feito (passos 1 e 2)
 
@@ -93,3 +95,19 @@ O que o Hub precisa respeitar:
   Configurações (ou a padrão do instalador) para as portas, e teste da porta HTTP do WTA.
 - `src/renderer/src/utils/localWinthorTopology.ts`: converte para o mesmo `StackTopology` dos containers e monta o
   "o que fazer agora" do modo local.
+
+## Ligar e parar (passo 3)
+
+- **Subir WinThor** liga os serviços na ordem banco (listener, depois a instância) → WTA → WSH, pulando o que já está
+  no ar. Depois de ligar o serviço do WTA, espera a porta HTTP responder (até 6 minutos) antes de ligar o WSH.
+- **Subir só o banco (WTA pelo karaf.bat)** é o caminho de quem vai depurar: o Hub não liga o serviço do WTA nem o
+  WSH; o WSH se liga depois pelo cartão. Se a porta do WTA já responde com o serviço parado, o Hub não liga o
+  serviço (disputaria as portas) e avisa.
+- **Parar** para o WSH e depois o WTA, com confirmação. **O banco fica ligado**; para pará-lo há o botão do cartão,
+  com confirmação própria (derruba tudo que está conectado nele).
+- Cada cartão tem Ligar/Parar da sua peça. O WTA de pé pelo `karaf.bat` não é parado pelo Hub: o aviso manda parar
+  por onde foi iniciado.
+- Usa `startService`/`stopService` que o Hub já tinha (`net start`/`net stop`), que exigem o Hub aberto como
+  administrador. Quando o Windows recusa, o aviso diz isso (confere com `checkAdmin`).
+- Lógica pura em `src/renderer/src/utils/localWinthorActions.ts` (com teste); a execução em
+  `hooks/containers/useLocalWinthorActions.ts`.

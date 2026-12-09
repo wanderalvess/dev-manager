@@ -1,7 +1,7 @@
 import type { StackTopology } from './dockerContainerUtils';
 
 export type GuideStatus = 'wrong-runtime' | 'docker-off' | 'not-created' | 'incomplete' | 'starting' | 'stopped' | 'partial' | 'running';
-export type GuideActionId = 'use-distro' | 'start-docker' | 'start-stack' | 'create' | 'open-portal' | 'update-wsh';
+export type GuideActionId = 'use-distro' | 'start-docker' | 'start-stack' | 'create' | 'open-portal' | 'update-wsh' | 'start-local-db' | 'stop-stack';
 export type GuideTone = 'info' | 'warning' | 'danger' | 'success';
 
 export interface GuideAction {

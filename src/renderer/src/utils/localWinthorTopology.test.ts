@@ -48,18 +48,26 @@ describe('computeLocalWinthorGuide', () => {
     const g = computeLocalWinthorGuide(status());
     expect(g.status).toBe('running');
     expect(g.primary?.id).toBe('open-portal');
+    expect(g.secondary.map((a) => a.id)).toEqual(['stop-stack']);
   });
 
-  it('parado diz o que ligar e não oferece ação', () => {
+  it('parado oferece subir tudo ou só o banco (WTA pelo karaf.bat)', () => {
     const g = computeLocalWinthorGuide(status({ wta: { service: svc('WinThor', 'STOPPED'), httpOpen: false }, wsh: { service: svc('winthor-integracao-core', 'STOPPED') } }));
     expect(g.status).toBe('partial');
     expect(g.title).toBe('Parado: o WTA e o WSH');
-    expect(g.primary).toBeUndefined();
+    expect(g.primary?.id).toBe('start-stack');
+    expect(g.secondary.map((a) => a.id)).toEqual(['start-local-db']);
   });
 
   it('nada instalado aponta os instaladores', () => {
     const g = computeLocalWinthorGuide({ supported: true, oracle: {}, wta: { httpOpen: false }, wsh: {} });
     expect(g.status).toBe('not-created');
+  });
+
+  it('durante a sequência não oferece ação', () => {
+    const g = computeLocalWinthorGuide(status(), undefined, true);
+    expect(g.status).toBe('starting');
+    expect(g.primary).toBeUndefined();
   });
 
   it('fora do Windows avisa', () => {
