@@ -4,6 +4,7 @@ import type { DockerContainerInfo } from '../../../../../shared/types';
 import type { StackTopologyNode } from '../../../utils/dockerContainerUtils';
 import type { WshUtilsTab } from '../../../utils/wshUtilsModalUtils';
 import { TopologyNodeBadge } from './TopologyNodeBadge';
+import { TopologyLogsLink } from './TopologyLogsLink';
 import { TopologyLocalAction, type TopologyLocalActions } from './TopologyLocalAction';
 
 interface TopologyWshNodeProps {
@@ -11,10 +12,11 @@ interface TopologyWshNodeProps {
   containers: DockerContainerInfo[];
   onOpenWshTools: (container: DockerContainerInfo | null, tab?: WshUtilsTab) => void;
   localActions?: TopologyLocalActions;
+  onOpenLogs?: (container: DockerContainerInfo) => void;
 }
 
 /** Nó 4: WSH (Smart Hub). Sem container WSH, as ferramentas abrem no primeiro container da lista. */
-export const TopologyWshNode: React.FC<TopologyWshNodeProps> = ({ node, containers, onOpenWshTools, localActions }) => (
+export const TopologyWshNode: React.FC<TopologyWshNodeProps> = ({ node, containers, onOpenWshTools, localActions, onOpenLogs }) => (
   <div
     className={`bg-card border rounded-xl p-3.5 flex flex-col justify-between space-y-2 relative transition ${
       node.running
@@ -56,6 +58,7 @@ export const TopologyWshNode: React.FC<TopologyWshNodeProps> = ({ node, containe
       >
         Rotina 2650
       </button>
+      <TopologyLogsLink container={node.container} onOpenLogs={onOpenLogs} />
     </div>
 
     {!node.container && node.hint && (

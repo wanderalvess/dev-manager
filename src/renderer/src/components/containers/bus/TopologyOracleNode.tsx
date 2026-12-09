@@ -3,6 +3,7 @@ import { Database } from 'lucide-react';
 import type { DockerContainerInfo } from '../../../../../shared/types';
 import { getOracleTnsConfig, type StackTopologyNode } from '../../../utils/dockerContainerUtils';
 import { TopologyNodeBadge } from './TopologyNodeBadge';
+import { TopologyLogsLink } from './TopologyLogsLink';
 import { TopologyLocalAction, type TopologyLocalActions } from './TopologyLocalAction';
 
 interface TopologyOracleNodeProps {
@@ -11,6 +12,7 @@ interface TopologyOracleNodeProps {
   onCopyText: (text: string, key: string) => void;
   onOpenOracleTools: (container: DockerContainerInfo) => void;
   localActions?: TopologyLocalActions;
+  onOpenLogs?: (container: DockerContainerInfo) => void;
 }
 
 /** Nó 2: banco Oracle. */
@@ -19,7 +21,8 @@ export const TopologyOracleNode: React.FC<TopologyOracleNodeProps> = ({
   copyFeedback,
   onCopyText,
   onOpenOracleTools,
-  localActions
+  localActions,
+  onOpenLogs
 }) => (
   <div
     className={`bg-card border rounded-xl p-3.5 flex flex-col justify-between space-y-2 relative transition ${
@@ -56,6 +59,7 @@ export const TopologyOracleNode: React.FC<TopologyOracleNodeProps> = ({
           {copyFeedback === 'topo-tns' ? 'Copiado!' : 'Copiar TNS'}
         </button>
       )}
+      <TopologyLogsLink container={node.container} onOpenLogs={onOpenLogs} />
       <TopologyLocalAction node={node} role="oracle" actions={localActions} />
       {!node.container && node.hint && <span className="text-muted-foreground truncate" title={node.hint}>{node.hint}</span>}
       {node.container && (

@@ -31,6 +31,10 @@ export interface ContainerTopologyBusProps {
   local?: { supported: boolean };
   /** Ligar e parar os serviços do Windows pelos cartões (só no ambiente local) */
   localActions?: TopologyLocalActions;
+  /** Abre os logs do container do cartão */
+  onOpenLogs?: (container: DockerContainerInfo) => void;
+  /** Nada criado ainda: no lugar dos três cartões vazios, um convite só. Com `onCreate`, o botão abre o assistente */
+  emptyState?: { onCreate?: () => void };
 }
 
 export const ContainerTopologyBus: React.FC<ContainerTopologyBusProps> = ({
@@ -47,9 +51,13 @@ export const ContainerTopologyBus: React.FC<ContainerTopologyBusProps> = ({
   onCopyText,
   containers,
   local,
-  localActions
+  localActions,
+  onOpenLogs,
+  emptyState
 }) => {
   if (!showTopologyBus) return null;
+  const stackState = topologyBusStackState(stackTopology);
+  const showEmpty = Boolean(emptyState) && !local && stackState === 'absent';
 
   return (
     <div className="mx-7 mt-3 bg-card border border-border rounded-[14px] p-4 shadow-xs space-y-3">
@@ -65,7 +73,7 @@ export const ContainerTopologyBus: React.FC<ContainerTopologyBusProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <TopologyStackBadge state={topologyBusStackState(stackTopology)} local={Boolean(local)} />
+          <TopologyStackBadge state={stackState} local={Boolean(local)} />
 
           {onClose && (
           <button
@@ -88,15 +96,34 @@ export const ContainerTopologyBus: React.FC<ContainerTopologyBusProps> = ({
           onOpenWslTerminal={onOpenWslTerminal}
           local={local}
         />
-        <TopologyOracleNode
-          node={stackTopology.oracle}
-          copyFeedback={copyFeedback}
-          onCopyText={onCopyText}
-          onOpenOracleTools={onOpenOracleTools}
-          localActions={localActions}
-        />
-        <TopologyWtaNode node={stackTopology.wta} onOpenWtaTools={onOpenWtaTools} localActions={localActions} />
-        <TopologyWshNode node={stackTopology.wsh} containers={containers} onOpenWshTools={onOpenWshTools} localActions={localActions} />
+        {showEmpty ? (
+          <div className="md:col-span-3 rounded-xl border border-dashed border-border p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-foreground">Banco Oracle, WTA e WSH ainda não existem aqui</div>
+              <div className="text-[13px] text-muted-foreground">
+                {emptyState?.onCreate ? 'Os três são containers criados uma vez pelo assistente; depois aparecem aqui com o estado de cada um.' : 'Não há containers do WinThor neste Docker. Veja acima o que fazer.'}
+              </div>
+            </div>
+            {emptyState?.onCreate && (
+              <button type="button" onClick={emptyState.onCreate} className="shrink-0 h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-semibold cursor-pointer transition-colors">
+                Criar ambiente
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            <TopologyOracleNode
+              node={stackTopology.oracle}
+              copyFeedback={copyFeedback}
+              onCopyText={onCopyText}
+              onOpenOracleTools={onOpenOracleTools}
+              localActions={localActions}
+              onOpenLogs={onOpenLogs}
+            />
+            <TopologyWtaNode node={stackTopology.wta} onOpenWtaTools={onOpenWtaTools} localActions={localActions} onOpenLogs={onOpenLogs} />
+            <TopologyWshNode node={stackTopology.wsh} containers={containers} onOpenWshTools={onOpenWshTools} localActions={localActions} onOpenLogs={onOpenLogs} />
+          </>
+        )}
       </div>
     </div>
   );

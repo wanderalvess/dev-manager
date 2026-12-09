@@ -17,6 +17,7 @@ import { useWslDistroControls } from '../hooks/containers/useWslDistroControls';
 import { useContainerSequenceProgress } from '../hooks/containers/useContainerSequenceProgress';
 import { useContainerEnvironments } from '../hooks/containers/useContainerEnvironments';
 import { useContainerLogs } from '../hooks/containers/useContainerLogs';
+import { useContainerActions } from '../hooks/containers/useContainerActions';
 import { useContainerToolModals } from '../hooks/containers/useContainerToolModals';
 import { useWslSnapshots } from '../hooks/containers/useWslSnapshots';
 import { useInfrBootstrap } from '../hooks/containers/useInfrBootstrap';
@@ -39,6 +40,7 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
   const sequence = useContainerSequenceProgress();
   const envs = useContainerEnvironments(data, errors, wsl, sequence);
   const logs = useContainerLogs();
+  const actions = useContainerActions(data, errors);
   const tools = useContainerToolModals(data, errors);
   const snapshots = useWslSnapshots(data);
   const infr = useInfrBootstrap(data);
@@ -65,9 +67,11 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
     [local.selected, local.status, data.containers, activeEnv.activeName]
   );
   // Sem distro do WinThor e sem containers: a tela vira o ponto de partida do zero
+  // Só a primeira leitura mostra "Lendo…": o polling relê a cada 12s e não pode esconder o guia nem a tela a cada vez
+  const firstLoad = data.isLoading && !data.daemonStatus;
   const noWinthorDistro =
     !local.selected &&
-    !data.isLoading && data.containers.length === 0 && !data.availableDistros.some((d) => d.name.toLowerCase().includes('winthor'));
+    !firstLoad && data.containers.length === 0 && !data.availableDistros.some((d) => d.name.toLowerCase().includes('winthor'));
 
   const startStack = async () => {
     if (local.selected) return void localActions.startAll();
@@ -136,7 +140,7 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
           <>
           {local.selected && !local.status && !local.error ? (
             <p className="mx-7 mt-3 text-xs text-muted-foreground" role="status">Lendo os serviços do Windows…</p>
-          ) : !local.selected && data.isLoading ? (
+          ) : !local.selected && firstLoad ? (
             <p className="mx-7 mt-3 text-xs text-muted-foreground" role="status">Lendo o estado do Docker e dos containers… (pode levar alguns segundos)</p>
           ) : (
             <WinthorGuide guide={guide} onAction={onGuideAction} />
@@ -153,6 +157,8 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
             onCopyText={(text, key) => logs.copyToClipboard(text, key)}
             containers={data.containers}
             local={local.selected ? { supported: local.status?.supported ?? false } : undefined}
+            onOpenLogs={(c) => void logs.handleOpenLogs(c)}
+            emptyState={local.selected || firstLoad ? undefined : { onCreate: guide.status === 'not-created' ? openAssistant : undefined }}
             localActions={local.selected ? { busy: localActions.progress.running, start: (role) => void localActions.startRole(role), stop: (role) => void localActions.stopRole(role) } : undefined}
           />
           </>
@@ -161,7 +167,7 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
 
       <LocalWinthorAssistantModal open={localAssistantOpen && local.selected} onClose={() => setLocalAssistantOpen(false)} local={local} />
 
-      <WinthorModals data={data} errors={errors} wsl={wsl} tools={tools} snapshots={snapshots} infr={infr} />
+      <WinthorModals data={data} errors={errors} wsl={wsl} tools={tools} snapshots={snapshots} infr={infr} logs={logs} onStartContainer={(c) => void actions.handleContainerAction(c, 'start')} />
 
       <OnboardingTour
         steps={WINTHOR_TOUR_STEPS}
