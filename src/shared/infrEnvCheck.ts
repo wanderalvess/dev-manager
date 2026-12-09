@@ -1,5 +1,5 @@
 /**
- * Verificar um ambiente do INFR-Docker (Assistente INFR → Verificar ambiente): o estado de cada
+ * Verificar um ambiente do INFR-Docker (Assistente do ambiente → Verificar ambiente): o estado de cada
  * container (oracle/wta/wsh-<nome>), as últimas linhas do log, se o WTA responde e os mesmos testes
  * como comandos para copiar ou abrir no terminal.
  */

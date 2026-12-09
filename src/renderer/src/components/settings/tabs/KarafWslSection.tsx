@@ -163,7 +163,7 @@ export const KarafWslSection: React.FC<KarafWslSectionProps> = ({ settings, setS
               placeholder={settings.activeEnvironment ? `wta-${settings.activeEnvironment}` : 'wta-develop'}
             />
             <p className="text-2xs text-muted-foreground mt-1">
-              Vazio usa o <code className="font-mono text-foreground">wta-&lt;ambiente&gt;</code> escolhido na tela WinThor &amp; WSL
+              Vazio usa o <code className="font-mono text-foreground">wta-&lt;ambiente&gt;</code> escolhido na tela Ambiente WinThor
               {settings.activeEnvironment ? ` (agora: wta-${settings.activeEnvironment})` : ' (nenhum escolhido)'}.
             </p>
           </div>

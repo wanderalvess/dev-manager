@@ -120,7 +120,7 @@ export const InfrFirstStepBody: React.FC<{ step: InfrFirstStep; f: InfrFirstStep
           <InfrCommandLine label="Banco (TNS)" command={`localhost:${ports.oracle}/XE`} />
           <InfrCommandLine label="Logs do WTA" command={`docker logs --tail 200 -f ${c.wta}`} />
           <p className="text-2xs text-muted-foreground">
-            Os containers param quando o Windows desliga. Para voltar, use Subir WinThor na tela WinThor &amp; WSL. Outra versão: Nova versão, a partir deste ambiente.
+            Os containers param quando o Windows desliga. Para voltar, use Subir WinThor na tela Ambiente WinThor. Outra versão: Nova versão, a partir deste ambiente.
           </p>
         </>
       );

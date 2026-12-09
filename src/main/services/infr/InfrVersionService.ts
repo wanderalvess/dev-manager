@@ -66,7 +66,7 @@ const WSL_FILE =/^\/[a-zA-Z0-9_./-]+$/;
 const SAFE_URL = /^https?:\/\/[a-zA-Z0-9.-]+(:\d{2,5})?$/;
 
 /**
- * Gera a versão nova de um ambiente WinThor a partir de outro (Assistente INFR → Nova versão):
+ * Gera a versão nova de um ambiente WinThor a partir de outro (Assistente do ambiente → Nova versão):
  * lê a lista de features do WTA de origem, sobe pelo catálogo de atualizações da rotina 801 sem
  * passar da versão alvo, confere contra o `dependencies.json` do WSH da versão e grava o manifesto
  * `linux-winthor/versions/<versão>.features`. O ambiente (imagem, banco, WTA e WSH) é montado pelo

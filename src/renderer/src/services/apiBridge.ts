@@ -7,6 +7,7 @@ import { createRoutine801Api } from './webBridge/routine801';
 import { createDelphiApi } from './webBridge/delphi';
 import { createKarafStreamApi } from './webBridge/karafStream';
 import { createKarafInstallApi } from './webBridge/karafInstall';
+import { createLocalWinthorApi } from './webBridge/localWinthor';
 import { createDeployApi } from './webBridge/deploy';
 import { createGitApi } from './webBridge/git';
 import { createRoutinesApi } from './webBridge/routines';
@@ -29,6 +30,7 @@ import { createEvidenceApi } from './webBridge/evidence';
 import { createQaMcpApi } from './webBridge/qaMcp';
 import { createTerminalApi } from './webBridge/terminal';
 import { createWshUpdateApi } from './webBridge/wshUpdate';
+import { createLocalWtaApi } from './webBridge/localWta';
 
 export function initApiBridge() {
   if (typeof window === 'undefined') return;
@@ -54,6 +56,7 @@ export function initApiBridge() {
     ...createDelphiApi(deps),
     ...createKarafStreamApi(deps),
     ...createKarafInstallApi(deps),
+    ...createLocalWinthorApi(deps),
     ...createDeployApi(deps),
     ...createGitApi(deps),
     ...createRoutinesApi(deps),
@@ -75,6 +78,7 @@ export function initApiBridge() {
     ...createQaMcpApi(),
     ...createTerminalApi(deps),
     ...createWshUpdateApi(),
+    ...createLocalWtaApi(),
     ...createRemoteControlApi()
   };
 }

@@ -1,5 +1,5 @@
 /**
- * Validação depois da criação (Assistente INFR → Verificar ambiente): além de "os três rodando e o WTA responde na
+ * Validação depois da criação (Assistente do ambiente → Verificar ambiente): além de "os três rodando e o WTA responde na
  * raiz", confere o que faz o ambiente funcionar de fato. Banco aberto, WTA ligado depois do banco, Karaf sem bundle
  * travado, rota de login registrada e o WSH achando as rotas do WTA. Cada ponto diz o que fazer, e o que o Hub resolve
  * sozinho (ligar o banco, reiniciar o WTA) vem com o botão.

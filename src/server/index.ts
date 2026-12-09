@@ -73,7 +73,7 @@ import { createHttpClientRouter } from './routes/httpClientRoutes';
 import { createAzurePipelineRouter } from './routes/azurePipelineRoutes';
 import { createDelphiRouter } from './routes/delphiRoutes';
 import { createKarafStreamRouter } from './routes/karafStreamRoutes';
-import { createKarafInstallRouter } from './routes/karafInstallRoutes';
+import { createKarafInstallRouter, createLocalWinthorRouter } from './routes/karafInstallRoutes';
 import { createDeployWorkspaceRouter } from './routes/deployWorkspaceRoutes';
 import { PomGraphService } from '../main/services/PomGraphService';
 import { DelphiBuildService } from '../main/services/DelphiBuildService';
@@ -1344,7 +1344,7 @@ app.post('/api/wsl/open-opt', async (req, res) => {
   }
 });
 
-// --- Snapshots WSL & INFR-Docker Setup ---
+// --- Backups da distro & INFR-Docker Setup ---
 app.get('/api/wsl/snapshots', async (req, res) => {
   try {
     const dir = req.query.dir as string | undefined;
@@ -1424,7 +1424,7 @@ app.post('/api/infr/run-script', async (req, res) => {
   }
 });
 
-// Nova versão do WinThor a partir de outro ambiente (Assistente INFR → Nova versão)
+// Nova versão do WinThor a partir de outro ambiente (Assistente do ambiente → Nova versão)
 wslService.setProjectsRootProvider(() => configService.getSettings().projectsPath);
 const infrVersionService = new InfrVersionService(wslService, routine801Service);
 const infrEnvCheckService = new InfrEnvCheckService(wslService);
@@ -2482,6 +2482,7 @@ app.post('/api/taut/abort', (_req, res) => {
 app.use('/api/http-client', createHttpClientRouter(httpClientService, httpCollectionService));
 app.use('/api/karaf/stream', createKarafStreamRouter(karafService, broadcastWs));
 app.use('/api/karaf/install', createKarafInstallRouter(configService));
+app.use('/api/winthor', createLocalWinthorRouter(configService));
 app.use('/api/deploy', createDeployWorkspaceRouter(new PomGraphService(configService)));
 app.use('/api/delphi', createDelphiRouter(new DelphiBuildService(configService, windowsService), broadcastWs));
 app.use(

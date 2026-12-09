@@ -37,7 +37,7 @@ export const InfrDockerDiagram: React.FC = () => {
       <text x="40" y="80" fontSize="13" fontWeight="600" className={TEXT}>
         Windows
       </text>
-      <Box x={40} y={96} w={184} h={72} main name="Hub Manager" lines={['Assistente INFR', 'logs e snapshots']} />
+      <Box x={40} y={96} w={184} h={72} main name="Hub Manager" lines={['Assistente do ambiente', 'logs e snapshots']} />
       <Box x={40} y={232} w={184} h={72} name="INFR-Docker" lines={['scripts e Dockerfiles', 'manifestos de versão']} />
 
       <rect x="312" y="56" width="424" height="292" rx="8" className={`fill-none ${EDGE}`} strokeWidth="1" />

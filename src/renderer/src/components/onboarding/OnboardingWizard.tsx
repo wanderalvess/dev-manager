@@ -25,7 +25,7 @@ interface OnboardingWizardProps {
   /** Chamado depois de salvar configurações (módulos, caminhos detectados) para o app reler. */
   onSettingsSaved: () => void;
   onOpenSettings: () => void;
-  /** Abre o Assistente INFR em Primeiros passos (WSL, distro e INFR-Docker do zero) */
+  /** Abre o Assistente do ambiente em Primeiros passos (WSL, distro e INFR-Docker do zero) */
   onOpenInfrFirstSteps: () => void;
 }
 

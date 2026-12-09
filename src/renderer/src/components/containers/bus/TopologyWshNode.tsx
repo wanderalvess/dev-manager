@@ -4,15 +4,19 @@ import type { DockerContainerInfo } from '../../../../../shared/types';
 import type { StackTopologyNode } from '../../../utils/dockerContainerUtils';
 import type { WshUtilsTab } from '../../../utils/wshUtilsModalUtils';
 import { TopologyNodeBadge } from './TopologyNodeBadge';
+import { TopologyLogsLink } from './TopologyLogsLink';
+import { TopologyLocalAction, type TopologyLocalActions } from './TopologyLocalAction';
 
 interface TopologyWshNodeProps {
   node: StackTopologyNode;
   containers: DockerContainerInfo[];
   onOpenWshTools: (container: DockerContainerInfo | null, tab?: WshUtilsTab) => void;
+  localActions?: TopologyLocalActions;
+  onOpenLogs?: (container: DockerContainerInfo) => void;
 }
 
 /** Nó 4: WSH (Smart Hub). Sem container WSH, as ferramentas abrem no primeiro container da lista. */
-export const TopologyWshNode: React.FC<TopologyWshNodeProps> = ({ node, containers, onOpenWshTools }) => (
+export const TopologyWshNode: React.FC<TopologyWshNodeProps> = ({ node, containers, onOpenWshTools, localActions, onOpenLogs }) => (
   <div
     className={`bg-card border rounded-xl p-3.5 flex flex-col justify-between space-y-2 relative transition ${
       node.running
@@ -29,7 +33,7 @@ export const TopologyWshNode: React.FC<TopologyWshNodeProps> = ({ node, containe
           <div className="text-[13px] text-muted-foreground">
             WinThor Hub (WSH)
           </div>
-          <div className="text-sm font-semibold text-foreground font-mono truncate max-w-[120px]">{node.name}</div>
+          <div className="text-sm font-semibold text-foreground font-mono truncate max-w-[120px]" title={node.name}>{node.name}</div>
         </div>
       </div>
       <TopologyNodeBadge node={node} runningLabel={node.port ? `:${node.port}` : undefined} />
@@ -54,7 +58,15 @@ export const TopologyWshNode: React.FC<TopologyWshNodeProps> = ({ node, containe
       >
         Rotina 2650
       </button>
+      <TopologyLogsLink container={node.container} onOpenLogs={onOpenLogs} />
     </div>
+
+    {!node.container && node.hint && (
+      <div className="flex items-center justify-between gap-2 text-[13px]">
+        <span className="text-muted-foreground truncate" title={node.hint}>{node.hint}</span>
+        <TopologyLocalAction node={node} role="wsh" actions={localActions} />
+      </div>
+    )}
 
     {node.container && (
     <button
