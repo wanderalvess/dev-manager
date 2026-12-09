@@ -17,6 +17,8 @@ export function createWshUpdateApi() {
     applyLocalWsh: async () => ({ success: false, error: DESKTOP_ONLY }),
     rollbackLocalWsh: async () => ({ success: false, error: DESKTOP_ONLY }),
     openLocalWshInstaller: async () => ({ success: false, error: DESKTOP_ONLY }),
+    checkLocalWshInstall: async () => ({ success: false, error: DESKTOP_ONLY }),
+    installLocalWsh: async () => ({ success: false, error: DESKTOP_ONLY }),
     onWshUpdateProgress: () => () => {}
   } satisfies Partial<ElectronAPI>;
 }

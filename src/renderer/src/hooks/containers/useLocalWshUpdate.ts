@@ -3,6 +3,7 @@ import type { LocalWshApplyResult, LocalWshInspectResult, LocalWshInstallerResul
 import { isValidWshVersion, type WshInstallerListResult, type WshUpdateProgress } from '../../../../shared/wshUpdate';
 import { requestConfirm } from '../../components/ui/confirmService';
 import { showToast } from '../../components/ToastHost';
+import { useLocalWshInstall } from './useLocalWshInstall';
 
 export type LocalWshBusy = 'idle' | 'preparing' | 'applying' | 'rollingBack' | 'downloading';
 
@@ -106,8 +107,13 @@ export function useLocalWshUpdate(active: boolean, onChanged: () => void) {
     setProgress(null);
   };
 
+  const auto = useLocalWshInstall(active && Boolean(info?.success) && !info?.jarPath, version, async () => {
+    await load();
+    onChanged();
+  });
+
   // No painel web o canal existe mas responde "só no desktop": aí o assistente mostra o passo a passo manual
-  return { available: Boolean(info?.success), info, installers, version, setVersion, localFile, pickFile, prepared, result, installer, progress, busy, prepare, apply, rollback, openInstaller, reload: load };
+  return { available: Boolean(info?.success), info, installers, version, setVersion, localFile, pickFile, prepared, result, installer, progress, busy, prepare, apply, rollback, openInstaller, auto, reload: load };
 }
 
 export type LocalWshUpdateState = ReturnType<typeof useLocalWshUpdate>;

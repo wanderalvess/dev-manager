@@ -10,6 +10,7 @@ import type {
   WshUpdateRequest
 } from '../shared/wshUpdate';
 import type { LocalWshApplyResult, LocalWshInspectResult, LocalWshInstallerResult, LocalWshPrepareRequest, LocalWshPrepareResult } from '../shared/localWshUpdate';
+import type { LocalWshAnswers, LocalWshAutoInstallResult, LocalWshInstallCheck } from '../shared/localWshInstall';
 
 /** Canais wsh-update:* do preload: atualizar o jar do WSH de um container. */
 export const wshUpdateApi = {
@@ -26,6 +27,8 @@ export const wshUpdateApi = {
   applyLocalWsh: (version: string): Promise<LocalWshApplyResult> => ipcRenderer.invoke('wsh-local:apply', version),
   rollbackLocalWsh: (backup?: string): Promise<LocalWshApplyResult> => ipcRenderer.invoke('wsh-local:rollback', backup),
   openLocalWshInstaller: (version: string): Promise<LocalWshInstallerResult> => ipcRenderer.invoke('wsh-local:open-installer', version),
+  checkLocalWshInstall: (): Promise<LocalWshInstallCheck> => ipcRenderer.invoke('wsh-local:install-check'),
+  installLocalWsh: (answers: LocalWshAnswers): Promise<LocalWshAutoInstallResult> => ipcRenderer.invoke('wsh-local:install', answers),
   onWshUpdateProgress: (callback: (progress: WshUpdateProgress) => void) => {
     const subscription = (_: unknown, progress: WshUpdateProgress) => callback(progress);
     ipcRenderer.on('wsh-update:progress', subscription);

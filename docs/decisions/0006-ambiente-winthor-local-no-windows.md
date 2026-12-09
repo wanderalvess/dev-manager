@@ -145,7 +145,8 @@ tudo do modo containers (lista de versões publicadas, download do instalador, l
   injetadas) e `components/winthor/LocalWshUpdatePanel.tsx`.
 
 **Em aberto desta parte:** o nome e o lugar do jar numa instalação real (assumido `winthor-integracao-core.jar` na
-raiz da pasta do WSH); instalar o WSH sem telas.
+raiz da pasta do WSH: confirmado depois pela lista de arquivos do próprio instalador, que grava
+`${INSTALL_PATH}/winthor-integracao-core.jar`).
 
 ## Instalação semiautônoma: WTA (2026-12-09)
 
@@ -185,3 +186,27 @@ primeiro teste em um Windows sem WTA, de preferência uma máquina virtual. Pont
 validadores do instalador aceitam o modo sem telas, se a chave dos tokens gerada pelo Hub serve, e o que sobra na
 máquina quando o banco recusa a conexão. Se o instalador mudar de formato numa versão futura, o caminho "abrir o
 instalador" continua valendo.
+
+## Instalação semiautônoma: WSH sem telas (2026-12-09)
+
+Sem WSH instalado, o bloco do WSH no assistente ganha um formulário (endereço, porta e SID/serviço do banco, usuário,
+senha, porta do WSH e pasta) e o botão **Instalar automaticamente**, ao lado de "Baixar e abrir o instalador".
+
+- O instalador do WSH é um IzPack 5.1.3 e todos os seus painéis têm modo automático. O Hub roda o Java de dentro dele
+  com `-defaults-file` (um arquivo com `INSTALL_GROUP=1completa`, a opção "instalação completa", que com telas é
+  definida pela tela de escolha) e o arquivo de respostas com os três pacotes da instalação completa.
+- **Senha:** com telas, o instalador troca a senha digitada pelo MD5 em maiúsculas da senha em maiúsculas ao sair do
+  campo. Sem telas ele usa o valor como vier, então o Hub entrega já esse valor; a senha em claro não vai para o
+  arquivo de respostas.
+- Mesmas regras do WTA: confirmação antes, só em máquina sem WSH, Hub como administrador, porta do WSH livre,
+  respostas lembradas nas Configurações (`localWshInstall`) sem a senha, senha da conexão Oracle salva ou digitada,
+  arquivos temporários apagados ao fim, saída mostrada com a senha mascarada. O instalador recusa os usuários SYS e
+  SYSTEM e o Hub avisa antes.
+- Feito = o instalador escreve que terminou **e** o serviço `winthor-integracao-core` passa a existir.
+- Arquivos: `src/shared/localWshInstall.ts`, `src/main/services/wsh/LocalWshInstallService.ts` (com teste) e
+  `hooks/containers/useLocalWshInstall.ts`; o formulário está em `LocalWshUpdatePanel.tsx`.
+
+**Em aberto desta parte:** como a do WTA, **nunca foi executada**; o formato veio da leitura do instalador 1.39.22.31
+sem rodá-lo. Dúvidas para o primeiro teste: se `-defaults-file` junto com o arquivo de respostas é aceito e chega a
+tempo para as validações do começo; se o modo automático reaplica a transformação da senha (aí a conexão do banco
+falharia logo na validação, sem instalar nada); e se instaladores de outras versões têm os mesmos painéis e pacotes.

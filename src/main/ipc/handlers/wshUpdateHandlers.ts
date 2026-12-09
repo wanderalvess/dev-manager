@@ -1,8 +1,13 @@
+import { execFile } from 'child_process';
 import { ipcMain, shell } from 'electron';
 import { wslService } from '../../services/WslService';
 import { WshUpdateService } from '../../services/wsh/WshUpdateService';
 import { defaultLocalWshIo, LocalWshUpdateService } from '../../services/wsh/LocalWshUpdateService';
-import { findLocalWshRoot } from '../../services/winthor/localWinthorStatus';
+import { LocalWshInstallService } from '../../services/wsh/LocalWshInstallService';
+import { downloadInstaller } from '../../services/wsh/wshInstallerDownload';
+import { extractArchiveTree } from '../../services/wsh/sevenZipExtract';
+import { findLocalWshRoot, portOpen } from '../../services/winthor/localWinthorStatus';
+import type { LocalWshAnswers } from '../../../shared/localWshInstall';
 import { LOCAL_WSH_SERVICE } from '../../../shared/localWinthorEnv';
 import type { LocalWshPrepareRequest } from '../../../shared/localWshUpdate';
 import { safeSend } from '../../utils/ipcSend';
@@ -38,4 +43,23 @@ export function registerWshUpdateHandlers(ctx: IpcContext): void {
   ipcMain.handle('wsh-local:apply', async (_, version: string) => local.apply(version, progress));
   ipcMain.handle('wsh-local:rollback', async (_, backup?: string) => local.rollback(backup, progress));
   ipcMain.handle('wsh-local:open-installer', async (_, version: string) => local.downloadAndOpenInstaller(version, progress));
+
+  // Primeira instalação do WSH sem telas (roda o instalador oficial com arquivo de respostas)
+  const installer = new LocalWshInstallService({
+    current: async () => ({ serviceExists: !['UNKNOWN', 'NOT_INSTALLED'].includes(await ctx.windowsService.getServiceStatus(LOCAL_WSH_SERVICE)), root: findLocalWshRoot(ctx.configService.getSettings()) }),
+    isAdmin: () => ctx.windowsService.checkAdminPrivileges(),
+    savedPassword: (id) => ctx.configService.getSettings().databaseConnections?.find((c) => c.id === id && c.type === 'oracle')?.password || undefined,
+    portBusy: portOpen,
+    download: downloadInstaller,
+    extractTree: (archive, outDir) => extractArchiveTree(archive, outDir),
+    run: (file, args, cwd) =>
+      new Promise((resolve) => {
+        execFile(file, args, { cwd, timeout: 30 * 60 * 1000, windowsHide: true, maxBuffer: 16 * 1024 * 1024 }, (err, stdout, stderr) => {
+          const code = (err as { code?: unknown } | null)?.code;
+          resolve({ code: err ? (typeof code === 'number' ? code : 1) : 0, output: `${stdout}\n${stderr}` });
+        });
+      })
+  });
+  ipcMain.handle('wsh-local:install-check', async () => installer.check());
+  ipcMain.handle('wsh-local:install', async (_, answers: LocalWshAnswers) => installer.install(answers, progress));
 }

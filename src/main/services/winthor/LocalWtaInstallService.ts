@@ -38,10 +38,10 @@ export interface LocalWtaDeps {
 }
 
 /** Procura um arquivo pelo nome dentro de uma pasta (o JDK vem numa subpasta do instalador). */
-function findFile(dir: string, name: string, depth = 4): string | undefined {
+export function findFile(dir: string, name: string | RegExp, depth = 4): string | undefined {
   if (depth < 0 || !fs.existsSync(dir)) return undefined;
   const entries = fs.readdirSync(dir, { withFileTypes: true });
-  const hit = entries.find((e) => e.isFile() && e.name.toLowerCase() === name.toLowerCase());
+  const hit = entries.find((e) => e.isFile() && (typeof name === 'string' ? e.name.toLowerCase() === name.toLowerCase() : name.test(e.name)));
   if (hit) return path.join(dir, hit.name);
   for (const e of entries) {
     if (!e.isDirectory()) continue;

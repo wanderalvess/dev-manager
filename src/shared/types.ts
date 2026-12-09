@@ -639,6 +639,8 @@ export interface AppSettings {
   databaseConnections?: DatabaseConnectionConfig[];
   /** Respostas da última instalação do WTA pelo assistente local (sem a senha; ela vem da conexão salva) */
   localWtaInstall?: import('./localWtaInstall').LocalWtaSavedAnswers;
+  /** Respostas da última instalação do WSH pelo assistente local (sem a senha) */
+  localWshInstall?: import('./localWshInstall').LocalWshSavedAnswers;
   /** Evidências: o que fazer logo depois de um print. 'ask' mostra o convite de prova (API/SQL/texto), 'api' abre direto a prova de API, 'off' não sugere nada. Padrão: 'ask' */
   evidenceAfterCapture?: 'ask' | 'api' | 'off';
   /** Pastas locais dedicadas de documentação indexadas pelo RAG */
