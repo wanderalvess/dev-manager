@@ -1,27 +1,40 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BookOpen, Loader2, Search, Send, Trash2 } from 'lucide-react';
 import type { KbStatus } from '../../../../main/services/kb/KnowledgeBaseService';
-import type { KbSource } from '../../../../shared/knowledgeBaseTypes';
-import { useKbChat } from '../../hooks/docs/useKbChat';
+import { SCOPE_LABEL, type ChatScope, type useKbChat } from '../../hooks/docs/useKbChat';
 import { KbChatMessageView } from './KbChatMessageView';
 
 interface KbChatPanelProps {
+  /** Conversa mantida pela página, para sobreviver à troca de área do menu. */
+  chat: ReturnType<typeof useKbChat>;
+  /** Pedido para preencher a pergunta (ex.: "Perguntar sobre este doc"); o `id` muda a cada pedido. */
+  prefill?: { id: number; text: string; scope: ChatScope } | null;
   onNavigateToSettings?: () => void;
 }
 
-const EXAMPLES = [
-  'Que validações o endpoint PUT /embalagem/salvar faz?',
-  'Qual página do TDN descreve a rota de preço fixo?',
-  'O que o código faz e o TDN não diz sobre limite de crédito?'
-];
+const SCOPES: ChatScope[] = ['mine', 'shared', 'code', 'tdn'];
 
-/** Chat com a Base de Conhecimento compartilhada (código das APIs Java + TDN), respondendo com o LLM ativo do Hub. */
-export const KbChatPanel: React.FC<KbChatPanelProps> = ({ onNavigateToSettings }) => {
-  const chat = useKbChat();
+const EXAMPLES: Record<'mine' | 'shared', string[]> = {
+  mine: ['Resuma o que os meus documentos dizem sobre preço fixo.', 'Em qual documento está o passo a passo da instalação?'],
+  shared: [
+    'Que validações o endpoint PUT /embalagem/salvar faz?',
+    'Qual página do TDN descreve a rota de preço fixo?',
+    'O que o código faz e o TDN não diz sobre limite de crédito?'
+  ]
+};
+
+/** Chat único com a documentação: meus documentos locais ou a Base de Conhecimento compartilhada (APIs Java + TDN). */
+export const KbChatPanel: React.FC<KbChatPanelProps> = ({ chat, prefill, onNavigateToSettings }) => {
   const [status, setStatus] = useState<KbStatus | null>(null);
   const [text, setText] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
   const [elapsed, setElapsed] = useState(0);
+  const { setScope } = chat;
+
+  const sharedReady = !status || (status.enabled && status.configured);
+  const scopes = sharedReady ? SCOPES : (['mine'] as ChatScope[]);
+  const scope: ChatScope = sharedReady || chat.scope === 'mine' ? chat.scope : 'mine';
+  const examples = EXAMPLES[scope === 'mine' ? 'mine' : 'shared'];
 
   useEffect(() => {
     if (!chat.isAsking) {
@@ -38,8 +51,21 @@ export const KbChatPanel: React.FC<KbChatPanelProps> = ({ onNavigateToSettings }
   }, []);
 
   useEffect(() => {
+    if (!prefill) return;
+    setText(prefill.text);
+    setScope(prefill.scope);
+  }, [prefill, setScope]);
+
+  useEffect(() => {
     endRef.current?.scrollIntoView?.({ behavior: 'smooth' });
   }, [chat.messages.length, chat.isAsking]);
+
+  const canSend = !chat.isAsking && !!text.trim();
+
+  // A base compartilhada pode estar desligada: o escopo efetivo vira "Meus docs" e o hook precisa saber disso antes de enviar.
+  useEffect(() => {
+    if (scope !== chat.scope) setScope(scope);
+  }, [scope, chat.scope, setScope]);
 
   const submit = () => {
     const question = text;
@@ -53,111 +79,141 @@ export const KbChatPanel: React.FC<KbChatPanelProps> = ({ onNavigateToSettings }
     void chat.search(query);
   };
 
-  if (status && !(status.enabled && status.configured)) {
-    return (
-      <div className="cockpit-panel rounded-xl p-6 border border-border bg-card text-center space-y-3">
-        <BookOpen className="w-6 h-6 text-primary mx-auto" />
-        <p className="text-xs text-muted-foreground max-w-md mx-auto">
-          A Base de Conhecimento compartilhada ainda não está conectada. Informe a URL do servidor e a chave de API, marque
-          &quot;Usar a Base de Conhecimento&quot; e salve.
-        </p>
-        {onNavigateToSettings && (
-          <button type="button" onClick={onNavigateToSettings} className="text-xs font-semibold text-primary hover:underline cursor-pointer">
-            Abrir Configurações → IA &amp; LLM
-          </button>
-        )}
-      </div>
-    );
-  }
-
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3">
-      <div className="flex-1 min-h-0 overflow-y-auto space-y-3 pr-1" aria-live="polite">
-        {chat.messages.length === 0 && (
-          <div className="cockpit-panel rounded-xl p-5 border border-border bg-card space-y-3">
-            <p className="text-xs text-muted-foreground">
-              Pergunte sobre as APIs Java e o TDN. A resposta cita as fontes <span className="font-mono text-primary">[n]</span> e
-              avisa quando código e TDN dizem coisas diferentes. Dica: com o nome da rota na pergunta a busca acerta mais.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {EXAMPLES.map((example) => (
-                <button
-                  key={example}
-                  type="button"
-                  onClick={() => void chat.send(example)}
-                  className="text-2xs px-2.5 py-1.5 rounded-lg border border-border bg-muted/40 text-foreground hover:border-primary/50 cursor-pointer"
-                >
-                  {example}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {chat.messages.map((m) => (
-          <KbChatMessageView key={m.id} message={m} />
-        ))}
-        {chat.isAsking && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" /> Consultando a base e escrevendo a resposta... {elapsed}s
-            {elapsed >= 20 && <span>· modelos locais podem levar alguns minutos; a lupa mostra os trechos na hora.</span>}
-          </div>
-        )}
-        <div ref={endRef} />
+      <div className="shrink-0">
+        <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground">Perguntar</h1>
+        <p className="text-xs text-muted-foreground">Um chat só. Escolha onde a IA procura; a resposta cita as fontes.</p>
       </div>
 
-      <div className="flex items-end gap-2">
-        <select
-          aria-label="Filtrar por origem"
-          value={chat.source}
-          onChange={(e) => chat.setSource(e.target.value as KbSource | '')}
-          className="rounded-lg border border-border bg-card px-2 py-2 text-xs text-foreground"
-        >
-          <option value="">Código e TDN</option>
-          <option value="code">Só código</option>
-          <option value="tdn">Só TDN</option>
-        </select>
+      <div className="flex-1 min-h-0 overflow-y-auto" aria-live="polite">
+        <div className={`mx-auto w-full max-w-3xl space-y-4 px-1 py-2 ${chat.messages.length === 0 ? 'h-full flex flex-col justify-center' : ''}`}>
+          {chat.messages.length === 0 && (
+            <div className="text-center space-y-4">
+              <div className="mx-auto w-11 h-11 rounded-2xl bg-primary/10 border border-primary/30 flex items-center justify-center">
+                <BookOpen className="w-5 h-5 text-primary" />
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-sm font-bold text-foreground">
+                  {scope === 'mine' ? 'Pergunte sobre os seus documentos' : 'Converse com a Base de Conhecimento'}
+                </h2>
+                <p className="text-xs text-muted-foreground max-w-xl mx-auto">
+                  {scope === 'mine' ? (
+                    <>Busca nas pastas, projetos Git, Confluence e Jira que você indexou. Dica: use o nome da rota ou da rotina na pergunta.</>
+                  ) : (
+                    <>
+                      Pergunte sobre as APIs Java e o TDN. A resposta cita as fontes <span className="font-mono text-primary">[n]</span> e avisa quando
+                      código e TDN dizem coisas diferentes. Dica: com o nome da rota na pergunta a busca acerta mais.
+                    </>
+                  )}
+                </p>
+                {!sharedReady && (
+                  <p className="text-2xs text-muted-foreground max-w-xl mx-auto">
+                    A Base compartilhada ainda não está conectada.{' '}
+                    {onNavigateToSettings && (
+                      <button type="button" onClick={onNavigateToSettings} className="font-semibold text-primary hover:underline cursor-pointer">
+                        Abrir Configurações → IA &amp; LLM
+                      </button>
+                    )}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-col items-stretch gap-2 max-w-xl mx-auto">
+                {examples.map((example) => (
+                  <button
+                    key={example}
+                    type="button"
+                    onClick={() => void chat.send(example)}
+                    className="text-xs text-left px-3.5 py-2.5 rounded-xl border border-border bg-card text-foreground hover:border-primary/50 hover:bg-muted/40 cursor-pointer"
+                  >
+                    {example}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {chat.messages.map((m) => (
+            <KbChatMessageView key={m.id} message={m} />
+          ))}
+          {chat.isAsking && (
+            <div className="flex items-start gap-2.5" role="status">
+              <div className="w-7 h-7 shrink-0 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center">
+                <Loader2 className="w-3.5 h-3.5 text-primary animate-spin" />
+              </div>
+              <div className="rounded-2xl rounded-tl-sm border border-border bg-card px-3.5 py-2 text-xs text-muted-foreground">
+                Consultando {scope === 'mine' ? 'os seus documentos' : 'a base'} e escrevendo a resposta... {elapsed}s
+                {elapsed >= 20 && <span> · modelos locais podem levar alguns minutos; a lupa mostra os trechos na hora.</span>}
+              </div>
+            </div>
+          )}
+          <div ref={endRef} />
+        </div>
+      </div>
+
+      <div className="mx-auto w-full max-w-3xl rounded-2xl border border-border bg-card focus-within:border-primary/50 transition-colors">
         <textarea
           value={text}
           rows={2}
-          placeholder="Pergunte sobre uma API, uma rota ou uma divergência..."
+          placeholder="Pergunte sobre uma API, uma rota, um documento ou uma divergência..."
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
-              submit();
+              if (canSend) submit();
             }
           }}
-          className="flex-1 resize-none rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground"
+          className="w-full resize-none bg-transparent px-4 pt-3 pb-1 text-xs text-foreground outline-none placeholder:text-muted-foreground"
         />
-        <button
-          type="button"
-          onClick={searchOnly}
-          disabled={chat.isAsking || !text.trim()}
-          title="Buscar na base sem usar IA"
-          className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground disabled:opacity-50 cursor-pointer"
-          aria-label="Só buscar na base"
-        >
-          <Search className="w-3.5 h-3.5" />
-        </button>
-        <button
-          type="button"
-          onClick={submit}
-          disabled={chat.isAsking || !text.trim()}
-          className="rounded-lg bg-primary text-primary-foreground px-3 py-2 text-xs font-semibold disabled:opacity-50 cursor-pointer"
-          aria-label="Enviar pergunta"
-        >
-          <Send className="w-3.5 h-3.5" />
-        </button>
-        {chat.messages.length > 0 && (
-          <button
-            type="button"
-            onClick={chat.clear}
-            className="rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground cursor-pointer"
-            aria-label="Limpar a conversa"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        )}
+        <div className="flex items-center gap-2 px-2.5 pb-2.5">
+          <label className="flex items-center gap-1.5 text-2xs text-muted-foreground">
+            Procurar em
+            <select
+              aria-label="Onde procurar"
+              value={scope}
+              onChange={(e) => setScope(e.target.value as ChatScope)}
+              className="rounded-lg border border-border bg-muted/40 px-2 py-1.5 text-2xs text-foreground"
+            >
+              {scopes.map((s) => (
+                <option key={s} value={s}>
+                  {SCOPE_LABEL[s]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="hidden sm:inline text-2xs text-muted-foreground">Enter envia · Shift+Enter quebra linha</span>
+          <div className="ml-auto flex items-center gap-2">
+            {chat.messages.length > 0 && (
+              <button
+                type="button"
+                onClick={chat.clear}
+                className="rounded-lg p-2 text-muted-foreground hover:text-foreground hover:bg-muted/60 cursor-pointer"
+                aria-label="Limpar a conversa"
+                title="Limpar a conversa"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={searchOnly}
+              disabled={!canSend}
+              title="Buscar sem usar IA"
+              className="rounded-lg p-2 text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-50 cursor-pointer"
+              aria-label="Só buscar, sem IA"
+            >
+              <Search className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={submit}
+              disabled={!canSend}
+              className="rounded-full bg-primary text-primary-foreground p-2 disabled:opacity-50 cursor-pointer"
+              aria-label="Enviar pergunta"
+            >
+              <Send className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

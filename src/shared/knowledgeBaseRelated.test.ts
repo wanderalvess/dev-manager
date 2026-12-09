@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyRelatedMap, parseRelatedMap } from './knowledgeBaseRelated';
+import { applyRelatedMap, parseRelatedMap, setRelatedLinks } from './knowledgeBaseRelated';
 import type { KbIngestItem } from './knowledgeBaseTypes';
 
 const YAML = [
@@ -53,5 +53,45 @@ describe('applyRelatedMap', () => {
     ];
     expect(applyRelatedMap(items, map).linked).toBe(0);
     expect(items[0].related).toBeUndefined();
+  });
+});
+
+describe('setRelatedLinks', () => {
+  const base = ['# mapa', '- code: "mod:a.md"   # GET /a', '  tdn:', '    - "docs/A.txt"   # alta', '', '- code: "mod:b.md"', '  tdn: []   # sem candidato', ''].join('\n');
+
+  it('troca as páginas de um código existente, mantendo comentário da linha do código e os outros blocos', () => {
+    const out = setRelatedLinks(base, 'mod:a.md', ['docs/B.txt', 'docs/C.txt']);
+    expect(out).toContain('- code: "mod:a.md"   # GET /a');
+    expect(parseRelatedMap(out).get('mod:a.md')).toEqual(['docs/B.txt', 'docs/C.txt']);
+    expect(out).toContain('- code: "mod:b.md"');
+    expect(out).toContain('# mapa');
+  });
+
+  it('preenche um código que estava com `tdn: []`', () => {
+    const out = setRelatedLinks(base, 'mod:b.md', ['docs/X.txt']);
+    expect(parseRelatedMap(out).get('mod:b.md')).toEqual(['docs/X.txt']);
+    expect(parseRelatedMap(out).get('mod:a.md')).toEqual(['docs/A.txt']);
+  });
+
+  it('lista vazia desfaz o vínculo (vira `tdn: []` e some do mapa lido)', () => {
+    const out = setRelatedLinks(base, 'mod:a.md', []);
+    expect(out).toContain('  tdn: []');
+    expect(parseRelatedMap(out).has('mod:a.md')).toBe(false);
+  });
+
+  it('acrescenta código novo no fim e escapa aspas', () => {
+    const out = setRelatedLinks(base, 'mod:c.md', ['docs/"Q".txt']);
+    expect(parseRelatedMap(out).get('mod:c.md')).toEqual(['docs/"Q".txt']);
+    expect(out.endsWith('\n')).toBe(true);
+  });
+
+  it('cria o arquivo do zero e preserva CRLF', () => {
+    expect(parseRelatedMap(setRelatedLinks('', 'mod:a.md', ['p.txt'])).get('mod:a.md')).toEqual(['p.txt']);
+    expect(setRelatedLinks('- code: "x"\r\n  tdn: []\r\n', 'x', ['p']).includes('\r\n')).toBe(true);
+  });
+
+  it('não duplica ids e rejeita id com quebra de linha', () => {
+    expect(parseRelatedMap(setRelatedLinks('', 'a', ['p', 'p'])).get('a')).toEqual(['p']);
+    expect(() => setRelatedLinks('', 'a', ['p\n- code: "evil"'])).toThrow();
   });
 });

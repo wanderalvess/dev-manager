@@ -5,16 +5,20 @@ import type { SettingsTab } from '../components/settings/settingsSearchData';
 import { OnboardingTour } from '../components/onboarding/OnboardingTour';
 import { usePageTour } from '../components/onboarding/usePageTour';
 import { DOCS_TOUR_STEPS, DOCS_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/docsTour';
-import { DocsHeaderPanel } from '../components/docs/DocsHeaderPanel';
-import { DocsModeSwitch, type DocsMode } from '../components/docs/DocsModeSwitch';
+import { DocsSourcesPanel } from '../components/docs/DocsSourcesPanel';
+import { DocsSidebar, type DocsSection } from '../components/docs/DocsSidebar';
+import { DocsLibrary } from '../components/docs/DocsLibrary';
 import { KbChatPanel } from '../components/docs/KbChatPanel';
+import { DocsLinksPanel } from '../components/docs/DocsLinksPanel';
+import { DocsCoveragePanel } from '../components/docs/DocsCoveragePanel';
+import { DocsGeneratePanel } from '../components/docs/DocsGeneratePanel';
 import { KbDivergencePanel } from '../components/docs/KbDivergencePanel';
 import { DocsSearchBar } from '../components/docs/DocsSearchBar';
 import { DocsEmptyIndex } from '../components/docs/DocsEmptyIndex';
 import { DocsSearchResults } from '../components/docs/DocsSearchResults';
-import { DocsCatalog } from '../components/docs/DocsCatalog';
 import { DocsModelHelpModal } from '../components/docs/modals/DocsModelHelpModal';
 import { DocsSyncModal } from '../components/docs/modals/DocsSyncModal';
+import { useKbChat, type ChatScope } from '../hooks/docs/useKbChat';
 import { useDocsIndex } from '../hooks/docs/useDocsIndex';
 import { useDocsSettings } from '../hooks/docs/useDocsSettings';
 import { useDocsSync } from '../hooks/docs/useDocsSync';
@@ -32,7 +36,9 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
   const [showModelHelp, setShowModelHelp] = useState<boolean>(false);
   const [showDocSettingsModal, setShowDocSettingsModal] = useState<boolean>(false);
   const [fileFilter, setFileFilter] = useState<string>('');
-  const [mode, setMode] = useState<DocsMode>('local');
+  const [section, setSection] = useState<DocsSection>('library');
+  const chat = useKbChat();
+  const [askPrefill, setAskPrefill] = useState<{ id: number; text: string; scope: ChatScope } | null>(null);
 
   const index = useDocsIndex();
   const settings = useDocsSettings();
@@ -64,42 +70,30 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
   const filteredFiles = filterDocFiles(status?.files || [], search.sourceFilter, fileFilter);
   const openModelHelp = () => setShowModelHelp(true);
 
-  if (mode === 'divergences') {
-    return (
-      <div className="h-full flex flex-col px-4 py-3 md:px-5 md:py-4 space-y-3 overflow-hidden">
-        <DocsModeSwitch mode={mode} onChange={setMode} />
-        <KbDivergencePanel />
-      </div>
-    );
-  }
+  const goToSources = () => setSection('sources');
+  const askAboutDoc = (title: string) => {
+    setAskPrefill({ id: Date.now(), text: `Sobre o documento "${title}": `, scope: 'mine' });
+    setSection('ask');
+  };
 
-  if (mode === 'shared') {
-    return (
-      <div className="h-full flex flex-col px-4 py-3 md:px-5 md:py-4 space-y-3 overflow-hidden">
-        <DocsModeSwitch mode={mode} onChange={setMode} />
-        <KbChatPanel onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />
+  const libraryView = (
+    <div className="flex-1 min-h-0 flex flex-col gap-3">
+      <div className="shrink-0 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground">Biblioteca</h1>
+          <p className="text-xs text-muted-foreground">Todos os seus documentos, de todas as fontes, em um lugar só.</p>
+        </div>
+        {index.isIndexing && <span className="text-2xs text-muted-foreground">Indexando… {index.progress ? `${index.progress.current}/${index.progress.total}` : ''}</span>}
       </div>
-    );
-  }
 
-  return (
-    <div className="h-full flex flex-col px-4 py-3 md:px-5 md:py-4 space-y-3 overflow-hidden">
-      <DocsModeSwitch mode={mode} onChange={setMode} />
-      <DocsHeaderPanel
-        status={status}
-        hasIndex={hasIndex}
-        isIndexing={index.isIndexing}
-        progress={index.progress}
-        indexError={index.indexError}
-        settingsCount={settings.docFolders.length + settings.confluenceSources.length + settings.jiraSources.length}
-        enabledSyncTargetsCount={settings.syncTargets.filter((t) => t.enabled).length}
-        activeLlmProvider={activeLlmProvider}
-        onOpenTour={tour.open}
-        onOpenSettings={() => setShowDocSettingsModal(true)}
-        onOpenSync={() => sync.setShowSyncModal(true)}
-        onReindex={index.handleReindex}
-        onOpenModelHelp={openModelHelp}
-      />
+      {index.indexError && (
+        <div className="shrink-0 p-3 rounded-xl bg-destructive/10 text-foreground text-xs">
+          <span className="font-semibold">Erro ao indexar documentação:</span> {index.indexError}{' '}
+          <button type="button" onClick={goToSources} className="underline font-semibold cursor-pointer">
+            Ver em Fontes &amp; índice
+          </button>
+        </div>
+      )}
 
       <DocsSearchBar
         status={status}
@@ -116,13 +110,11 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
         onAskLlm={() => search.handleAskLlm()}
       />
 
-      {/* Resultados e Catálogo de Documentos */}
       <div className="flex-1 min-h-0 overflow-y-auto space-y-3 pr-1">
         {!hasIndex && !index.isIndexing && (
-          <DocsEmptyIndex hasFolders={settings.docFolders.length > 0} onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('dirs'))} />
+          <DocsEmptyIndex hasFolders={settings.docFolders.length > 0} onNavigateToSettings={goToSources} />
         )}
 
-        {/* MODO BUSCA ATIVA */}
         {hasIndex && search.hasSearched && search.query.trim() && (
           <DocsSearchResults
             query={search.query}
@@ -143,17 +135,55 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
           />
         )}
 
-        {/* MODO CATÁLOGO DE DOCUMENTOS (Quando não está buscando ativamente) */}
         {hasIndex && (!search.hasSearched || !search.query.trim()) && (
-          <DocsCatalog
+          <DocsLibrary
+            allFiles={status?.files || []}
             files={filteredFiles}
+            sourceFilter={search.sourceFilter}
             fileFilter={fileFilter}
+            onSourceFilterChange={search.setSourceFilter}
             onFileFilterChange={setFileFilter}
             onOpenPreview={search.handleOpenPreview}
+            onAskAbout={askAboutDoc}
             onOpenInEditor={search.handleOpenInEditor}
             onOpenInFolder={search.handleOpenInFolder}
           />
         )}
+      </div>
+    </div>
+  );
+
+  const sourcesView = (
+    <DocsSourcesPanel
+      status={status}
+      isIndexing={index.isIndexing}
+      progress={index.progress}
+      indexError={index.indexError}
+      settings={settings}
+      activeLlmProvider={activeLlmProvider}
+      onReindex={index.handleReindex}
+      onOpenSettings={() => setShowDocSettingsModal(true)}
+      onOpenSync={() => sync.setShowSyncModal(true)}
+      onOpenModelHelp={openModelHelp}
+      onOpenTour={tour.open}
+      onOpenAiSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))}
+    />
+  );
+
+  return (
+    <div className="h-full flex flex-col md:flex-row gap-4 px-4 py-3 md:px-5 md:py-4 overflow-hidden">
+      <DocsSidebar section={section} onChange={(next) => {
+          if (next !== 'ask') setAskPrefill(null);
+          setSection(next);
+        }} status={status} isIndexing={index.isIndexing} activeLlmProvider={activeLlmProvider} />
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-3">
+        {section === 'library' && libraryView}
+        {section === 'ask' && <KbChatPanel chat={chat} prefill={askPrefill} onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
+        {section === 'links' && <DocsLinksPanel onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
+        {section === 'coverage' && <DocsCoveragePanel onGo={setSection} />}
+        {section === 'generate' && <DocsGeneratePanel activeLlmProvider={activeLlmProvider} onGo={setSection} onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
+        {section === 'divergences' && <KbDivergencePanel />}
+        {section === 'sources' && sourcesView}
       </div>
 
       {/* Modal de Leitura / Prévia Estilizada Markdown */}

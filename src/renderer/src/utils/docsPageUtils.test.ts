@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { filterDocFiles, ALL_SOURCES_FILTER } from './docsPageUtils';
+import {
+  filterDocFiles,
+  ALL_SOURCES_FILTER,
+  countFilesBySource,
+  groupFilesByFolder,
+  docFileFolder,
+  ROOT_FOLDER_LABEL
+} from './docsPageUtils';
 import type { DocFileInfo } from '../../../shared/types';
 
 function makeFile(overrides: Partial<DocFileInfo>): DocFileInfo {
@@ -35,5 +42,36 @@ describe('filterDocFiles', () => {
 
   it('termo com espaços em branco não filtra nada', () => {
     expect(filterDocFiles(files, ALL_SOURCES_FILTER, '   ')).toEqual(files);
+  });
+});
+
+describe('organização da Biblioteca', () => {
+  const files: DocFileInfo[] = [
+    makeFile({ id: '1', title: 'C:\\docs\\pcpreco\\preco-fixo.md', sourceLabel: 'Pastas' }),
+    makeFile({ id: '2', title: 'C:/docs/pcpreco/regiao.md', sourceLabel: 'Pastas' }),
+    makeFile({ id: '3', title: 'api-preco/README.md', sourceLabel: 'Git' }),
+    makeFile({ id: '4', title: 'Manual', sourceLabel: 'Confluence' })
+  ];
+
+  it('docFileFolder usa o diretório pai imediato, com separador \\ ou /', () => {
+    expect(docFileFolder(files[0])).toBe('pcpreco');
+    expect(docFileFolder(files[2])).toBe('api-preco');
+    expect(docFileFolder(files[3])).toBe(ROOT_FOLDER_LABEL);
+  });
+
+  it('countFilesBySource conta por fonte e ordena por nome', () => {
+    expect(countFilesBySource(files)).toEqual([
+      { label: 'Confluence', count: 1 },
+      { label: 'Git', count: 1 },
+      { label: 'Pastas', count: 2 }
+    ]);
+  });
+
+  it('groupFilesByFolder agrupa por pasta e deixa (raiz) por último', () => {
+    expect(groupFilesByFolder(files)).toEqual([
+      { folder: 'api-preco', count: 1 },
+      { folder: 'pcpreco', count: 2 },
+      { folder: ROOT_FOLDER_LABEL, count: 1 }
+    ]);
   });
 });

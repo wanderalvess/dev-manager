@@ -1,16 +1,22 @@
+import fs from 'fs';
 import path from 'path';
 import type { ConfigService } from '../ConfigService';
 import type { LlmService } from '../LlmService';
 import { buildChatMessages, KB_NOT_FOUND_ANSWER, messagesToPrompt } from '../../../shared/knowledgeBaseChat';
+import { isRelatedIdValid, parseRelatedMap, RELATED_MAP_FILE, setRelatedLinks } from '../../../shared/knowledgeBaseRelated';
 import { isSafeLocalPath } from '../../utils/security';
 import type {
   KbAskResponse,
   KbChatRequest,
   KbChatResponse,
+  KbCodeScan,
   KbDivergenceReport,
+  KbPublishCodeResult,
+  KbRelatedLinks,
   KbSearchRequest,
   KbSearchResponse
 } from '../../../shared/knowledgeBaseTypes';
+import { CodeDocsGenerator } from './CodeDocsGenerator';
 import { runCopilot, type SpawnFn } from './copilotCli';
 import { KnowledgeBaseClient, type KbAskParams } from './KnowledgeBaseClient';
 import { KnowledgeBaseEmbedder, type EmbedderProgress } from './KnowledgeBaseEmbedder';
@@ -148,6 +154,62 @@ export class KnowledgeBaseService {
 
   divergences(module?: string, limit?: number): Promise<KbDivergenceReport> {
     return this.client().divergences(module, limit);
+  }
+
+  private readonly codeDocs = new CodeDocsGenerator();
+
+  private promptHubRoot(required: boolean): string {
+    const root = (this.configService.getSettings().knowledgeBase?.sourcePath ?? '').trim();
+    if (!root && required) throw new Error('Informe a pasta do prompt-hub nas configurações da Base de Conhecimento.');
+    if (root && !isSafeLocalPath(root)) throw new Error('Caminho da pasta do prompt-hub inválido ou remoto não permitido.');
+    return root;
+  }
+
+  /** Mapeia os controllers Spring de um projeto e devolve um rascunho de documento por endpoint (nada é gravado). */
+  scanCode(projectPath: string, module?: string): KbCodeScan {
+    return this.codeDocs.scan(projectPath, module, this.promptHubRoot(false));
+  }
+
+  /** Lê uma pasta de documentos Markdown prontos (ex.: gerados pelas skills) para revisar e publicar como o mapeamento. */
+  scanCodeFolder(folderPath: string, module?: string): KbCodeScan {
+    return this.codeDocs.scanFolder(folderPath, module, this.promptHubRoot(false));
+  }
+
+  /** Grava na pasta do prompt-hub os documentos escolhidos de uma varredura; a importação é um passo à parte. */
+  publishCode(scanId: string, ids: string[], overrides?: Record<string, string>): KbPublishCodeResult {
+    if (typeof scanId !== 'string' || !Array.isArray(ids) || !ids.every((i) => typeof i === 'string')) throw new Error('Pedido inválido.');
+    if (overrides !== undefined && (typeof overrides !== 'object' || overrides === null || Array.isArray(overrides))) throw new Error('Pedido inválido.');
+    return this.codeDocs.publish(scanId, ids, this.promptHubRoot(true), overrides);
+  }
+
+  /** Pasta do prompt-hub configurada e válida; o mapa de vínculos fica dentro dela. */
+  private relatedMapPath(): string {
+    const root = (this.configService.getSettings().knowledgeBase?.sourcePath ?? '').trim();
+    if (!root) throw new Error('Informe a pasta do prompt-hub nas configurações da Base de Conhecimento.');
+    if (!isSafeLocalPath(root)) throw new Error('Caminho da pasta do prompt-hub inválido ou remoto não permitido.');
+    return path.join(root, RELATED_MAP_FILE);
+  }
+
+  /** Lê os vínculos código → TDN do `related-map.yml` do prompt-hub. */
+  getRelatedLinks(): KbRelatedLinks {
+    const file = this.relatedMapPath();
+    if (!fs.existsSync(file)) return { path: file, exists: false, links: {} };
+    return { path: file, exists: true, links: Object.fromEntries(parseRelatedMap(fs.readFileSync(file, 'utf-8'))) };
+  }
+
+  /**
+   * Grava as páginas do TDN de um documento de código no `related-map.yml` (lista vazia desfaz o vínculo). Só altera o
+   * arquivo local: as divergências do servidor mudam depois de importar a pasta de novo.
+   */
+  setRelatedLinks(code: string, tdnIds: string[]): KbRelatedLinks {
+    if (!isRelatedIdValid(code) || !Array.isArray(tdnIds) || !tdnIds.every(isRelatedIdValid)) {
+      throw new Error('Documento de código ou página do TDN inválidos.');
+    }
+    const file = this.relatedMapPath();
+    const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '';
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, setRelatedLinks(current, code, tdnIds), 'utf-8');
+    return this.getRelatedLinks();
   }
 
   importFolder(

@@ -50,3 +50,40 @@ export function applyRelatedMap(
   }
   return { linked, missing };
 }
+
+const escapeYaml = (s: string): string => s.replace(/(["\\])/g, '\\$1');
+const ANY_CODE_LINE = /^-\s*code:\s*"/;
+
+/** Ids do mapa são texto livre numa linha só: sem quebra de linha ou caracteres de controle. */
+export function isRelatedIdValid(id: unknown): id is string {
+  return typeof id === 'string' && id.trim().length > 0 && id.length <= 500 && ![...id].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127);
+}
+
+/**
+ * Define as páginas do TDN de um documento de código no texto do mapa (`related-map.yml`), mantendo o resto do arquivo
+ * (comentários e a linha `- code:` com o comentário dela). Lista vazia deixa `tdn: []`; código novo vai ao fim.
+ */
+export function setRelatedLinks(text: string, code: string, tdnIds: string[]): string {
+  if (!isRelatedIdValid(code) || !tdnIds.every(isRelatedIdValid)) throw new Error('Id inválido no mapa de vínculos.');
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const body = [...new Set(tdnIds)].map((id) => `    - "${escapeYaml(id)}"`);
+  const tdnLines = body.length > 0 ? ['  tdn:', ...body] : ['  tdn: []'];
+
+  const start = lines.findIndex((l) => {
+    const m = CODE_LINE.exec(l);
+    return m !== null && unescape(m[1]) === code;
+  });
+  if (start === -1) {
+    const trimmed = text.replace(/\s+$/, '');
+    const entry = [`- code: "${escapeYaml(code)}"`, ...tdnLines].join(eol);
+    return `${trimmed ? `${trimmed}${eol}` : ''}${entry}${eol}`;
+  }
+  let end = start + 1;
+  while (end < lines.length && !ANY_CODE_LINE.test(lines[end])) end += 1;
+  // Linhas em branco/comentários que sobram no fim do bloco pertencem ao que vem depois: ficam onde estão.
+  let tail = end;
+  while (tail > start + 1 && /^\s*(#.*)?$/.test(lines[tail - 1])) tail -= 1;
+  lines.splice(start + 1, tail - (start + 1), ...tdnLines);
+  return lines.join(eol);
+}
