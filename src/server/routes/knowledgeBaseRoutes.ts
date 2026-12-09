@@ -37,6 +37,14 @@ export function createKnowledgeBaseRouter(
       res.json(await service.divergences(module, limit));
     })
   );
+  router.get('/related-links', safe((_req, res) => void res.json(service.getRelatedLinks())));
+  router.post(
+    '/related-links',
+    safe((req, res) => {
+      const { code, tdnIds } = req.body ?? {};
+      res.json(service.setRelatedLinks(code, tdnIds));
+    })
+  );
   router.post(
     '/sync-embeddings',
     safe(async (_req, res) => {

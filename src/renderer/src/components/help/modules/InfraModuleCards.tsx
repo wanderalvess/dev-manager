@@ -87,6 +87,7 @@ export const DocsRagModuleCard: React.FC<ModuleCardProps> = ({ onNavigate }) => 
       <span><strong>Perguntas em Linguagem Natural:</strong> Encontre respostas mesmo sem saber o nome exato da função.</span>
       <span><strong>100% Offline e Seguro:</strong> Processamento de embeddings local, sem envio de código para nuvem.</span>
       <span><strong>Perguntar:</strong> área do menu lateral com um chat que procura em <em>Meus docs</em> ou na base compartilhada, com chat que responde com as fontes [n], escrito pelo GitHub Copilot CLI (sem chave de API) ou pelo motor de IA do Hub. Ligue em Configurações → IA &amp; LLM → Base de Conhecimento.</span>
+      <span><strong>Vínculos:</strong> área do menu lateral onde você liga cada documento de código à página do TDN que o documenta (busca no TDN, <em>Ligar</em> e <em>Desfazer</em>). A mudança vai para o <code className="font-mono text-primary">docs/related-map.yml</code> do prompt-hub; clique em <em>Importar agora</em> para o servidor recalcular as divergências.</span>
       <span><strong>Divergências:</strong> área do menu lateral que lista, do mais divergente ao mais alinhado, o que existe só no código e só no TDN, com os campos padrão de resposta à parte e o link da página do TDN.</span>
     </ModuleBullets>
   </ModuleCardShell>

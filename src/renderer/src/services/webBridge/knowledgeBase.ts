@@ -3,6 +3,7 @@ import type {
   KbChatRequest,
   KbChatResponse,
   KbDivergenceReport,
+  KbRelatedLinks,
   KbSearchRequest,
   KbSearchResponse
 } from '../../../../shared/knowledgeBaseTypes';
@@ -29,6 +30,9 @@ export function createKnowledgeBaseApi({ apiFetch, wsManager }: BridgeDeps) {
       const qs = q.toString();
       return apiFetch<KbDivergenceReport>(`/api/knowledge-base/divergences${qs ? `?${qs}` : ''}`);
     },
+    kbRelatedLinks: () => apiFetch<KbRelatedLinks>('/api/knowledge-base/related-links'),
+    kbSetRelatedLinks: (code: string, tdnIds: string[]) =>
+      post<KbRelatedLinks>('/api/knowledge-base/related-links', { code, tdnIds }),
     kbImport: (version?: string) => post<KbImportSummary>('/api/knowledge-base/import', { version }),
     kbSyncEmbeddings: () => post<EmbeddingSyncResult>('/api/knowledge-base/sync-embeddings', {}),
     onKbEmbeddingsProgress: (callback: (progress: KbEmbeddingsProgress) => void) =>

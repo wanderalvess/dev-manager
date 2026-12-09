@@ -141,6 +141,15 @@ export interface KbDivergencePair {
   informativeOnlyInTdn?: string[];
 }
 
+/** Vínculos código → TDN do mapa revisado (`docs/related-map.yml` do prompt-hub), lidos do disco. */
+export interface KbRelatedLinks {
+  /** Caminho do arquivo do mapa (pode ainda não existir). */
+  path: string;
+  exists: boolean;
+  /** `externalId` do documento de código → `externalId` das páginas do TDN ligadas a ele. */
+  links: Record<string, string[]>;
+}
+
 export interface KbDivergenceReport {
   pairCount: number;
   diverging: number;

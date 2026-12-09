@@ -16,6 +16,10 @@ export function registerKnowledgeBaseHandlers(ctx: IpcContext): void {
   ipcMain.handle('kb:divergences', (_, module?: string, limit?: number) =>
     knowledgeBaseService.divergences(module, limit)
   );
+  ipcMain.handle('kb:related-links', () => knowledgeBaseService.getRelatedLinks());
+  ipcMain.handle('kb:set-related-links', (_, code: string, tdnIds: string[]) =>
+    knowledgeBaseService.setRelatedLinks(code, tdnIds)
+  );
   ipcMain.handle('kb:sync-embeddings', () =>
     knowledgeBaseService.syncEmbeddings({
       downloadModel: true,

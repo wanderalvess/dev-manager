@@ -1,13 +1,16 @@
+import fs from 'fs';
 import path from 'path';
 import type { ConfigService } from '../ConfigService';
 import type { LlmService } from '../LlmService';
 import { buildChatMessages, KB_NOT_FOUND_ANSWER, messagesToPrompt } from '../../../shared/knowledgeBaseChat';
+import { isRelatedIdValid, parseRelatedMap, RELATED_MAP_FILE, setRelatedLinks } from '../../../shared/knowledgeBaseRelated';
 import { isSafeLocalPath } from '../../utils/security';
 import type {
   KbAskResponse,
   KbChatRequest,
   KbChatResponse,
   KbDivergenceReport,
+  KbRelatedLinks,
   KbSearchRequest,
   KbSearchResponse
 } from '../../../shared/knowledgeBaseTypes';
@@ -148,6 +151,36 @@ export class KnowledgeBaseService {
 
   divergences(module?: string, limit?: number): Promise<KbDivergenceReport> {
     return this.client().divergences(module, limit);
+  }
+
+  /** Pasta do prompt-hub configurada e válida; o mapa de vínculos fica dentro dela. */
+  private relatedMapPath(): string {
+    const root = (this.configService.getSettings().knowledgeBase?.sourcePath ?? '').trim();
+    if (!root) throw new Error('Informe a pasta do prompt-hub nas configurações da Base de Conhecimento.');
+    if (!isSafeLocalPath(root)) throw new Error('Caminho da pasta do prompt-hub inválido ou remoto não permitido.');
+    return path.join(root, RELATED_MAP_FILE);
+  }
+
+  /** Lê os vínculos código → TDN do `related-map.yml` do prompt-hub. */
+  getRelatedLinks(): KbRelatedLinks {
+    const file = this.relatedMapPath();
+    if (!fs.existsSync(file)) return { path: file, exists: false, links: {} };
+    return { path: file, exists: true, links: Object.fromEntries(parseRelatedMap(fs.readFileSync(file, 'utf-8'))) };
+  }
+
+  /**
+   * Grava as páginas do TDN de um documento de código no `related-map.yml` (lista vazia desfaz o vínculo). Só altera o
+   * arquivo local: as divergências do servidor mudam depois de importar a pasta de novo.
+   */
+  setRelatedLinks(code: string, tdnIds: string[]): KbRelatedLinks {
+    if (!isRelatedIdValid(code) || !Array.isArray(tdnIds) || !tdnIds.every(isRelatedIdValid)) {
+      throw new Error('Documento de código ou página do TDN inválidos.');
+    }
+    const file = this.relatedMapPath();
+    const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '';
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, setRelatedLinks(current, code, tdnIds), 'utf-8');
+    return this.getRelatedLinks();
   }
 
   importFolder(

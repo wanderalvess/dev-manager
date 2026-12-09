@@ -9,6 +9,7 @@ import { DocsHeaderPanel } from '../components/docs/DocsHeaderPanel';
 import { DocsSidebar, type DocsSection } from '../components/docs/DocsSidebar';
 import { DocsLibrary } from '../components/docs/DocsLibrary';
 import { KbChatPanel } from '../components/docs/KbChatPanel';
+import { DocsLinksPanel } from '../components/docs/DocsLinksPanel';
 import { KbDivergencePanel } from '../components/docs/KbDivergencePanel';
 import { DocsSearchBar } from '../components/docs/DocsSearchBar';
 import { DocsEmptyIndex } from '../components/docs/DocsEmptyIndex';
@@ -180,6 +181,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
       <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-3">
         {section === 'library' && libraryView}
         {section === 'ask' && <KbChatPanel chat={chat} prefill={askPrefill} onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
+        {section === 'links' && <DocsLinksPanel onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
         {section === 'divergences' && <KbDivergencePanel />}
         {section === 'sources' && sourcesView}
       </div>

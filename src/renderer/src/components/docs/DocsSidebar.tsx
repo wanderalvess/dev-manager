@@ -1,12 +1,13 @@
 import React from 'react';
-import { BookOpen, Database, GitCompare, MessageSquare, type LucideIcon } from 'lucide-react';
+import { BookOpen, Database, GitCompare, Link2, MessageSquare, type LucideIcon } from 'lucide-react';
 import type { DocsIndexStatus, LlmProviderConfig } from '../../../../shared/types';
 
-export type DocsSection = 'library' | 'ask' | 'divergences' | 'sources';
+export type DocsSection = 'library' | 'ask' | 'links' | 'divergences' | 'sources';
 
 const ITEMS: Array<{ id: DocsSection; label: string; hint: string; icon: LucideIcon }> = [
   { id: 'library', label: 'Biblioteca', hint: 'Ver e ler seus documentos', icon: BookOpen },
   { id: 'ask', label: 'Perguntar', hint: 'Chat com a base compartilhada', icon: MessageSquare },
+  { id: 'links', label: 'Vínculos', hint: 'Qual página do TDN documenta cada código', icon: Link2 },
   { id: 'divergences', label: 'Divergências', hint: 'Código × TDN', icon: GitCompare },
   { id: 'sources', label: 'Fontes & índice', hint: 'Pastas, Confluence, Jira, vetorização', icon: Database }
 ];
