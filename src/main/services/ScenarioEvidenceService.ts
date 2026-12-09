@@ -10,6 +10,8 @@ export interface ScenarioEvidenceMetadata {
   kind?: 'dev' | 'qa';
   responsible?: string;
   version?: string;
+  /** Grava também entrada e saída de cada execução como .json na pasta da evidência. */
+  saveJson?: boolean;
 }
 
 export interface ScenarioEvidenceResult {
@@ -18,6 +20,8 @@ export interface ScenarioEvidenceResult {
   reportPath: string;
   historyRunId: string;
   alreadySaved: boolean;
+  /** Arquivos .json gravados (só com saveJson). */
+  jsonFiles?: string[];
 }
 
 type HistoryReader = Pick<ScenarioHistoryService, 'get' | 'list'>;
@@ -117,8 +121,10 @@ export class ScenarioEvidenceService {
         environment: metadata?.version
       });
       sessionId = session.id;
+      const jsonFiles: string[] = [];
       for (const record of records) {
         session = this.addRun(session.id, record, options.prefixSteps);
+        if (metadata?.saveJson) jsonFiles.push(...(await this.writeJsonFiles(session.id, record, jsonFiles.length / 2 + 1)));
       }
       const report = await this.evidenceService.generateReport(session.id, false);
       session = this.evidenceService.get(session.id);
@@ -129,7 +135,8 @@ export class ScenarioEvidenceService {
         evidencePath,
         reportPath: report.html,
         historyRunId: records.map((item) => item.id).join(','),
-        alreadySaved: false
+        alreadySaved: false,
+        ...(metadata?.saveJson ? { jsonFiles } : {})
       };
     } catch (error) {
       if (sessionId) {
@@ -141,6 +148,24 @@ export class ScenarioEvidenceService {
       }
       throw error;
     }
+  }
+
+  /** Grava `<n>-<cenário>-entrada.json` e `-saida.json` (dados já mascarados) na pasta da evidência. */
+  private async writeJsonFiles(sessionId: string, record: ScenarioRunRecord, n: number): Promise<string[]> {
+    const api = record.api!;
+    const redactor = createApiEvidenceRedactor(api);
+    const slug = api.scenarioName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'api';
+    const dir = this.evidenceService.getSessionDir(sessionId);
+    const files = [
+      [`${n}-${slug}-entrada.json`, redactor.sanitizeRequest(api.request)],
+      [`${n}-${slug}-saida.json`, redactor.sanitizeResponse(api.response) ?? null]
+    ] as const;
+    try {
+      for (const [name, data] of files) await fs.promises.writeFile(path.join(dir, name), JSON.stringify(data, null, 2), 'utf-8');
+    } catch (error) {
+      throw new Error(`Não foi possível gravar os arquivos .json: ${this.errorMessage(error)}`);
+    }
+    return files.map(([name]) => path.join(dir, name));
   }
 
   /** Adiciona os passos e a prova de uma execução à sessão. */
