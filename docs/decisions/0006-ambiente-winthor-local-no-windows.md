@@ -1,7 +1,7 @@
 # 0006 — Ambiente WinThor em dois modos: containers e local no Windows
 
 - **Data:** 2026-12-09
-- **Estado:** proposta. Só os nomes da tela foram feitos; o modo local ainda não existe.
+- **Estado:** proposta, com os fatos do ambiente local confirmados pelo time. Só os nomes da tela foram feitos; o modo local ainda não existe.
 - **Fontes:** Tutorial WinThor Anywhere v1.11, TDN "WSH - Winthor Smart Hub", guia interno "Configuração inicial
   integração" e o relato do time sobre como Dev e QA usam hoje.
 
@@ -58,8 +58,25 @@ O que o Hub precisa respeitar:
 3. Ligar e parar na ordem (serviço ou `karaf.bat`).
 4. Assistente do modo local: conferência de pré-requisitos e atualização do WSH.
 
+## Confirmado pelo time (2026-12-09)
+
+- **O local é a base, o Docker é o acelerador.** Todo mundo deve ter o ambiente local funcionando; os containers
+  existem para criar ambiente mais rápido e ter várias versões ao mesmo tempo. Então os dois modos convivem na mesma
+  máquina, e a tela precisa mostrar os dois e avisar de porta em disputa (WTA local e WTA de container na mesma
+  porta HTTP ou SSH, banco local e banco de container na 1521).
+- **Nomes dos serviços no Windows** (vistos no `services.msc`):
+  - WTA: `WinThor` (descrição "WinThor Anywhere").
+  - WSH: `winthor-integracao-core` (descrição "WSH - Winthor Smart Hub").
+  - Banco: `OracleService<SID>` (ex.: `OracleServiceORCL`) e o listener, cujo nome termina em `TNSListener`
+    (ex.: `OracleOraDb11g_home1_32bitTNSListener`). Os dois precisam estar em execução; os outros serviços do Oracle
+    (VSS Writer, MTS Recovery, Job Scheduler, ClrAgent) não entram no estado do cartão.
+  - O SID e o nome do home do Oracle mudam de máquina para máquina: detectar pelo padrão do nome, não por nome fixo.
+- **Serviço e `karaf.bat` são excludentes**, confirmado: com um no ar o outro não sobe.
+- **As conexões de banco são geridas pelo `tnsnames.ora`.** O cartão do banco mostra o alias em uso e de onde ele
+  vem; trocar de banco é trocar o alias, não digitar host e porta no Hub.
+
 ## Em aberto
 
-- Nome do serviço Windows do WSH e do Oracle (varia com a versão e o SID): descobrir numa máquina real.
-- O mesmo computador pode ter os dois modos ao mesmo tempo? As portas colidem se sim; a tela precisa avisar.
 - Banco remoto (QA apontando para um servidor): o cartão do banco vira só "responde na porta".
+- Como a tela apresenta os dois modos juntos: um seletor de ambiente (o local e cada ambiente de container) ou os
+  dois lado a lado.
