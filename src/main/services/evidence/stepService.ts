@@ -34,7 +34,7 @@ export class EvidenceStepService {
       title: text(title, 200) ?? `Passo ${n}`,
       result: 'pending',
       screenshot,
-      expected: text(extra?.expected, 2000),
+      expected: text(extra?.expected, 10000),
       actions: extra?.actions?.length ? sanitizeActions(extra.actions, () => crypto.randomUUID()) : undefined,
       marker: validMarker(extra?.marker),
       createdAt: (this.deps.now?.() ?? new Date()).toISOString()
@@ -75,8 +75,8 @@ export class EvidenceStepService {
     if (!step) throw new Error('Passo não encontrado.');
     if (patch.title !== undefined) step.title = text(patch.title, 200) ?? step.title;
     if (patch.testData !== undefined) step.testData = text(patch.testData, 2000);
-    if (patch.expected !== undefined) step.expected = text(patch.expected, 2000);
-    if (patch.actual !== undefined) step.actual = text(patch.actual, 2000);
+    if (patch.expected !== undefined) step.expected = text(patch.expected, 10000);
+    if (patch.actual !== undefined) step.actual = text(patch.actual, 10000);
     if (patch.result !== undefined && RESULTS.includes(patch.result)) step.result = patch.result;
     return this.sessions.write(session);
   }

@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Corrigido
+- **"Obtido" completo nas regras de API**: o valor obtido de cada regra era cortado em 160 caracteres (ex.: a mensagem de erro terminava em `detailedMessage:…`). Agora guarda até 2.000, e o passo da evidência aceita até 10.000 caracteres no esperado e no obtido. Vale para execuções novas: as antigas já foram gravadas abreviadas.
+
 ## [1.97.0] - 2026-12-09
 ### Adicionado
 - **Complementos para a integração do PDV**: em *Ambiente WinThor → Local (Windows) → Assistente do ambiente*, um bloco novo mostra se o SiTef de demonstração, o Servidor de Faturamento (2099) e os serviços do PDVSync estão instalados e instala cada um sem telas. Clique em *Escolher arquivo e instalar* e aponte o arquivo que você recebeu do time (não há endereço público para baixar). Do PDVSync o Hub confere antes o Node.js 16+ e o .NET 6, copia o pacote para `C:\PdvSync` e roda o roteiro de serviços dele. Ao terminar, o Hub lista o que ainda fica com você (token do SiTef, variáveis de ambiente e inquilino do PDVSync, atualização de estruturas do 2099). O PDV Omni fica de fora: ele é instalado pelo BUS. Precisa do Hub como administrador.
