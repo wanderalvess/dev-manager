@@ -1,6 +1,6 @@
 # Plano: tela Containers com muitos containers, logs utilizáveis e console interno
 
-Status: em andamento (2026-12-09). Fases A, B e C (menos C5) feitas. Decisões: D1 modal grande; D2 visão compacta a partir de 8 containers sem preferência salva; D3 conforme ADR 0005 (texto livre só no Electron; servidor e MCP só leitura do catálogo por id; "altera" pede confirmação); D6 `localStorage`. B3: visualizador próprio em vez do `TerminalViewer`. C1: abas Logs e Console; Inspecionar continua no modal próprio. Fase D feita (tour e ajuda atualizados). Faltam C5 (spike do terminal interativo) e D5 (catálogo do WSH).
+Status: em andamento (2026-12-09). Fases A, B e C (menos C5) feitas. Decisões: D1 modal grande; D2 visão compacta a partir de 8 containers sem preferência salva; D3 conforme ADR 0005 (texto livre só no Electron; servidor e MCP só leitura do catálogo por id; "altera" pede confirmação); D6 `localStorage`. B3: visualizador próprio em vez do `TerminalViewer`. C1: abas Logs e Console; Inspecionar continua no modal próprio. Fase D feita (tour e ajuda atualizados). C5 estudado (recomendação: adiar). D5: catálogo do WSH montado a partir do `entrypoint.sh` e do Dockerfile do INFR-Docker (branch feature/imagem-por-versao); falta só a conferência de quem mantém o INFR-Docker.
 
 ## 1. O que o usuário relatou
 
@@ -144,7 +144,7 @@ Proposta: entregar o primeiro, manter o externo como "Abrir no Windows Terminal"
 - **D2** Visão compacta por padrão a partir de quantos containers? (medir o cartão atual.)
 - **D3** Console: texto livre só no Electron e, em servidor/MCP, só catálogo de leitura por id? Comando que altera pede confirmação?
 - **D4** Vale o terminal interativo real (xterm.js + node-pty)? Decidir pelo spike.
-- **D5** Catálogo de comandos do WSH e do Oracle: validar com quem mantém o INFR-Docker.
+- **D5** Catálogo de comandos do WSH e do Oracle: o do WSH já foi montado a partir do INFR-Docker (caminhos conferidos em `wsh-winthor/Dockerfile` e `entrypoint.sh`); o do Oracle e os dois ainda pedem validação de quem mantém o INFR-Docker.
 - **D6** Onde persistir preferências (mesmo mecanismo de outras telas).
 
 ## 10. Riscos

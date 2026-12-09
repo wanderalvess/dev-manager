@@ -27,5 +27,7 @@ Mas executar texto do usuário dentro de um container é perigoso, e o servidor 
 
 ## Suposições
 
-- O WTA do INFR-Docker fica em `/opt/pcsist/produtos/winthor` (`WTA_HOME`, lido do `entrypoint.sh`).
-- O catálogo do WSH está vazio até ser validado com quem mantém o INFR-Docker (D5 do plano).
+- O WTA do INFR-Docker fica em `/opt/pcsist/produtos/winthor` (`WTA_HOME`, conferido em `linux-winthor/common/entrypoint.sh`).
+- O WSH fica em `/opt/winthor-integracao-core` (`WSH_HOME`, `wsh-winthor/Dockerfile`); o catálogo dele vem do `entrypoint.sh` (processos java e socat, variáveis do WTA, arquivos gerados no boot, manifesto do jar e `dbConfig.properties` com a senha mascarada).
+- A imagem do WSH é `eclipse-temurin:8-jre-jammy` com `unzip` e `socat`; não tem garantia de `ps`, por isso o catálogo lê `/proc`.
+- Os comandos do Oracle ainda não foram conferidos contra o INFR-Docker.

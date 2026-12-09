@@ -40,4 +40,11 @@ describe('catálogo de comandos', () => {
     expect(readOnlySuggestionById('wta-log-info')).toBeUndefined();
     expect(readOnlySuggestionById('nao-existe')).toBeUndefined();
   });
+
+  it('WSH tem sugestões de leitura e a de configuração do banco sai mascarada', () => {
+    const wsh = suggestionsFor({ isOracle: false, isWta: false, isWsh: true });
+    expect(wsh.filter((x) => x.kind === 'wsh').length).toBeGreaterThanOrEqual(4);
+    expect(wsh.filter((x) => x.kind === 'wsh').every((x) => x.risk === 'read')).toBe(true);
+    expect(CONTAINER_COMMAND_SUGGESTIONS.find((x) => x.id === 'wsh-db-config')?.maskOutput).toBe(true);
+  });
 });

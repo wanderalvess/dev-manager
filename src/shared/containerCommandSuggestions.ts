@@ -19,6 +19,8 @@ export interface DockerExecResult {
 }
 
 export const WTA_HOME = '/opt/pcsist/produtos/winthor';
+/** Pasta do WSH no INFR-Docker (`wsh-winthor/Dockerfile`: WORKDIR, e `entrypoint.sh` grava os .properties aqui). */
+export const WSH_HOME = '/opt/winthor-integracao-core';
 
 export type CommandRisk = 'read' | 'change' | 'destructive';
 export type CommandKind = 'all' | 'oracle' | 'wta' | 'wsh';
@@ -90,6 +92,48 @@ export const CONTAINER_COMMAND_SUGGESTIONS: ContainerCommandSuggestion[] = [
     command: karaf('log:set INFO'),
     risk: 'change',
     kind: 'wta'
+  },
+  {
+    id: 'wsh-processes',
+    title: 'Java e redirecionadores',
+    description: 'O Java do WSH e os dois socat que levam localhost:WTA_PORT e :8099 ao WTA. Sem eles o WSH não alcança o WTA.',
+    command:
+      "for p in /proc/[0-9]*; do c=$(tr '\\0' ' ' 2>/dev/null < $p/cmdline); case \"$c\" in *socat*|*WinthorSmartHubeApplication*) echo \"${p#/proc/}: $c\" | cut -c1-200;; esac; done",
+    risk: 'read',
+    kind: 'wsh'
+  },
+  {
+    id: 'wsh-wta-reach',
+    title: 'Endereço do WTA',
+    description: 'WTA_HOST e portas que o container recebeu e se o nome resolve no DNS do Docker.',
+    command: 'echo "WTA_HOST=$WTA_HOST WTA_PORT=$WTA_PORT WTA_LEGACY_PORT=${WTA_LEGACY_PORT:-8099}"; getent hosts "$WTA_HOST" || echo "o nome $WTA_HOST não resolve"',
+    risk: 'read',
+    kind: 'wsh'
+  },
+  {
+    id: 'wsh-files',
+    title: 'Arquivos do WSH',
+    description: 'Jar, Winthor.ini, dbConfig e app.properties gerados no boot, e a pasta de logs.',
+    command: `ls -la ${WSH_HOME} ${WSH_HOME}/logs`,
+    risk: 'read',
+    kind: 'wsh'
+  },
+  {
+    id: 'wsh-jar',
+    title: 'Versão do jar',
+    description: 'Manifesto do jar que está montado (título e versão da aplicação).',
+    command: `unzip -p ${WSH_HOME}/winthor-integracao-core.jar META-INF/MANIFEST.MF | grep -iE 'title|version|start-class'`,
+    risk: 'read',
+    kind: 'wsh'
+  },
+  {
+    id: 'wsh-db-config',
+    title: 'Configuração do banco',
+    description: 'dbConfig.properties: URL, usuário e porta do servidor (a senha aparece mascarada).',
+    command: `cat ${WSH_HOME}/dbConfig.properties`,
+    risk: 'read',
+    kind: 'wsh',
+    maskOutput: true
   },
   { id: 'oracle-listener', title: 'Listener', description: 'Estado do listener do Oracle.', command: 'lsnrctl status', risk: 'read', kind: 'oracle' },
   {
