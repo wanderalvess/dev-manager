@@ -3370,7 +3370,7 @@ server.registerTool(
   }
 );
 
-registerHttpClientTools(server, httpClientService, httpCollectionService);
+registerHttpClientTools(server, httpClientService, httpCollectionService, configService);
 registerTracerAnalysisTools(server, {
   oracleTracerCaptureService,
   resolveConnection: (connectionId) => resolveDbConfig(connectionId),

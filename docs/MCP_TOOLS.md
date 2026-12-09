@@ -334,16 +334,17 @@ Integração com o projeto de testes automatizados Cypress (**TAUT**), localizad
 ## 16. API Studio & Cliente HTTP REST (Postman)
 Executa chamadas HTTP e gerencia coleções estilo Postman com suporte a interpolação de variáveis (`{{host}}`, `{{port}}`, `{{TOKEN}}`), tokens Bearer e autenticação integrada com a API do WinThor.
 
-*   **`http_send_request`**: Executa chamadas HTTP diretas (GET, POST, PUT, DELETE, PATCH, etc.) com URL, cabeçalhos opcionais, body (JSON, form-data ou texto) e variáveis de ambiente.
+*   **`http_send_request`**: Executa chamadas HTTP diretas (GET, POST, PUT, DELETE, PATCH, etc.) com URL, cabeçalhos, corpo e variáveis de ambiente. O parâmetro opcional `authMode` aceita `none`, `bearer` ou `settings-wta`; este último usa o login/token WTA das Configurações e a URL WTA configurada. Sem `authMode`, o token manual e as chamadas anônimas mantêm o comportamento atual. O retorno mascara tokens e cabeçalhos de autenticação.
 *   **`http_list_collections`**: Lista todas as coleções, pastas e requisições salvas no cockpit do desenvolvedor.
 *   **`http_login_winthor`**: Realiza autenticação na API do WinThor com usuário e senha (`/winthor/autenticacao/v1/login`) e retorna o accessToken.
 *   **`http_import_postman_collection`**: Importa coleções exportadas do Postman (formato JSON v2.1/v2.0) contendo pastas, rotas, corpos e exemplos.
 
 **Exemplo de como pedir à IA:**
 > "Faça uma requisição GET para 'http://localhost:8181/winthor/autenticacao/v1/usuariologado' usando o Bearer Token ativo."
-> "Autentique no WinThor com usuário PCADMIN e me informe o token gerado."
+> "Chame a API informada usando authMode settings-wta e não mostre o token na resposta."
 > "Liste as coleções de API que tenho salvas no API Studio."
 > "Importe a coleção Postman que está no arquivo collection.json."
+> "Faça uma requisição GET para 'http://localhost:8889/recurso' com authMode settings-wta; retorne status e corpo sem expor credenciais."
 
 ---
 

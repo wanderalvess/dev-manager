@@ -2,7 +2,9 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { HttpClientService } from '../../main/services/HttpClientService';
 import { HttpCollectionService } from '../../main/services/HttpCollectionService';
+import type { ConfigService } from '../../main/services/ConfigService';
 import { HttpMethod, HttpRequestItem } from '../../shared/httpClientTypes';
+import { resolveHttpClientAuth, sanitizeHttpClientResponse } from './httpClientMcpUtils';
 
 function ok(data: unknown) {
   return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
@@ -15,31 +17,39 @@ function fail(message: string) {
 export function registerHttpClientTools(
   server: McpServer,
   httpClientService: HttpClientService,
-  httpCollectionService: HttpCollectionService
+  httpCollectionService: HttpCollectionService,
+  configService: Pick<ConfigService, 'getSettings'>
 ): void {
   server.registerTool(
     'http_send_request',
     {
       title: 'Enviar requisição HTTP / REST',
-      description: 'Executa uma chamada HTTP (GET, POST, PUT, DELETE...) com suporte a interpolação de variáveis {{host}}, {{port}}, {{TOKEN}} e autenticação Bearer/Basic.',
+      description:
+        'Executa uma chamada HTTP com interpolação de variáveis e autenticação manual ou pelo WTA salvo nas Configurações (`authMode: "settings-wta"`).',
       inputSchema: {
         method: z.enum(['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']).describe('Método HTTP'),
         url: z.string().describe('URL da requisição (pode conter {{variáveis}})'),
         headers: z.record(z.string(), z.string()).optional().describe('Cabeçalhos HTTP opcionais'),
         body: z.string().optional().describe('Corpo da requisição (JSON, texto ou form)'),
         bodyMode: z.enum(['none', 'raw-json', 'raw-text', 'form-urlencoded']).optional().describe('Modo do corpo da requisição'),
+        authMode: z.enum(['none', 'bearer', 'settings-wta']).optional().describe('Autenticação: none, bearer manual ou credenciais WTA das Configurações'),
         token: z.string().optional().describe('Token de autenticação Bearer opcional'),
         variables: z.record(z.string(), z.string()).optional().describe('Mapa de variáveis de ambiente para interpolação')
       }
     },
-    async ({ method, url, headers = {}, body, bodyMode = 'raw-json', token, variables = {} }) => {
+    async ({ method, url, headers = {}, body, bodyMode = 'raw-json', authMode, token, variables = {} }) => {
       try {
+        const settings = authMode === 'settings-wta' ? configService.getSettings() : {};
+        const auth = await resolveHttpClientAuth(authMode, token, settings);
+        if (!auth.ok) return fail(auth.error);
+
         const headerItems = Object.entries(headers).map(([key, value], idx) => ({
           id: `h-${idx}`,
           key,
           value,
           enabled: true
         }));
+        if (auth.cookie) headerItems.push({ id: 'wta-cookie', key: 'Cookie', value: auth.cookie, enabled: true });
 
         const reqItem: HttpRequestItem = {
           id: 'mcp-call',
@@ -52,16 +62,16 @@ export function registerHttpClientTools(
             mode: body ? bodyMode : 'none',
             raw: body
           },
-          auth: token ? { type: 'bearer', token } : { type: 'none' }
+          auth: auth.token ? { type: 'bearer', token: auth.token } : { type: 'none' }
         };
 
         const result = await httpClientService.executeRequest({
           request: reqItem,
           environmentVariables: variables,
-          activeToken: token
+          activeToken: auth.token
         });
 
-        return ok(result);
+        return ok(sanitizeHttpClientResponse(result, auth.secrets));
       } catch (err: any) {
         return fail(`Erro ao executar requisição HTTP: ${err?.message || err}`);
       }

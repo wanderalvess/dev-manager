@@ -7,6 +7,7 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 ## [Não lançado]
 ### Adicionado
 - **Evidências de API pelo MCP**: salve uma execução da Validação de API como sessão editável na tela *Evidências* e como relatório HTML na pasta `evidencias`.
+- **Autenticação WTA nas tools HTTP do MCP**: `http_send_request` pode usar as credenciais e o token salvos nas Configurações, sem exigir que senha ou token sejam enviados pelo assistente.
 
 ## [1.92.0] - 2026-12-09
 ### Adicionado
