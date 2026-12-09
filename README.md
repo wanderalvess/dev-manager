@@ -464,6 +464,14 @@ A pasta de cada release traz o instalador, a versão portátil, o servidor MCP p
 
 **Instalação manual dos extras:** coloque o `.tar.gz` do modelo e/ou os `.zip` do Instant Client na pasta do release e rode `instalar-extras.cmd`. Ele extrai o modelo em `%APPDATA%\dev-manager\models` (resultado: `models\fast-all-MiniLM-L6-v2\model.onnx`) e o Instant Client em `C:\oracle`. Depois, informe a pasta do Instant Client em **Banco de Dados → conexão Oracle → Modo Thick / Suporte a Oracle 11g (Instant Client)** e, para backup, o caminho do `expdp.exe`/`impdp.exe` em **Configurações → Banco & Backup**.
 
+**Guia rápido para QA:**
+
+1. **Download:** pegue o `Hub Manager Setup <versão>.exe` na pasta do release mais recente e execute (Windows 10 ou 11, 64-bit; a versão portátil também serve).
+2. **Pré-requisitos, só conforme o uso:** o app abre sem nada instalado. Oracle 12c+ conecta direto; Oracle 11g ou anterior pede o Instant Client (tabela acima). O TAUT precisa do projeto de testes na máquina e os Test Runners, das ferramentas de cada suíte.
+3. **Primeira abertura:** escolha **QA** na pergunta do papel (dá para trocar em **Configurações → Aparência → Seu papel**). O papel só destaca e sobe os módulos de Qualidade no menu; nada é bloqueado.
+4. **Primeira configuração:** cadastre a conexão Oracle da homologação (Validador Regressivo) e, em **Configurações → Qualidade**, o projeto TAUT. A checklist de Configurações mostra o que falta.
+5. O ✨ no topo de Regressivo, Runners e TAUT reabre o tour de cada tela.
+
 **Servidor MCP sem o repositório:** veja [Uso a partir do release](#uso-a-partir-do-release-sem-o-repositório) na seção do Servidor MCP.
 
 ---

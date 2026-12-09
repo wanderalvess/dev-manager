@@ -10,7 +10,7 @@ export const StartShortcutsCard: React.FC<{ data: StartScreenData; onOpenTab: (t
   onOpenTab,
   className = ''
 }) => {
-  const { items, suggested } = weekShortcuts(data.week?.summary ?? null, data.disabledModules);
+  const { items, suggested } = weekShortcuts(data.week?.summary ?? null, data.disabledModules, 4, data.userRole);
   return (
     <article aria-label="Atalhos" className={`${START_CARD} ${className}`}>
       <span className={START_EYEBROW}>{suggested ? 'Começar por' : 'Mais usados na semana'}</span>

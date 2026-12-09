@@ -6,6 +6,8 @@
  * curtas de uma lista fechada (ver usageActions.ts) ou nomes de tools MCP.
  */
 
+import type { UserRole } from './userRole';
+
 export type UsageOrigin = 'ui' | 'rest' | 'mcp';
 
 export type UsageRisk = 'read' | 'write' | 'destructive';
@@ -74,6 +76,8 @@ export interface UsageWeekTotal {
 export interface UsageSummary {
   enabled: boolean;
   installId: string;
+  /** Papel escolhido pela pessoa (issue #15); ausente enquanto não escolheu. Separa Dev e QA nos relatórios. */
+  role?: UserRole;
   /** Primeiro e último dia com dados dentro do filtro; `null` quando não há nada. */
   firstDay: string | null;
   lastDay: string | null;

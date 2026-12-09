@@ -1,6 +1,7 @@
 import React from 'react';
 import { Zap } from 'lucide-react';
 import { TautAutomationPanel } from '../components/quality/TautAutomationPanel';
+import { QA_TAUT_TOUR_STEPS, QA_TAUT_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/qaTours';
 import { QualityPageShell } from '../components/quality/page/QualityPageShell';
 import { useQualityPageSettings } from '../hooks/quality/page/useQualityPageSettings';
 import { requestSettingsTab } from '../utils/settingsDeepLink';
@@ -15,6 +16,7 @@ export const QualityTautPage: React.FC<QualityTautPageProps> = ({ onNavigate, se
   const { settings } = useQualityPageSettings(settingsVersion);
   return (
     <QualityPageShell
+      tour={{ steps: QA_TAUT_TOUR_STEPS, storageKey: QA_TAUT_TOUR_STORAGE_KEY }}
       icon={Zap}
       title="TAUT (Cypress)"
       description="Automação de testes E2E: projeto, execução, cobertura e intake de casos via CSV."

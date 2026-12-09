@@ -10,9 +10,9 @@ let dir: string;
 const NOW = new Date(2026, 9, 16, 12, 0, 0); // 2026-10-16 local
 
 function makeSettings(enabled: boolean | undefined = undefined) {
-  const state: { usageMetricsEnabled?: boolean; usageBaselines?: unknown } = { usageMetricsEnabled: enabled };
+  const state: { usageMetricsEnabled?: boolean; usageBaselines?: unknown; userRole?: unknown } = { usageMetricsEnabled: enabled };
   const source: UsageSettingsSource = {
-    getSettings: () => ({ usageMetricsEnabled: state.usageMetricsEnabled, usageBaselines: state.usageBaselines as never })
+    getSettings: () => ({ usageMetricsEnabled: state.usageMetricsEnabled, usageBaselines: state.usageBaselines as never, userRole: state.userRole as never })
   };
   return { source, state };
 }
@@ -39,6 +39,18 @@ beforeEach(() => {
 
 afterEach(() => {
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+describe('UsageMetricsService: papel (issue #15)', () => {
+  it('põe o papel escolhido no resumo e ignora valor inválido', () => {
+    const { source, state } = makeSettings();
+    const service = new UsageMetricsService(source, { dir, now: () => NOW, flushDelayMs: 60_000 });
+    expect(service.getSummary().role).toBeUndefined();
+    state.userRole = 'qa';
+    expect(service.getSummary().role).toBe('qa');
+    state.userRole = 'admin';
+    expect(service.getSummary().role).toBeUndefined();
+  });
 });
 
 describe('UsageMetricsService', () => {

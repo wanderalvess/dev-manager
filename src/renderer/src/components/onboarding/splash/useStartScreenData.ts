@@ -5,6 +5,7 @@ import type { UsageDays, UsageSummary } from '../../../../../shared/usageMetrics
 import type { JiraTodayReport } from '../../../../../shared/jiraToday';
 import { computeImpact } from '../../../../../shared/usageImpact';
 import { sanitizeBaselineOverrides } from '../../../../../shared/usageBaselines';
+import { normalizeUserRole, type UserRole } from '../../../../../shared/userRole';
 import { isValidCity, type WeatherReport } from '../../../../../shared/weather';
 import { weekStart } from './startScreenUtils';
 
@@ -25,6 +26,7 @@ export interface StartScreenWeek {
 export function useStartScreenData(active: boolean) {
   const [jira, setJira] = useState<JiraTodayReport | null>(null);
   const [disabledModules, setDisabledModules] = useState<string[]>([]);
+  const [userRole, setUserRole] = useState<UserRole | undefined>(undefined);
   const [appInfo, setAppInfo] = useState<SystemAppInfo | null>(null);
   const [metrics, setMetrics] = useState<SystemMetrics | null>(null);
   const [week, setWeek] = useState<StartScreenWeek | null>(null);
@@ -55,6 +57,7 @@ export function useStartScreenData(active: boolean) {
         if (!alive) return;
         setCity(s.startCity ?? '');
         setDisabledModules(s.disabledModules ?? []);
+        setUserRole(normalizeUserRole(s.userRole));
         if (s.startCity) void loadWeather(s.startCity);
         if (s.usageMetricsEnabled === false) {
           setUsageOff(true);
@@ -97,7 +100,7 @@ export function useStartScreenData(active: boolean) {
     window.electronAPI?.getJiraToday?.(true).then(setJira).catch(() => undefined);
   };
 
-  return { appInfo, metrics, week, usageOff, jira, reloadJira, disabledModules, envs, city, weather, weatherLoading, saveCity };
+  return { appInfo, metrics, week, usageOff, jira, reloadJira, disabledModules, userRole, envs, city, weather, weatherLoading, saveCity };
 }
 
 export type StartScreenData = ReturnType<typeof useStartScreenData>;

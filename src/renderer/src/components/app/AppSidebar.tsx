@@ -29,23 +29,26 @@ interface SidebarItemProps {
   shortcut?: string;
   isActive: boolean;
   collapsed: boolean;
+  /** Módulo em destaque para o papel escolhido (Dev/QA). */
+  recommended?: boolean;
   onClick: () => void;
 }
 
-const SidebarItem: React.FC<SidebarItemProps> = ({ icon: Icon, label, shortcut, isActive, collapsed, onClick }) => (
+const SidebarItem: React.FC<SidebarItemProps> = ({ icon: Icon, label, shortcut, isActive, collapsed, recommended, onClick }) => (
   <button
     type="button"
     onClick={onClick}
     aria-current={isActive ? 'page' : undefined}
     // Recolhido, o nome vai para o tooltip e para o leitor de tela
     aria-label={collapsed ? label : undefined}
-    title={collapsed ? (shortcut ? `${label} (${shortcut})` : label) : undefined}
+    title={collapsed ? (shortcut ? `${label} (${shortcut})` : label) : recommended ? 'Em destaque para o seu papel' : undefined}
     className={`w-full h-8 flex items-center gap-2.5 rounded-lg text-left text-[13px] transition-colors cursor-pointer ${
       collapsed ? 'justify-center px-0' : 'px-2.5'
     } ${isActive ? 'bg-accent text-accent-foreground font-semibold' : 'text-foreground hover:bg-muted'}`}
   >
     <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-accent-foreground' : 'text-muted-foreground'}`} />
     {!collapsed && <span className="truncate flex-1">{label}</span>}
+    {recommended && <span aria-label="Em destaque para o seu papel" className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />}
     {!collapsed && shortcut && <span className="text-2xs font-mono text-muted-foreground shrink-0">{shortcut}</span>}
   </button>
 );
@@ -125,6 +128,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab,
                 shortcut={item.shortcut}
                 isActive={activeTab === item.id}
                 collapsed={collapsed}
+                recommended={item.recommended}
                 onClick={() => setActiveTab(item.id)}
               />
             ))}

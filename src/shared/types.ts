@@ -1,4 +1,5 @@
 import type { UsageBaselineOverrides } from './usageBaselines';
+import type { UserRole } from './userRole';
 import type { OracleStatementMetrics } from './oracleTracerAnalysis';
 import type { IntegrationFlowDefinition, IntegrationLayerConfig } from './integrationTypes';
 import type { KnowledgeBaseSettings } from './knowledgeBaseTypes';
@@ -682,6 +683,8 @@ export interface AppSettings {
   activeLlmProviderId?: string;
   /** Contagem local de uso (só contadores e durações, nada de conteúdo). Ligada por padrão; `false` desliga. */
   usageMetricsEnabled?: boolean;
+  /** Papel de uso (Dev, QA ou ambos): só muda destaque e ordem dos módulos e vai nas métricas de uso. Vazio = ainda não perguntado. */
+  userRole?: UserRole;
   /** Cidade do clima da tela de início; vazia = clima desligado (nada é consultado) */
   startCity?: string;
   /** Aba aberta ao clicar em Entrar no Hub; vazia = a última aba usada */
@@ -3022,6 +3025,7 @@ export interface TautEnvSyncResult {
 
 export * from './httpClientTypes';
 export * from './usageMetricsTypes';
+export * from './userRole';
 export * from './aiUsageTypes';
 export * from './azurePipelineTypes';
 export * from './oracleTracerAnalysis';

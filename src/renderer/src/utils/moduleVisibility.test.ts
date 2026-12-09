@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { APP_MODULE_IDS } from '../../../shared/appModules';
 import { NAV_THEME_GROUPS } from '../components/header/headerNavConfig';
 import { TOUR_STEPS } from '../components/onboarding/tourSteps';
-import { filterMountedTabs, filterNavGroups, filterTourSteps, resolveFallbackTab, toggleModule } from './moduleVisibility';
+import { applyRoleToNavGroups, filterMountedTabs, filterNavGroups, filterTourSteps, resolveFallbackTab, toggleModule } from './moduleVisibility';
 
 const allButOne = (keep: string) => APP_MODULE_IDS.filter((id) => id !== keep);
 
@@ -81,5 +81,41 @@ describe('toggleModule', () => {
 
   it('ignora ids que não são módulos', () => {
     expect(toggleModule([], 'settings', false)).toEqual([]);
+  });
+});
+
+describe('applyRoleToNavGroups', () => {
+  const idsOf = (groups: typeof NAV_THEME_GROUPS) => groups.flatMap((g) => g.items.map((i) => i.id)).sort();
+
+  it('sem papel ou com "ambos" devolve os grupos como vieram', () => {
+    expect(applyRoleToNavGroups(NAV_THEME_GROUPS, undefined)).toBe(NAV_THEME_GROUPS);
+    expect(applyRoleToNavGroups(NAV_THEME_GROUPS, 'both')).toBe(NAV_THEME_GROUPS);
+  });
+
+  it('QA sobe o grupo de Qualidade e destaca regressivo, runners e TAUT', () => {
+    const groups = applyRoleToNavGroups(NAV_THEME_GROUPS, 'qa');
+    expect(groups[0].id).toBe('qa');
+    expect(groups[0].items.slice(0, 3).map((i) => i.id)).toEqual(['quality-regression', 'quality-runners', 'quality-taut']);
+    const recommended = groups.flatMap((g) => g.items).filter((i) => i.recommended).map((i) => i.id);
+    expect(recommended).toEqual(['quality-regression', 'quality-runners', 'quality-taut']);
+  });
+
+  it('Dev destaca Ambiente, Karaf, Banco e Git e não muda o grupo de cima', () => {
+    const groups = applyRoleToNavGroups(NAV_THEME_GROUPS, 'dev');
+    expect(groups[0].id).toBe('infra');
+    const recommended = groups.flatMap((g) => g.items).filter((i) => i.recommended).map((i) => i.id).sort();
+    expect(recommended).toEqual(['database', 'env', 'git', 'karaf']);
+  });
+
+  it('nunca tira um módulo: só reordena e marca', () => {
+    for (const role of ['dev', 'qa'] as const) {
+      expect(idsOf(applyRoleToNavGroups(NAV_THEME_GROUPS, role))).toEqual(idsOf(NAV_THEME_GROUPS));
+    }
+  });
+
+  it('não altera a lista original', () => {
+    applyRoleToNavGroups(NAV_THEME_GROUPS, 'qa');
+    expect(NAV_THEME_GROUPS[0].id).toBe('infra');
+    expect(NAV_THEME_GROUPS.flatMap((g) => g.items).some((i) => i.recommended)).toBe(false);
   });
 });

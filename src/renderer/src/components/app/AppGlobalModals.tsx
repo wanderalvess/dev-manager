@@ -5,6 +5,8 @@ import { UpdateNotifier } from './UpdateNotifier';
 import { OnboardingTour } from '../onboarding/OnboardingTour';
 import { SplashScreen } from '../onboarding/SplashScreen';
 import { OnboardingWizard } from '../onboarding/OnboardingWizard';
+import { RolePromptModal } from '../onboarding/RolePromptModal';
+import type { UserRole } from '../../../../shared/userRole';
 import { PageToursPromptModal } from '../onboarding/PageToursPromptModal';
 import { TOUR_STORAGE_KEY, type TourStep } from '../onboarding/tourSteps';
 
@@ -38,6 +40,9 @@ export interface AppGlobalModalsProps {
   onCloseTour: () => void;
   onClosePageToursPrompt: () => void;
   onCloseWhatsNew: () => void;
+  /** Pergunta única do papel (Dev/QA/ambos) — issue #15 */
+  isRolePromptOpen: boolean;
+  onSelectRole: (role: UserRole) => void;
 }
 
 export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
@@ -62,7 +67,9 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
   onOpenInfrFirstSteps,
   onCloseTour,
   onClosePageToursPrompt,
-  onCloseWhatsNew
+  onCloseWhatsNew,
+  isRolePromptOpen,
+  onSelectRole
 }) => (
   <>
     <ToastHost />
@@ -91,6 +98,8 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
     />
 
     <PageToursPromptModal isOpen={isPageToursPromptOpen} onSelectChoice={onClosePageToursPrompt} />
+
+    <RolePromptModal isOpen={isRolePromptOpen} onSelect={onSelectRole} />
 
     {isWhatsNewOpen && !isSplashOpen && changelogContent && (
       <Suspense fallback={null}>
