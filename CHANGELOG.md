@@ -6,6 +6,7 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 
 ## [Não lançado]
 ### Adicionado
+- **Evidências de API em .json**: cada prova de API na tela *Evidências* ganhou os botões *Entrada .json*, *Saída .json* e *Entrada + saída .json* para baixar o que precisa anexar. No MCP, `qa_save_scenario_run_as_evidence` aceita `saveJson` e grava entrada e saída (mascaradas) como `.json` na pasta da evidência.
 - **Evidências de API: única ou separadas**: `qa_save_scenario_run_as_evidence` aceita `executionIds` e `mode`. Com `single`, todas as execuções (ex.: os testes de API de uma tarefa) viram uma única evidência, com um passo e uma prova por execução; com `separate` (padrão) cada execução gera sua própria evidência.
 
 ## [1.94.0] - 2026-12-09

@@ -20,23 +20,24 @@ export function registerScenarioEvidenceTools(
     {
       title: 'Salvar execução da API como evidência',
       description:
-        'Cria sessão(ões) na tela Evidências e na pasta evidencias a partir de execuções já salvas da Validação de API. Informe executionId (um) ou executionIds (vários), com o id de qa_list_scenario_runs ou o requestId de qa_run_api_scenario. Com várias execuções, ESCOLHA o modo: "single" = UMA evidência com todas as execuções (um passo e uma prova por execução); "separate" = uma evidência por execução (padrão). Se o usuário não disse qual prefere, pergunte antes. A chamada é explícita e idempotente. Issue, tipo, responsável e versão são opcionais; o tipo padrão é dev. title só vale no modo single.',
+        'Cria sessão(ões) na tela Evidências e na pasta evidencias a partir de execuções já salvas da Validação de API. Informe executionId (um) ou executionIds (vários), com o id de qa_list_scenario_runs ou o requestId de qa_run_api_scenario. Com várias execuções, ESCOLHA o modo: "single" = UMA evidência com todas as execuções (um passo e uma prova por execução); "separate" = uma evidência por execução (padrão). Se o usuário não disse qual prefere, pergunte antes. A chamada é explícita e idempotente. Issue, tipo, responsável e versão são opcionais; o tipo padrão é dev. title só vale no modo single. saveJson=true grava entrada/saída em .json.',
       inputSchema: {
         executionId: z.string().min(1).optional().describe('ID do histórico ou requestId de uma execução da API'),
         executionIds: z.array(z.string().min(1)).min(1).optional().describe('Vários IDs/requestIds de execuções da API'),
         mode: z.enum(['single', 'separate']).optional().describe('single = uma evidência única com todas as execuções; separate = uma evidência por execução (padrão)'),
         title: z.string().optional().describe('Título da evidência única (modo single); padrão: nome do cenário ou "Validação de API (N execuções)"'),
+        saveJson: z.boolean().optional().describe('Também grava a entrada (requisição) e a saída (resposta) de cada execução como arquivos .json na pasta da evidência, para anexar; padrão false'),
         issueKey: z.string().optional().describe('Número da issue Jira; sem ele, a pasta será sem-tarefa'),
         kind: z.enum(['dev', 'qa']).optional().describe('Tipo da evidência; padrão dev'),
         responsible: z.string().optional().describe('Nome do responsável'),
         version: z.string().optional().describe('Versão para preencher Ambiente/versão')
       }
     },
-    async ({ executionId, executionIds, mode, title, issueKey, kind, responsible, version }) => {
+    async ({ executionId, executionIds, mode, title, saveJson, issueKey, kind, responsible, version }) => {
       try {
         const ids = [...(executionIds ?? []), ...(executionId ? [executionId] : [])];
         if (!ids.length) return failTool('Informe executionId ou executionIds.');
-        const metadata = { issueKey, kind, responsible, version };
+        const metadata = { issueKey, kind, responsible, version, saveJson };
         if (ids.length === 1 && !executionIds) {
           return reply(await scenarioEvidenceService.saveRunAsEvidence(ids[0], metadata));
         }

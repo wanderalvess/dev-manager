@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ApiJsonDownload } from './ApiJsonDownload';
 import { Database, Globe, Play, Plus, RefreshCw, Repeat, StickyNote, Trash2 } from 'lucide-react';
 import {
   BLOCK_KIND_LABEL,
@@ -196,6 +197,7 @@ const BlockCard: React.FC<{
           onCommit={(v) => v !== (block.checks ?? '') && void api.updateBlock(block.id, { checks: v })}
         />
       )}
+      {block.kind === 'api' && <ApiJsonDownload block={block} />}
       <VerdictBadge verdict={block.verdict} />
     </div>
   );
