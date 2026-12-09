@@ -26,6 +26,7 @@ import { Routine801Service } from './services/Routine801Service';
 import { DelphiBuildService } from './services/DelphiBuildService';
 import { UsageMetricsService } from './services/UsageMetricsService';
 import { FeedbackService } from './services/FeedbackService';
+import { UsageReportService } from './services/UsageReportService';
 import { ApmService, getApmReceiverHandlePath } from './services/ApmService';
 import { QaRegressionService } from './services/QaRegressionService';
 import { QaPayloadService } from './services/QaPayloadService';
@@ -132,6 +133,8 @@ function createWindow() {
   const usageMetricsService = new UsageMetricsService(configService);
   usageMetricsService.attachProcessHooks();
   const feedbackService = new FeedbackService(configService, usageMetricsService);
+  const usageReportService = new UsageReportService(configService, usageMetricsService, { appVersion: app.getVersion() });
+  usageReportService.start();
   const karafService = new KarafService(configService);
   const databaseService = new DatabaseService(configService);
   // Sessões do editor SQL com transação aberta não podem vazar: ao sair, desfaz o pendente e fecha as conexões
@@ -265,6 +268,7 @@ function createWindow() {
     httpCollectionService,
     usageMetricsService,
     feedbackService,
+    usageReportService,
     aiUsageService,
     remoteControlService,
     integrationTraceService,
@@ -278,6 +282,7 @@ function createWindow() {
   backupSchedulerService.rescheduleAll();
   // Ao sair, não deixa para trás o Karaf embutido (processo filho), os agendamentos de backup nem a porta OTLP
   app.on('before-quit', () => {
+    usageReportService.dispose();
     usageMetricsService.dispose();
     terminalSessionService.disposeAll();
     backupSchedulerService.stopAll();

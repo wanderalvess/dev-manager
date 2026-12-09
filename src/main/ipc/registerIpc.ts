@@ -3,6 +3,7 @@ import type { IpcContext } from './ipcContext';
 import { installIpcUsageTracking } from './usageTracking';
 import { registerUsageHandlers } from './handlers/usageHandlers';
 import { registerFeedbackHandlers } from './handlers/feedbackHandlers';
+import { registerUsageReportHandlers } from './handlers/usageReportHandlers';
 import { registerSystemHandlers } from './handlers/systemHandlers';
 import { registerEnvironmentHandlers } from './handlers/environmentHandlers';
 import { registerKarafHandlers } from './handlers/karafHandlers';
@@ -66,6 +67,7 @@ export function registerIpcHandlers(ctx: IpcContext): void {
     registerHttpClientHandlers(ctx);
     registerUsageHandlers(ctx);
     registerFeedbackHandlers(ctx);
+    registerUsageReportHandlers(ctx);
     registerRemoteControlHandlers(ctx);
     registerIntegrationHandlers(ctx);
     registerAuthLockoutHandlers(ctx);

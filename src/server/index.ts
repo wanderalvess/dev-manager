@@ -69,6 +69,7 @@ import { AuthLockoutTestService } from '../main/services/AuthLockoutTestService'
 import { HttpCollectionService } from '../main/services/HttpCollectionService';
 import { UsageMetricsService } from '../main/services/UsageMetricsService';
 import { FeedbackService } from '../main/services/FeedbackService';
+import { UsageReportService } from '../main/services/UsageReportService';
 import { createUsageTrackingMiddleware } from './usageTracking';
 import { createHttpClientRouter } from './routes/httpClientRoutes';
 import { createAzurePipelineRouter } from './routes/azurePipelineRoutes';
@@ -174,6 +175,8 @@ const configService = new ConfigService();
 const usageMetricsService = new UsageMetricsService(configService);
 usageMetricsService.attachProcessHooks();
 const feedbackService = new FeedbackService(configService, usageMetricsService);
+const usageReportService = new UsageReportService(configService, usageMetricsService, { appVersion });
+usageReportService.start();
 // Depois da autenticação (requisição barrada não conta) e antes das rotas.
 app.use(createUsageTrackingMiddleware(usageMetricsService));
 const karafService = new KarafService(configService);
@@ -928,6 +931,27 @@ app.get('/api/usage/impact', (_req, res) => {
 app.get('/api/usage/ai', (req, res) => {
   const period = req.query.period;
   res.json(aiUsageService.getReport(period === '7d' || period === 'all' ? period : '30d'));
+});
+
+// Envio das métricas de uso: API do Portal e JSON compartilhado (issue #14)
+app.get('/api/usage/report/status', (_req, res) => {
+  res.json(usageReportService.getStatus());
+});
+
+app.get('/api/usage/report/export', (_req, res) => {
+  try {
+    res.json(usageReportService.getExport());
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Não foi possível gerar o relatório.' });
+  }
+});
+
+app.post('/api/usage/report/send', async (_req, res) => {
+  res.json(await usageReportService.sendToPortal());
+});
+
+app.post('/api/usage/report/write-shared', (_req, res) => {
+  res.json(usageReportService.writeSharedFile());
 });
 
 // Feedback e depoimentos (issue #16)

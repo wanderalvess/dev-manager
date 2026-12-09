@@ -1,6 +1,6 @@
 # Documentação das Ferramentas MCP (Model Context Protocol)
 
-O Hub Manager expõe **193 ferramentas (tools)** através de seu servidor MCP embutido. Estas ferramentas permitem que assistentes de Inteligência Artificial (como o próprio Antigravity ou outras IAs conectadas via MCP) leiam contextos, executem automações e gerenciem o ambiente local de desenvolvimento no Windows.
+O Hub Manager expõe **194 ferramentas (tools)** através de seu servidor MCP embutido. Estas ferramentas permitem que assistentes de Inteligência Artificial (como o próprio Antigravity ou outras IAs conectadas via MCP) leiam contextos, executem automações e gerenciem o ambiente local de desenvolvimento no Windows.
 
 Abaixo, as ferramentas estão categorizadas por domínio, para ajudar você a entender o que a IA pode fazer e como você pode pedir (exemplos de prompts).
 
@@ -404,7 +404,7 @@ O servidor MCP roda via stdio com o mesmo poder do Cockpit na sua máquina, ent�
 
 *   **Anotações de risco**: toda tool declara `readOnlyHint` e `destructiveHint`. Consultas (`*_get_*`, `*_list_*`, `db_explain_plan`...) são leitura; ações que apagam dados, executam comando livre ou mudam configuração (`db_execute_query`, `db_restore_backup`, `db_run_backup`, `db_run_restore_drill`, `db_save_backup_config`, `profile_run`, `env_launch_app`, `karaf_exec_command`, `docker_remove_container`, `delphi_build`, `delphi_run_pipeline`, `settings_save`, `logs_clear_file`...) são marcadas como destrutivas, para o cliente (Claude Code, Copilot...) pedir a sua aprovação.
 *   **Modo somente leitura**: defina `HUB_MCP_MODE=readonly` no ambiente do servidor MCP e só as tools de leitura (101 das 190) são registradas. As demais nem aparecem para o cliente. No Claude Code: `claude mcp add dev-manager --scope user -e HUB_MCP_MODE=readonly -- cmd /c C:\DevManager\mcp\dev-manager-mcp.cmd`. Nos arquivos JSON, use o campo `env`.
-*   **Contagem por risco**: das 193 tools, 103 são de leitura, 57 de escrita e 33 destrutivas. Os números ficam em `src/shared/mcpCatalog.ts`, e um teste falha se divergirem das tools registradas.
+*   **Contagem por risco**: das 194 tools, 104 são de leitura, 57 de escrita e 33 destrutivas. Os números ficam em `src/shared/mcpCatalog.ts`, e um teste falha se divergirem das tools registradas.
 *   **Produção protegida**: `db_execute_query` recusa qualquer comando que não seja de leitura (`SELECT`, `EXPLAIN`, `SHOW`, `DESCRIBE`) em conexão marcada como **produção** no Database Studio, inclusive quando a conexão é informada inline e aponta para o mesmo destino de uma conexão de produção salva.
 *   **Arquivos de log**: `logs_clear_file` só zera arquivos com extensão de log (`.log`, `.out`, `.err`, `.txt`, `.trace`), e nenhuma tool de log lê a pasta de dados do app (onde ficam o `config.json` e a chave de criptografia).
 
@@ -415,6 +415,8 @@ O servidor MCP roda via stdio com o mesmo poder do Cockpit na sua máquina, ent�
 Consulta a contagem **local** de uso do Hub Manager nesta máquina: quantas vezes cada automação foi executada, com sucesso ou falha, e quanto tempo levou, agrupado por módulo, ação e origem (interface, API REST ou MCP). São só contadores e durações: nunca há SQL, caminhos, prompts, respostas da IA ou credenciais. A contagem pode ser desligada em **Configurações → Meu uso**.
 
 *   **`usage_get_summary`**: Retorna o resumo de uso (totais, por módulo, por semana e por ação). Aceita `from` e `to` (`AAAA-MM-DD`, inclusivos) para filtrar o período. É de leitura e a própria consulta não conta como uso.
+
+*   **`usage_get_report`**: Mostra o relatório de uso (schema v1, últimos 30 dias) exatamente como seria enviado ao Portal Tech ou gravado no arquivo JSON, com contadores por módulo e ação, minutos economizados e chamadas MCP por risco. Contrato em `docs/usage-report-schema.md`. É de leitura, não envia nada e não conta como uso.
 
 *   **`usage_list_feedback`**: Lista o feedback que a pessoa deu dentro do app (nota de 1 a 5, módulo e comentário), do mais novo para o mais antigo. O nome só aparece nos comentários autorizados como depoimento. É de leitura e não conta como uso.
 

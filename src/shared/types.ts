@@ -1,5 +1,6 @@
 import type { UsageBaselineOverrides } from './usageBaselines';
 import type { UserRole } from './userRole';
+import type { UsageReportSettings } from './usageReport';
 import type { OracleStatementMetrics } from './oracleTracerAnalysis';
 import type { IntegrationFlowDefinition, IntegrationLayerConfig } from './integrationTypes';
 import type { KnowledgeBaseSettings } from './knowledgeBaseTypes';
@@ -687,6 +688,10 @@ export interface AppSettings {
   userRole?: UserRole;
   /** Webhook (um dos de `backupWebhooks`) que pode receber o feedback quando a pessoa marca o envio. Vazio = nenhum. */
   feedbackWebhookId?: string;
+  /** Envio das métricas de uso ao Portal Tech e/ou a uma pasta compartilhada (issue #14). Desligado por padrão. */
+  usageReport?: UsageReportSettings;
+  /** Só leitura: o servidor devolve se há chave do Portal salva (a chave em si nunca volta). */
+  hasUsageReportKey?: boolean;
   /** Cidade do clima da tela de início; vazia = clima desligado (nada é consultado) */
   startCity?: string;
   /** Aba aberta ao clicar em Entrar no Hub; vazia = a última aba usada */
@@ -3029,6 +3034,7 @@ export * from './httpClientTypes';
 export * from './usageMetricsTypes';
 export * from './userRole';
 export * from './feedback';
+export * from './usageReport';
 export * from './aiUsageTypes';
 export * from './azurePipelineTypes';
 export * from './oracleTracerAnalysis';

@@ -41,6 +41,8 @@ import type {
   UsageSummary,
   UsageSummaryQuery,
   FeedbackState,
+  UsageReportStatus,
+  UsageReportResult,
   FeedbackSubmitResult,
   KarafDeployRequest,
   KarafDeployHistoryEntry,
@@ -364,6 +366,10 @@ export interface ElectronAPI {
   getUsageDays: () => Promise<UsageDays>;
   getAiUsage: (period?: AiUsagePeriod) => Promise<AiUsageReport>;
   clearUsageMetrics: () => Promise<void>;
+  getUsageReportStatus: () => Promise<UsageReportStatus>;
+  getUsageReportExport: () => Promise<{ filename: string; content: string }>;
+  sendUsageReportNow: () => Promise<UsageReportResult>;
+  writeUsageReportShared: () => Promise<UsageReportResult>;
   getFeedbackState: () => Promise<FeedbackState>;
   submitFeedback: (input: unknown) => Promise<FeedbackSubmitResult>;
   removeFeedback: (id: string) => Promise<boolean>;

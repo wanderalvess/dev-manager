@@ -119,6 +119,40 @@ export function getRoleFaq(onNavigate?: (tab: string) => void): FaqItem[] {
           <p>Não cole senhas, tokens nem dados de clientes no comentário.</p>
         </div>
       )
+    },
+    {
+      id: 'usage-report-send',
+      question: 'Como envio minhas métricas de uso para a equipe, e o que vai nesse envio?',
+      category: 'Segurança & Configurações',
+      tags: ['métricas', 'metricas', 'enviar', 'portal', 'portal tech', 'api', 'json', 'pasta compartilhada', 'adoção', 'privacidade', 'vpn'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Em <strong className="text-foreground">Configurações → Uso → Enviar métricas à equipe</strong> há dois caminhos, os dois desligados
+            até você configurar. Eles levam <strong className="text-foreground">exatamente o mesmo relatório</strong>.
+          </p>
+          <ul className="list-disc pl-4 space-y-1">
+            <li>
+              <strong className="text-foreground">API do Portal Tech:</strong> informe a URL e a chave de API (guardada criptografada) e ligue. O
+              Hub envia uma vez por dia e ao abrir. Se o Portal não responder (por exemplo, fora da VPN), ele guarda o que falta e tenta de novo
+              com espera crescente; o status mostra o último envio, quantos dias estão pendentes e o último erro.
+            </li>
+            <li>
+              <strong className="text-foreground">JSON:</strong> <strong className="text-foreground">Exportar JSON</strong> gera o arquivo{' '}
+              <code className="font-mono text-primary">hub-usage-&lt;id&gt;-&lt;data&gt;.json</code> para você entregar a um admin importar no
+              Portal. Em <strong className="text-foreground">Pasta compartilhada</strong> o app atualiza o próprio arquivo uma vez por dia
+              (ex.: <code className="font-mono text-primary">\\servidor\hub-metricas</code>).
+            </li>
+          </ul>
+          <p>
+            <strong className="text-foreground">O que vai:</strong> contadores e durações dos últimos 30 dias por módulo e ação, os minutos
+            economizados, as chamadas MCP por risco, a versão do app, seu papel (se escolheu) e o ID aleatório da instalação.{' '}
+            <strong className="text-foreground">O que nunca vai:</strong> SQL, caminhos, schemas, prompts, respostas da IA, credenciais, nome ou
+            e-mail. <strong className="text-foreground">Ver o que será enviado</strong> mostra o JSON exato antes de qualquer envio.
+          </p>
+          <p>Com a contagem de uso desligada, nada é enviado. Salve as configurações antes de usar Enviar agora ou Gravar agora.</p>
+        </div>
+      )
     }
   ];
 }

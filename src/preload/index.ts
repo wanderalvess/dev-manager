@@ -41,6 +41,8 @@ import type {
   UsageSummary,
   UsageSummaryQuery,
   FeedbackState,
+  UsageReportStatus,
+  UsageReportResult,
   FeedbackSubmitResult,
   KarafDeployRequest,
   KarafDeployHistoryEntry,
@@ -577,6 +579,11 @@ const electronAPI = {
   getUsageDays: (): Promise<UsageDays> => ipcRenderer.invoke('usage:get-days'),
   getAiUsage: (period?: AiUsagePeriod): Promise<AiUsageReport> => ipcRenderer.invoke('usage:get-ai', period),
   clearUsageMetrics: (): Promise<void> => ipcRenderer.invoke('usage:clear'),
+  // Envio das métricas de uso (issue #14)
+  getUsageReportStatus: (): Promise<UsageReportStatus> => ipcRenderer.invoke('usage-report:get-status'),
+  getUsageReportExport: (): Promise<{ filename: string; content: string }> => ipcRenderer.invoke('usage-report:get-export'),
+  sendUsageReportNow: (): Promise<UsageReportResult> => ipcRenderer.invoke('usage-report:send-now'),
+  writeUsageReportShared: (): Promise<UsageReportResult> => ipcRenderer.invoke('usage-report:write-shared'),
   // Feedback e depoimentos dentro do app (issue #16)
   getFeedbackState: (): Promise<FeedbackState> => ipcRenderer.invoke('feedback:get-state'),
   submitFeedback: (input: unknown): Promise<FeedbackSubmitResult> => ipcRenderer.invoke('feedback:submit', input),

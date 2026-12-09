@@ -12,6 +12,7 @@ import {
 } from '../../../utils/usageImpactViewUtils';
 import { requestConfirm } from '../../ui/confirmService';
 import { showToast } from '../../ToastHost';
+import { UsageReportCard } from '../usage/UsageReportCard';
 import { FeedbackSettingsCard } from '../usage/FeedbackSettingsCard';
 import { AiUsagePanel } from '../usage/AiUsagePanel';
 import { UsageControlsPanel } from '../usage/UsageControlsPanel';
@@ -69,6 +70,7 @@ export const UsageTab: React.FC<UsageTabProps> = ({ settings, setSettings }) => 
         hasHistory={Boolean(summary && summary.totalRuns > 0)}
         onClear={() => void handleClear()}
       />
+      <UsageReportCard settings={settings} setSettings={setSettings} />
       <FeedbackSettingsCard settings={settings} setSettings={setSettings} />
       <UsageImpactPanel
         impact={impactState.impact}

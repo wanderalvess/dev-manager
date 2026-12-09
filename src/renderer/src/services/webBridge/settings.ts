@@ -4,7 +4,9 @@ import type {
   AiUsagePeriod,
   AiUsageReport,
   UsageSummary,
-  UsageSummaryQuery
+  UsageSummaryQuery,
+  UsageReportStatus,
+  UsageReportResult
 } from '../../../../shared/types';
 import type { ElectronAPI } from '../../../../preload/index';
 import type { BridgeDeps } from './core';
@@ -44,6 +46,17 @@ export function createSettingsApi({ apiFetch }: BridgeDeps) {
     getAiUsage: async (period?: AiUsagePeriod): Promise<AiUsageReport> => {
       return apiFetch<AiUsageReport>(`/api/usage/ai${period ? `?period=${period}` : ''}`);
     },
+
+    getUsageReportStatus: async (): Promise<UsageReportStatus> => apiFetch<UsageReportStatus>('/api/usage/report/status'),
+
+    getUsageReportExport: async (): Promise<{ filename: string; content: string }> =>
+      apiFetch<{ filename: string; content: string }>('/api/usage/report/export'),
+
+    sendUsageReportNow: async (): Promise<UsageReportResult> =>
+      apiFetch<UsageReportResult>('/api/usage/report/send', { method: 'POST', body: '{}' }),
+
+    writeUsageReportShared: async (): Promise<UsageReportResult> =>
+      apiFetch<UsageReportResult>('/api/usage/report/write-shared', { method: 'POST', body: '{}' }),
 
     clearUsageMetrics: async (): Promise<void> => {
       await apiFetch('/api/usage/clear', { method: 'POST', body: '{}' });
