@@ -22,7 +22,7 @@ describe('registerScenarioEvidenceTools', () => {
   it('saves an API run with metadata and returns the persisted evidence result', async () => {
     const result = { historyRunId: 'run-1', session: { id: 'session-1' }, evidencePath: 'evidencias', reportPath: 'relatorio.html', alreadySaved: false };
     const saveRunAsEvidence = vi.fn().mockResolvedValue(result);
-    const service = { saveRunAsEvidence } as unknown as Pick<ScenarioEvidenceService, 'saveRunAsEvidence'>;
+    const service = { saveRunAsEvidence } as unknown as Pick<ScenarioEvidenceService, 'saveRunAsEvidence' | 'saveRunsAsCombinedEvidence'>;
     const ok = vi.fn((data: unknown) => ({ data }));
     const fail = vi.fn((message: string) => ({ error: message }));
     const { server, handlers, configs } = fakeServer();
@@ -65,7 +65,7 @@ describe('registerScenarioEvidenceTools', () => {
 
   it('forwards persistence failures through the MCP error response', async () => {
     const saveRunAsEvidence = vi.fn().mockRejectedValue(new Error('Não foi possível gravar o índice.'));
-    const service = { saveRunAsEvidence } as unknown as Pick<ScenarioEvidenceService, 'saveRunAsEvidence'>;
+    const service = { saveRunAsEvidence } as unknown as Pick<ScenarioEvidenceService, 'saveRunAsEvidence' | 'saveRunsAsCombinedEvidence'>;
     const ok = vi.fn((data: unknown) => ({ data }));
     const fail = vi.fn((message: string) => ({ error: message }));
     const { server, handlers } = fakeServer();

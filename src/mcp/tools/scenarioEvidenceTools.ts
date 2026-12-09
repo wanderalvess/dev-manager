@@ -3,7 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ScenarioEvidenceService } from '../../main/services/ScenarioEvidenceService';
 
 interface ScenarioEvidenceToolDeps {
-  scenarioEvidenceService: Pick<ScenarioEvidenceService, 'saveRunAsEvidence'>;
+  scenarioEvidenceService: Pick<ScenarioEvidenceService, 'saveRunAsEvidence' | 'saveRunsAsCombinedEvidence'>;
   ok: (data: unknown) => unknown;
   fail: (message: string) => unknown;
 }
@@ -20,24 +20,33 @@ export function registerScenarioEvidenceTools(
     {
       title: 'Salvar execução da API como evidência',
       description:
-        'Cria uma sessão na tela Evidências e na pasta evidencias a partir de uma execução já salva da Validação de API. Informe o id de qa_list_scenario_runs ou o requestId de qa_run_api_scenario. A chamada é explícita e idempotente: repetir a mesma execução devolve a sessão existente. Issue, tipo, responsável e versão são opcionais; o tipo padrão é dev.',
+        'Cria sessão(ões) na tela Evidências e na pasta evidencias a partir de execuções já salvas da Validação de API. Informe executionId (um) ou executionIds (vários), com o id de qa_list_scenario_runs ou o requestId de qa_run_api_scenario. Com várias execuções, ESCOLHA o modo: "single" = UMA evidência com todas as execuções (um passo e uma prova por execução); "separate" = uma evidência por execução (padrão). Se o usuário não disse qual prefere, pergunte antes. A chamada é explícita e idempotente. Issue, tipo, responsável e versão são opcionais; o tipo padrão é dev. title só vale no modo single.',
       inputSchema: {
-        executionId: z.string().min(1).describe('ID do histórico ou requestId da execução da API'),
+        executionId: z.string().min(1).optional().describe('ID do histórico ou requestId de uma execução da API'),
+        executionIds: z.array(z.string().min(1)).min(1).optional().describe('Vários IDs/requestIds de execuções da API'),
+        mode: z.enum(['single', 'separate']).optional().describe('single = uma evidência única com todas as execuções; separate = uma evidência por execução (padrão)'),
+        title: z.string().optional().describe('Título da evidência única (modo single); padrão: nome do cenário ou "Validação de API (N execuções)"'),
         issueKey: z.string().optional().describe('Número da issue Jira; sem ele, a pasta será sem-tarefa'),
         kind: z.enum(['dev', 'qa']).optional().describe('Tipo da evidência; padrão dev'),
         responsible: z.string().optional().describe('Nome do responsável'),
         version: z.string().optional().describe('Versão para preencher Ambiente/versão')
       }
     },
-    async ({ executionId, issueKey, kind, responsible, version }) => {
+    async ({ executionId, executionIds, mode, title, issueKey, kind, responsible, version }) => {
       try {
-        const result = await scenarioEvidenceService.saveRunAsEvidence(executionId, {
-          issueKey,
-          kind,
-          responsible,
-          version
-        });
-        return reply(result);
+        const ids = [...(executionIds ?? []), ...(executionId ? [executionId] : [])];
+        if (!ids.length) return failTool('Informe executionId ou executionIds.');
+        const metadata = { issueKey, kind, responsible, version };
+        if (ids.length === 1 && !executionIds) {
+          return reply(await scenarioEvidenceService.saveRunAsEvidence(ids[0], metadata));
+        }
+        if (mode === 'single') {
+          const evidence = await scenarioEvidenceService.saveRunsAsCombinedEvidence(ids, { ...metadata, title });
+          return reply({ mode, evidences: [evidence] });
+        }
+        const evidences = [];
+        for (const id of ids) evidences.push(await scenarioEvidenceService.saveRunAsEvidence(id, metadata));
+        return reply({ mode: 'separate', evidences });
       } catch (cause) {
         return failTool(cause instanceof Error ? cause.message : String(cause));
       }

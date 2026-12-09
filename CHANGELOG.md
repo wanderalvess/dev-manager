@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Adicionado
+- **Evidências de API: única ou separadas**: `qa_save_scenario_run_as_evidence` aceita `executionIds` e `mode`. Com `single`, todas as execuções (ex.: os testes de API de uma tarefa) viram uma única evidência, com um passo e uma prova por execução; com `separate` (padrão) cada execução gera sua própria evidência.
+
 ## [1.94.0] - 2026-12-09
 ### Adicionado
 - **Assistente INFR: inspeção SSL**: o erro `PKIX path building failed` (rede com proxy que reassina o HTTPS) agora é uma falha conhecida: o diagnóstico explica a causa (a CA da empresa não está no `cacerts` do JDK do container) e a correção sem passo manual, importando a CA pela pasta de certificados do INFR-Docker (`--ca-certs` no WTA e `CA_CERTS_DIR` no WSH).
