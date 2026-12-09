@@ -37,16 +37,21 @@ export interface ContainerCommandSuggestion {
 }
 
 /**
- * O console entra como root (a imagem termina com `USER root`) e `/ as sysdba` só funciona como `oracle`, por isso o
- * `su -p oracle -c`, o mesmo que os scripts do INFR-Docker usam (`01_env_check.sh`). `$ORACLE_HOME` vem do ENV da
- * imagem base e o `-p` o preserva.
+ * `/ as sysdba` só funciona como `oracle`. A imagem do INFR-Docker termina com `USER root` (os scripts dele usam
+ * `su -p oracle -c`, ver `01_env_check.sh`); já a imagem Oracle Free que o Hub também usa entra como `oracle` e nem
+ * tem `su`. A função `ora` cobre os dois: roda direto se já é `oracle`, senão faz `su -p oracle`. `$ORACLE_HOME` vem
+ * do ENV da imagem base. O stdin (heredoc do sqlplus) passa pela função.
  */
-const asOracle = (cmd: string) => `su -p oracle -c "$ORACLE_HOME/bin/${cmd}"`;
+const ORA_FN = 'ora() { if [ "$(id -un)" = oracle ]; then sh -c "$1"; else su -p oracle -c "$1"; fi; }';
+const asOracle = (cmd: string) => `${ORA_FN}; ora "$ORACLE_HOME/bin/${cmd}"`;
+/** `ps` falta em várias imagens (ex.: Oracle Free e a do WSH); o plano B lê /proc. */
+const PROCS_FALLBACK =
+  "for p in /proc/[0-9]*; do c=$(tr '\\0' ' ' 2>/dev/null < $p/cmdline); [ -n \"$c\" ] && echo \"${p#/proc/} $c\" | cut -c1-200; done; true";
 const sqlplus = (sql: string) => `${asOracle('sqlplus -s / as sysdba')} <<'SQL'\nset lines 200 pages 100\n${sql}\nexit\nSQL`;
 const karaf = (cmd: string) => `${WTA_HOME}/bin/client "${cmd}"`;
 
 export const CONTAINER_COMMAND_SUGGESTIONS: ContainerCommandSuggestion[] = [
-  { id: 'ps', title: 'Processos', description: 'Processos em execução e uso de CPU/memória.', command: 'ps aux', risk: 'read', kind: 'all' },
+  { id: 'ps', title: 'Processos', description: 'Processos em execução e uso de CPU/memória.', command: `ps aux 2>/dev/null || { ${PROCS_FALLBACK}; }`, risk: 'read', kind: 'all' },
   { id: 'df', title: 'Espaço em disco', description: 'Uso dos sistemas de arquivos do container.', command: 'df -h', risk: 'read', kind: 'all' },
   { id: 'os', title: 'Sistema', description: 'Distribuição e versão do Linux da imagem.', command: 'cat /etc/os-release', risk: 'read', kind: 'all' },
   {

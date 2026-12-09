@@ -35,6 +35,17 @@ export function validateExecRequest(req: ExecRequest, isValidId: (id: string) =>
   return null;
 }
 
+/**
+ * `wsl -d <distro> -- docker exec ...` passa os argumentos por um shell do WSL, que expande `$VAR`, `$(...)` e crases
+ * no host antes de chegar ao container (testado: `$(id -un)` voltava o usuário do WSL, e `v$session` virava `v`).
+ * `--exec` entrega os argumentos como estão, sem o shell do host. Só vale para o console, que leva texto livre.
+ */
+export function withoutHostShell(binary: string, args: string[]): string[] {
+  if (binary !== 'wsl') return args;
+  const i = args.indexOf('--');
+  return i === -1 ? args : [...args.slice(0, i), '--exec', ...args.slice(i + 1)];
+}
+
 export class DockerExecRunner {
   private running = new Map<string, ChildProcess>();
   private cancelled = new Set<string>();
@@ -53,7 +64,9 @@ export class DockerExecRunner {
     if (this.running.has(runId)) return { ...base, success: false, error: 'Já existe um comando com esse id.' };
 
     const shell = (req.shell as ExecShell) || 'sh';
-    const { binary, finalArgs } = await this.ctx.resolveCommandAndArgs('exec', [req.containerId, shell, '-lc', req.command]);
+    const resolved = await this.ctx.resolveCommandAndArgs('exec', [req.containerId, shell, '-lc', req.command]);
+    const binary = resolved.binary;
+    const finalArgs = withoutHostShell(resolved.binary, resolved.finalArgs);
 
     return new Promise<ExecResult>((resolve) => {
       const child = this.spawnFn(binary, finalArgs, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });

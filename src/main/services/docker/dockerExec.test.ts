@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { EventEmitter } from 'events';
-import { DockerExecRunner, validateExecRequest, EXEC_MAX_COMMAND, resolveExecRequest, resolveReadOnlyExec } from './dockerExec';
+import { withoutHostShell, DockerExecRunner, validateExecRequest, EXEC_MAX_COMMAND, resolveExecRequest, resolveReadOnlyExec } from './dockerExec';
 import type { DockerContext } from './dockerContext';
 
 function fakeChild() {
@@ -112,5 +112,29 @@ describe('resolveExecRequest / resolveReadOnlyExec', () => {
     expect(resolveReadOnlyExec('a', 'wta-log-info')).toHaveProperty('error');
     expect(resolveReadOnlyExec('a', 'ls -la')).toHaveProperty('error');
     expect(resolveReadOnlyExec('a', undefined)).toHaveProperty('error');
+  });
+});
+
+describe('withoutHostShell', () => {
+  it('troca -- por --exec só no wsl, sem mexer no resto', () => {
+    expect(withoutHostShell('wsl', ['-d', 'u', '--', 'docker', 'exec', 'c', 'sh', '-lc', 'echo $(id -un)'])).toEqual([
+      '-d', 'u', '--exec', 'docker', 'exec', 'c', 'sh', '-lc', 'echo $(id -un)'
+    ]);
+    expect(withoutHostShell('docker', ['exec', 'c', '--'])).toEqual(['exec', 'c', '--']);
+    expect(withoutHostShell('wsl', ['-d', 'u', 'docker'])).toEqual(['-d', 'u', 'docker']);
+  });
+
+  it('o runner usa --exec quando o motor é o wsl', async () => {
+    const ctx = {
+      isValidContainerId: () => true,
+      resolveCommandAndArgs: async (sub: string, args: string[]) => ({ binary: 'wsl', finalArgs: ['-d', 'u', '--', 'docker', sub, ...args] })
+    } as unknown as DockerContext;
+    const spawnFn = vi.fn(() => {
+      const c = fakeChild();
+      setImmediate(() => c.emit('close', 0));
+      return c;
+    });
+    await new DockerExecRunner(ctx, spawnFn as any).run('r', { containerId: 'abc', command: 'echo $HOME' });
+    expect((spawnFn.mock.calls[0] as unknown[])[1]).toEqual(['-d', 'u', '--exec', 'docker', 'exec', 'abc', 'sh', '-lc', 'echo $HOME']);
   });
 });
