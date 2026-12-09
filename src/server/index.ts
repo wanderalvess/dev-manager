@@ -650,6 +650,14 @@ app.get('/api/routines/karaf-status', async (_req, res) => {
   res.json(await routinesService.checkKarafWtaStatus());
 });
 
+app.get('/api/routines/:routine/dependencies', async (req, res) => {
+  res.json(await routinesService.getRoutineDependencies(req.params.routine));
+});
+
+app.post('/api/routines/:routine/dependencies/update', async (req, res) => {
+  res.json(await routinesService.updateRoutineDependencies(req.params.routine));
+});
+
 app.post('/api/routines/launch', async (req, res) => {
   const { fullPath, forceDirect } = req.body;
   if (!fullPath || typeof fullPath !== 'string' || !isSafeLocalPath(fullPath)) {
