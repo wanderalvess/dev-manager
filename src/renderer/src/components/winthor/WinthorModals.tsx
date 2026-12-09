@@ -19,7 +19,7 @@ interface WinthorModalsProps {
   infr: InfrBootstrapState;
 }
 
-/** Modais da tela WinThor & WSL: utilitários da stack, snapshots do WSL, assistente INFR e erros do Docker. */
+/** Modais da tela Ambiente WinThor: utilitários da stack, snapshots do WSL, assistente do ambiente e erros do Docker. */
 export const WinthorModals: React.FC<WinthorModalsProps> = ({ data, errors, wsl, tools, snapshots, infr }) => (
   <>
     <ContainerToolModals tools={tools} errors={errors} />

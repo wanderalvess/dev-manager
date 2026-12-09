@@ -43,7 +43,7 @@ interface WinthorHeaderProps {
 const SECONDARY_BTN =
   'flex items-center space-x-1.5 px-3 h-10 bg-card hover:bg-muted border border-border text-foreground rounded-[10px] text-sm font-medium transition-colors cursor-pointer';
 
-/** Cabeçalho da tela WinThor & WSL: runtime WSL, subir a stack, snapshots e assistente INFR. */
+/** Cabeçalho da tela Ambiente WinThor: runtime WSL, subir a stack, snapshots e assistente do ambiente. */
 export const WinthorHeader: React.FC<WinthorHeaderProps> = (p) => (
   <>
     <header
@@ -55,7 +55,7 @@ export const WinthorHeader: React.FC<WinthorHeaderProps> = (p) => (
         onOpenTour={p.onOpenTour}
         copyWslIp={p.copyWslIp}
         wslIpFeedback={p.wslIpFeedback}
-        title="WinThor & WSL"
+        title="Ambiente WinThor"
         subtitle="Banco Oracle, WTA e WSH rodando em containers no WSL: veja o estado, ligue e atualize aqui"
       />
 
@@ -83,7 +83,7 @@ export const WinthorHeader: React.FC<WinthorHeaderProps> = (p) => (
           <button
             onClick={p.onStartWinThorSequence}
             disabled={p.sequenceProgress.running || p.containersCount === 0}
-            title={p.containersCount === 0 ? 'Ainda não há containers: crie o ambiente primeiro (Assistente INFR)' : 'Liga o banco Oracle, espera ficar pronto, liga o WTA e por fim o WSH, nessa ordem'}
+            title={p.containersCount === 0 ? 'Ainda não há containers: crie o ambiente primeiro (Assistente do ambiente)' : 'Liga o banco Oracle, espera ficar pronto, liga o WTA e por fim o WSH, nessa ordem'}
             className="flex items-center space-x-1.5 px-4 h-10 bg-primary hover:bg-primary/90 text-primary-foreground rounded-[10px] text-sm font-medium transition-colors disabled:opacity-50 cursor-pointer"
           >
             {p.sequenceProgress.running ? (
@@ -100,7 +100,7 @@ export const WinthorHeader: React.FC<WinthorHeaderProps> = (p) => (
             className={SECONDARY_BTN}
           >
             <Archive className="w-4 h-4 text-muted-foreground" />
-            <span className="hidden lg:inline">Snapshots WSL</span>
+            <span className="hidden lg:inline">Backups da distro</span>
           </button>
 
           <button
@@ -109,7 +109,7 @@ export const WinthorHeader: React.FC<WinthorHeaderProps> = (p) => (
             className={SECONDARY_BTN}
           >
             <Sliders className="w-4 h-4 text-muted-foreground" />
-            <span className="hidden lg:inline">Assistente INFR</span>
+            <span className="hidden lg:inline">Assistente do ambiente</span>
           </button>
 
           <button

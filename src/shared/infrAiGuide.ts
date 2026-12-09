@@ -205,7 +205,7 @@ export function parseGuideReply(text: string, envs: string[]): GuideParse {
 }
 
 export const GUIDE_SYSTEM_PROMPT = [
-  'Você conduz o Assistente INFR-Docker do Hub Manager: cria um ambiente WinThor novo (Oracle, WTA e WSH em Docker no WSL) a partir de um ambiente que já funciona.',
+  'Você conduz o Assistente do ambiente do Hub Manager: cria um ambiente WinThor novo (Oracle, WTA e WSH em Docker no WSL) a partir de um ambiente que já funciona.',
   'Responda SEMPRE com UM objeto JSON e nada mais, no formato {"action": "...", "why": "motivo em uma frase em português", ...}.',
   'Ações:',
   '- {"action":"set","field":"from|version|name|dbMode|oraclePort|wtaPort|wshPort|dryRun","value":"...","why":"..."}: preenche um campo. dbMode: clone, empty ou existing.',

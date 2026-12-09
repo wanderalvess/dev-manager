@@ -1344,7 +1344,7 @@ app.post('/api/wsl/open-opt', async (req, res) => {
   }
 });
 
-// --- Snapshots WSL & INFR-Docker Setup ---
+// --- Backups da distro & INFR-Docker Setup ---
 app.get('/api/wsl/snapshots', async (req, res) => {
   try {
     const dir = req.query.dir as string | undefined;
@@ -1424,7 +1424,7 @@ app.post('/api/infr/run-script', async (req, res) => {
   }
 });
 
-// Nova versão do WinThor a partir de outro ambiente (Assistente INFR → Nova versão)
+// Nova versão do WinThor a partir de outro ambiente (Assistente do ambiente → Nova versão)
 wslService.setProjectsRootProvider(() => configService.getSettings().projectsPath);
 const infrVersionService = new InfrVersionService(wslService, routine801Service);
 const infrEnvCheckService = new InfrEnvCheckService(wslService);

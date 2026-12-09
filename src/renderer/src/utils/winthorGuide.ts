@@ -49,7 +49,7 @@ function buildSteps(i: GuideInput): GuideStep[] {
 }
 
 /**
- * O que a pessoa precisa fazer agora na tela WinThor & WSL, a partir do que existe e do que está no ar.
+ * O que a pessoa precisa fazer agora na tela Ambiente WinThor, a partir do que existe e do que está no ar.
  * Devolve só a próxima ação (uma), para ela não ter que descobrir sozinha a ordem: Docker → criar → subir → usar.
  */
 export function computeWinthorGuide(i: GuideInput): WinthorGuide {

@@ -50,9 +50,9 @@ export const ContainerTopologyBus: React.FC<ContainerTopologyBusProps> = ({
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
           <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-            <span>Topologia do ambiente WinThor</span>
+            <span>Serviços do ambiente</span>
             <span className="text-[13px] px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">
-              WSL2 e containers
+              ligam nesta ordem: distro → banco → WTA → WSH
             </span>
           </h3>
         </div>
@@ -65,7 +65,7 @@ export const ContainerTopologyBus: React.FC<ContainerTopologyBusProps> = ({
             type="button"
             onClick={onClose}
             className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer"
-            title="Ocultar Barramento de Topologia" aria-label="Ocultar Barramento de Topologia"
+            title="Ocultar serviços do ambiente" aria-label="Ocultar serviços do ambiente"
           >
             <X className="w-3.5 h-3.5" />
           </button>

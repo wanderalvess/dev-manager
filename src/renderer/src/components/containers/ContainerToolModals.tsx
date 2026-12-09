@@ -10,7 +10,7 @@ interface ContainerToolModalsProps {
   errors: ContainerErrorsState;
 }
 
-/** Utilitários por stack WinThor (Oracle, WSH, WTA), usados pelos cartões de Containers e pela tela WinThor & WSL. */
+/** Utilitários por stack WinThor (Oracle, WSH, WTA), usados pelos cartões de Containers e pela tela Ambiente WinThor. */
 export const ContainerToolModals: React.FC<ContainerToolModalsProps> = ({ tools, errors }) => (
   <>
     <OracleMaintenanceModal

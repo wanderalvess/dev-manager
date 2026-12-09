@@ -25,7 +25,7 @@ export const TopologyWtaNode: React.FC<TopologyWtaNodeProps> = ({ node, onOpenWt
         </div>
         <div>
           <div className="text-[13px] text-muted-foreground">
-            WTA (Karaf)
+            Servidor WTA (Karaf)
           </div>
           <div className="text-sm font-semibold text-foreground font-mono truncate max-w-[120px]">{node.name}</div>
         </div>
@@ -40,7 +40,7 @@ export const TopologyWtaNode: React.FC<TopologyWtaNodeProps> = ({ node, onOpenWt
           onClick={() => window.electronAPI?.openExternal?.(`http://localhost:${node.port}/wta/`)}
           className="px-2.5 py-1 bg-card hover:bg-muted text-foreground rounded-lg border border-border font-medium cursor-pointer transition flex items-center gap-1"
         >
-          <span>Abrir Portal</span>
+          <span>Abrir portal</span>
           <ExternalLink className="w-3 h-3" />
         </button>
       ) : (

@@ -23,7 +23,7 @@ export const TopologyStackBadge: React.FC<{ state: TopologyBusStackState }> = ({
     return (
       <span className="px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground text-[13px] font-medium flex items-center gap-1.5">
         <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground" />
-        {state === 'stopped' ? 'AMBIENTE PARADO' : 'AMBIENTE NÃO CRIADO'}
+        {state === 'stopped' ? 'AMBIENTE PARADO' : 'AINDA NÃO CRIADO'}
       </span>
     );
   }

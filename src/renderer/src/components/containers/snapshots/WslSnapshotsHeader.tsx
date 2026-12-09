@@ -13,7 +13,7 @@ export const WslSnapshotsHeader: React.FC<WslSnapshotsHeaderProps> = ({ onClose 
       </div>
       <div>
         <h3 className="font-bold text-foreground text-sm flex items-center gap-2">
-          <span>Snapshots WSL (.tar)</span>
+          <span>Backups da distro (.tar)</span>
           <span className="text-2xs font-mono px-2 py-0.5 rounded bg-primary/10 text-primary">
             WSL2 Backup & Restore
           </span>

@@ -22,7 +22,7 @@ export const TopologyHostNode: React.FC<TopologyHostNodeProps> = ({
         </div>
         <div>
           <div className="text-[13px] text-muted-foreground">
-            Host Runtime
+            Distro WSL (Docker)
           </div>
           <div className="text-sm font-semibold text-foreground font-mono truncate max-w-[120px]">
             {selectedDistro || daemonStatus?.wslDistro || 'WSL2 Nativo'}
@@ -33,7 +33,7 @@ export const TopologyHostNode: React.FC<TopologyHostNodeProps> = ({
         className={`w-2 h-2 rounded-full mt-1 ${
           daemonStatus?.running ? 'bg-success shadow-[0_0_6px_rgba(16,185,129,0.6)]' : 'bg-danger'
         }`}
-        title={daemonStatus?.running ? 'Docker Engine Ativo' : 'Docker Engine Offline'}
+        title={daemonStatus?.running ? 'Docker ligado nesta distro' : 'Docker desligado nesta distro'}
       />
     </div>
 
@@ -43,7 +43,7 @@ export const TopologyHostNode: React.FC<TopologyHostNodeProps> = ({
           IP: {daemonStatus.wslIp}
         </span>
       ) : (
-        <span className="text-muted-foreground">IP Local</span>
+        <span className="text-muted-foreground">Sem IP</span>
       )}
       <button
         type="button"
