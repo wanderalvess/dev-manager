@@ -65,7 +65,7 @@ export const ContainersFilterBar: React.FC<ContainersFilterBarProps> = ({ view, 
   const active = isCriteriaActive(criteria);
 
   return (
-    <div className="mx-4 md:mx-5 px-3 py-2.5 bg-background/95 backdrop-blur border border-border rounded-xl flex flex-col gap-2">
+    <div data-tour="container-filters" className="mx-4 md:mx-5 px-3 py-2.5 bg-background/95 backdrop-blur border border-border rounded-xl flex flex-col gap-2">
       <div className="flex items-center gap-2 flex-wrap">
         <div className="relative flex-1 min-w-[220px] max-w-md">
           <Search className="w-4 h-4 absolute left-3 top-2.5 text-muted-foreground" />
@@ -125,7 +125,7 @@ export const ContainersFilterBar: React.FC<ContainersFilterBarProps> = ({ view, 
           </select>
         </label>
 
-        <div className="flex items-center rounded-[10px] border border-input overflow-hidden" role="group" aria-label="Visão">
+        <div data-tour="container-view" className="flex items-center rounded-[10px] border border-input overflow-hidden" role="group" aria-label="Visão">
           <button
             type="button"
             onClick={() => setLayout('cards')}

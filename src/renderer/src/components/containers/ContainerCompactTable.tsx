@@ -81,7 +81,7 @@ export const ContainerCompactTable: React.FC<ContainerCompactTableProps> = ({
               <td className="px-2 py-1.5 text-right font-mono text-xs tabular-nums">{running ? stats?.cpu ?? '—' : '—'}</td>
               <td className="px-2 py-1.5 text-right font-mono text-xs tabular-nums">{running ? stats?.memPerc ?? '—' : '—'}</td>
               <td className="px-2 py-1">
-                <div className="flex items-center justify-end gap-0.5">
+                <div className="flex items-center justify-end gap-0.5" data-tour="container-actions">
                   {loading && <Loader2 className="w-3.5 h-3.5 animate-spin text-primary mr-1" />}
                   {running ? (
                     <button type="button" className={iconBtn} disabled={!!loading} onClick={() => onAction(c, 'stop')} title="Parar" aria-label={`Parar ${name}`}>

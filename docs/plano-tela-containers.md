@@ -1,6 +1,6 @@
 # Plano: tela Containers com muitos containers, logs utilizáveis e console interno
 
-Status: em andamento (2026-12-09). Fases A, B e C (menos C5) feitas. Decisões: D1 modal grande; D2 visão compacta a partir de 8 containers sem preferência salva; D3 conforme ADR 0005 (texto livre só no Electron; servidor e MCP só leitura do catálogo por id; "altera" pede confirmação); D6 `localStorage`. B3: visualizador próprio em vez do `TerminalViewer`. C1: abas Logs e Console; Inspecionar continua no modal próprio. Faltam C5 (spike do terminal interativo), D5 (catálogo do WSH) e a fase D.
+Status: em andamento (2026-12-09). Fases A, B e C (menos C5) feitas. Decisões: D1 modal grande; D2 visão compacta a partir de 8 containers sem preferência salva; D3 conforme ADR 0005 (texto livre só no Electron; servidor e MCP só leitura do catálogo por id; "altera" pede confirmação); D6 `localStorage`. B3: visualizador próprio em vez do `TerminalViewer`. C1: abas Logs e Console; Inspecionar continua no modal próprio. Fase D feita (tour e ajuda atualizados). Faltam C5 (spike do terminal interativo) e D5 (catálogo do WSH).
 
 ## 1. O que o usuário relatou
 
@@ -117,9 +117,9 @@ Proposta: entregar o primeiro, manter o externo como "Abrir no Windows Terminal"
 
 ## 7. Fase D: acabamento
 
-- [ ] Preferências persistidas (visão, ordenação, filtros, fonte do log, altura do painel) pelo mesmo mecanismo de outras telas (verificar o padrão antes).
-- [ ] Atualizar o tour da página (`CONTAINERS_TOUR_STORAGE_KEY`, `data-tour="container-list"`) e, se existir, a ajuda em `components/help/helpData.tsx`.
-- [ ] Se algum canal novo for exposto ao servidor/MCP: `docs/MCP_TOOLS.md`.
+- [x] Preferências persistidas (visão, ordenação, filtros, fonte do log, altura do painel) pelo mesmo mecanismo de outras telas (verificar o padrão antes).
+- [x] Atualizar o tour da página (`CONTAINERS_TOUR_STORAGE_KEY`, `data-tour="container-list"`) e, se existir, a ajuda em `components/help/helpData.tsx`.
+- [x] Se algum canal novo for exposto ao servidor/MCP: `docs/MCP_TOOLS.md`.
 
 ## 8. Ordem sugerida (esforço: P pequeno, M médio, G grande)
 
