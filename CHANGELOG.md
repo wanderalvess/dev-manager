@@ -4,7 +4,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
-## [Não lançado]
+## [1.97.1] - 2026-12-09
 ### Corrigido
 - **"Obtido" completo nas regras de API**: o valor obtido de cada regra era cortado em 160 caracteres (ex.: a mensagem de erro terminava em `detailedMessage:…`). Agora guarda até 2.000, e o passo da evidência aceita até 10.000 caracteres no esperado e no obtido. Vale para execuções novas: as antigas já foram gravadas abreviadas.
 
