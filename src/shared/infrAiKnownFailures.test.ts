@@ -6,8 +6,8 @@ import { KNOWN_FAILURES, matchKnownFailures } from './infrAiKnownFailures';
 const ids = (text: string) => matchKnownFailures(text).map((f) => f.id);
 
 describe('catálogo de falhas conhecidas', () => {
-  it('está no prompt, com as 16 entradas, e o SQL e os comandos que apagam ficam no texto', () => {
-    expect(KNOWN_FAILURES).toHaveLength(16);
+  it('está no prompt, com as 17 entradas, e o SQL e os comandos que apagam ficam no texto', () => {
+    expect(KNOWN_FAILURES).toHaveLength(17);
     for (const f of KNOWN_FAILURES) expect(GUIDE_SYSTEM_PROMPT).toContain(`${f.id}. ${f.name}.`);
     expect(GUIDE_SYSTEM_PROMPT).toContain('git fetch origin && git checkout feature/imagem-por-versao && git pull');
     expect(GUIDE_SYSTEM_PROMPT).toContain('TRG_PCGRUPOSCAMPANHAI_LOG_EXCL');
@@ -23,6 +23,20 @@ describe('catálogo de falhas conhecidas', () => {
     expect(ids('Could not determine driver to use. Specify either osgi.jdbc.driver.class or osgi.jdbc.driver.name')).toContain(15);
     expect(ids("[ERRO] Variável obrigatória 'DB_USER' não definida no wta.env.")).toContain(16);
     expect(ids('Stopping container. SIGTERM received, shutting down database!')).not.toContain(14);
+  });
+
+  it('falha 17: PKIX por inspeção SSL aponta a CA do proxy, sem desligar a validação', () => {
+    const erro =
+      'Erro na chamada da API: I/O error on POST request for "https://pdvsync.exemplo/api": PKIX path building failed: ' +
+      'sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target';
+    expect(ids(erro)).toContain(17);
+    expect(ids('unable to find valid certification path to requested target')).toContain(17);
+    expect(ids('Connection refused')).not.toContain(17);
+    const f = KNOWN_FAILURES.find((x) => x.id === 17)!;
+    expect(f.fix).toMatch(/--ca-certs/);
+    expect(f.fix).toMatch(/CA_CERTS_DIR/);
+    expect(f.fix).toMatch(/Nunca desligar a validação/);
+    expect(GUIDE_SYSTEM_PROMPT).toContain('17. inspeção SSL');
   });
 
   it('137 só é memória com OOMKilled; SIGTERM no log é docker stop (item 11)', () => {

@@ -62,7 +62,7 @@ export interface InfrEnvCheck {
   post?: InfrPostItem[];
 }
 
-export type InfrCheckCommandId = 'ps' | 'logs-oracle' | 'logs-wta' | 'logs-wsh' | 'wta-http' | 'karaf-client' | 'oracle-locks' | 'fix-log-level';
+export type InfrCheckCommandId = 'ps' | 'logs-oracle' | 'logs-wta' | 'logs-wsh' | 'wta-http' | 'karaf-client' | 'oracle-locks' | 'truststore-wta' | 'truststore-wsh' | 'fix-log-level';
 
 export interface InfrCheckCommand {
   id: InfrCheckCommandId;
@@ -75,6 +75,20 @@ export interface InfrCheckCommand {
 /** Pasta do WTA e arquivo de log do Karaf dentro do container (entrypoint.sh do INFR-Docker, lido em 2026-12-08). */
 export const WTA_HOME = '/opt/pcsist/produtos/winthor';
 export const WTA_LOG_CFG = `${WTA_HOME}/etc/org.ops4j.pax.logging.cfg`;
+/**
+ * Truststore (cacerts) do JDK de cada container, onde o INFR-Docker importa a CA do proxy de inspeção SSL
+ * (`import_ca_certs.sh`, alias `ca-<arquivo>`). O WTA usa o JDK do próprio produto; o WSH, o `/opt/java/openjdk`.
+ */
+export const WTA_JDK_HOME = '/opt/pcsist/produtos/winthor-jdk';
+export const WTA_CACERTS = `${WTA_JDK_HOME}/jre/lib/security/cacerts`;
+export const WSH_CACERTS = '/opt/java/openjdk/lib/security/cacerts';
+export const WSH_KEYTOOL = '/opt/java/openjdk/bin/keytool';
+
+/** Lista só as CAs extras (alias ca-*) do cacerts de um container; só leitura (a senha é a padrão pública, changeit). */
+export function truststoreCommand(container: string, keytool: string, cacerts: string, label: string): string {
+  return `docker exec ${container} sh -c "${keytool} -list -keystore ${cacerts} -storepass changeit | grep -i '^ca-' || echo 'Nenhuma CA extra no truststore do ${label}'"`;
+}
+
 /** Porta do console SSH do Karaf que o INFR-Docker publica no host na versão padrão. */
 export const KARAF_HOST_PORT = 8101;
 
@@ -107,6 +121,8 @@ export function infrCheckCommands(name: string, wtaPort?: number): InfrCheckComm
     // Console do Karaf do ambiente certo: não depende da porta do host, que pode ser de outro ambiente
     { id: 'karaf-client', label: 'Console do Karaf deste ambiente', command: `docker exec -it wta-${n} ${WTA_HOME}/bin/client` },
     { id: 'oracle-locks', label: 'Sessões e objetos bloqueados do banco (só leitura)', command: oracleLocksCommand(n) },
+    { id: 'truststore-wta', label: 'CAs extras no truststore do WTA (só leitura)', command: truststoreCommand(`wta-${n}`, `${WTA_JDK_HOME}/bin/keytool`, WTA_CACERTS, 'WTA') },
+    { id: 'truststore-wsh', label: 'CAs extras no truststore do WSH (só leitura)', command: truststoreCommand(`wsh-${n}`, WSH_KEYTOOL, WSH_CACERTS, 'WSH') },
     {
       id: 'fix-log-level',
       label: 'Baixar o nível de log do WTA para INFO (altera o container)',

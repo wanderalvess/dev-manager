@@ -71,6 +71,30 @@ Verificar mostrava o erro da tentativa anterior e a IA não tinha o que ler. Cad
 - Containers da pessoa só são parados ou subidos dentro de um teste combinado, e o estado é restaurado depois.
 - Falha conhecida mostra "Como resolver" com o comando para copiar, não o erro cru.
 
+## CA do proxy de inspeção SSL (2026-12-09)
+
+Atrás de um proxy que reassina o HTTPS, o WSH e o WTA falham com `PKIX path building failed`: o `cacerts` do JDK de cada
+container não conhece a CA da empresa. O INFR-Docker (branch `feature/imagem-por-versao`) passou a importá-la sozinho:
+
+- `import_ca_certs.sh` (igual em `linux-winthor/common` e `wsh-winthor`): importa `*.crt`, `*.pem` ou `*.cer` no `cacerts`,
+  opcional, idempotente (alias `ca-<arquivo>`, troca se a CA mudou) e com o SHA-256 no log (`[ca] CA importada: ...`).
+- WSH: o Dockerfile importa o que houver em `wsh-winthor/certs/` no build (antes exigia `certs/netskope-totvs-root.crt`, que não
+  está no repositório); o entrypoint importa `/opt/ca-certs` a cada boot, e `wsh_setup.sh` monta `CA_CERTS_DIR`.
+- WTA: o entrypoint importa `/opt/ca-certs`; `wta_setup.sh` ganhou `--ca-certs <pasta>` (ou `CA_CERTS_DIR`).
+- O JDK do WTA é `/opt/pcsist/produtos/winthor-jdk` (`jre/lib/security/cacerts`); o do WSH, `/opt/java/openjdk`. O WSH vem de
+  imagem pré-construída (`wsh_setup.sh` faz `docker load`), por isso o import no boot e a pasta montada valem sem reconstruir
+  a imagem de certificados, mas o `entrypoint.sh` novo só existe em imagens construídas depois da mudança.
+
+No Hub: a falha 17 do catálogo (`infrAiKnownFailures.ts`) reconhece o erro e aponta a correção, e a aba Verificar ganhou os
+comandos `truststore-wta` e `truststore-wsh` (só leitura: listam os aliases `ca-*`). **O Hub ainda não passa `--ca-certs`** aos
+scripts (por isso `infrScriptSupport` não o exige): a pasta vai pelo `CA_CERTS_DIR` do shell que roda o `new_version_env.sh`.
+Uma opção na tela de criação fica para depois.
+
+O endurecimento do WTA vai junto: o `tail` dos logs deixou de ser o processo principal (laço com trap de SIGTERM), TRACE/DEBUG
+herdado do volume cai para INFO (salvo `WTA_LOG_LEVEL`), os erros da rotina 132 aparecem no log e o `wta_setup.sh` cria o
+container com `HEALTHCHECK` na porta 8080 e logs do Docker maiores. Testado em containers reais (JDK 8 do WTA e imagem do WSH
+construída); **não** contra o proxy real nem a cadeia do Netskope.
+
 ## Ainda não validado de ponta a ponta
 
 - Modo Atualizar com o catálogo real da 801 (o login do `wta-local` não subiu nos testes).

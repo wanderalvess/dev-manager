@@ -82,9 +82,9 @@ describe('verificação do ambiente', () => {
 
   it('comandos para copiar ou executar, só com nome válido', () => {
     const cmds = infrCheckCommands('suporte_38', 8087);
-    expect(cmds.map((c) => c.id)).toEqual(['ps', 'logs-oracle', 'logs-wta', 'logs-wsh', 'karaf-client', 'oracle-locks', 'fix-log-level', 'wta-http']);
+    expect(cmds.map((c) => c.id)).toEqual(['ps', 'logs-oracle', 'logs-wta', 'logs-wsh', 'karaf-client', 'oracle-locks', 'truststore-wta', 'truststore-wsh', 'fix-log-level', 'wta-http']);
     expect(cmds[0].command).toBe('docker ps -a --filter name=suporte_38');
-    expect(cmds[7].command).toContain('http://localhost:8087/');
+    expect(cmds[9].command).toContain('http://localhost:8087/');
     expect(infrCheckCommands('suporte_38').map((c) => c.id)).not.toContain('wta-http');
     expect(infrCheckCommands('x; rm -rf /')).toEqual([]);
   });
@@ -163,6 +163,15 @@ describe('nível de log, porta do Karaf e comandos novos (fase 2)', () => {
     expect(by('oracle-locks').command).toContain(String.raw`v\$session`);
     expect(by('oracle-locks').command).not.toMatch(/\b(delete|update|drop|alter system|kill)\b/i);
     expect(by('oracle-locks').copyOnly).toBeUndefined();
+    expect(by('truststore-wsh').command).toBe(
+      'docker exec wsh-dev sh -c "/opt/java/openjdk/bin/keytool -list -keystore /opt/java/openjdk/lib/security/cacerts -storepass changeit | grep -i \'^ca-\' || echo \'Nenhuma CA extra no truststore do WSH\'"'
+    );
+    expect(by('truststore-wta').command).toContain('docker exec wta-dev sh -c');
+    expect(by('truststore-wta').command).toContain('/opt/pcsist/produtos/winthor-jdk/jre/lib/security/cacerts');
+    for (const id of ['truststore-wta', 'truststore-wsh']) {
+      expect(by(id).copyOnly).toBeUndefined();
+      expect(by(id).command).not.toMatch(/-(import|delete|storepasswd|keypasswd)/i);
+    }
     expect(by('fix-log-level').copyOnly).toBe(true);
     expect(by('fix-log-level').command).toContain('.bak');
     expect(by('fix-log-level').command).toContain('INFO');
