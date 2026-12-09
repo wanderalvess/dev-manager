@@ -4,7 +4,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
-## [Não lançado]
+## [1.96.1] - 2026-12-09
 ### Corrigido
 - **Relatório de evidências de API mais legível**: o corpo da requisição e da resposta aparece como JSON formatado (antes vinha como texto JSON escapado, cheio de `\n` e `\"`). No PDF, uma prova grande não pula mais inteira para a página seguinte deixando um espaço em branco.
 - **Evidências de API pelo MCP mais enxutas**: `qa_save_scenario_run_as_evidence` cria um passo por execução, com as regras listadas no esperado e no obtido (✔/✘), em vez de um passo por regra repetindo a mesma prova.
