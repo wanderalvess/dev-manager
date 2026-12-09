@@ -36,7 +36,13 @@ export interface ContainerCommandSuggestion {
   maskOutput?: boolean;
 }
 
-const sqlplus = (sql: string) => `sqlplus -s / as sysdba <<'SQL'\nset lines 200 pages 100\n${sql}\nexit\nSQL`;
+/**
+ * O console entra como root (a imagem termina com `USER root`) e `/ as sysdba` só funciona como `oracle`, por isso o
+ * `su -p oracle -c`, o mesmo que os scripts do INFR-Docker usam (`01_env_check.sh`). `$ORACLE_HOME` vem do ENV da
+ * imagem base e o `-p` o preserva.
+ */
+const asOracle = (cmd: string) => `su -p oracle -c "$ORACLE_HOME/bin/${cmd}"`;
+const sqlplus = (sql: string) => `${asOracle('sqlplus -s / as sysdba')} <<'SQL'\nset lines 200 pages 100\n${sql}\nexit\nSQL`;
 const karaf = (cmd: string) => `${WTA_HOME}/bin/client "${cmd}"`;
 
 export const CONTAINER_COMMAND_SUGGESTIONS: ContainerCommandSuggestion[] = [
@@ -135,7 +141,7 @@ export const CONTAINER_COMMAND_SUGGESTIONS: ContainerCommandSuggestion[] = [
     kind: 'wsh',
     maskOutput: true
   },
-  { id: 'oracle-listener', title: 'Listener', description: 'Estado do listener do Oracle.', command: 'lsnrctl status', risk: 'read', kind: 'oracle' },
+  { id: 'oracle-listener', title: 'Listener', description: 'Estado do listener do Oracle.', command: asOracle('lsnrctl status'), risk: 'read', kind: 'oracle' },
   {
     id: 'oracle-sessions',
     title: 'Sessões',

@@ -144,7 +144,7 @@ Proposta: entregar o primeiro, manter o externo como "Abrir no Windows Terminal"
 - **D2** Visão compacta por padrão a partir de quantos containers? (medir o cartão atual.)
 - **D3** Console: texto livre só no Electron e, em servidor/MCP, só catálogo de leitura por id? Comando que altera pede confirmação?
 - **D4** Vale o terminal interativo real (xterm.js + node-pty)? Decidir pelo spike.
-- **D5** Catálogo de comandos do WSH e do Oracle: o do WSH já foi montado a partir do INFR-Docker (caminhos conferidos em `wsh-winthor/Dockerfile` e `entrypoint.sh`); o do Oracle e os dois ainda pedem validação de quem mantém o INFR-Docker.
+- **D5** Catálogo de comandos do WSH e do Oracle: o do WSH já foi montado a partir do INFR-Docker (caminhos conferidos em `wsh-winthor/Dockerfile` e `entrypoint.sh`); o do Oracle foi corrigido para rodar como o usuário `oracle` (a imagem termina como root); os dois ainda pedem validação de quem mantém o INFR-Docker.
 - **D6** Onde persistir preferências (mesmo mecanismo de outras telas).
 
 ## 10. Riscos
