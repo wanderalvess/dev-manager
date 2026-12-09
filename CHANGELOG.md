@@ -4,6 +4,17 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.97.0] - 2026-12-09
+### Adicionado
+- **Complementos para a integração do PDV**: em *Ambiente WinThor → Local (Windows) → Assistente do ambiente*, um bloco novo mostra se o SiTef de demonstração, o Servidor de Faturamento (2099) e os serviços do PDVSync estão instalados e instala cada um sem telas. Clique em *Escolher arquivo e instalar* e aponte o arquivo que você recebeu do time (não há endereço público para baixar). Do PDVSync o Hub confere antes o Node.js 16+ e o .NET 6, copia o pacote para `C:\PdvSync` e roda o roteiro de serviços dele. Ao terminar, o Hub lista o que ainda fica com você (token do SiTef, variáveis de ambiente e inquilino do PDVSync, atualização de estruturas do 2099). O PDV Omni fica de fora: ele é instalado pelo BUS. Precisa do Hub como administrador.
+- **Ambiente WinThor local no Windows** (já estava no aplicativo desde a 1.96.0, sem ter sido anunciado): a tela *WinThor & WSL* passou a se chamar *Ambiente WinThor* e o seletor de ambiente tem a opção *Local (Windows)*, para quem roda Oracle, WTA e WSH como serviços do Windows. Nela dá para ver o estado de cada peça, ligar tudo na ordem (banco, WTA, WSH), ligar só o banco (para quem sobe o WTA pelo `karaf.bat`), parar, e ligar ou parar cada peça pelo cartão.
+- **Assistente do ambiente local**: confere o que está instalado no Windows (serviços, pasta e portas do WTA, `tnsnames.ora`, configuração do WSH) e diz o que falta.
+- **Instalar o WTA e o WSH pelo Hub**: sem WTA ou WSH instalado, o assistente pede só o que o instalador pediria (banco, loja, empresa, portas e pasta) e instala sem telas com o instalador oficial, ou abre o instalador e mostra o que digitar em cada tela. Os dados ficam lembrados nas Configurações; a senha do banco vem de uma conexão salva em *Banco de Dados* ou é digitada na hora.
+- **Atualizar o WSH local**: o assistente baixa o instalador da versão escolhida, troca o jar com o serviço parado, guarda o anterior ao lado e permite voltar a ele.
+
+### Alterado
+- **Instalação do WSH sem telas confere o instalador antes de rodar**: versões antigas do instalador (a 1.35, por exemplo) pedem dados diferentes. Nesse caso o Hub avisa e manda usar *Baixar e abrir o instalador*, em vez de tentar e falhar.
+
 ## [1.96.1] - 2026-12-09
 ### Corrigido
 - **Relatório de evidências de API mais legível**: o corpo da requisição e da resposta aparece como JSON formatado (antes vinha como texto JSON escapado, cheio de `\n` e `\"`). No PDF, uma prova grande não pula mais inteira para a página seguinte deixando um espaço em branco.
