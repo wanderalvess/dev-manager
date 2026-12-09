@@ -6,8 +6,24 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 
 ## [Não lançado]
 ### Adicionado
-- **Evidências de API pelo MCP**: salve uma execução da Validação de API como sessão editável na tela *Evidências* e como relatório HTML na pasta `evidencias`.
-- **Autenticação WTA nas tools HTTP do MCP**: `http_send_request` pode usar as credenciais e o token salvos nas Configurações, sem exigir que senha ou token sejam enviados pelo assistente.
+- **Containers: achar o container certo**: uma barra fixa no topo da lista filtra por texto, estado (inclusive *Com problema*: reiniciando ou parado com código de saída diferente de 0), tipo (Oracle, WTA, WSH) e ambiente (`oracle-develop`, `wta-develop` e `wsh-develop` são o ambiente *develop*), e ordena por ambiente, nome, estado, CPU, memória ou mais recente. `/` vai para a busca e `Esc` limpa; os filtros ficam salvos. Os contadores de rodando e parados viraram os botões de estado.
+- **Containers: tabela compacta e agrupar por ambiente**: um container por linha, com estado, ambiente e papel, portas, CPU, memória e ações (a partir de 8 containers é o padrão, e dá para voltar aos cartões). *Por ambiente* separa a lista em seções, cada uma com *Subir ambiente* (banco, WTA, WSH) e *Parar ambiente* (ordem inversa). Com containers na tela, o painel de Grupos começa recolhido.
+- **Containers: ações em lote só no que o filtro mostra**: *Selecionar todos* marca e desmarca apenas os containers visíveis, sem apagar a seleção dos escondidos, e a barra de lote avisa quantos selecionados estão ocultos pelo filtro.
+- **Containers: logs em tela grande**: o modal ocupa quase a tela toda (com tela cheia), a fonte vai de 11 a 18 px, o filtro por nível (ERROR, WARN, INFO, DEBUG, TRACE, com contagem) tem *Ocultar DEBUG/TRACE* para achar os erros de um WTA em TRACE, e as linhas de stack trace seguem o nível da linha de erro. A busca destaca as ocorrências e navega com Enter e Shift+Enter, há janela de tempo (5 min, 1 h, hoje), até 5.000 linhas, e o log avisa quando o Docker já descartou o início. Baixar e copiar levam as linhas mostradas; o escudo copia com senhas e tokens mascarados.
+- **Containers: log ao vivo**: no aplicativo desktop o *Live* acompanha o log de verdade (`docker logs -f`), reconecta sozinho quando o container reinicia e guarda as últimas 20 mil linhas. No navegador continua atualizando a cada 3 s.
+- **Containers: console**: a aba *Console* do modal roda comandos no container (`docker exec`, sem terminal interativo, até 60 s e 2 MB), com histórico, cancelamento e sugestões por tipo: *Falhas no Karaf*, nível de log e arquivos de log no WTA; listener, sessões e locks no Oracle; processos java e redirecionadores, endereço do WTA e versão do jar no WSH. O que só lê roda com um clique; o que altera o container pede confirmação. Para vim ou sqlplus interativo continua o terminal externo.
+- **MCP: `docker_run_read_command`**: roda um comando de leitura do catálogo do console no container, só pelo id, e `docker_get_container_logs` aceita até 5.000 linhas e `since` (`5m`, `1h` ou data).
+- **Evidências de API pelo MCP**: `qa_save_scenario_run_as_evidence` salva uma execução da Validação de API como sessão editável na tela *Evidências* e como relatório HTML na pasta `evidencias`, a partir do id de `qa_list_scenario_runs` ou do `requestId` de `qa_run_api_scenario`. Issue, tipo (`dev` ou `qa`), responsável e versão são opcionais. A chamada não repete a requisição à API e é idempotente: salvar a mesma execução de novo devolve a sessão existente.
+- **Autenticação WTA nas tools HTTP do MCP**: `http_send_request` aceita `authMode` (`none`, `bearer` ou `settings-wta`). Com `settings-wta` usa o login e o token WTA das Configurações e a URL WTA configurada, sem exigir que senha ou token passem pelo assistente.
+
+### Segurança
+- **Console do container**: comando livre só no aplicativo desktop. O navegador e o MCP só executam os comandos de leitura do catálogo, escolhidos por id, nunca texto livre. O que pode trazer senha (como as variáveis de ambiente) sai mascarado, e a sessão copiada também.
+- **Evidências de API**: a prova gravada mascara tokens, senhas e cookies, inclusive em URLs, cabeçalhos, corpos e mensagens de erro de transporte.
+- **Tools HTTP do MCP**: o retorno de `http_send_request` mascara tokens e cabeçalhos de autenticação.
+
+### Corrigido
+- **Containers: console em distro WSL**: o `wsl --` expandia `$VAR`, `$(...)` e crases no WSL antes de chegar ao container (`$(id -un)` voltava o usuário do WSL e `v$session` virava `v`). Os comandos agora chegam ao container como foram escritos.
+- **Containers: comandos do Oracle no console**: rodam como o usuário `oracle`, direto na imagem Oracle Free e com `su -p oracle` na imagem do INFR-Docker, que entra como root. Sem `ps` na imagem, a lista de processos lê `/proc`.
 
 ## [1.92.0] - 2026-12-09
 ### Adicionado
