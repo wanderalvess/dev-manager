@@ -4,6 +4,7 @@
  * "Versão exigida ... Versão instalada"). Aqui fica a parte pura: critérios de pronto, decisões e textos.
  */
 import type { ActiveEnvInfo } from './infrActiveEnv';
+import type { StartCaptureInfo } from './infrStartCapture';
 
 export const ORACLE_READY_TIMEOUT_S = 360;
 export const WTA_READY_TIMEOUT_S = 360;
@@ -31,6 +32,8 @@ export interface StartEnvResult {
   started: string[];
   /** Avisos que não são falha: o WSH que não subiu e por quê... */
   notes: string[];
+  /** Arquivo com o log da subida (sem DEBUG/TRACE), quando a captura rodou */
+  capture?: StartCaptureInfo;
 }
 
 export interface StartPlanItem {

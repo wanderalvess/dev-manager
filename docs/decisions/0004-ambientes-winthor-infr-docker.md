@@ -54,6 +54,16 @@ Verificar mostrava o erro da tentativa anterior e a IA não tinha o que ler. Cad
    "Gerar" virou "Criar" em tudo que a pessoa lê. O "Antes de criar" confere portas fixas, sobras de `wta-`/`wsh-`/
    volume, configuração por versão, imagem que é apelido de outra e jar do WSH.
 
+8. **Por que um WTA caiu (adendo de 2026-12-08, fases 1 a 3 do plano de diagnóstico).** O Hub passa a ler, do `docker inspect`,
+   o código de saída, `OOMKilled`, `FinishedAt` e `State.Error`; do WTA, as linhas do entrypoint (`[ERRO]`...), os erros do
+   `tail` e `log4j2.rootLogger.level` (`docker cp ... - | tar -xO`, que funciona parado). `infrExitCause` dá o veredito.
+   O comando que baixa o nível de log para INFO é só para copiar: altera o container, e o Hub nunca executa comando que
+   altera ambiente. Ao subir um ambiente, o Hub grava o `docker logs -f` de cada container que ele liga em
+   `<pasta de dados>/infr-captures/subida-<ambiente>-<data>.log`, sem DEBUG/TRACE (só a contagem), mascarado, com teto de
+   5 MB por container e os 20 arquivos mais recentes. Antes de ligar o WTA, confere se `DB_USER`, `DB_PASSWORD` e `DB_HOST`
+   estão definidos (só "definida/vazia", nunca o valor); vazio bloqueia, `DB_HOST` que não resolve e serviço que o listener
+   não conhece são só avisos. Os nomes das variáveis e os caminhos do WTA vêm do `entrypoint.sh` lido em 2026-12-08.
+
 ## Regras de trabalho
 
 - Nunca imprimir credenciais (Nexus `usuário:senha@`, `Authorization: Basic` da Central, `DB_PASSWORD`).
@@ -68,3 +78,5 @@ Verificar mostrava o erro da tentativa anterior e a IA não tinha o que ler. Cad
 - Leitura do banco num Oracle XE (o ambiente do Nathan).
 - `docker logs --timestamps` contra um Karaf travado de verdade.
 - Propostas do canvas não feitas: progresso das 5 etapas no Acompanhar e indicador de passo.
+- Fases 1 a 3 do diagnóstico de queda contra containers reais: o roteiro do `docker inspect`, a leitura do nível de log, a captura e a pré-checagem só têm teste com dublês.
+- `DB_SERVICE`/`DB_SID`/`DB_NAME` como nome do serviço no listener e `getent`/`lsnrctl` dentro da imagem do Oracle: suposição.

@@ -12,6 +12,10 @@ interface World {
   login: { ok: boolean; needsCredentials?: boolean; error?: string };
   log?: string;
   dockerError?: string;
+  /** Saída do roteiro de pré-checagem do WTA (vazia = não deu para ler) */
+  preflight?: string;
+  /** Sessão de captura que o Hub abre ao subir */
+  capture?: StartEnvDeps['capture'];
 }
 
 /** Docker, HTTP e relógio simulados: o sleep só avança o relógio. */
@@ -24,6 +28,7 @@ function build(world: World, environment: InfrEnvironment = env) {
     run: async (_distro, script) => {
       commands.push(script);
       if (world.dockerError && script.includes('docker start')) throw new Error(world.dockerError);
+      if (script.includes('base64 -d')) return world.preflight ?? '';
       const start = /docker start (\S+)/.exec(script);
       if (start) startedAt[start[1]] = t;
       const inspect = /docker inspect -f '[^']+' (\S+)/.exec(script);
@@ -40,6 +45,7 @@ function build(world: World, environment: InfrEnvironment = env) {
       return method === 'GET' ? a.root : a.api;
     },
     login: async () => world.login,
+    capture: world.capture,
     sleep: async (ms) => {
       t += ms / 1000;
     },
@@ -196,5 +202,63 @@ describe('InfrStartEnvService', () => {
     expect((await w.service.start({ name: 'a;b' })).success).toBe(false);
     expect((await w.service.start({ name: 'outro' })).error).toContain('wta-outro');
     expect(w.commands).toEqual([]);
+  });
+
+  describe('pré-checagem do WTA e captura do log da subida', () => {
+    const states = { 'oracle-39': up(), 'wta-39': () => ({ state: 'exited' }), 'wsh-39': up() };
+    const world = (extra: Partial<World>): World => ({ state: states, api: () => ({ root: 200, api: 204 }), login: { ok: true }, ...extra });
+    const VARS_OK = '@@env\nDB_USER definida\nDB_PASSWORD definida\nDB_HOST definida\nVALUE DB_HOST oracle-39\n@@resolve\nok\n@@listener\nskip\n@@fim\n';
+
+    it('variável do banco vazia: não liga o WTA e diz qual', async () => {
+      const w = build(world({ preflight: '@@env\nDB_USER vazia\nDB_PASSWORD vazia\nDB_HOST definida\n@@resolve\nskip\n@@listener\nskip\n' }));
+      const res = await w.service.start({ name: '39' });
+      expect(res).toMatchObject({ success: false, failed: 'wta-39' });
+      expect(res.error).toContain('DB_USER, DB_PASSWORD');
+      expect(res.error).toContain('código 1');
+      expect(w.commands.some((x) => x.includes('docker start wta-39'))).toBe(false);
+    });
+
+    it('host que não resolve vira aviso e o WTA sobe', async () => {
+      const w = build(world({ preflight: VARS_OK.replace('@@resolve\nok', '@@resolve\nfail') }));
+      const res = await w.service.start({ name: '39' });
+      expect(res.success).toBe(true);
+      expect(res.notes.join(' ')).toContain('DB_HOST não resolve');
+      expect(w.commands.some((x) => x.includes('docker start wta-39'))).toBe(true);
+    });
+
+    it('leitura vazia da pré-checagem não impede a subida', async () => {
+      const w = build(world({ preflight: '' }));
+      const res = await w.service.start({ name: '39' });
+      expect(res.success).toBe(true);
+      expect(res.notes).toEqual([]);
+    });
+
+    it('WTA que já está no ar não passa pela pré-checagem', async () => {
+      const w = build({ state: { 'oracle-39': up(), 'wta-39': up(), 'wsh-39': up() }, api: () => ({ root: 200, api: 204 }), login: { ok: true }, preflight: '@@env\nDB_USER vazia\n' });
+      expect((await w.service.start({ name: '39' })).success).toBe(true);
+    });
+
+    it('grava a subida: observa só o que o Hub liga e devolve o arquivo, na falha também', async () => {
+      const watched: string[] = [];
+      let finished = 0;
+      const session = {
+        watch: (n: string) => watched.push(n),
+        finish: async () => {
+          finished++;
+          return { path: 'C:/dados/infr-captures/subida-39.log', lines: 12, filtered: 3400, truncated: false };
+        }
+      } as unknown as NonNullable<ReturnType<NonNullable<StartEnvDeps['capture']>>>;
+      const ok = build(world({ preflight: VARS_OK, capture: () => session }));
+      const res = await ok.service.start({ name: '39' });
+      expect(watched).toEqual(['wta-39']);
+      expect(res.capture).toMatchObject({ path: 'C:/dados/infr-captures/subida-39.log', filtered: 3400 });
+
+      const bad = build(world({ preflight: '@@env\nDB_USER vazia\n', capture: () => session }));
+      const failed = await bad.service.start({ name: '39' });
+      expect(failed.success).toBe(false);
+      expect(failed.error).toContain('Log da subida: C:/dados/infr-captures/subida-39.log');
+      expect(failed.error).toContain('3400 linhas DEBUG/TRACE de fora');
+      expect(finished).toBe(2);
+    });
   });
 });
