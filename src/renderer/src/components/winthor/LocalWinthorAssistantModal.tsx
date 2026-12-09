@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 import { AlertTriangle, CheckCircle2, ExternalLink, Info, RefreshCw, Sliders, XCircle } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import type { LocalWinthorState } from '../../hooks/containers/useLocalWinthor';
+import { useLocalWshUpdate } from '../../hooks/containers/useLocalWshUpdate';
+import { LocalWshUpdatePanel } from './LocalWshUpdatePanel';
 import { buildLocalChecklist, localChecklistSummary, LOCAL_DOWNLOADS_URL, LOCAL_WSH_UPDATE_STEPS, type LocalCheckState } from '../../../../shared/localWinthorChecklist';
 
 const STATE_ICON: Record<LocalCheckState, React.ReactNode> = {
@@ -21,11 +23,14 @@ interface LocalWinthorAssistantModalProps {
 
 /**
  * Assistente do ambiente no modo Local: confere o que está instalado no Windows (banco, WTA e WSH), diz o que falta
- * e leva ao download. Não instala nada: o WTA e o WSH têm instalador próprio, e o banco é da infraestrutura.
+ * e leva ao download. Do WSH, baixa e abre o instalador (primeira vez) ou troca o jar (atualização); o WTA tem
+ * instalador próprio e o banco é da infraestrutura.
  */
 export const LocalWinthorAssistantModal: React.FC<LocalWinthorAssistantModalProps> = ({ open, onClose, local }) => {
   const groups = useMemo(() => (local.status?.supported ? buildLocalChecklist(local.status) : []), [local.status]);
   const summary = useMemo(() => localChecklistSummary(groups), [groups]);
+  const { refresh } = local;
+  const wsh = useLocalWshUpdate(open && Boolean(local.status?.supported), () => void refresh());
 
   return (
     <Modal
@@ -34,10 +39,10 @@ export const LocalWinthorAssistantModal: React.FC<LocalWinthorAssistantModalProp
       size="lg"
       icon={<Sliders className="w-4 h-4" />}
       title="Assistente do ambiente local"
-      description="Confere o que está instalado neste Windows e diz o que falta. O Hub não instala o banco, o WTA nem o WSH: cada um tem o seu instalador."
+      description="Confere o que está instalado neste Windows e diz o que falta. O Hub não instala o banco nem o WTA; do WSH ele baixa o instalador e atualiza a versão."
       footer={
         <div className="flex items-center justify-between gap-2 w-full">
-          <button type="button" onClick={() => void local.refresh()} disabled={local.loading} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-sm font-medium text-foreground cursor-pointer disabled:opacity-50">
+          <button type="button" onClick={() => { void local.refresh(); void wsh.reload(); }} disabled={local.loading} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-sm font-medium text-foreground cursor-pointer disabled:opacity-50">
             <RefreshCw className={`w-3.5 h-3.5 ${local.loading ? 'animate-spin' : ''}`} /> Conferir de novo
           </button>
           <button type="button" onClick={onClose} className="h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-semibold cursor-pointer">
@@ -79,7 +84,9 @@ export const LocalWinthorAssistantModal: React.FC<LocalWinthorAssistantModalProp
               </section>
             ))}
 
-            {local.status.wsh.service && (
+            {wsh.available ? (
+              <LocalWshUpdatePanel wsh={wsh} />
+            ) : (
               <section aria-label="Atualizar o WSH" className="rounded-xl border border-border p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-sm font-semibold text-foreground">Atualizar o WSH para uma versão nova</h4>

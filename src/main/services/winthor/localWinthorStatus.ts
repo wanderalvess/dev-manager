@@ -58,6 +58,13 @@ function readWshInstall(wtaRoot: string | undefined): Pick<LocalWinthorStatus['w
   return { root, dbUrl, logFile: fs.existsSync(logFile) ? logFile : undefined };
 }
 
+/** Pasta do WSH instalado neste Windows (para a atualização do jar), ou undefined. */
+export function findLocalWshRoot(settings: Pick<AppSettings, 'karafPath' | 'karafEnvironment'>): string | undefined {
+  if (process.platform !== 'win32') return undefined;
+  const configured = getKarafInstallStatus(settings);
+  return readWshInstall(configured.success && configured.info.found ? configured.info.root : undefined).root;
+}
+
 /** Estado do ambiente WinThor instalado no Windows: serviços do banco, do WTA e do WSH e as portas do WTA. */
 export async function getLocalWinthorStatus(settings: Pick<AppSettings, 'karafPath' | 'karafEnvironment' | 'oracleTnsnamesPath'>): Promise<LocalWinthorStatusResponse> {
   if (process.platform !== 'win32') {

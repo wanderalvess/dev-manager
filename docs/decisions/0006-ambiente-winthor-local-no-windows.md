@@ -46,7 +46,7 @@ O que o Hub precisa respeitar:
    detecção, mas a pasta fica em Configurações (regra de caminhos do AGENTS.md).
 5. **"Subir WinThor" no modo local** inicia os serviços na ordem, esperando cada porta responder. Para Dev, a opção
    de subir o WTA pelo `karaf.bat` em debug no lugar do serviço.
-6. **O Hub não instala o que tem instalador próprio.** No modo local o assistente confere o que falta e leva ao
+6. **O Hub não instala o que tem instalador próprio** (revisto para o WSH em "Instalação semiautônoma", abaixo). No modo local o assistente confere o que falta e leva ao
    download (Central de Controle exige login); não baixa nem roda instalador em silêncio. Parar ou iniciar serviço
    pede elevação e confirmação.
 7. **Só no modo containers:** backups da distro, terminal do WSL, criar ambiente e nova versão pelos scripts do
@@ -123,3 +123,27 @@ O que o Hub precisa respeitar:
   instalador do WSH pela versão (o Hub já sabe a URL pública para o modo containers).
 - Lógica pura em `src/shared/localWinthorChecklist.ts` (com teste); a janela em
   `components/winthor/LocalWinthorAssistantModal.tsx`.
+
+## Instalação semiautônoma: WSH (2026-12-09)
+
+O time pediu uma instalação em que a pessoa informa só o necessário. Começou pelo WSH, onde o Hub já tinha quase
+tudo do modo containers (lista de versões publicadas, download do instalador, leitura do jar de dentro dele).
+
+- **Atualizar o WSH local é feito pelo Hub**, sem rodar instalador: baixa o instalador oficial (ou usa um `.exe`/`.jar`
+  escolhido), tira o jar, confere que é o WSH e a versão, para o serviço, copia o jar atual para
+  `winthor-integracao-core.jar.bak-<versão>`, grava o novo e liga o serviço. É o que a opção 3 do instalador faz; o
+  `dbConfig.properties` não é tocado. Há volta ao backup mais recente.
+- **A primeira instalação continua nas telas do instalador**: o Hub baixa a versão escolhida e abre o arquivo; a
+  pessoa escolhe a opção 1 e informa o banco. Rodar o instalador (IzPack) sem telas é possível em tese, mas não foi
+  testado e fica em aberto.
+- Se o Windows recusa parar o serviço, nada é trocado. Se o serviço não confirma que subiu (marcador
+  `Started WinthorSmartHubeApplication` no log), o resultado mostra o fim do log e oferece a volta.
+- As features que a versão nova exige do WTA são mostradas, mas a conferência contra o WTA local é manual (rotina
+  801); no modo containers o Hub confere sozinho.
+- Só no aplicativo desktop. No painel web o assistente mostra o passo a passo manual.
+- Arquivos: `src/shared/localWshUpdate.ts`, `src/main/services/wsh/LocalWshUpdateService.ts` (com teste, dependências
+  injetadas) e `components/winthor/LocalWshUpdatePanel.tsx`.
+
+**Em aberto desta parte:** o nome e o lugar do jar numa instalação real (assumido `winthor-integracao-core.jar` na
+raiz da pasta do WSH); o instalador do WTA (se aceita rodar sem telas e se há endereço direto de download); instalar
+o WSH sem telas.
