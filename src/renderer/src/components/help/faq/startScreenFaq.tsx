@@ -7,7 +7,7 @@ export function getStartScreenFaq(): FaqItem[] {
       id: 'start-screen-jira',
       question: 'O que aparece na tela de início e como ligo o Jira nela?',
       category: 'Tela de início',
-      tags: ['tela de início', 'início', 'abertura', 'jira', 'sprint', 'worklog', 'horas', 'issues', 'continuar de onde parou', 'clima', 'tela ao entrar', 'aba inicial', 'ultima aba'],
+      tags: ['tela de início', 'início', 'abertura', 'jira', 'sprint', 'worklog', 'horas', 'issues', 'continuar de onde parou', 'retomar', 'repositórios', 'clima', 'cidade', 'goiânia', 'open-meteo', 'tela ao entrar', 'aba inicial', 'ultima aba'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
@@ -30,8 +30,20 @@ export function getStartScreenFaq(): FaqItem[] {
           <p>
             Só leitura: o Hub não altera nada no Jira. A consulta fica guardada por 5 minutos, o token nunca aparece na tela e a descrição e os
             comentários das issues não são lidos. Dá para ligar o Jira também na etapa <strong className="text-foreground">Tela de início</strong> do
-            onboarding. Sem fonte Jira, a tela mostra seus módulos mais usados na semana (cada um abre a sua aba) e as barras da semana contam as
-            automações do Hub.
+            onboarding.
+          </p>
+          <p>
+            <strong className="text-foreground">Sem fonte Jira</strong>, o primeiro cartão mostra em <strong className="text-foreground">Retomar</strong> os
+            repositórios com alterações ainda sem commit (o clique abre o Git) e, abaixo, seus módulos mais usados na semana, cada um abrindo a sua aba.
+            As barras da semana contam as automações do Hub; numa semana ainda sem nenhuma, o cartão sugere por onde começar, com o tempo que cada
+            tarefa costuma levar à mão (uma estimativa, não uma medição). O cartão <strong className="text-foreground">Jira · opcional</strong> convida
+            a ligar o Jira e some de vez no <strong className="text-foreground">X</strong>. Sem ambiente WinThor, <strong className="text-foreground">Criar
+            um ambiente</strong> leva à tela WinThor &amp; WSL.
+          </p>
+          <p>
+            <strong className="text-foreground">Clima:</strong> começa em Goiânia. <strong className="text-foreground">Trocar cidade</strong> muda o lugar;
+            salvar o campo vazio desliga o clima, e o link <strong className="text-foreground">Clima desligado · ligar</strong> no rodapé liga de novo.
+            Só o nome da cidade vai para o Open-Meteo; com o clima desligado, nada é consultado.
           </p>
           <p>
             <strong className="text-foreground">Para onde o Entrar no Hub leva:</strong> a aba escolhida em{' '}
@@ -49,7 +61,7 @@ export function getStartScreenFaq(): FaqItem[] {
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
             Toda vez que o Hub abre, ele mostra a abertura: o logo se montando e as áreas do Hub ficando prontas, uma a uma. Ela só começa
-            depois de a janela aparecer e dura cerca de 2 segundos (um pouco mais na primeira vez). Em seguida você cai na{' '}
+            depois de a janela aparecer e dura cerca de 3 segundos (um pouco mais na primeira vez), com uma pausa curta no fim antes de trocar de tela. Em seguida você cai na{' '}
             <strong className="text-foreground">tela de início</strong>.
           </p>
           <ul className="list-disc pl-4 space-y-1">

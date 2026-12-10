@@ -45,7 +45,7 @@ export const ContainerTopologyBus: React.FC<ContainerTopologyBusProps> = ({
   if (!showTopologyBus) return null;
 
   return (
-    <div className="mx-7 mt-3 bg-card border border-border rounded-[14px] p-4 shadow-xs space-y-3">
+    <div className="@container mx-7 mt-3 bg-card border border-border rounded-[14px] p-4 shadow-xs space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2.5">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
@@ -73,8 +73,8 @@ export const ContainerTopologyBus: React.FC<ContainerTopologyBusProps> = ({
         </div>
       </div>
 
-      {/* Nós Interconectados da Topologia */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-stretch relative">
+      {/* Pela largura do painel, não da janela: com o menu lateral aberto, quatro colunas a 1024 px espremiam selos e botões */}
+      <div className="grid grid-cols-1 @xl:grid-cols-2 @5xl:grid-cols-4 gap-3 items-stretch relative">
         <TopologyHostNode
           selectedDistro={selectedDistro}
           daemonStatus={daemonStatus}

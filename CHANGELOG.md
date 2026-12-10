@@ -4,6 +4,23 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Adicionado
+- **Tela de início sem Jira**: o primeiro cartão ganhou *Retomar*, com os repositórios que têm alterações sem commit (o clique abre o Git), e os atalhos dos módulos agora trazem ícone e uma linha dizendo o que cada um faz. Numa semana ainda sem automações, *Sua semana* troca o gráfico zerado por sugestões de por onde começar, com o tempo que cada tarefa costuma levar à mão (estimativa). Sem ambiente WinThor, *Criar um ambiente* leva à tela WinThor & WSL. O cartão *Jira · opcional* convida a ligar o Jira e some de vez no X.
+- **Clima já ligado em Goiânia**: quem nunca escolheu cidade vê o clima de Goiânia. *Trocar cidade* muda o lugar, salvar o campo vazio desliga, e o link *Clima desligado · ligar* no rodapé religa. Só o nome da cidade vai para o Open-Meteo.
+
+### Alterado
+- **Abertura mais calma**: dura cerca de 3 segundos para quem já usa o Hub (antes, 2) e segura a tela pronta por meio segundo antes de trocar. O brilho do logo deixou de ser cortado no meio. `Esc` continua pulando.
+- **Fontes do Hub**: Plus Jakarta Sans e JetBrains Mono passam a ser de fato as fontes da interface e vêm dentro do aplicativo, sem depender do Google Fonts (funciona offline e atrás de proxy).
+- **Menu lateral**: o atalho `Alt+N` aparece só no item sob o mouse, e os nomes compridos (*Catálogo de Rotinas*, *Documentação Semântica*) deixaram de ser cortados.
+
+### Corrigido
+- **Tela de início**: a grade não troca mais de desenho quando a resposta do Jira chega, e uma falha na leitura do Jira deixou de ficar em "Lendo suas issues..." para sempre. Sem Jira, os cartões têm a altura do conteúdo em vez de esticarem em branco.
+- **Troca de tema**: o texto levava mais de um segundo para chegar à cor nova; agora muda junto com o fundo.
+- **WinThor & WSL em janela estreita**: a topologia passa a duas colunas quando falta largura, e os selos *PARADO* e *NÃO CRIADO* não saem mais dos cartões.
+- **Ambiente Dev**: etapa desativada fica marcada por borda tracejada e nome riscado, sem apagar os botões *Subir* e *Parar*, que continuam clicáveis.
+- **Deploy e Logs**: *Marcar todas*, *Montar fila* e *Editar etapas* ficaram mais fáceis de clicar, e o texto de exemplo da busca de logs não é mais cortado.
+
 ## [1.94.0] - 2026-12-09
 ### Adicionado
 - **Assistente INFR: inspeção SSL**: o erro `PKIX path building failed` (rede com proxy que reassina o HTTPS) agora é uma falha conhecida: o diagnóstico explica a causa (a CA da empresa não está no `cacerts` do JDK do container) e a correção sem passo manual, importando a CA pela pasta de certificados do INFR-Docker (`--ca-certs` no WTA e `CA_CERTS_DIR` no WSH).

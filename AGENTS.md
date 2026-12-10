@@ -360,7 +360,9 @@ para copiar: o Hub nunca o executa.
 ## Consistência de Design e Design System
 
 - **Manter sempre o design visual do sistema**:
-  - Respeitar a identidade visual escura do Hub Manager (paleta Tailwind, classes `cockpit-panel`, `bg-card`, `border-border`, tokens semânticos `primary`, `foreground`, `muted-foreground`).
+  - Respeitar a identidade visual do Hub Manager nos dois modos (claro e escuro) e nos seis temas; uma instalação nova abre no tema Papel claro. Use só tokens semânticos (`bg-card`, `border-border`, `primary`, `foreground`, `muted-foreground`, `success`/`warning`/`danger`/`info`) e confira a tela nova no claro e no escuro.
+  - Fontes: Plus Jakarta Sans (texto) e JetBrains Mono (`font-mono`), empacotadas via `@fontsource-variable` e ligadas em `--font-sans`/`--font-mono` no `@theme` do [index.css](src/renderer/src/index.css). Não volte a carregar fonte de CDN (o CSP só aceita `'self'`) nem a definir a família em `@layer base`: as utilities `font-sans`/`font-mono` vencem.
+  - Não coloque `color`, `fill` ou `stroke` na transição global de `*`: são herdadas e a troca de tema passa a demorar mais de um segundo. Cor de texto animada é `transition-colors` no próprio elemento.
   - Não introduzir elementos ou componentes com estilos desconexos ("AI slop", botões fora do padrão, fontes não mono onde se espera mono, ou quebras de alinhamento).
   - Manter consistência nos ícones (`lucide-react`), densidade de dados, estados de loading, tooltips e feedback sonoro/visual (toasts).
 

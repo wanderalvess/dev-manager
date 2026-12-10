@@ -61,8 +61,13 @@
   --color-karaf-500: #e65100;
   --color-karaf-600: #bf360c;
 
-  /* Mesma pilha do Tailwind 3 (a 4.x padrão começa por -apple-system). */
-  --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  /*
+    Fontes do app, empacotadas (@fontsource-variable, importadas no main.tsx): funcionam offline e atrás de proxy.
+    Ficam aqui, no tema, porque font-sans e font-mono são utilities e vencem qualquer regra de @layer base: definidas
+    só no body, as duas fontes nunca chegavam a ser usadas. O resto é a pilha do Tailwind 3, de reserva.
+  */
+  --font-sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
   --text-2xs: 0.75rem;
   --text-2xs--line-height: 1rem;
@@ -132,8 +137,8 @@
   .light.theme-default,
   html.theme-default:not(.dark),
   .theme-default:not(.dark) {
-    --app-font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --app-font-mono: 'JetBrains Mono', monospace;
+    --app-font-sans: var(--font-sans);
+    --app-font-mono: var(--font-mono);
 
     /* Base Cockpit Âmbar Light (Warm Industrial Parchment & Aerospace Amber) */
     --background: 32 30% 93%;
@@ -459,8 +464,13 @@
  * as utilities (transition-*, duration-*), o que não acontecia no 3.
  */
 @layer base {
+  /*
+   * Sem color, fill e stroke: são herdadas, e com a transição em todo elemento cada nível da árvore recomeçava a sua
+   * quando o pai mudava. Ao trocar de tema o texto levava mais de um segundo para chegar à cor nova. Quem precisa
+   * animar a cor do texto usa transition-colors no próprio elemento.
+   */
   *, *::before, *::after {
-    transition-property: background-color, border-color, color, fill, stroke, box-shadow, transform;
+    transition-property: background-color, border-color, box-shadow, transform;
     transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
     transition-duration: 200ms;
   }

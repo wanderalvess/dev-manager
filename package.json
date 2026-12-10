@@ -59,6 +59,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
