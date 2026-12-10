@@ -374,6 +374,15 @@ export const normalizeJiraKey = (key: string): string | null => {
 };
 
 /** A chave do Jira embutida no nome da tarefa (ex.: "WT-123 ajuste"), para sugerir o destino da publicação. */
+const ZEPHYR_KEY_RE = /^[A-Z][A-Z0-9_]{1,20}-([TC])\d{1,9}$/;
+
+/** Chaves do Zephyr (caso PROJ-T123, ciclo PROJ-C123) parecem do Jira mas não são issues: o Jira não as encontra. */
+export function zephyrKeyKind(key: string): 'case' | 'cycle' | null {
+  const m = ZEPHYR_KEY_RE.exec(key.trim().toUpperCase());
+  if (!m) return null;
+  return m[1] === 'T' ? 'case' : 'cycle';
+}
+
 export function guessJiraKey(task: string): string {
   return /\b[A-Za-z][A-Za-z0-9_]{1,20}-\d{1,9}\b/.exec(task)?.[0].toUpperCase() ?? '';
 }
