@@ -4,9 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
-## [Não lançado]
+## [1.98.0] - 2026-12-09
 ### Adicionado
 - **Tela de início sem Jira**: o primeiro cartão ganhou *Retomar*, com os repositórios que têm alterações sem commit (o clique abre o Git), e os atalhos dos módulos agora trazem ícone e uma linha dizendo o que cada um faz. Numa semana ainda sem automações, *Sua semana* troca o gráfico zerado por sugestões de por onde começar, com o tempo que cada tarefa costuma levar à mão (estimativa). Sem ambiente WinThor, *Criar um ambiente* leva à tela WinThor & WSL. O cartão *Jira · opcional* convida a ligar o Jira e some de vez no X.
+- **Assistente INFR: CA do proxy ao criar ambiente de nova versão**: o campo *Pasta da CA do proxy (opcional)* recebe o caminho na distro com o certificado raiz da rede (`*.crt`, `*.pem` ou `*.cer`). O comando gerado exporta `CA_CERTS_DIR`, e o WTA e o WSH importam a CA no truststore a cada boot. Use quando a rede faz inspeção SSL; exige a imagem com o entrypoint novo do INFR-Docker.
 - **Clima já ligado em Goiânia**: quem nunca escolheu cidade vê o clima de Goiânia. *Trocar cidade* muda o lugar, salvar o campo vazio desliga, e o link *Clima desligado · ligar* no rodapé religa. Só o nome da cidade vai para o Open-Meteo.
 
 ### Alterado
