@@ -253,6 +253,10 @@ export interface EvidenceSession {
   tester?: string;
   /** Texto livre: versão da rotina, branch, ambiente de homologação etc. */
   environment?: string;
+  /** Objetivo do caso de teste (importado do Zephyr ou digitado). */
+  objective?: string;
+  /** Pré-condição do caso de teste (importada do Zephyr ou digitada). */
+  precondition?: string;
   /** Links opcionais (PRs das versões, vídeos externos, URL da API): vão para o relatório e para o comentário do Jira. */
   links?: EvidenceLink[];
   steps: EvidenceStep[];
@@ -279,6 +283,8 @@ export interface EvidenceSessionInput {
   kind: EvidenceKind;
   tester?: string;
   environment?: string;
+  objective?: string;
+  precondition?: string;
   links?: EvidenceLink[];
 }
 

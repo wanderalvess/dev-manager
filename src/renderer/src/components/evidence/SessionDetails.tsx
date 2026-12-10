@@ -12,7 +12,7 @@ const LABEL = 'text-xs font-medium text-muted-foreground';
  * Cada campo grava ao sair dele; o resumo na linha fechada mostra o que está valendo.
  */
 export const SessionDetails: React.FC<{ session: EvidenceSession; onUpdate: (patch: Partial<EvidenceSessionInput>) => void }> = ({ session, onUpdate }) => {
-  const commit = (field: 'task' | 'title' | 'tester' | 'environment', current: string | undefined) => (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const commit = (field: 'task' | 'title' | 'tester' | 'environment' | 'objective' | 'precondition', current: string | undefined) => (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (e.target.value.trim() !== (current ?? '')) onUpdate({ [field]: e.target.value });
   };
   const linkCount = session.links?.length ?? 0;
@@ -51,6 +51,14 @@ export const SessionDetails: React.FC<{ session: EvidenceSession; onUpdate: (pat
         <div className="space-y-1.5 md:col-span-2">
           <label className={LABEL}>Ambiente</label>
           <textarea className={TEXTAREA} rows={2} defaultValue={session.environment ?? ''} placeholder="Versão / branch / banco" onBlur={commit('environment', session.environment)} />
+        </div>
+        <div className="space-y-1.5 md:col-span-2">
+          <label className={LABEL}>Objetivo</label>
+          <textarea className={TEXTAREA} rows={2} defaultValue={session.objective ?? ''} placeholder="O que o teste quer comprovar" onBlur={commit('objective', session.objective)} />
+        </div>
+        <div className="space-y-1.5 md:col-span-2">
+          <label className={LABEL}>Pré-condição</label>
+          <textarea className={TEXTAREA} rows={3} defaultValue={session.precondition ?? ''} placeholder="Parametrizações, dados e estado necessários antes dos passos" onBlur={commit('precondition', session.precondition)} />
         </div>
         <div className="space-y-1.5 md:col-span-2">
           <label className={LABEL}>Links (opcional): PR das versões, vídeos, URL da API</label>

@@ -1,13 +1,13 @@
 import { getSharedCredential } from '../../../shared/integrationCredentials';
 import { buildZephyrExecutionBody } from '../../../shared/evidenceZephyrResult';
-import { zephyrDcStepsToCaseSteps, type EvidenceCaseStep, type ZephyrDcTestStep } from '../../../shared/evidenceCaseSteps';
+import { htmlToPlainText, zephyrDcStepsToCaseSteps, type ZephyrCaseImport, type ZephyrDcTestStep } from '../../../shared/evidenceCaseSteps';
 import type { EvidenceSessionStore } from './sessionStore';
 import type { EvidenceServiceDeps } from './dependencies';
 
 export class EvidenceZephyrService {
   constructor(private readonly sessions: EvidenceSessionStore, private readonly deps: EvidenceServiceDeps) {}
 
-  async fetchZephyrCaseSteps(caseKey: string): Promise<{ key: string; name: string; steps: EvidenceCaseStep[] }> {
+  async fetchZephyrCaseSteps(caseKey: string): Promise<ZephyrCaseImport> {
     const key = caseKey.trim().toUpperCase();
     if (!/^[A-Z][A-Z0-9_]*-T\d+$/.test(key)) throw new Error('Chave de caso inválida. Use o formato PROJETO-T123.');
     const cred = getSharedCredential(this.deps.getSettings(), 'zephyr');
@@ -28,10 +28,11 @@ export class EvidenceZephyrService {
     if (res.status === 403) throw new Error(`Sem permissão para ler o caso ${key} no Zephyr (HTTP 403).`);
     if (res.status === 404) throw new Error(`Caso ${key} não encontrado no Zephyr.`);
     if (!res.ok) throw new Error(`O Zephyr respondeu HTTP ${res.status} ao buscar ${key}.`);
-    const body = (await res.json()) as { name?: unknown; testScript?: { steps?: ZephyrDcTestStep[] } };
+    const body = (await res.json()) as { name?: unknown; objective?: unknown; precondition?: unknown; testScript?: { steps?: ZephyrDcTestStep[] } };
     const steps = zephyrDcStepsToCaseSteps(Array.isArray(body.testScript?.steps) ? body.testScript.steps : []);
     if (steps.length === 0) throw new Error(`O caso ${key} não tem passos cadastrados no Zephyr.`);
-    return { key, name: typeof body.name === 'string' ? body.name : key, steps };
+    const plain = (v: unknown) => (typeof v === 'string' ? htmlToPlainText(v).slice(0, 4000) || undefined : undefined);
+    return { key, name: typeof body.name === 'string' ? body.name : key, objective: plain(body.objective), precondition: plain(body.precondition), steps };
   }
 
   async publishZephyrExecution(id: string, input: { cycleKey: string; caseKey: string; confirmed: boolean }): Promise<{ status: string; cycleKey: string; caseKey: string }> {

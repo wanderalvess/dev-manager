@@ -7,6 +7,15 @@ export interface EvidenceCaseStep {
   zephyrIndex?: number;
 }
 
+/** Caso do Zephyr lido para virar evidência: nome, objetivo e pré-condição (texto puro) e os passos. */
+export interface ZephyrCaseImport {
+  key: string;
+  name: string;
+  objective?: string;
+  precondition?: string;
+  steps: EvidenceCaseStep[];
+}
+
 export const CASE_STEPS_MAX = 100;
 const TITLE_MAX = 200;
 const FIELD_MAX = 2000;

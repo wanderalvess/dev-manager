@@ -64,7 +64,9 @@ const header = (session: EvidenceSession): string[] => {
       ? `- **Resultado:** ${ICON[summary.verdict]} ${RESULT_LABEL[summary.verdict]} (${summary.passed} aprovados, ${summary.failed} reprovados, ${summary.pending} pendentes de ${summary.total} passos)`
       : `- **Passos:** ${summary.total}`,
     session.tester && `- **Responsável:** ${oneLine(session.tester, 80)}`,
-    session.environment && `- **Ambiente:** ${oneLine(session.environment, 200)}`
+    session.environment && `- **Ambiente:** ${oneLine(session.environment, 200)}`,
+    session.objective && `- **Objetivo:** ${oneLine(session.objective, 300)}`,
+    session.precondition && `- **Pré-condição:** ${oneLine(session.precondition, 300)}`
   ].filter(Boolean) as string[];
   lines.push(...facts);
   const links = (session.links ?? []).flatMap((l) => {
