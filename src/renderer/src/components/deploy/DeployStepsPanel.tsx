@@ -85,7 +85,7 @@ export const DeployStepsPanel: React.FC<DeployStepsPanelProps> = ({
               type="button"
               onClick={() => onToggleAllSteps(!allEnabled)}
               disabled={isBusy}
-              className="text-2xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              className="min-h-7 px-1.5 rounded-md text-2xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
               {allEnabled ? 'Desmarcar todas' : 'Marcar todas'}
             </button>
@@ -95,7 +95,7 @@ export const DeployStepsPanel: React.FC<DeployStepsPanelProps> = ({
               onClick={onBuildQueue}
               disabled={!activeProfile || isBusy}
               title="Escolher projetos do workspace e gerar as etapas de build na ordem de dependência"
-              className="text-2xs text-primary hover:underline flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+              className="min-h-7 px-1.5 rounded-md text-2xs text-primary hover:bg-primary/10 flex items-center gap-1 disabled:opacity-50 cursor-pointer"
             >
               <ListOrdered className="w-3 h-3" /> Montar fila
             </button>
@@ -103,7 +103,7 @@ export const DeployStepsPanel: React.FC<DeployStepsPanelProps> = ({
           <button
             onClick={onEditSteps}
             disabled={!activeProfile || isDeploying}
-            className="text-2xs text-primary hover:underline flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+            className="min-h-7 px-1.5 rounded-md text-2xs text-primary hover:bg-primary/10 flex items-center gap-1 disabled:opacity-50 cursor-pointer"
           >
             <Pencil className="w-3 h-3" /> Editar etapas
           </button>

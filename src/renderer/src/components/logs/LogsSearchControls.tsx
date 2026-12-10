@@ -53,7 +53,7 @@ export const LogsSearchControls: React.FC<LogsSearchControlsProps> = ({
         type="text"
         value={filterText}
         onChange={(e) => onFilterTextChange(e.target.value)}
-        placeholder={searchMode === 'find' ? 'Localizar no log (Ctrl+F)...' : 'Filtrar linhas (Ctrl+F)...'}
+        placeholder={searchMode === 'find' ? 'Localizar (Ctrl+F)' : 'Filtrar (Ctrl+F)'}
         className="w-full pl-8 pr-28 h-9 bg-card border border-input rounded-[10px] text-[13px] font-mono focus:outline-hidden focus:ring-2 focus:ring-ring transition-colors"
       />
 

@@ -115,7 +115,9 @@ Detalhe e evidência em `docs/plano-diagnostico-queda-wta-infr.md`, seções 1 e
 
 ## 11. Resultado da implementação (2026-12-09) e o que sobra
 
+- **Feito (2026-12-09):** campo "Pasta da CA do proxy" nos Ajustes da Nova versão; o Hub roda `export CA_CERTS_DIR=<pasta> && ./new_version_env.sh ...`, e o `wta_setup.sh`/`wsh_setup.sh` de dentro montam a pasta.
+
 - **Descobertas no INFR-Docker:** o `wsh-winthor/Dockerfile` já copiava `certs/netskope-totvs-root.crt`, que não está no repositório: o build quebrava para quem não tinha o arquivo. Agora a pasta `certs/` é opcional. O WSH é imagem pré-construída (`docker load`), então o import no boot e a pasta montada cobrem ambientes existentes (D4). `/opt/pcsist` é volume: o nível de log TRACE vive nele e sobrevive à recriação, por isso o boot o baixa para INFO (a imagem já nasce em INFO).
 - **Decidido:** D2 os dois (build do WSH e boot de ambos); o build do WTA não importa (o import no boot basta e evita mexer em cinco Dockerfiles de distro além do `COPY`). D3 `update_db_params` continua em todo boot (o comentário do entrypoint o declara intencional), só passou a mostrar os erros.
 - **`HEALTHCHECK`:** só a porta 8080 (`nc`), como o próprio entrypoint espera; a rota de login não foi usada por não ser conhecida.
-- **Pendente:** D1 (onde guardar o certificado e quem o fornece: a pasta `wsh-winthor/certs/*.crt` está no `.gitignore` até a TI confirmar); conferir a impressão digital da raiz com a TI; testar contra o proxy real (Netskope) e a chamada do PDVSYNC; enviar o commit do INFR-Docker ao remoto (TFS) e reconstruir as imagens; opção na tela de criação do Hub para passar `--ca-certs` (hoje só por `CA_CERTS_DIR` no shell); log persistido em arquivo (só aumentamos o `json-file`).
+- **Pendente:** D1 (onde guardar o certificado e quem o fornece: a pasta `wsh-winthor/certs/*.crt` está no `.gitignore` até a TI confirmar); conferir a impressão digital da raiz com a TI; testar contra o proxy real (Netskope) e a chamada do PDVSYNC; enviar o commit do INFR-Docker ao remoto (TFS) e reconstruir as imagens; log persistido em arquivo (só aumentamos o `json-file`).

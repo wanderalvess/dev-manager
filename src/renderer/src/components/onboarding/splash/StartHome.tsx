@@ -4,6 +4,7 @@ import { REST_OPTIONS, readRestMinutes, writeRestMinutes } from '../../../hooks/
 import type { ChangelogHighlight } from '../../../utils/changelogUtils';
 import type { StartScreenData } from './useStartScreenData';
 import { SplashStartPanel } from './SplashStartPanel';
+import { StartWeatherOffLink } from './StartInviteCards';
 import { greeting } from './startScreenUtils';
 import { heroSummary } from './startHomeUtils';
 
@@ -114,7 +115,10 @@ export const StartHome: React.FC<StartHomeProps> = ({ data, news, appVersion, re
       </section>
       <SplashStartPanel data={data} news={news} onOpenTab={onOpenTab} onWhatsNew={onWhatsNew} />
       <footer className="shrink-0 flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 text-xs text-muted-foreground">
-        <RestModeToggle />
+        <span className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+          <RestModeToggle />
+          <StartWeatherOffLink data={data} />
+        </span>
         <span className="hidden sm:inline">
           <kbd className="px-1.5 py-0.5 rounded-md border border-border bg-card font-mono text-2xs">Alt+I</kbd> volta para esta tela de qualquer lugar
         </span>

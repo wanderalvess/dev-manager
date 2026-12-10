@@ -86,9 +86,8 @@ container não conhece a CA da empresa. O INFR-Docker (branch `feature/imagem-po
   a imagem de certificados, mas o `entrypoint.sh` novo só existe em imagens construídas depois da mudança.
 
 No Hub: a falha 17 do catálogo (`infrAiKnownFailures.ts`) reconhece o erro e aponta a correção, e a aba Verificar ganhou os
-comandos `truststore-wta` e `truststore-wsh` (só leitura: listam os aliases `ca-*`). **O Hub ainda não passa `--ca-certs`** aos
-scripts (por isso `infrScriptSupport` não o exige): a pasta vai pelo `CA_CERTS_DIR` do shell que roda o `new_version_env.sh`.
-Uma opção na tela de criação fica para depois.
+comandos `truststore-wta` e `truststore-wsh` (só leitura: listam os aliases `ca-*`). O Hub exporta `CA_CERTS_DIR` (campo "Pasta da CA do proxy" da Nova versão) antes de chamar os
+scripts, como variável e não como opção (por isso `infrScriptSupport` não exige `--ca-certs`).
 
 O endurecimento do WTA vai junto: o `tail` dos logs deixou de ser o processo principal (laço com trap de SIGTERM), TRACE/DEBUG
 herdado do volume cai para INFO (salvo `WTA_LOG_LEVEL`), os erros da rotina 132 aparecem no log e o `wta_setup.sh` cria o

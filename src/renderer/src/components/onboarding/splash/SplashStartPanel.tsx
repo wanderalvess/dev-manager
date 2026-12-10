@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { ChangelogHighlight } from '../../../utils/changelogUtils';
 import type { StartScreenData } from './useStartScreenData';
@@ -6,6 +6,24 @@ import { SplashWeatherCard } from './SplashWeatherCard';
 import { StartContinueCard, StartJiraCard, StartJiraNotice } from './StartJiraCards';
 import { StartEnvCard, StartPcCard, StartWeekCard } from './StartStatusCards';
 import { StartShortcutsCard } from './StartShortcutsCard';
+import { StartJiraInvite } from './StartInviteCards';
+import { JIRA_INVITE_DISMISSED_KEY } from './startEmptyUtils';
+
+// Largura do cartão da semana conforme o que divide a linha com ele (clima e convite do Jira são opcionais)
+const WEEK_SPAN: Readonly<Record<number, string>> = {
+  5: 'xl:col-span-5',
+  8: 'xl:col-span-8',
+  9: 'xl:col-span-9',
+  12: 'xl:col-span-12'
+};
+
+const readInviteDismissed = (): boolean => {
+  try {
+    return localStorage.getItem(JIRA_INVITE_DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 
 // Os cartões entram um depois do outro, da esquerda para a direita e de cima para baixo
 const CARDS_IN =
@@ -38,8 +56,9 @@ const NewsStrip: React.FC<{
 
 /**
  * Tela de início: o que é útil ver ao abrir o Hub, num relance. Com o Jira, onde parei e o Jira do dia em cima; sem ele,
- * os módulos mais usados (o Jira é apresentado no onboarding, aqui não insistimos). Embaixo a semana, o PC e o clima, e
- * as novidades da versão numa faixa. Cada cartão aparece quando o dado chega; nenhum impede de entrar.
+ * os repositórios a retomar e os módulos mais usados, mais um convite para ligar o Jira que dá para dispensar. Embaixo a
+ * semana, o PC e o clima (se houver cidade), e as novidades da versão numa faixa. Cada cartão aparece quando o dado
+ * chega; nenhum impede de entrar. Sem Jira as linhas têm a altura do conteúdo: esticadas, sobrava cartão em branco.
  */
 export const SplashStartPanel: React.FC<{
   data: StartScreenData;
@@ -48,13 +67,29 @@ export const SplashStartPanel: React.FC<{
   onWhatsNew: () => void;
 }> = ({ data, news, onOpenTab, onWhatsNew }) => {
   const jira = data.jira;
-  // Lendo, ou cadastrado e com erro: o cartão do Jira; sem fonte Jira, os outros indicadores
-  const jiraLayout = jira === null || jira.configured;
+  const [inviteDismissed, setInviteDismissed] = useState(readInviteDismissed);
+  // Enquanto o Jira não responde vale o que ele era da última vez: assim a grade não troca de desenho no meio da abertura
+  const jiraLayout = jira ? jira.configured : data.jiraExpected;
+  const weatherOn = !!data.city;
+  const showInvite = !jiraLayout && jira !== null && !inviteDismissed;
+  const weekSpan = WEEK_SPAN[12 - (weatherOn ? 4 : 0) - (showInvite ? 3 : 0)];
+  const dismissInvite = () => {
+    setInviteDismissed(true);
+    try {
+      localStorage.setItem(JIRA_INVITE_DISMISSED_KEY, '1');
+    } catch {
+      // sem localStorage o convite só volta na próxima abertura
+    }
+  };
   return (
     <div className="w-full flex-1 min-h-0 flex flex-col gap-3 sm:gap-3.5">
       <section
         aria-label="Tela de início"
-        className={`grid grid-cols-1 sm:grid-cols-6 xl:grid-cols-12 gap-3 sm:gap-3.5 2xl:gap-5 xl:flex-1 xl:auto-rows-[minmax(12rem,1fr)] [@media(max-height:900px)]:xl:auto-rows-[minmax(10rem,1fr)] [@media(max-height:900px)]:gap-2.5 ${CARDS_IN}`}
+        className={`grid grid-cols-1 sm:grid-cols-6 xl:grid-cols-12 gap-3 sm:gap-3.5 2xl:gap-5 [@media(max-height:900px)]:gap-2.5 ${
+          jiraLayout
+            ? 'xl:flex-1 xl:auto-rows-[minmax(12rem,1fr)] [@media(max-height:900px)]:xl:auto-rows-[minmax(10rem,1fr)]'
+            : 'xl:auto-rows-[minmax(12rem,auto)] [@media(max-height:900px)]:xl:auto-rows-[minmax(10rem,auto)]'
+        } ${CARDS_IN}`}
       >
         {jiraLayout ? (
           <>
@@ -66,18 +101,25 @@ export const SplashStartPanel: React.FC<{
             ) : (
               <StartJiraNotice jira={jira} onRetry={data.reloadJira} className="sm:col-span-6 xl:col-span-9" />
             )}
-            <StartEnvCard data={data} className="sm:col-span-6 xl:col-span-3" />
-            <StartWeekCard data={data} className="sm:col-span-6 xl:col-span-5" />
-            <StartPcCard data={data} className="sm:col-span-3 xl:col-span-3" />
-            <SplashWeatherCard data={data} className="sm:col-span-3 xl:col-span-4" />
+            <StartEnvCard data={data} onOpenTab={onOpenTab} className="sm:col-span-6 xl:col-span-3" />
+            <StartWeekCard data={data} onOpenTab={onOpenTab} className={`sm:col-span-6 ${weatherOn ? 'xl:col-span-5' : 'xl:col-span-9'}`} />
+            <StartPcCard data={data} className={`${weatherOn ? 'sm:col-span-3' : 'sm:col-span-6'} xl:col-span-3`} />
+            {weatherOn && <SplashWeatherCard data={data} className="sm:col-span-3 xl:col-span-4" />}
           </>
         ) : (
           <>
             <StartShortcutsCard data={data} onOpenTab={onOpenTab} className="sm:col-span-6 xl:col-span-5" />
-            <StartEnvCard data={data} className="sm:col-span-3 xl:col-span-4" />
+            <StartEnvCard data={data} onOpenTab={onOpenTab} className="sm:col-span-3 xl:col-span-4" />
             <StartPcCard data={data} className="sm:col-span-3 xl:col-span-3" />
-            <StartWeekCard data={data} className="sm:col-span-6 xl:col-span-8" />
-            <SplashWeatherCard data={data} className="sm:col-span-6 xl:col-span-4" />
+            <StartWeekCard data={data} onOpenTab={onOpenTab} className={`sm:col-span-6 ${weekSpan}`} />
+            {weatherOn && <SplashWeatherCard data={data} className={`${showInvite ? 'sm:col-span-3' : 'sm:col-span-6'} xl:col-span-4`} />}
+            {showInvite && (
+              <StartJiraInvite
+                onOpenTab={onOpenTab}
+                onDismiss={dismissInvite}
+                className={`${weatherOn ? 'sm:col-span-3' : 'sm:col-span-6'} xl:col-span-3`}
+              />
+            )}
           </>
         )}
       </section>

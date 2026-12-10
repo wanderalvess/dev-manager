@@ -682,7 +682,7 @@ export interface AppSettings {
   activeLlmProviderId?: string;
   /** Contagem local de uso (só contadores e durações, nada de conteúdo). Ligada por padrão; `false` desliga. */
   usageMetricsEnabled?: boolean;
-  /** Cidade do clima da tela de início; vazia = clima desligado (nada é consultado) */
+  /** Cidade do clima da tela de início; ausente = a padrão (DEFAULT_START_CITY); vazia = clima desligado (nada é consultado) */
   startCity?: string;
   /** Aba aberta ao clicar em Entrar no Hub; vazia = a última aba usada */
   startTab?: string;

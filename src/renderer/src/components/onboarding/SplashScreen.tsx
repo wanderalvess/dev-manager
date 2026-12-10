@@ -116,7 +116,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
       {!painted ? null : home ? (
         <main
-          className="relative flex-1 min-h-0 overflow-y-auto flex flex-col px-3 sm:px-5 lg:px-7 xl:px-9 2xl:px-12 pt-4 pb-4 [@media(max-height:900px)]:pt-3 [@media(max-height:900px)]:pb-3"
+          className="relative flex-1 min-h-0 overflow-y-auto flex flex-col animate-welcome-overlay px-3 sm:px-5 lg:px-7 xl:px-9 2xl:px-12 pt-4 pb-4 [@media(max-height:900px)]:pt-3 [@media(max-height:900px)]:pb-3"
         >
           <StartHome
             data={start}
