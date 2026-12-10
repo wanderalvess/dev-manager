@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { DownloadCloud, ListPlus } from 'lucide-react';
-import { CASE_STEPS_MAX, parseCaseSteps, type EvidenceCaseStep } from '../../../../shared/evidenceCaseSteps';
+import { CASE_STEPS_MAX, parseCaseSteps, type EvidenceCaseStep, type ZephyrCaseImport } from '../../../../shared/evidenceCaseSteps';
 import { Modal } from '../ui/Modal';
 
 const BTN =
@@ -12,16 +12,22 @@ const BTN_PRIMARY =
 export const CaseStepsModal: React.FC<{
   busy: boolean;
   onClose: () => void;
-  onCreate: (steps: EvidenceCaseStep[]) => Promise<unknown>;
+  /** fromCase: caso do Zephyr de onde vieram os passos (objetivo e pré-condição), quando o texto não foi alterado. */
+  onCreate: (steps: EvidenceCaseStep[], fromCase?: ZephyrCaseImport) => Promise<unknown>;
   /** Busca o caso no Zephyr pela chave (credencial compartilhada). Sem ela, o botão não aparece. */
-  onFetchZephyr?: (key: string) => Promise<{ key: string; name: string; steps: EvidenceCaseStep[] }>;
+  onFetchZephyr?: (key: string) => Promise<ZephyrCaseImport>;
 }> = ({ busy, onClose, onCreate, onFetchZephyr }) => {
   const [text, setText] = useState('');
   const [caseKey, setCaseKey] = useState('');
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [fetchedName, setFetchedName] = useState<string | null>(null);
-  const steps = useMemo(() => parseCaseSteps(text), [text]);
+  // Caso buscado e o texto gerado dele: enquanto o QA não mexer no texto, cria os passos originais
+  // (com o índice do Zephyr e as quebras de linha), não a releitura do texto.
+  const [fetched, setFetched] = useState<{ text: string; result: ZephyrCaseImport } | null>(null);
+  const fromCase = fetched && fetched.text === text ? fetched.result : undefined;
+  const parsed = useMemo(() => parseCaseSteps(text), [text]);
+  const steps = fromCase ? fromCase.steps : parsed;
 
   // Cada passo vira uma linha "título | dados | esperado", que o próprio parser já entende; quebras dentro dos campos viram espaço.
   const fetchCase = async () => {
@@ -31,18 +37,22 @@ export const CaseStepsModal: React.FC<{
     try {
       const result = await onFetchZephyr(caseKey.trim());
       const lines = result.steps.map((s) => [s.title, s.testData ?? '', s.expected ?? ''].map((c) => c.replace(/\s*\n\s*/g, ' ').trim()).join(' | ').replace(/( \| )+$/, ''));
-      setText(lines.join('\n'));
-      setFetchedName(`${result.key} · ${result.name}`);
+      const generated = lines.join('\n');
+      setText(generated);
+      setFetched({ text: generated, result });
+      const extras = [result.objective && 'objetivo', result.precondition && 'pré-condição'].filter(Boolean).join(' e ');
+      setFetchedName(`${result.key} · ${result.name}${extras ? ` (com ${extras})` : ''}`);
     } catch (err) {
       setFetchError(err instanceof Error ? err.message : String(err));
       setFetchedName(null);
+      setFetched(null);
     } finally {
       setFetching(false);
     }
   };
 
   const create = async () => {
-    await onCreate(steps);
+    await onCreate(steps, fromCase);
     onClose();
   };
 
@@ -82,6 +92,7 @@ export const CaseStepsModal: React.FC<{
               </button>
             </div>
             {fetchedName && <p className="text-xs text-success">Carregado: {fetchedName}. Confira os passos abaixo antes de criar.</p>}
+            {fetched && !fromCase && <p className="text-xs text-amber-700">Texto alterado: os passos serão criados como texto livre, sem vínculo com os passos do Zephyr (o resultado não será publicado por passo).</p>}
             {fetchError && <p className="text-xs text-red-600" role="alert">{fetchError}</p>}
           </div>
         )}

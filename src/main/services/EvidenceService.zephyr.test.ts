@@ -8,6 +8,8 @@ import { EvidenceService } from './EvidenceService';
 const CASE = {
   key: 'DDWMISSI-T923',
   name: 'Rotina 584  - Comissão - Cadastrar ordem avaliação de comissão',
+  objective: '<p>Validar o cadastro da ordem de avaliação</p>',
+  precondition: '<ol><li>Parâmetro 132 ativo</li><li>Usuário com permissão</li></ol>',
   testScript: {
     steps: [
       {
@@ -70,6 +72,9 @@ describe('EvidenceService.fetchZephyrCaseSteps', () => {
     expect(result.steps.map((s) => s.title)).toEqual(['Rotina 584', 'Rotina 363']);
     expect(result.steps[0].testData).toBe('Ação: Cadastrar ordem\nSQL Apoio:\ninsertRotina584');
     expect(result.steps[1].expected).toBe('Rotina apresenta tela inicial. O registro deverá ser gravado com sucesso.');
+    expect(result.objective).toBe('Validar o cadastro da ordem de avaliação');
+    expect(result.precondition).toBe('- Parâmetro 132 ativo\n- Usuário com permissão');
+    expect(result.steps.map((s) => s.zephyrIndex)).toEqual([0, 1]);
   });
 
   it('recusa chave mal formada sem chamar a rede', async () => {

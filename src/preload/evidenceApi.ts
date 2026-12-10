@@ -21,7 +21,7 @@ import {
   type EvidenceSessionListItem,
   type EvidenceStep
 } from '../shared/evidenceTypes';
-import type { EvidenceCaseStep } from '../shared/evidenceCaseSteps';
+import type { EvidenceCaseStep, ZephyrCaseImport } from '../shared/evidenceCaseSteps';
 
 export type EvidenceStepPatch = Partial<Pick<EvidenceStep, 'title' | 'testData' | 'expected' | 'actual' | 'result'>>;
 
@@ -45,7 +45,7 @@ export const evidenceApi = {
   evidenceDeleteStep: (id: string, stepId: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:delete-step', id, stepId),
   evidenceAddCaseSteps: (id: string, steps: EvidenceCaseStep[]): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:add-case-steps', id, steps),
   evidencePublishZephyr: (id: string, input: { cycleKey: string; caseKey: string; confirmed: boolean }): Promise<{ status: string; cycleKey: string; caseKey: string }> => ipcRenderer.invoke('evidence:publish-zephyr', id, input),
-  evidenceFetchZephyrCase: (key: string): Promise<{ key: string; name: string; steps: EvidenceCaseStep[] }> => ipcRenderer.invoke('evidence:fetch-zephyr-case', key),
+  evidenceFetchZephyrCase: (key: string): Promise<ZephyrCaseImport> => ipcRenderer.invoke('evidence:fetch-zephyr-case', key),
   evidenceMoveStep: (id: string, stepId: string, direction: EvidenceMoveDirection): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:move-step', id, stepId, direction),
   evidenceDuplicateStep: (id: string, stepId: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:duplicate-step', id, stepId),
   evidenceRemoveScreenshot: (id: string, stepId: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:remove-screenshot', id, stepId),

@@ -57,6 +57,8 @@ export class EvidenceSessionStore {
       kind: input.kind === 'qa' ? 'qa' : 'dev',
       tester: text(input.tester, 80),
       environment: text(input.environment, 500),
+      objective: text(input.objective, 4000),
+      precondition: text(input.precondition, 4000),
       ...this.linksField(input.links),
       steps: [],
       videos: [],
@@ -114,6 +116,8 @@ export class EvidenceSessionStore {
       kind: source.kind,
       tester: source.tester,
       environment: source.environment,
+      objective: source.objective,
+      precondition: source.precondition,
       links: source.links
     });
   }
@@ -125,6 +129,8 @@ export class EvidenceSessionStore {
     if (patch.kind !== undefined && (patch.kind === 'qa' || patch.kind === 'dev')) session.kind = patch.kind;
     if (patch.tester !== undefined) session.tester = text(patch.tester, 80);
     if (patch.environment !== undefined) session.environment = text(patch.environment, 500);
+    if (patch.objective !== undefined) session.objective = text(patch.objective, 4000);
+    if (patch.precondition !== undefined) session.precondition = text(patch.precondition, 4000);
     if (patch.links !== undefined) {
       const links = sanitizeLinks(patch.links, () => crypto.randomUUID());
       if (links.length) session.links = links;

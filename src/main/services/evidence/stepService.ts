@@ -54,6 +54,7 @@ export class EvidenceStepService {
         title,
         testData: text(item.testData, 2000),
         expected: text(item.expected, 2000),
+        zephyrIndex: Number.isInteger(item.zephyrIndex) && (item.zephyrIndex as number) >= 0 && (item.zephyrIndex as number) < 1000 ? item.zephyrIndex : undefined,
         result: 'pending',
         createdAt: now
       });
@@ -135,6 +136,7 @@ export class EvidenceStepService {
       result: 'pending',
       testData: source.testData,
       expected: source.expected,
+      zephyrIndex: source.zephyrIndex,
       screenshot,
       marker: screenshot ? source.marker : undefined,
       actions: source.actions?.length ? sanitizeActions(source.actions, () => crypto.randomUUID()) : undefined,

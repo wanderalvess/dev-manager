@@ -47,15 +47,25 @@ describe('zephyrDcStepsToCaseSteps', () => {
     expect(step.expected).toBe('Primeiro item; Segundo & último');
   });
 
-  it('ignora passos sem descrição e mantém os sem index no fim', () => {
+  it('não descarta passos sem descrição e mantém os sem index no fim', () => {
     const steps = zephyrDcStepsToCaseSteps([
       { description: '<br />' },
       { description: 'Sem índice' },
       { index: 0, description: 'Com índice' }
     ]);
-    expect(steps.map((s) => s.title)).toEqual(['Com índice', 'Sem índice']);
+    expect(steps.map((s) => s.title)).toEqual(['Com índice', 'Passo 2', 'Sem índice']);
+    expect(steps.map((s) => s.zephyrIndex)).toEqual([0, 1, 2]);
     expect(steps[0].testData).toBeUndefined();
     expect(steps[0].expected).toBeUndefined();
+  });
+
+  it('guarda o índice do Zephyr e nomeia o passo que chama outro caso', () => {
+    const steps = zephyrDcStepsToCaseSteps([
+      { index: 0, description: 'Abrir' },
+      { index: 1, testCaseKey: 'DDWMISSI-T10' },
+      { index: 2, description: 'Gravar', expectedResult: 'OK' }
+    ]);
+    expect(steps.map((s) => [s.title, s.zephyrIndex])).toEqual([['Abrir', 0], ['Executar o caso DDWMISSI-T10', 1], ['Gravar', 2]]);
   });
 });
 

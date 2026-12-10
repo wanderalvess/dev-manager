@@ -169,9 +169,11 @@ export function useEvidence(isActive: boolean) {
     [fail]
   );
 
-  const create = (input: EvidenceSessionInput) =>
+  /** Cria a evidência; com caseSteps (caso do Zephyr buscado no campo Tarefa), já cria os passos do caso. */
+  const create = (input: EvidenceSessionInput, caseSteps?: EvidenceCaseStep[]) =>
     run(async () => {
-      setSession(await api.evidenceCreate(input));
+      const created = await api.evidenceCreate(input);
+      setSession(caseSteps?.length ? await api.evidenceAddCaseSteps(created.id, caseSteps) : created);
       setMessage(null);
       await refreshList();
       return true;
