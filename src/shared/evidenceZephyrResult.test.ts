@@ -25,4 +25,18 @@ describe('buildZephyrExecutionBody', () => {
   it('recusa evidência sem passos', () => {
     expect(() => buildZephyrExecutionBody([])).toThrow(/não tem passos/);
   });
+
+  it('usa o índice do Zephyr dos passos importados, ignora passos manuais e junta duplicados', () => {
+    const body = buildZephyrExecutionBody([
+      step({ result: 'passed', zephyrIndex: 1 }),
+      step({ result: 'passed' }),
+      step({ result: 'passed', zephyrIndex: 0, actual: 'a' }),
+      step({ result: 'failed', zephyrIndex: 0, actual: 'b' })
+    ]);
+    expect(body.scriptResults).toEqual([
+      { index: 0, status: 'Fail', comment: 'a\nb' },
+      { index: 1, status: 'Pass' }
+    ]);
+    expect(body.status).toBe('Fail');
+  });
 });

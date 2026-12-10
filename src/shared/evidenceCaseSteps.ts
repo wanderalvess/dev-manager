@@ -3,6 +3,8 @@ export interface EvidenceCaseStep {
   title: string;
   testData?: string;
   expected?: string;
+  /** Índice do passo no script do caso do Zephyr (0, 1, …): é para ele que o resultado vai ao publicar. */
+  zephyrIndex?: number;
 }
 
 export const CASE_STEPS_MAX = 100;
@@ -59,6 +61,8 @@ export interface ZephyrDcTestStep {
   description?: string;
   testData?: string;
   expectedResult?: string;
+  /** Passo do tipo "chamar outro caso de teste". */
+  testCaseKey?: string;
 }
 
 const NAMED_ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'" };
@@ -126,7 +130,8 @@ export function apiHintFromZephyrStep(step: ZephyrDcTestStep): CaseApiHint | und
  * Converte os passos de um caso do Zephyr DC em passos do evidências, na ordem do campo `index`.
  * A API não garante a ordem da lista: passos sem `index` vão para o fim, na ordem recebida.
  * O título é a primeira linha da descrição; o restante da descrição vai para os dados de teste (como "Ação").
- * Passos sem descrição são ignorados.
+ * Nenhum passo é descartado: o resultado é publicado por índice, e pular um desalinharia os seguintes.
+ * Sem descrição, o título vira "Executar o caso X" (passo que chama outro caso) ou "Passo N".
  */
 export function zephyrDcStepsToCaseSteps(steps: ZephyrDcTestStep[]): EvidenceCaseStep[] {
   const ordered = steps
@@ -134,18 +139,19 @@ export function zephyrDcStepsToCaseSteps(steps: ZephyrDcTestStep[]): EvidenceCas
     .sort((a, b) => (a.s.index ?? Number.MAX_SAFE_INTEGER) - (b.s.index ?? Number.MAX_SAFE_INTEGER) || a.position - b.position)
     .map(({ s }) => s);
   const out: EvidenceCaseStep[] = [];
-  for (const s of ordered) {
+  ordered.forEach((s, position) => {
+    if (out.length >= CASE_STEPS_MAX) return;
+    const zephyrIndex = Number.isInteger(s.index) && (s.index as number) >= 0 ? (s.index as number) : position;
     const lines = zephyrLines(s.description);
-    const title = clip(lines[0] ?? '', TITLE_MAX);
-    if (!title) continue;
-    const step: EvidenceCaseStep = { title };
+    const fallback = s.testCaseKey ? `Executar o caso ${s.testCaseKey}` : `Passo ${zephyrIndex + 1}`;
+    const title = clip(lines[0] ?? '', TITLE_MAX) ?? fallback;
+    const step: EvidenceCaseStep = { title, zephyrIndex };
     const action = joinSentences(lines.slice(1));
     const testData = clip([action ? `Ação: ${action}` : '', ...zephyrLines(s.testData)].filter(Boolean).join('\n'), FIELD_MAX);
     if (testData) step.testData = testData;
     const expected = clip(joinSentences(zephyrLines(s.expectedResult)), FIELD_MAX);
     if (expected) step.expected = expected;
     out.push(step);
-    if (out.length >= CASE_STEPS_MAX) break;
-  }
+  });
   return out;
 }

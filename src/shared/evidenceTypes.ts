@@ -175,6 +175,8 @@ export interface EvidenceStep {
   expected?: string;
   actual?: string;
   result: EvidenceResult;
+  /** Índice do passo no caso do Zephyr de onde veio (importado). Publicar no Zephyr usa este índice, não a posição. */
+  zephyrIndex?: number;
   /** Nome do arquivo PNG dentro da pasta da sessão. */
   screenshot?: string;
   /** Nome do arquivo .webm dentro da pasta da sessão, quando o passo foi gravado em vídeo. */
