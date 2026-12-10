@@ -10,6 +10,8 @@ export interface ScenarioEvidenceMetadata {
   kind?: 'dev' | 'qa';
   responsible?: string;
   version?: string;
+  /** Grava também entrada e saída de cada execução como .json na pasta da evidência. */
+  saveJson?: boolean;
 }
 
 export interface ScenarioEvidenceResult {
@@ -18,6 +20,8 @@ export interface ScenarioEvidenceResult {
   reportPath: string;
   historyRunId: string;
   alreadySaved: boolean;
+  /** Arquivos .json gravados (só com saveJson). */
+  jsonFiles?: string[];
 }
 
 type HistoryReader = Pick<ScenarioHistoryService, 'get' | 'list'>;
@@ -56,72 +60,83 @@ export class ScenarioEvidenceService {
       await this.writeIndex(index);
     }
 
+    return this.createFromRecords([record], index, `${record.id}`, {
+      title: record.api!.scenarioName,
+      metadata,
+      prefixSteps: false
+    });
+  }
+
+  /** Várias execuções em uma única sessão de Evidências (um passo/prova por execução). */
+  async saveRunsAsCombinedEvidence(
+    executionIds: string[],
+    metadata?: ScenarioEvidenceMetadata & { title?: string }
+  ): Promise<ScenarioEvidenceResult> {
+    const queued = this.queue.then(() => this.saveCombinedQueued(executionIds, metadata));
+    this.queue = queued.then(() => undefined, () => undefined);
+    return queued;
+  }
+
+  private async saveCombinedQueued(
+    executionIds: string[],
+    metadata?: ScenarioEvidenceMetadata & { title?: string }
+  ): Promise<ScenarioEvidenceResult> {
+    const lookups = (executionIds ?? []).map((id) => (typeof id === 'string' ? id.trim() : '')).filter(Boolean);
+    if (!lookups.length) throw new Error('Informe ao menos um ID de execução da Validação de API.');
+    const records: ScenarioRunRecord[] = [];
+    for (const lookup of lookups) {
+      const record = await this.resolveRecord(lookup);
+      if (!records.some((item) => item.id === record.id)) records.push(record);
+    }
+    const index = await this.readIndex();
+    const key = `combined:${records.map((item) => item.id).sort().join('+')}`;
+    const existingId = index[key];
+    if (existingId) {
+      if (this.evidenceService.list().some((item) => item.id === existingId)) {
+        return this.existingResult(existingId, records.map((item) => item.id).join(','));
+      }
+      delete index[key];
+      await this.writeIndex(index);
+    }
+    const title = metadata?.title?.trim() || (records.length === 1
+      ? records[0].api!.scenarioName
+      : `Validação de API (${records.length} execuções)`);
+    return this.createFromRecords(records, index, key, { title, metadata, prefixSteps: records.length > 1 });
+  }
+
+  private async createFromRecords(
+    records: ScenarioRunRecord[],
+    index: Record<string, string>,
+    indexKey: string,
+    options: { title: string; metadata?: ScenarioEvidenceMetadata; prefixSteps: boolean }
+  ): Promise<ScenarioEvidenceResult> {
+    const { metadata } = options;
     let sessionId: string | undefined;
     try {
-      const api = record.api!;
-      const redactor = createApiEvidenceRedactor(api);
-      const safeRequest = redactor.sanitizeRequest(api.request);
-      const safeResponse = redactor.sanitizeResponse(api.response);
       let session = this.evidenceService.createSession({
         task: metadata?.issueKey ?? '',
-        title: record.api!.scenarioName,
+        title: options.title,
         kind: metadata?.kind ?? 'dev',
         tester: metadata?.responsible,
         environment: metadata?.version
       });
       sessionId = session.id;
-
-      if (api.rules.length) {
-        for (const rule of api.rules) {
-          session = this.evidenceService.addStep(session.id, null, redactor.sanitizeText(rule.label), {
-            expected: redactor.sanitizeText(rule.expected)
-          });
-          const step = session.steps[session.steps.length - 1];
-          session = this.evidenceService.updateStep(session.id, step.id, {
-            actual: redactor.sanitizeText(rule.actual),
-            result: rule.passed ? 'passed' : 'failed'
-          });
-        }
-      } else {
-        session = this.evidenceService.addStep(session.id, null, 'Execução da API');
-        const step = session.steps[0];
-        const actualParts: string[] = [];
-        if (safeResponse) {
-          actualParts.push(`HTTP ${safeResponse.status}`);
-          if (safeResponse.body) actualParts.push(safeResponse.body);
-        }
-        for (const error of [api.error, api.response?.error]) {
-          if (!error) continue;
-          const safeError = redactor.sanitizeText(error);
-          if (!actualParts.includes(safeError)) actualParts.push(safeError);
-        }
-        const actual = actualParts.length ? actualParts.join('\n') : 'Sem resposta da API.';
-        session = this.evidenceService.updateStep(session.id, step.id, {
-          actual: redactor.sanitizeText(actual),
-          result: api.success ? 'passed' : 'failed'
-        });
+      const jsonFiles: string[] = [];
+      for (const record of records) {
+        session = this.addRun(session.id, record, options.prefixSteps);
+        if (metadata?.saveJson) jsonFiles.push(...(await this.writeJsonFiles(session.id, record, jsonFiles.length / 2 + 1)));
       }
-
-      const firstStep = session.steps[0];
-      this.evidenceService.addBlock(session.id, firstStep.id, {
-        kind: 'api',
-        phase: 'single',
-        title: 'Execução da API',
-        request: JSON.stringify(safeRequest, null, 2),
-        response: safeResponse ? JSON.stringify(safeResponse, null, 2) : undefined,
-        meta: `HTTP ${api.response?.status ?? 0} · ${api.response?.durationMs ?? record.durationMs} ms · requestId ${api.requestId} · historyRunId ${record.id}`
-      });
-
       const report = await this.evidenceService.generateReport(session.id, false);
       session = this.evidenceService.get(session.id);
       const evidencePath = this.evidenceService.getSessionDir(session.id);
-      await this.writeIndex({ ...index, [record.id]: session.id });
+      await this.writeIndex({ ...index, [indexKey]: session.id });
       return {
         session,
         evidencePath,
         reportPath: report.html,
-        historyRunId: record.id,
-        alreadySaved: false
+        historyRunId: records.map((item) => item.id).join(','),
+        alreadySaved: false,
+        ...(metadata?.saveJson ? { jsonFiles } : {})
       };
     } catch (error) {
       if (sessionId) {
@@ -133,6 +148,79 @@ export class ScenarioEvidenceService {
       }
       throw error;
     }
+  }
+
+  /** Grava `<n>-<cenário>-entrada.json` e `-saida.json` (dados já mascarados) na pasta da evidência. */
+  private async writeJsonFiles(sessionId: string, record: ScenarioRunRecord, n: number): Promise<string[]> {
+    const api = record.api!;
+    const redactor = createApiEvidenceRedactor(api);
+    const slug = api.scenarioName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'api';
+    const dir = this.evidenceService.getSessionDir(sessionId);
+    const files = [
+      [`${n}-${slug}-entrada.json`, redactor.sanitizeRequest(api.request)],
+      [`${n}-${slug}-saida.json`, redactor.sanitizeResponse(api.response) ?? null]
+    ] as const;
+    try {
+      for (const [name, data] of files) await fs.promises.writeFile(path.join(dir, name), JSON.stringify(data, null, 2), 'utf-8');
+    } catch (error) {
+      throw new Error(`Não foi possível gravar os arquivos .json: ${this.errorMessage(error)}`);
+    }
+    return files.map(([name]) => path.join(dir, name));
+  }
+
+  /** Adiciona os passos e a prova de uma execução à sessão. */
+  private addRun(sessionId: string, record: ScenarioRunRecord, prefixSteps: boolean): ReturnType<EvidenceService['get']> {
+    const api = record.api!;
+    const redactor = createApiEvidenceRedactor(api);
+    const safeRequest = redactor.sanitizeRequest(api.request);
+    const safeResponse = redactor.sanitizeResponse(api.response);
+    const prefix = prefixSteps ? `${redactor.sanitizeText(api.scenarioName)} — ` : '';
+    const firstIndex = this.evidenceService.get(sessionId).steps.length;
+    let session = this.evidenceService.get(sessionId);
+
+    if (api.rules.length) {
+      // Um passo por execução, com as regras listadas: um passo por regra deixava o relatório longo e repetitivo.
+      const title = prefixSteps ? redactor.sanitizeText(api.scenarioName) : 'Validação da resposta';
+      const expected = api.rules.map((rule) => `• ${redactor.sanitizeText(rule.label)}: ${redactor.sanitizeText(rule.expected)}`).join('\n');
+      const actual = api.rules
+        .map((rule) => `${rule.passed ? '✔' : '✘'} ${redactor.sanitizeText(rule.label)}: ${redactor.sanitizeText(rule.actual)}`)
+        .join('\n');
+      session = this.evidenceService.addStep(sessionId, null, title, { expected });
+      const step = session.steps[session.steps.length - 1];
+      session = this.evidenceService.updateStep(sessionId, step.id, {
+        actual,
+        result: api.rules.every((rule) => rule.passed) ? 'passed' : 'failed'
+      });
+    } else {
+      session = this.evidenceService.addStep(sessionId, null, prefix + 'Execução da API');
+      const step = session.steps[session.steps.length - 1];
+      const actualParts: string[] = [];
+      if (safeResponse) {
+        actualParts.push(`HTTP ${safeResponse.status}`);
+        if (safeResponse.body) actualParts.push(safeResponse.body);
+      }
+      for (const error of [api.error, api.response?.error]) {
+        if (!error) continue;
+        const safeError = redactor.sanitizeText(error);
+        if (!actualParts.includes(safeError)) actualParts.push(safeError);
+      }
+      const actual = actualParts.length ? actualParts.join('\n') : 'Sem resposta da API.';
+      session = this.evidenceService.updateStep(sessionId, step.id, {
+        actual: redactor.sanitizeText(actual),
+        result: api.success ? 'passed' : 'failed'
+      });
+    }
+
+    const firstStep = session.steps[firstIndex];
+    this.evidenceService.addBlock(sessionId, firstStep.id, {
+      kind: 'api',
+      phase: 'single',
+      title: prefixSteps ? `Execução da API — ${redactor.sanitizeText(api.scenarioName)}` : 'Execução da API',
+      request: JSON.stringify(safeRequest, null, 2),
+      response: safeResponse ? JSON.stringify(safeResponse, null, 2) : undefined,
+      meta: `HTTP ${api.response?.status ?? 0} · ${api.response?.durationMs ?? record.durationMs} ms · requestId ${api.requestId} · historyRunId ${record.id}`
+    });
+    return this.evidenceService.get(sessionId);
   }
 
   private async resolveRecord(executionId: string): Promise<ScenarioRunRecord> {

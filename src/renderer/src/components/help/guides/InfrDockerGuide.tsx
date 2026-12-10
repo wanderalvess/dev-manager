@@ -39,7 +39,7 @@ const SECTIONS = [
 
 /**
  * Guia "Ambientes WinThor no Docker": o que é cada projeto, por que existe, como um ambiente sobe e o
- * que o Hub faz por você. Aparece na Central de Ajuda (Guias) e no botão Como funciona do Assistente INFR.
+ * que o Hub faz por você. Aparece na Central de Ajuda (Guias) e no botão Como funciona do Assistente do ambiente.
  */
 export const InfrDockerGuide: React.FC<{ openLink?: (url: string) => void }> = ({ openLink }) => {
   const link = (url: string, text: string) => (
@@ -145,7 +145,7 @@ export const InfrDockerGuide: React.FC<{ openLink?: (url: string) => void }> = (
       </p>
 
       <h2 id="infr-guia-hub" className={H2}>O que o Hub faz por você</h2>
-      <p className={P}>Tudo que o INFR-Docker faz por comando no WSL, o Hub faz por tela, com nomes e portas sugeridos. Quase tudo fica em WinThor &amp; WSL.</p>
+      <p className={P}>Tudo que o INFR-Docker faz por comando no WSL, o Hub faz por tela, com nomes e portas sugeridos. Quase tudo fica em Ambiente WinThor.</p>
       <Table head={['Tarefa', 'Na mão (WSL)', 'No Hub']}>
         {GUIDE_HUB_TASKS.map((t) => (
           <tr key={t.task}>
@@ -194,12 +194,12 @@ const InfrDockerGuideSteps: React.FC = () => {
       <ol className={OL}>
         <li>Atualizar o WSL: <code className={CODE}>wsl --update</code> no PowerShell (a 2.1.5 não sobe a distro). Reinicia o Docker Desktop.</li>
         <li>Importar a distro do time: <code className={CODE}>wsl --import ubuntu2604-winthor &lt;pasta&gt; &lt;arquivo .tar&gt;</code> (o .tar fica no Drive do time).</li>
-        <li>Clonar o INFR-Docker em <code className={CODE}>C:\projetos\INFR-Docker</code>. Em outra pasta, informe-a em Assistente INFR → Scripts e pasta.</li>
+        <li>Clonar o INFR-Docker em <code className={CODE}>C:\projetos\INFR-Docker</code>. Em outra pasta, informe-a em Assistente do ambiente → Scripts e pasta.</li>
         <li>Em Configurações → Rotinas WinThor, preencher Usuário WTA e Senha (a senha normal; o Hub converte para o formato do WTA).</li>
       </ol>
       <h3 className={H3}>Montar um ambiente do zero</h3>
       <ol className={OL}>
-        <li>WinThor &amp; WSL → Assistente INFR. Confira no cabeçalho se a distro e a pasta estão verdes.</li>
+        <li>Ambiente WinThor → Assistente do ambiente. Confira no cabeçalho se a distro e a pasta estão verdes.</li>
         <li>Informe a Versão do WinThor (ex.: 38): nomes e portas se ajustam sozinhos.</li>
         <li>Banco Oracle → Executar. Espere uns 2 minutos e importe o dump.</li>
         <li>WTA → Executar. Abra <code className={CODE}>http://localhost:8038/</code> e conclua a Configuração inicial.</li>
@@ -207,7 +207,7 @@ const InfrDockerGuideSteps: React.FC = () => {
       </ol>
       <h3 className={H3}>Criar uma versão nova a partir de um ambiente que funciona</h3>
       <ol className={OL}>
-        <li>Assistente INFR → Nova versão. Escolha o ambiente (ex.: master), a versão nova (40) e o nome (develop).</li>
+        <li>Assistente do ambiente → Nova versão. Escolha o ambiente (ex.: master), a versão nova (40) e o nome (develop).</li>
         <li>Banco: copiar (RMAN, só entre Oracles XE do INFR-Docker), usar um que já existe ou subir um vazio.</li>
         <li>WTA, WSH e portas: confira as portas e escolha o jar do WSH (o de produção serve). Senha em branco mantém a da origem.</li>
         <li>Revisar e criar: verde está ok, amarelo pede atenção, vermelho impede de criar e mostra a saída.</li>

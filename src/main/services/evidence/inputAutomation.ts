@@ -1,4 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'child_process';
+import type { EvidenceReplayOptions } from '../../../shared/evidenceReplayOptions';
 import { EVIDENCE_KEYS, escapeSendKeys, type EvidenceAction, type EvidenceMarker, type EvidenceWindowRef } from '../../../shared/evidenceTypes';
 
 // Automação de mouse/teclado no Windows sem módulo nativo: um PowerShell com P/Invoke em user32.
@@ -32,6 +33,9 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
 
   // Per-Monitor DPI Aware v2 (-4): garante pixels físicos reais em qualquer monitor/escala (igual ao Electron).
   public static void EnableDpi() {
@@ -66,10 +70,12 @@ public static class W {
     return Proc(h) + "\\t" + Title(h) + "\\t" + r.L + "\\t" + r.T;
   }
   // Canto da janela visível do processo (prefere o mesmo título): "esquerda<TAB>topo" ou vazio.
-  public static string Locate(string proc, string title) {
+  public static string Locate(string proc, string title) { return Locate(proc, title, false); }
+  // Com focus=true restaura (se minimizada) e traz a janela para a frente antes de devolver a posição.
+  public static string Locate(string proc, string title, bool focus) {
     IntPtr best = IntPtr.Zero; IntPtr any = IntPtr.Zero;
     EnumWindows(delegate(IntPtr h, IntPtr l) {
-      if (!IsWindowVisible(h) || IsIconic(h)) return true;
+      if (!IsWindowVisible(h) || (IsIconic(h) && !focus)) return true;
       if (!string.Equals(Proc(h), proc, StringComparison.OrdinalIgnoreCase)) return true;
       if (Title(h).Length == 0) return true;
       if (any == IntPtr.Zero) any = h;
@@ -78,6 +84,11 @@ public static class W {
     }, IntPtr.Zero);
     IntPtr w = best != IntPtr.Zero ? best : any;
     if (w == IntPtr.Zero) return "";
+    if (focus) {
+      if (IsIconic(w)) { ShowWindow(w, 9); System.Threading.Thread.Sleep(250); }
+      keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero);
+      SetForegroundWindow(w);
+    }
     RC r; GetWindowRect(w, out r);
     return r.L + "\\t" + r.T;
   }
@@ -128,14 +139,21 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
     if ($a.t -eq 'click') {
       $cx = [int]$a.x; $cy = [int]$a.y
       if ($a.p) {
-        $loc = [W]::Locate([string]$a.p, [string]$a.ti)
-        if (-not $loc) { throw ('Janela de ' + $a.p + ' nao encontrada (abra o programa e tente de novo).') }
+        $limit = [DateTime]::Now.AddMilliseconds([int]$a.wt)
+        $loc = ''
+        while ($true) {
+          $loc = [W]::Locate([string]$a.p, [string]$a.ti, [bool]$a.fo)
+          if ($loc -or [DateTime]::Now -ge $limit) { break }
+          Start-Sleep -Milliseconds 250
+        }
+        if (-not $loc) { throw ('Janela de ' + $a.p + ' nao apareceu em ' + [int]([int]$a.wt / 1000) + ' s (abra o programa ou aumente a espera pela janela).') }
+        if ($a.fo) { Start-Sleep -Milliseconds 200; $loc = [W]::Locate([string]$a.p, [string]$a.ti, $false); if (-not $loc) { throw ('Janela de ' + $a.p + ' sumiu antes do clique.') } }
         $o = $loc.Split([char]9)
         $cx = [int]$o[0] + [int]$a.dx
         $cy = [int]$o[1] + [int]$a.dy
       }
       [W]::SetCursorPos($cx, $cy) | Out-Null
-      Start-Sleep -Milliseconds 80
+      Start-Sleep -Milliseconds ([Math]::Max(30, [int]$a.pd))
       if ($a.b -eq 'right') { $d = 0x8; $u = 0x10 } else { $d = 0x2; $u = 0x4 }
       [W]::mouse_event($d, 0, 0, 0, [UIntPtr]::Zero)
       Start-Sleep -Milliseconds 40
@@ -302,30 +320,50 @@ export class InputReplayer {
     });
   }
 
-  private async send(payload: object): Promise<void> {
+  private async send(payload: object, timeoutMs = 20000): Promise<void> {
     if (!this.child) throw new Error('Automatizador não iniciado.');
-    const answer = this.nextLine(20000);
+    const answer = this.nextLine(timeoutMs);
     this.child.stdin.write(`${JSON.stringify(payload)}\n`, 'utf8');
     const line = await answer;
     if (line.startsWith('err')) throw new Error(line.slice(4) || 'Falha ao executar a ação.');
   }
 
-  async perform(action: EvidenceAction): Promise<void> {
+  /** Executa a ação; com opções, espera a janela, foca, e tenta de novo quando falha. */
+  async perform(action: EvidenceAction, options?: Partial<EvidenceReplayOptions>): Promise<void> {
+    const retries = options?.retries ?? 0;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.performOnce(action, options);
+      } catch (err) {
+        if (attempt >= retries || /encerrado|não iniciado/.test(String(err))) throw err;
+        await sleep(options?.retryDelayMs ?? 1000);
+      }
+    }
+  }
+
+  private async performOnce(action: EvidenceAction, options?: Partial<EvidenceReplayOptions>): Promise<void> {
+    const windowTimeoutMs = options?.windowTimeoutMs ?? 0;
     switch (action.type) {
       case 'click':
-        return this.send({
-          t: 'click',
-          x: action.x ?? 0,
-          y: action.y ?? 0,
-          b: action.button ?? 'left',
-          ...(action.win ? { p: action.win.process, ti: action.win.title, dx: action.win.dx, dy: action.win.dy } : {})
-        });
+        return this.send(
+          {
+            t: 'click',
+            x: action.x ?? 0,
+            y: action.y ?? 0,
+            b: action.button ?? 'left',
+            wt: windowTimeoutMs,
+            fo: options?.focusWindow ?? false,
+            pd: options?.preClickDelayMs ?? 80,
+            ...(action.win ? { p: action.win.process, ti: action.win.title, dx: action.win.dx, dy: action.win.dy } : {})
+          },
+          windowTimeoutMs + 20000
+        );
       case 'type':
         return this.send({ t: 'keys', keys: escapeSendKeys(action.text ?? '') });
       case 'key':
         return this.send({ t: 'keys', keys: EVIDENCE_KEYS[action.key ?? ''] ?? '' });
       default:
-        return sleep(action.ms ?? 1000);
+        return sleep((action.ms ?? 1000) * (options?.speedFactor ?? 1));
     }
   }
 

@@ -20,6 +20,7 @@ import {
 } from '../../../shared/evidenceTypes';
 import type { EvidenceCaseStep } from '../../../shared/evidenceCaseSteps';
 import { EvidenceService } from '../../services/EvidenceService';
+import { sanitizeReplayOptions } from '../../../shared/evidenceReplayOptions';
 import { InputReplayer, computeClickMarker, isClickOnOwnApp, startClickWatcher, type RawClick, type RawClickMonitor } from '../../services/evidence/inputAutomation';
 import { safeSend } from '../../utils/ipcSend';
 import type { IpcContext } from '../ipcContext';
@@ -223,8 +224,6 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
 
   // ---- Gravação de cliques e reexecução do roteiro (Windows) ----
   const CLICK_SETTLE_MS = 500;
-  const REPLAY_SETTLE_MS = 700;
-  const REPLAY_COUNTDOWN_MS = 3000;
   const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
   let watcher: { stop: () => void; sessionId: string } | null = null;
   let queue: Promise<unknown> = Promise.resolve();
@@ -285,8 +284,10 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     watcher = null;
   };
 
-  ipcMain.handle('evidence:record-clicks-start', (_, id: string) => {
+  ipcMain.handle('evidence:record-clicks-start', (_, id: string, rawOptions?: unknown) => {
     requireId(id);
+    const recordOptions = sanitizeReplayOptions(rawOptions);
+    let lastClickAt = 0;
     if (replaying) throw new Error('Aguarde a reexecução terminar.');
     stopWatcher();
     const sessionId = id;
@@ -294,6 +295,10 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
       (click) => {
         // Cliques no próprio Hub (ex.: o botão de parar) não são passos.
         if (clickedOnHub(click)) return;
+        // Tempo real desde o clique anterior: na reexecução vira uma espera, para não clicar antes de a tela abrir.
+        const now = Date.now();
+        const gap = lastClickAt ? Math.min(now - lastClickAt, recordOptions.maxRecordedDelayMs) : 0;
+        lastClickAt = now;
         queue = queue
           .then(async () => {
             await sleep(CLICK_SETTLE_MS);
@@ -311,8 +316,9 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
               ...(click.win ? { win: click.win } : {})
             };
             const where = click.win?.title.trim() || click.win?.process;
+            const wait = recordOptions.recordDelays && gap >= 300 ? [{ id: crypto.randomUUID(), type: 'wait' as const, ms: Math.round(gap) }] : [];
             const updated = service.addStep(sessionId, png, where ? `Clique em ${where}`.slice(0, 200) : undefined, {
-              actions: [action],
+              actions: [...wait, action],
               marker
             });
             safeSend(mainWindow, EVIDENCE_AUTO_EVENT, updated);
@@ -337,8 +343,9 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   });
   ipcMain.handle('evidence:set-actions', (_, id: string, stepId: string, actions: unknown) => service.setActions(requireId(id), String(stepId), actions));
 
-  ipcMain.handle('evidence:replay', async (_, id: string): Promise<EvidenceSession> => {
+  ipcMain.handle('evidence:replay', async (_, id: string, rawOptions?: unknown): Promise<EvidenceSession> => {
     requireId(id);
+    const opts = sanitizeReplayOptions(rawOptions);
     if (replaying) throw new Error('Já existe uma reexecução em andamento.');
     const source = service.get(id);
     const steps = source.steps.filter((s) => s.actions?.length);
@@ -357,21 +364,31 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     try {
       await replayer.start();
       mainWindow.minimize();
-      await sleep(REPLAY_COUNTDOWN_MS);
+      await sleep(opts.countdownMs);
+      const failures: string[] = [];
       for (const [i, step] of steps.entries()) {
-        for (const action of step.actions ?? []) {
-          if (abortReplay) throw new Error('Reexecução interrompida.');
-          await replayer.perform(action);
-          if (action.type !== 'wait') await sleep(150);
+        let stepError: string | undefined;
+        try {
+          for (const action of step.actions ?? []) {
+            if (abortReplay) throw new Error('Reexecução interrompida.');
+            await replayer.perform(action, opts);
+            if (action.type !== 'wait') await sleep(opts.actionDelayMs * opts.speedFactor);
+          }
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          if (abortReplay || !opts.continueOnError) throw new Error(`Passo ${i + 1}: ${message}`);
+          stepError = message;
+          failures.push(`passo ${i + 1}`);
         }
         if (abortReplay) throw new Error('Reexecução interrompida.');
-        await sleep(REPLAY_SETTLE_MS);
+        await sleep(opts.settleMs * opts.speedFactor);
         // O print é do monitor onde o cursor parou (o último clique do passo), esteja a janela onde estiver.
         const shot = await captureDisplayPng(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()));
-        service.addStep(target.id, shot, step.title, { actions: step.actions, marker: step.marker, expected: step.expected });
+        const title = stepError ? `${step.title ?? 'Passo'} (falhou: ${stepError})`.slice(0, 200) : step.title;
+        service.addStep(target.id, shot, title, { actions: step.actions, marker: step.marker, expected: step.expected });
         progress(i + 1);
       }
-      progress(steps.length, { finished: true });
+      progress(steps.length, { finished: true, ...(failures.length ? { error: `Falhas em: ${failures.join(', ')}` } : {}) });
     } catch (err) {
       progress(service.get(target.id).steps.length, { finished: true, error: err instanceof Error ? err.message : String(err) });
     } finally {

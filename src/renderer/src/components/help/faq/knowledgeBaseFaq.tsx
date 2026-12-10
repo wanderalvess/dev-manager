@@ -25,11 +25,11 @@ export function getKnowledgeBaseFaq(): FaqItem[] {
           </p>
           <ul className="list-disc pl-4 space-y-1.5">
             <li>
-              <B>Chat no Hub</B>: <B>Documentação → Base compartilhada (APIs Java + TDN)</B>. Você pergunta e a resposta cita as fontes{' '}
+              <B>Chat no Hub</B>: <B>Documentação → Perguntar</B>. Você pergunta e a resposta cita as fontes{' '}
               <C>[n]</C>.
             </li>
             <li>
-              <B>Divergências</B>: <B>Documentação → Divergências código × TDN</B>. Mostra onde o código e o TDN falam de coisas diferentes.
+              <B>Divergências</B>: <B>Documentação → Divergências</B>. Mostra onde o código e o TDN falam de coisas diferentes.
             </li>
             <li>
               <B>Seu assistente de IA (Copilot, Claude Code...)</B>: pelas tools MCP <C>kb_search</C>, <C>kb_ask_context</C> e{' '}
@@ -121,7 +121,7 @@ export function getKnowledgeBaseFaq(): FaqItem[] {
       answer: (
         <div className={BODY}>
           <p>
-            Abra <B>Documentação → Base compartilhada (APIs Java + TDN)</B> e escreva a pergunta; <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-2xs text-foreground font-bold">Enter</kbd>{' '}
+            Abra <B>Documentação → Perguntar</B> e escreva a pergunta; <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-2xs text-foreground font-bold">Enter</kbd>{' '}
             envia e <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-2xs text-foreground font-bold">Shift+Enter</kbd> quebra a linha.
           </p>
           <ul className="list-disc pl-4 space-y-1.5">
@@ -161,7 +161,7 @@ export function getKnowledgeBaseFaq(): FaqItem[] {
       answer: (
         <div className={BODY}>
           <p>
-            Em <B>Documentação → Divergências código × TDN</B> cada linha é um documento de código ligado a uma página do TDN. Os pares aparecem do
+            Em <B>Documentação → Divergências</B> cada linha é um documento de código ligado a uma página do TDN. Os pares aparecem do
             mais divergente ao mais alinhado, e dá para filtrar por status.
           </p>
           <ul className="list-disc pl-4 space-y-1.5">

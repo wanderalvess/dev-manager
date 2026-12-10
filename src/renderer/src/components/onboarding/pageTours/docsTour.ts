@@ -5,18 +5,8 @@ export const DOCS_TOUR_STORAGE_KEY = 'devManager:tour:docs';
 export const DOCS_TOUR_STEPS: TourStep[] = [
   {
     target: 'docs-mode-switch',
-    title: 'Três abas: local, base compartilhada e divergências',
-    desc: 'Documentação local busca nas suas pastas. Base compartilhada (APIs Java + TDN) é um chat que responde citando as fontes [n]. Divergências código × TDN mostra onde os dois discordam. Para ligar a base e escolher o GitHub Copilot como motor, veja a Ajuda → Resolver problemas.'
-  },
-  {
-    target: 'doc-settings-button',
-    title: 'Configurações de Documentação & IA',
-    desc: 'Abra este painel para configurar pastas locais e fontes Confluence/Jira, e ver o provedor de IA ativo (a edição fica em Configurações → IA & LLM).'
-  },
-  {
-    target: 'reindex-button',
-    title: 'Indexar a Documentação',
-    desc: 'Escaneia os projetos e pastas configuradas para gerar (ou atualizar) o índice de busca semântica.'
+    title: 'Sete áreas no menu lateral',
+    desc: 'Biblioteca: ver e ler seus documentos. Perguntar: um chat para os seus documentos ou para a base compartilhada (APIs Java + TDN), citando as fontes. Vínculos: qual página do TDN documenta cada código. Cobertura: quanto do código já tem TDN. Gerar do código: mapeia um projeto Java e gera a documentação dos endpoints para revisar. Divergências: onde código e TDN discordam. Fontes & índice: pastas, Confluence, Jira, indexação, sincronizações e a IA ativa.'
   },
   {
     target: 'search-input',

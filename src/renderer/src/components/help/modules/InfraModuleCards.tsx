@@ -55,7 +55,7 @@ export const ContainersModuleCard: React.FC<ModuleCardProps> = ({ onNavigate }) 
       intro="Controle intuitivo dos containers de apoio do seu ecossistema (bancos de dados, filas, caches):"
       checkClass="text-info"
     >
-      <span><strong>Tela WinThor &amp; WSL:</strong> a topologia da stack (Oracle XE, WTA, WSH), o botão <em>Subir WinThor</em>, os snapshots do WSL e o Assistente INFR ficam na tela própria <em>WinThor &amp; WSL</em> (menu Infra).</span>
+      <span><strong>Tela Ambiente WinThor:</strong> a topologia da stack (Oracle XE, WTA, WSH), o botão <em>Subir WinThor</em>, os snapshots do WSL e o Assistente do ambiente ficam na tela própria <em>Ambiente WinThor</em> (menu Infra).</span>
       <span><strong>Status em Tempo Real:</strong> Identifica containers ativos, portas expostas e consumo.</span>
       <span><strong>Grupos de Containers:</strong> Organize containers em grupos personalizados (ex: Bancos, APIs, Mensageria), configure ordem e tempos de warm-up/delay e suba ou pare todos de uma vez com 1 clique.</span>
       <span><strong>Ações em Lote e Seleção Múltipla:</strong> Marque múltiplos containers via checkboxes para subir, parar ou reiniciar em lote, ou salvar a seleção em um novo grupo permanente.</span>
@@ -86,8 +86,11 @@ export const DocsRagModuleCard: React.FC<ModuleCardProps> = ({ onNavigate }) => 
     >
       <span><strong>Perguntas em Linguagem Natural:</strong> Encontre respostas mesmo sem saber o nome exato da função.</span>
       <span><strong>100% Offline e Seguro:</strong> Processamento de embeddings local, sem envio de código para nuvem.</span>
-      <span><strong>Base compartilhada (APIs Java + TDN):</strong> aba com chat que responde com as fontes [n], escrito pelo GitHub Copilot CLI (sem chave de API) ou pelo motor de IA do Hub. Ligue em Configurações → IA &amp; LLM → Base de Conhecimento.</span>
-      <span><strong>Divergências código × TDN:</strong> aba que lista, do mais divergente ao mais alinhado, o que existe só no código e só no TDN, com os campos padrão de resposta à parte e o link da página do TDN.</span>
+      <span><strong>Perguntar:</strong> área do menu lateral com um chat que procura em <em>Meus docs</em> ou na base compartilhada, com chat que responde com as fontes [n], escrito pelo GitHub Copilot CLI (sem chave de API) ou pelo motor de IA do Hub. Ligue em Configurações → IA &amp; LLM → Base de Conhecimento.</span>
+      <span><strong>Vínculos:</strong> área do menu lateral onde você liga cada documento de código à página do TDN que o documenta (busca no TDN, <em>Ligar</em> e <em>Desfazer</em>). A mudança vai para o <code className="font-mono text-primary">docs/related-map.yml</code> do prompt-hub; clique em <em>Importar agora</em> para o servidor recalcular as divergências.</span>
+      <span><strong>Gerar do código:</strong> área do menu lateral que mapeia os controllers Spring de um projeto Java e gera um documento por endpoint (parâmetros, validações, exceções do controller e dos serviços). Você revisa, marca o que quer e publica na pasta do prompt-hub; depois importa e liga ao TDN em <em>Vínculos</em>. Lê também as exceções lançadas nos serviços chamados e deixa editar o texto antes de publicar. Sem IA conectada, sugere as skills <code className="font-mono text-primary">map-java-project</code> e <code className="font-mono text-primary">map-delphi-project</code> do Claude para gerar uma documentação mais completa; a pasta gerada entra por <em>Importar pasta de documentos…</em>, com a mesma revisão antes de publicar. É análise estática: confira antes de publicar.</span>
+      <span><strong>Cobertura:</strong> área do menu lateral com a porcentagem de documentos de código que têm página do TDN ligada, por módulo, mais quantos divergem e o que falta vincular ou importar. Também lista, em <em>Falta documentar</em>, as perguntas que o chat não soube responder (guardadas só neste computador).</span>
+      <span><strong>Divergências:</strong> área do menu lateral que lista, do mais divergente ao mais alinhado, o que existe só no código e só no TDN, com os campos padrão de resposta à parte e o link da página do TDN.</span>
     </ModuleBullets>
   </ModuleCardShell>
 );

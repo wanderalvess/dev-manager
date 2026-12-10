@@ -141,6 +141,15 @@ export interface KbDivergencePair {
   informativeOnlyInTdn?: string[];
 }
 
+/** Vínculos código → TDN do mapa revisado (`docs/related-map.yml` do prompt-hub), lidos do disco. */
+export interface KbRelatedLinks {
+  /** Caminho do arquivo do mapa (pode ainda não existir). */
+  path: string;
+  exists: boolean;
+  /** `externalId` do documento de código → `externalId` das páginas do TDN ligadas a ele. */
+  links: Record<string, string[]>;
+}
+
 export interface KbDivergenceReport {
   pairCount: number;
   diverging: number;
@@ -193,4 +202,40 @@ export interface KbChatResponse {
   provider?: string;
   model?: string;
   usageWarning?: string;
+}
+
+/** Um documento de endpoint gerado a partir do código (rascunho até ser publicado na pasta do prompt-hub). */
+export interface KbGeneratedDoc {
+  id: string;
+  /** Caminho dentro do prompt-hub (`docs/Documentação do Código/<módulo>/mapeamento-api-*.md`). */
+  relPath: string;
+  title: string;
+  method: string;
+  /** Vazios nos documentos importados de uma pasta (o título já diz o que é). */
+  url: string;
+  controller: string;
+  /** Arquivo do controller, relativo ao projeto. */
+  sourceFile: string;
+  content: string;
+  /** Em relação ao arquivo que já está na pasta do prompt-hub (`unknown` se a pasta não está configurada). */
+  status: 'new' | 'changed' | 'same' | 'unknown';
+}
+
+export interface KbCodeScan {
+  scanId: string;
+  /** `project`: endpoints mapeados do código; `folder`: documentos Markdown já prontos (ex.: gerados por skills). */
+  kind: 'project' | 'folder';
+  projectPath: string;
+  module: string;
+  controllers: number;
+  javaFiles: number;
+  /** A varredura parou no limite de arquivos. */
+  truncated: boolean;
+  docs: KbGeneratedDoc[];
+}
+
+export interface KbPublishCodeResult {
+  written: number;
+  root: string;
+  files: string[];
 }

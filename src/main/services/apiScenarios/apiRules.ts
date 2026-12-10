@@ -14,7 +14,8 @@ export interface EvaluatedResponse {
   bodyText?: string;
 }
 
-const MAX_SHOWN = 160;
+// Alto o bastante para mensagens de erro completas (o "Obtido" da evidência usa este texto); a tela quebra a linha.
+const MAX_SHOWN = 2000;
 
 /** Valor como aparece no resultado: texto curto, JSON compacto para objetos e listas. */
 export function showValue(value: unknown): string {

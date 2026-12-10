@@ -1,5 +1,5 @@
 /**
- * Primeiros passos do Assistente INFR: do computador sem nada até o ambiente WinThor no Docker.
+ * Primeiros passos do Assistente do ambiente: do computador sem nada até o ambiente WinThor no Docker.
  * O main lê o estado (InfrFirstStepsProbe) e aqui vira o checklist de 8 etapas, cada uma com o
  * que falta e o que fazer. Uma etapa que depende de outra fica bloqueada até a anterior ficar pronta.
  */

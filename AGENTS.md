@@ -349,6 +349,10 @@ estão em [docs/decisions/0004](docs/decisions/0004-ambientes-winthor-infr-docke
 `src/shared/infr*.ts` (com teste ao lado), os serviços em `src/main/services/infr/`. Comando destrutivo aparece só
 para copiar: o Hub nunca o executa.
 
+A tela chama-se **Ambiente WinThor** e o assistente, **Assistente do ambiente**. Hoje só existe o modo containers; o
+modo local no Windows (Oracle, WTA e WSH como serviços) está proposto em
+[docs/decisions/0006](docs/decisions/0006-ambiente-winthor-local-no-windows.md).
+
 ## Proibição de Caminhos Hardcoded & Nomes Genéricos
 
 - **Nunca chumbar caminhos absolutos ou específicos de usuário no código**: Caminhos de diretórios, pastas de projetos ou executáveis informados pelo usuário no chat (ex: `C:\Users\...\`) são de seu ambiente pessoal.

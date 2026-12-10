@@ -3,6 +3,7 @@ import type { DockerExecResult } from '../shared/containerCommandSuggestions';
 import { delphiApi } from './delphiApi';
 import { karafStreamApi } from './karafStreamApi';
 import { karafInstallApi } from './karafInstallApi';
+import { localWinthorApi } from './localWinthorApi';
 import { remoteControlApi } from './remoteControlApi';
 import { integrationApi } from './integrationApi';
 import { authLockoutApi } from './authLockoutApi';
@@ -13,6 +14,8 @@ import { evidenceApi } from './evidenceApi';
 import { qaMcpApi } from './qaMcpApi';
 import { terminalApi } from './terminalApi';
 import { wshUpdateApi } from './wshUpdateApi';
+import { localWtaApi } from './localWtaApi';
+import { localExtrasApi } from './localExtrasApi';
 import type { DeployQueueProject } from '../shared/deployQueue';
 import type {
   InfrEnvSaveRequest,
@@ -386,6 +389,7 @@ const electronAPI = {
   ...delphiApi,
   ...karafStreamApi,
   ...karafInstallApi,
+  ...localWinthorApi,
   ...remoteControlApi,
   ...integrationApi,
   ...authLockoutApi,
@@ -396,6 +400,8 @@ const electronAPI = {
   ...qaMcpApi,
   ...terminalApi,
   ...wshUpdateApi,
+  ...localWtaApi,
+  ...localExtrasApi,
 
   // Perfis de Deploy (Karaf / Docker / Comando Genérico)
   runDeployProfile: (

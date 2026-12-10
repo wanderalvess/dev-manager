@@ -1,6 +1,6 @@
 /**
  * Conteúdo do guia "Ambientes WinThor no Docker" (Central de Ajuda → Guias e o botão Como funciona do
- * Assistente INFR). Em dados para as tabelas ficarem fáceis de manter; as portas vêm da mesma regra
+ * Assistente do ambiente). Em dados para as tabelas ficarem fáceis de manter; as portas vêm da mesma regra
  * que o Hub usa para sugerir (winthorVersionPorts), então o guia não fica desatualizado.
  */
 import { winthorVersionPorts } from '../../../../../shared/infrWinthorVersion';
@@ -73,16 +73,16 @@ export interface GuideHubTask {
 }
 
 export const GUIDE_HUB_TASKS: GuideHubTask[] = [
-  { task: 'Começar do zero', manual: 'MANUAL_INSTALACAO.md inteiro', hub: 'Assistente INFR → Montar do zero (confere cada etapa e diz o que falta)' },
-  { task: 'Escolher o ambiente que o Hub usa', manual: 'editar a URL do WTA, a da 801 e a porta SSH à mão', hub: 'WinThor & WSL → Ambiente (aponta Subir WinThor, topologia, WTA, 801 e Karaf para ele)' },
-  { task: 'Ver o que está rodando', manual: 'docker ps, docker logs', hub: 'Assistente INFR → Ambientes, WinThor & WSL (topologia) e a tela Containers' },
-  { task: 'Subir o banco', manual: 'oracle_setup.sh + import_dump.sh', hub: 'Assistente INFR → Montar do zero; avulso, Subir só o banco; o dump, em Montar do zero' },
-  { task: 'Subir o WTA', manual: 'criar wta.env + wta_setup.sh', hub: 'Assistente INFR → Montar do zero; avulso, Subir só o WTA (a versão preenche nome e portas)' },
-  { task: 'Subir o WSH', manual: 'criar .env + wsh_setup.sh', hub: 'Assistente INFR → Montar do zero; avulso, Subir só o WSH' },
+  { task: 'Começar do zero', manual: 'MANUAL_INSTALACAO.md inteiro', hub: 'Assistente do ambiente → Montar do zero (confere cada etapa e diz o que falta)' },
+  { task: 'Escolher o ambiente que o Hub usa', manual: 'editar a URL do WTA, a da 801 e a porta SSH à mão', hub: 'Ambiente WinThor → Ambiente (aponta Subir WinThor, topologia, WTA, 801 e Karaf para ele)' },
+  { task: 'Ver o que está rodando', manual: 'docker ps, docker logs', hub: 'Assistente do ambiente → Ambientes, Ambiente WinThor (topologia) e a tela Containers' },
+  { task: 'Subir o banco', manual: 'oracle_setup.sh + import_dump.sh', hub: 'Assistente do ambiente → Montar do zero; avulso, Subir só o banco; o dump, em Montar do zero' },
+  { task: 'Subir o WTA', manual: 'criar wta.env + wta_setup.sh', hub: 'Assistente do ambiente → Montar do zero; avulso, Subir só o WTA (a versão preenche nome e portas)' },
+  { task: 'Subir o WSH', manual: 'criar .env + wsh_setup.sh', hub: 'Assistente do ambiente → Montar do zero; avulso, Subir só o WSH' },
   {
     task: 'Ambiente numa versão nova',
     manual: 'exportar features, montar manifesto, build_version.sh, clonar banco, dois .env, new_version_env.sh',
-    hub: 'Assistente INFR → Nova versão (uma tela, confere tudo antes de criar)'
+    hub: 'Assistente do ambiente → Nova versão (uma tela, confere tudo antes de criar)'
   },
   { task: 'Conferir os scripts da pasta', manual: 'ls em cada pasta', hub: 'Cabeçalho do assistente e Scripts e pasta' },
   { task: 'Subir tudo na ordem', manual: 'três comandos, esperando cada um', hub: 'Botão Subir WinThor' },

@@ -68,7 +68,7 @@ export const NAV_THEME_GROUPS: NavThemeGroup[] = [
       },
       {
         id: 'winthor',
-        label: 'WinThor & WSL',
+        label: 'Ambiente WinThor',
         shortLabel: 'WinThor',
         icon: Network,
         description: 'Stack WinThor (Oracle XE, WTA, WSH), distros WSL2, snapshots e bootstrap INFR'
