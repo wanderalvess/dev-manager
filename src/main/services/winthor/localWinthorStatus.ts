@@ -14,6 +14,7 @@ import {
   type LocalWinthorStatus,
   type LocalWinthorStatusResponse
 } from '../../../shared/localWinthorEnv';
+import { parseWtaCoreData, type WtaDbSuggestion } from '../../../shared/localWshInstall';
 import { getKarafInstallStatus, readKarafInstallInfo } from '../karaf/karafInstallInfo';
 
 const execFileAsync = promisify(execFile);
@@ -72,6 +73,19 @@ function readWshInstall(wtaRoot: string | undefined): Pick<LocalWinthorStatus['w
 async function withWshDbReachable(wsh: LocalWinthorStatus['wsh']): Promise<LocalWinthorStatus['wsh']> {
   const endpoint = jdbcOracleEndpoint(wsh.dbUrl);
   return endpoint ? { ...wsh, dbReachable: await tcpOpen(endpoint.host, endpoint.port, 1500) } : wsh;
+}
+
+/** Banco que o WTA instalado usa (core.data.json), para o formulário do WSH sugerir o mesmo. Sem senha. */
+export function readWtaDbSuggestion(settings: Pick<AppSettings, 'karafPath' | 'karafEnvironment'>): WtaDbSuggestion | undefined {
+  if (process.platform !== 'win32') return undefined;
+  const configured = getKarafInstallStatus(settings);
+  const install = configured.success && configured.info.found ? configured.info : readKarafInstallInfo(DEFAULT_WTA_ROOT);
+  if (!install.found) return undefined;
+  try {
+    return parseWtaCoreData(fs.readFileSync(path.join(install.root, 'etc', 'br.com.pcsist.winthor.core.data.json'), 'utf-8'));
+  } catch {
+    return undefined;
+  }
 }
 
 /** Pasta do WSH instalado neste Windows (para a atualização do jar), ou undefined. */

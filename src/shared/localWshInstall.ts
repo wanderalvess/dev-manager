@@ -126,9 +126,43 @@ export function wshInstallerSupportsAuto(specXml: string): boolean {
   return wshInstallerSpecVariables(specXml).join() === WSH_AUTO_VARIABLES.join();
 }
 
+/** Banco que o WTA instalado usa (do core.data.json dele): sugestão para o WSH apontar para o mesmo lugar. Sem senha. */
+export interface WtaDbSuggestion {
+  host: string;
+  port: number;
+  service: string;
+  user: string;
+}
+
+/**
+ * Lê o banco do `etc\br.com.pcsist.winthor.core.data.json` do WTA (lista de bancos; vale o primeiro Oracle). A senha
+ * fica cifrada no arquivo e nunca é lida aqui.
+ */
+export function parseWtaCoreData(text: string): WtaDbSuggestion | undefined {
+  try {
+    const list: unknown = JSON.parse(text.replace(/^﻿/, ''));
+    const first = (Array.isArray(list) ? list : [list]).find((e): e is Record<string, unknown> => Boolean(e) && typeof e === 'object' && (e as Record<string, unknown>).vendor === 'oracle');
+    if (!first) return undefined;
+    const host = String(first.hostname ?? '').trim();
+    const port = Number(first.port);
+    const service = String(first.schema ?? '').trim();
+    const user = String(first.dbusername ?? '').trim();
+    return host && service && Number.isInteger(port) && port > 0 && port <= 65535 ? { host, port, service, user } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Troca só host, porta e serviço do banco; o que o usuário já escolheu (conexão salva, usuário) não é mexido. */
+export function wshAnswersFromWtaDb(a: LocalWshAnswers, db: WtaDbSuggestion): LocalWshAnswers {
+  return { ...a, dbHost: db.host, dbPort: String(db.port), dbSid: db.service, dbUser: a.dbUser || db.user };
+}
+
 export interface LocalWshInstallCheck {
   success: boolean;
   isAdmin?: boolean;
+  /** Banco do WTA instalado, quando o Hub achou o arquivo dele */
+  wtaDb?: WtaDbSuggestion;
   error?: string;
 }
 
