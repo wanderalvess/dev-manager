@@ -95,6 +95,25 @@ export function getFaqList({
       )
     },
     {
+      id: 'llm-lynn-setup',
+      question: 'Como configurar a LYNN, a IA da TOTVS, no Assistente IA?',
+      category: 'Ambiente & Windows',
+      tags: ['lynn', 'totvs', 'ia', 'llm', 'proxy', 'assistente', 'chave'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            O Hub usa o Proxy da LYNN, que segue o formato da OpenAI. A busca nos dados continua no Hub; a LYNN só recebe a pergunta e os trechos escolhidos e gera a resposta.
+          </p>
+          <ol className="list-decimal pl-4 space-y-1">
+            <li>Em <strong>Configurações → IA</strong>, clique no preset <strong>LYNN (TOTVS)</strong>. Ele preenche a URL <code className="font-mono text-foreground">https://proxy.lynn.totvs.ai</code> (sem <code className="font-mono">/v1</code>) e o modelo <code className="font-mono">gpt-4o-mini</code>.</li>
+            <li>Cole a chave do Proxy, gerada em <em>Chaves de Acesso</em> na LYNN. Ela fica criptografada no computador e nunca vai para o repositório.</li>
+            <li>Confira em <em>Chaves de Modelos</em> quais modelos de chat a sua chave libera e troque o modelo, se preciso.</li>
+            <li>Clique em <strong>Testar conexão</strong>. Erro 401/403 indica chave ou modelo não liberado; 400, nome de modelo errado; erro de certificado, veja a pergunta sobre certificado TLS.</li>
+          </ol>
+        </div>
+      )
+    },
+    {
       id: 'llm-corporate-ca',
       question: 'O "Testar conexão" da IA (LYNN, OpenAI) acusa certificado TLS não confiável ou falha ao conectar. O que fazer?',
       category: 'Ambiente & Windows',
