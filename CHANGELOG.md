@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.101.1] - 2026-12-11
+### Corrigido
+- **CI**: o lint (`no-irregular-whitespace`) falhava no `verify` do 1.101.0 por um caractere BOM escrito de verdade em `localWshInstall.ts` e no teste; agora é o escape `\uFEFF`. Sem mudança de comportamento.
+
 ## [1.101.0] - 2026-12-11
 ### Adicionado
 - **Formulário do WSH sugere o banco do WTA instalado** (Ambiente WinThor → Local): host, porta, serviço e usuário vêm do `core.data.json` do WTA (nunca a senha), em vez do 1521 padrão que erra em Oracle de Docker/WSL.
