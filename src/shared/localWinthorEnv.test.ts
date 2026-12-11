@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { parseGetServiceJson, pickLocalWinthorServices, wshDbUrlFromProperties } from './localWinthorEnv';
+import { jdbcOracleEndpoint, parseGetServiceJson, pickLocalWinthorServices, wshDbUrlFromProperties } from './localWinthorEnv';
+
+describe('jdbcOracleEndpoint', () => {
+  it('lê host e porta nas formas service name e SID', () => {
+    expect(jdbcOracleEndpoint('jdbc:oracle:thin:@//localhost:1538/FREEPDB1')).toEqual({ host: 'localhost', port: 1538 });
+    expect(jdbcOracleEndpoint('jdbc:oracle:thin:@10.0.0.5:1521:ORCL')).toEqual({ host: '10.0.0.5', port: 1521 });
+    expect(jdbcOracleEndpoint('jdbc:oracle:thin:@srv/SVC')).toEqual({ host: 'srv', port: 1521 });
+  });
+
+  it('não adivinha com URL vazia ou que não é de host', () => {
+    expect(jdbcOracleEndpoint(undefined)).toBeUndefined();
+    expect(jdbcOracleEndpoint('jdbc:oracle:thin:@(DESCRIPTION=(ADDRESS=(HOST=x)(PORT=1)))')).toBeUndefined();
+  });
+});
 
 describe('parseGetServiceJson', () => {
   it('lê uma lista de serviços', () => {
