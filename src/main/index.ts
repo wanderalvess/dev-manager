@@ -42,6 +42,10 @@ import { RemoteControlService } from './services/RemoteControlService';
 import { createRemoteBackend } from './services/remoteControl/remoteBackend';
 import { registerIpcHandlers } from './ipc/registerIpc';
 import { notifyUser } from './services/NotificationService';
+import { trustSystemCertificates } from './utils/systemCa';
+
+// Proxy corporativo com inspeção SSL: o Node só confia nas CAs embutidas, o Windows confia na CA da empresa.
+trustSystemCertificates();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
