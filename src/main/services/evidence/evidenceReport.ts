@@ -19,6 +19,15 @@ const esc = (value: string | undefined): string =>
 
 const multiline = (value: string | undefined): string => esc(value).replace(/\r?\n/g, '<br>');
 
+/** Objetivo e pré-condição do caso de teste no cabeçalho; somem quando vazios. */
+const caseInfoHtml = (session: EvidenceSession): string =>
+  [
+    session.objective ? `<div style="grid-column:1/-1"><b>Objetivo:</b> ${multiline(session.objective)}</div>` : '',
+    session.precondition ? `<div style="grid-column:1/-1"><b>Pré-condição:</b> ${multiline(session.precondition)}</div>` : ''
+  ]
+    .filter(Boolean)
+    .join('\n  ');
+
 /** Links da evidência já revalidados (o session.json pode ter sido editado à mão): só http(s) vira link clicável. */
 const validLinks = (session: EvidenceSession): EvidenceLink[] =>
   (session.links ?? []).flatMap((l) => {
@@ -197,6 +206,7 @@ export function buildEvidenceHtml(
   <div><b>Responsável:</b> ${esc(session.tester) || '-'}</div>
   <div><b>Início:</b> ${esc(formatDate(session.createdAt))}</div>
   <div style="grid-column:1/-1"><b>Ambiente:</b> ${multiline(session.environment) || '-'}</div>
+  ${caseInfoHtml(session)}
   ${renderLinks(session)}
 </div>`
     : '';
@@ -235,6 +245,7 @@ function buildSlidesHtml(
     ? `<div class="meta"><div><b>Tarefa:</b> ${esc(session.task) || '-'}</div>${qa ? `<div><b>Resultado:</b> <span class="verdict ${summary.verdict}">${RESULT_LABEL[summary.verdict]}</span></div>` : ''}
   <div><b>Responsável:</b> ${esc(session.tester) || '-'}</div><div><b>Data:</b> ${esc(formatDate(session.createdAt))}</div>
   <div style="grid-column:1/-1"><b>Ambiente:</b> ${multiline(session.environment) || '-'}</div>
+  ${caseInfoHtml(session)}
   ${renderLinks(session)}</div>`
     : '';
   const cover = `<section class="slide cover">
@@ -299,6 +310,8 @@ export function buildJiraComment(session: EvidenceSession, attached: readonly st
       : `${summary.total} ${summary.total === 1 ? 'passo registrado' : 'passos registrados'}`
   ];
   if (session.environment) lines.push(`Ambiente: ${clean(session.environment)}`);
+  if (session.objective) lines.push(`Objetivo: ${clean(session.objective)}`);
+  if (session.precondition) lines.push(`Pré-condição: ${clean(session.precondition)}`);
   const links = validLinks(session);
   if (links.length) {
     lines.push('Links:');

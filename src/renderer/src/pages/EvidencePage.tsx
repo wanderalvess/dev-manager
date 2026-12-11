@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Camera, ChevronDown, ClipboardList, FileText, ListPlus, MousePointerClick, FolderOpen, NotebookPen, Play, Presentation, Save, Send, SlidersHorizontal, Square, Trash2, Video } from 'lucide-react';
-import { RESULT_LABEL, guessJiraKey, parseHttpRequestText, summarizeEvidence, type EvidenceJiraIssue, type EvidenceKind, type EvidenceReportLayout, type EvidenceResult, type EvidenceSession } from '../../../shared/evidenceTypes';
+import { RESULT_LABEL, guessJiraKey, zephyrKeyKind, parseHttpRequestText, summarizeEvidence, type EvidenceJiraIssue, type EvidenceKind, type EvidenceReportLayout, type EvidenceResult, type EvidenceSession } from '../../../shared/evidenceTypes';
 import type { ApiSuggestion } from '../components/evidence/StepBlocks';
+import type { EvidenceCaseStep, ZephyrCaseImport } from '../../../shared/evidenceCaseSteps';
 import { CaseStepsModal } from '../components/evidence/CaseStepsModal';
 import { PublishZephyrModal } from '../components/evidence/PublishZephyrModal';
 import { JiraPublishModal } from '../components/evidence/JiraPublishModal';
@@ -52,11 +53,12 @@ const RESULT_STYLE: Record<EvidenceResult, string> = {
   failed: 'bg-red-600 text-white'
 };
 
-const NewSessionForm: React.FC<{ busy: boolean; lookupIssue: (key: string) => Promise<EvidenceJiraIssue>; onCreate: (input: { task: string; title: string; kind: EvidenceKind; tester: string; environment: string }) => Promise<unknown> }> = ({
-  busy,
-  lookupIssue,
-  onCreate
-}) => {
+const NewSessionForm: React.FC<{
+  busy: boolean;
+  lookupIssue: (key: string) => Promise<EvidenceJiraIssue>;
+  fetchZephyrCase: (key: string) => Promise<ZephyrCaseImport>;
+  onCreate: (input: { task: string; title: string; kind: EvidenceKind; tester: string; environment: string; objective?: string; precondition?: string }, caseSteps?: EvidenceCaseStep[]) => Promise<unknown>;
+}> = ({ busy, lookupIssue, fetchZephyrCase, onCreate }) => {
   const [task, setTask] = useState('');
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<EvidenceKind>('qa');
@@ -64,8 +66,37 @@ const NewSessionForm: React.FC<{ busy: boolean; lookupIssue: (key: string) => Pr
   const [environment, setEnvironment] = useState('');
   const [jiraInfo, setJiraInfo] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
   const [looking, setLooking] = useState(false);
+  // Passos do caso do Zephyr buscado no campo Tarefa (DDWMISSI-T123): criados junto com a evidência.
+  const [caseSteps, setCaseSteps] = useState<EvidenceCaseStep[] | null>(null);
+  const [objective, setObjective] = useState('');
+  const [precondition, setPrecondition] = useState('');
+  const zephyrKind = zephyrKeyKind(task);
+
+  const fetchZephyr = async () => {
+    const key = task.trim().toUpperCase();
+    if (zephyrKind === 'cycle') {
+      setJiraInfo({ kind: 'error', text: `${key} é um ciclo do Zephyr. Informe aqui o caso de teste (ex.: DDWMISSI-T923); o ciclo vai em "Publicar no Zephyr".` });
+      return;
+    }
+    if (looking) return;
+    setLooking(true);
+    try {
+      const res = await fetchZephyrCase(key);
+      setTask(res.key);
+      if (!title.trim()) setTitle(res.name);
+      setCaseSteps(res.steps);
+      if (res.objective && !objective.trim()) setObjective(res.objective);
+      if (res.precondition && !precondition.trim()) setPrecondition(res.precondition);
+      setJiraInfo({ kind: 'info', text: `${res.key}: ${res.name} · ${res.steps.length} ${res.steps.length === 1 ? 'passo será importado' : 'passos serão importados'} do Zephyr.` });
+    } catch (err) {
+      setJiraInfo({ kind: 'error', text: err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(err) });
+    } finally {
+      setLooking(false);
+    }
+  };
 
   const fetchIssue = async () => {
+    if (zephyrKind) return fetchZephyr();
     const key = guessJiraKey(task);
     if (!key || looking) return;
     setLooking(true);
@@ -79,7 +110,7 @@ const NewSessionForm: React.FC<{ busy: boolean; lookupIssue: (key: string) => Pr
   };
 
   const submit = async () => {
-    const ok = await onCreate({ task, title, kind, tester, environment });
+    const ok = await onCreate({ task, title, kind, tester, environment, objective, precondition }, caseSteps ?? undefined);
     // Só limpa quando a evidência foi criada: se falhar, o que foi digitado continua para tentar de novo.
     if (!ok) return;
     setTask('');
@@ -88,26 +119,30 @@ const NewSessionForm: React.FC<{ busy: boolean; lookupIssue: (key: string) => Pr
     setTester('');
     setEnvironment('');
     setJiraInfo(null);
+    setCaseSteps(null);
+    setObjective('');
+    setPrecondition('');
   };
 
   return (
     <div className={`${CARD} space-y-3`}>
       <h2 className="text-base font-semibold text-foreground">Nova evidência</h2>
       <div className="space-y-1.5">
-        <label className={LABEL}>Tarefa (Jira, opcional)</label>
+        <label className={LABEL}>Tarefa (Jira ou caso do Zephyr, opcional)</label>
         <div className="flex gap-2">
         <input
           className={INPUT}
-          placeholder="Ex.: WT-123 (só é exigida para publicar no Jira)"
+          placeholder="Ex.: DDWMISSI-6147 (Jira) ou DDWMISSI-T923 (caso do Zephyr, importa os passos)"
           value={task}
           onChange={(e) => {
             setTask(e.target.value);
             setJiraInfo(null);
+            setCaseSteps(null);
           }}
           onBlur={() => void fetchIssue()}
           onKeyDown={(e) => e.key === 'Enter' && void fetchIssue()}
         />
-        <button type="button" className={BTN} disabled={looking || !guessJiraKey(task)} onClick={() => void fetchIssue()}>
+        <button type="button" className={BTN} disabled={looking || !(zephyrKind || guessJiraKey(task))} onClick={() => void fetchIssue()}>
           {looking ? 'Buscando…' : 'Buscar'}
         </button>
         </div>
@@ -133,6 +168,14 @@ const NewSessionForm: React.FC<{ busy: boolean; lookupIssue: (key: string) => Pr
       <div className="space-y-1.5">
         <label className={LABEL}>Ambiente</label>
         <textarea className={TEXTAREA} rows={2} placeholder="Versão / branch / banco" value={environment} onChange={(e) => setEnvironment(e.target.value)} />
+      </div>
+      <div className="space-y-1.5">
+        <label className={LABEL}>Objetivo (opcional)</label>
+        <textarea className={TEXTAREA} rows={2} placeholder="Preenchido pelo caso do Zephyr, se houver" value={objective} onChange={(e) => setObjective(e.target.value)} />
+      </div>
+      <div className="space-y-1.5">
+        <label className={LABEL}>Pré-condição (opcional)</label>
+        <textarea className={TEXTAREA} rows={2} placeholder="Preenchida pelo caso do Zephyr, se houver" value={precondition} onChange={(e) => setPrecondition(e.target.value)} />
       </div>
       <button type="button" className={`${BTN_PRIMARY} w-full`} disabled={busy} onClick={() => void submit()}>
         Iniciar evidência
@@ -228,7 +271,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
       <div className={`flex-1 overflow-auto px-4 py-3 md:px-5 md:py-4 grid gap-4 content-start ${session ? '' : 'lg:grid-cols-[400px_1fr]'}`}>
         {!session && (
           <>
-          <NewSessionForm busy={ev.busy} lookupIssue={ev.lookupIssue} onCreate={(input) => ev.create(input)} />
+          <NewSessionForm busy={ev.busy} lookupIssue={ev.lookupIssue} fetchZephyrCase={ev.fetchZephyrCase} onCreate={(input, steps) => ev.create(input, steps)} />
           <div className={`${CARD} self-start`}>
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-base font-semibold text-foreground">Histórico</h2>
@@ -496,7 +539,15 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                 />
               )}
 
-              {caseSteps && <CaseStepsModal busy={ev.busy} onClose={() => setCaseSteps(false)} onCreate={async (steps) => void (await ev.addCaseSteps(steps))} onFetchZephyr={(key) => ev.fetchZephyrCase(key)} />}
+              {caseSteps && <CaseStepsModal busy={ev.busy} onClose={() => setCaseSteps(false)} onCreate={async (steps, fromCase) => {
+                    await ev.addCaseSteps(steps);
+                    // Objetivo e pré-condição do caso só preenchem o que ainda está vazio: não sobrescreve o que o QA escreveu.
+                    const patch = {
+                      ...(fromCase?.objective && !session.objective?.trim() ? { objective: fromCase.objective } : {}),
+                      ...(fromCase?.precondition && !session.precondition?.trim() ? { precondition: fromCase.precondition } : {})
+                    };
+                    if (Object.keys(patch).length) await ev.updateSession(patch);
+                  }} onFetchZephyr={(key) => ev.fetchZephyrCase(key)} />}
 
               {prDescription && <PrDescriptionModal session={session} onClose={() => setPrDescription(false)} />}
 

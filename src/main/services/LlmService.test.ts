@@ -162,6 +162,42 @@ describe('LlmService', () => {
       fetchSpy.mockRestore();
     });
 
+    const proxyConfig: LlmProviderConfig = {
+      id: 'lynn',
+      name: 'LYNN Proxy',
+      provider: 'openai',
+      apiKey: 'sk-123',
+      baseUrl: 'https://proxy.lynn.totvs.ai',
+      model: 'gpt-4o-mini',
+      enabled: true
+    };
+
+    it('explica erro de certificado TLS corporativo com a dica de NODE_EXTRA_CA_CERTS', async () => {
+      const err = Object.assign(new TypeError('fetch failed'), {
+        cause: Object.assign(new Error('self-signed certificate in certificate chain'), { code: 'SELF_SIGNED_CERT_IN_CHAIN' })
+      });
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(err);
+
+      const result = await new LlmService(mockConfigService).testConnection(proxyConfig);
+      expect(result.success).toBe(false);
+      expect(result.message).toContain('SELF_SIGNED_CERT_IN_CHAIN');
+      expect(result.message).toContain('NODE_EXTRA_CA_CERTS');
+      fetchSpy.mockRestore();
+    });
+
+    it('anexa a causa real quando o fetch falha por conexão recusada', async () => {
+      const err = Object.assign(new TypeError('fetch failed'), {
+        cause: Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:443'), { code: 'ECONNREFUSED' })
+      });
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(err);
+
+      const result = await new LlmService(mockConfigService).testConnection(proxyConfig);
+      expect(result.success).toBe(false);
+      expect(result.message).toContain('Causa:');
+      expect(result.message).toContain('ECONNREFUSED');
+      fetchSpy.mockRestore();
+    });
+
     it('rejeita baseUrl insegura (protocolo não http/https) sem chamar fetch (proteção contra SSRF) - provedor custom/openai-compatible', async () => {
       const fetchSpy = vi.spyOn(globalThis, 'fetch');
 

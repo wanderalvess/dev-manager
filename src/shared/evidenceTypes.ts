@@ -175,6 +175,8 @@ export interface EvidenceStep {
   expected?: string;
   actual?: string;
   result: EvidenceResult;
+  /** Índice do passo no caso do Zephyr de onde veio (importado). Publicar no Zephyr usa este índice, não a posição. */
+  zephyrIndex?: number;
   /** Nome do arquivo PNG dentro da pasta da sessão. */
   screenshot?: string;
   /** Nome do arquivo .webm dentro da pasta da sessão, quando o passo foi gravado em vídeo. */
@@ -251,6 +253,10 @@ export interface EvidenceSession {
   tester?: string;
   /** Texto livre: versão da rotina, branch, ambiente de homologação etc. */
   environment?: string;
+  /** Objetivo do caso de teste (importado do Zephyr ou digitado). */
+  objective?: string;
+  /** Pré-condição do caso de teste (importada do Zephyr ou digitada). */
+  precondition?: string;
   /** Links opcionais (PRs das versões, vídeos externos, URL da API): vão para o relatório e para o comentário do Jira. */
   links?: EvidenceLink[];
   steps: EvidenceStep[];
@@ -277,6 +283,8 @@ export interface EvidenceSessionInput {
   kind: EvidenceKind;
   tester?: string;
   environment?: string;
+  objective?: string;
+  precondition?: string;
   links?: EvidenceLink[];
 }
 
@@ -374,6 +382,15 @@ export const normalizeJiraKey = (key: string): string | null => {
 };
 
 /** A chave do Jira embutida no nome da tarefa (ex.: "WT-123 ajuste"), para sugerir o destino da publicação. */
+const ZEPHYR_KEY_RE = /^[A-Z][A-Z0-9_]{1,20}-([TC])\d{1,9}$/;
+
+/** Chaves do Zephyr (caso PROJ-T123, ciclo PROJ-C123) parecem do Jira mas não são issues: o Jira não as encontra. */
+export function zephyrKeyKind(key: string): 'case' | 'cycle' | null {
+  const m = ZEPHYR_KEY_RE.exec(key.trim().toUpperCase());
+  if (!m) return null;
+  return m[1] === 'T' ? 'case' : 'cycle';
+}
+
 export function guessJiraKey(task: string): string {
   return /\b[A-Za-z][A-Za-z0-9_]{1,20}-\d{1,9}\b/.exec(task)?.[0].toUpperCase() ?? '';
 }

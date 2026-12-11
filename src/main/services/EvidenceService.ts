@@ -1,4 +1,4 @@
-import type { EvidenceCaseStep } from '../../shared/evidenceCaseSteps';
+import type { EvidenceCaseStep, ZephyrCaseImport } from '../../shared/evidenceCaseSteps';
 import type { EvidenceReportOptions } from '../../shared/evidenceReportOptions';
 import type {
   EvidenceAction,
@@ -53,7 +53,7 @@ export class EvidenceService {
   addStep(id: string, png: Buffer | null, title?: string, extra?: { actions?: EvidenceAction[]; marker?: EvidenceMarker; expected?: string }): EvidenceSession {
     return this.steps.addStep(id, png, title, extra);
   }
-  async fetchZephyrCaseSteps(caseKey: string): Promise<{ key: string; name: string; steps: EvidenceCaseStep[] }> {
+  async fetchZephyrCaseSteps(caseKey: string): Promise<ZephyrCaseImport> {
     return this.zephyr.fetchZephyrCaseSteps(caseKey);
   }
   async publishZephyrExecution(id: string, input: { cycleKey: string; caseKey: string; confirmed: boolean }): Promise<{ status: string; cycleKey: string; caseKey: string }> {

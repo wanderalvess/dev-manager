@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Send } from 'lucide-react';
 import { buildZephyrExecutionBody } from '../../../../shared/evidenceZephyrResult';
-import type { EvidenceSession } from '../../../../shared/evidenceTypes';
+import { zephyrKeyKind, type EvidenceSession } from '../../../../shared/evidenceTypes';
 import { Modal } from '../ui/Modal';
 
 const BTN =
@@ -18,7 +18,7 @@ export const PublishZephyrModal: React.FC<{
   onPublish: (input: { cycleKey: string; caseKey: string }) => Promise<unknown> | void;
 }> = ({ session, busy, onClose, onPublish }) => {
   const [cycleKey, setCycleKey] = useState('');
-  const [caseKey, setCaseKey] = useState('');
+  const [caseKey, setCaseKey] = useState(() => (zephyrKeyKind(session.task) === 'case' ? session.task.trim().toUpperCase() : ''));
   const [authorized, setAuthorized] = useState(false);
 
   const preview = useMemo(() => {

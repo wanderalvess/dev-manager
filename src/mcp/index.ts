@@ -80,6 +80,9 @@ import { analyzeExplainPlan } from '../main/services/explainAnalyzer';
 import { isReadOnlySql } from '../shared/sqlSplitUtils';
 import { annotationsFor, getMcpMode, isToolAllowed } from './toolSafety';
 import type { AppSettings, BackupConfig, BackupWebhookConfig, DatabaseConnectionConfig, DeployProfile } from '../shared/types';
+import { trustSystemCertificates } from '../main/utils/systemCa';
+
+trustSystemCertificates();
 
 // --- Composição dos serviços (mesma ordem usada em src/server/index.ts e src/main/index.ts) ---
 const configService = new ConfigService();
