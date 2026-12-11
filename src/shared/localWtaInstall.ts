@@ -30,6 +30,8 @@ export interface LocalWtaAnswers {
   sshPort: string;
   rmiPort: string;
   brokerPort: string;
+  /** IP ou nome pelo qual os clientes acham o WTA (vira `wtahost`); vazio = o Hub escolhe o IP da rede */
+  serverHost: string;
   installPath: string;
 }
 
@@ -44,10 +46,12 @@ export const WTA_DEFAULT_ANSWERS: LocalWtaAnswers = {
   dbPassword: '',
   loja: '',
   empresa: '',
-  httpPort: '80',
+  // 8889 é a porta que o resto do Hub assume para o WTA (wtaUrl, rotina 801, health check)
+  httpPort: '8889',
   sshPort: '8101',
   rmiPort: '1099',
   brokerPort: '61616',
+  serverHost: '',
   installPath: WTA_DEFAULT_INSTALL_PATH
 };
 
@@ -102,6 +106,51 @@ export function wtaAnswerPorts(a: LocalWtaAnswers): number[] {
   return PORT_FIELDS.map(([key]) => Number(a[key])).filter((n) => Number.isInteger(n) && n > 0);
 }
 
+export interface WtaDbEndpoint {
+  host: string;
+  port: number;
+  /** SERVICE_NAME ou SID do banco (para o Hub abrir uma conexão) */
+  service?: string;
+}
+
+/**
+ * O banco do WinThor guarda o endereço do WTA em PCPARAMFILIAL (IPMOBILE e URL_MENSAGEIRO) e o instalador deixa lá o
+ * texto literal `$serverhost`. O WTA confere IPMOBILE com os IPs da máquina e se desliga sozinho se não bater.
+ */
+export const WTA_SERVERHOST_UPDATES: readonly { sql: string; binds: (host: string) => Record<string, string> }[] = [
+  {
+    sql: "UPDATE PCPARAMFILIAL SET VALOR = :host WHERE NOME = 'IPMOBILE' AND VALOR LIKE '%$serverhost%'",
+    binds: (host) => ({ host })
+  },
+  {
+    sql: "UPDATE PCPARAMFILIAL SET VALOR = REPLACE(VALOR, '$serverhost', :host) WHERE NOME = 'URL_MENSAGEIRO' AND VALOR LIKE '%$serverhost%'",
+    binds: (host) => ({ host })
+  }
+];
+
+/**
+ * Onde o banco escolhido responde: host e porta digitados ou, com TNS, o bloco do alias no tnsnames.ora.
+ * Sem o texto do tnsnames (ou sem o alias nele) devolve undefined.
+ */
+export function resolveDbEndpoint(a: LocalWtaAnswers, tnsText?: string): WtaDbEndpoint | undefined {
+  if (!a.useTns) {
+    const port = Number(a.dbPort);
+    return a.dbHost.trim() && Number.isInteger(port) && port > 0 ? { host: a.dbHost.trim(), port, service: a.dbSid.trim() || undefined } : undefined;
+  }
+  const alias = a.alias.trim();
+  if (!tnsText || !alias) return undefined;
+  const start = tnsText.search(new RegExp(`^\\s*${alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\.[\\w.]+)?\\s*=`, 'im'));
+  if (start < 0) return undefined;
+  const rest = tnsText.slice(start).replace(/^\s+/, '');
+  const afterFirstLine = rest.indexOf('\n') + 1;
+  const next = afterFirstLine > 0 ? rest.slice(afterFirstLine).search(/^[A-Za-z_][\w.]*\s*=/m) : -1;
+  const block = next < 0 ? rest : rest.slice(0, afterFirstLine + next);
+  const host = /HOST\s*=\s*([^\s)]+)/i.exec(block)?.[1];
+  const port = Number(/PORT\s*=\s*(\d+)/i.exec(block)?.[1]);
+  const service = /(?:SERVICE_NAME|SID)\s*=\s*([^\s)]+)/i.exec(block)?.[1];
+  return host && port ? { host, port, service } : undefined;
+}
+
 /** O que falta ou está errado nas respostas (lista vazia = pode instalar). */
 export function validateWtaAnswers(a: LocalWtaAnswers): string[] {
   const errors: string[] = [];
@@ -123,6 +172,8 @@ export function validateWtaAnswers(a: LocalWtaAnswers): string[] {
   }
   const ports = wtaAnswerPorts(a);
   if (new Set(ports).size !== ports.length) errors.push('As portas do WTA não podem se repetir.');
+  const host = (a.serverHost ?? '').trim();
+  if (host && !/^[A-Za-z0-9][A-Za-z0-9.-]*$/.test(host)) errors.push('O endereço do servidor precisa ser um IP ou um nome, sem espaços nem símbolos.');
   if (!/^[A-Za-z]:\\[^<>"|?*]+$/.test(a.installPath.trim())) errors.push('A pasta de instalação precisa ser um caminho do Windows, como C:\\pcsist\\produtos\\winthor.');
   return errors;
 }
@@ -136,7 +187,7 @@ const USER_INPUT = 'com.izforge.izpack.panels.userinput.UserInputPanel';
  * na mesma ordem, com os valores que a pessoa informou. A chave dos tokens é gerada por quem chama, porque no modo
  * automático não há garantia de que o instalador a gere. Contém a senha do banco: grave em arquivo temporário e apague.
  */
-export function buildWtaAutoInstallXml(a: LocalWtaAnswers, jwtKey: string): string {
+export function buildWtaAutoInstallXml(a: LocalWtaAnswers, jwtKey: string, parts: { installJdk?: boolean; installArtemis?: boolean } = {}): string {
   const database = a.useTns
     ? [entry('isTNS', 'true'), entry('tnsnames', a.tnsnamesPath.trim()), entry('sid', a.alias.trim())]
     : [entry('isTNS', 'false'), entry('hostname', a.dbHost.trim()), entry('port', a.dbPort.trim()), entry('sid', a.dbSid.trim())];
@@ -157,12 +208,24 @@ export function buildWtaAutoInstallXml(a: LocalWtaAnswers, jwtKey: string): stri
     `  </${USER_INPUT}>`,
     `  <${USER_INPUT} id="server.panel">`,
     entry('hostserver.use', 'false'),
+    // Sem isto o instalador deixa `wtahost=$serverhost` literal. O texto literal também fica em PCPARAMFILIAL (veja
+    // WTA_SERVERHOST_UPDATES), onde o WTA o confere e se desliga se não for um IP da máquina; `localhost` é aceito.
+    entry('serverhost', (a.serverHost ?? '').trim() || 'localhost'),
     entry('http', a.httpPort.trim()),
     entry('ssh', a.sshPort.trim()),
     entry('rmi', a.rmiPort.trim()),
     entry('brokerport', a.brokerPort.trim()),
     entry('jwtKey', jwtKey),
     entry('useProxy', 'false'),
+    // Os pacotes WinThor, ActiveMQ ARTEMIS e Windows JDK só entram quando estas variáveis são "true". Com telas, quem as
+    // define são os validadores da tela de sistema (ExistingWtaInstallValidator, ExistingArtemisValidator e
+    // ExistingJdkValidator); no modo automático eles não rodam e só o desinstalador era copiado (teste de 2026-12-10).
+    // O WTA sempre entra (o Hub só instala em máquina sem WTA). O JDK e o Artemis ficam fora quando já existem lado a
+    // lado: o JDK `winthor-jdk` é compartilhado com o WSH e o ASD, que o mantêm aberto, e o instalador falha ao
+    // sobrescrevê-lo ("arquivo em uso", awt.dll).
+    entry('wta.install', 'true'),
+    entry('artemis.install', String(parts.installArtemis ?? true)),
+    entry('jdk.install', String(parts.installJdk ?? true)),
     `  </${USER_INPUT}>`,
     '  <com.izforge.izpack.panels.defaulttarget.DefaultTargetPanel id="DefaultTargetPanel_6">',
     `    <installpath>${xml(a.installPath.trim())}</installpath>`,
@@ -213,6 +276,7 @@ export function wtaGuidedRows(a: LocalWtaAnswers): WtaGuidedRow[] {
     { panel: server, label: 'Porta SSH', value: a.sshPort.trim() },
     { panel: server, label: 'Porta RMI', value: a.rmiPort.trim() },
     { panel: server, label: 'Porta Mensageiro', value: a.brokerPort.trim() },
+    { panel: server, label: 'IP ou nome do servidor', value: (a.serverHost ?? '').trim() },
     { panel: 'Pasta', label: 'Caminho de instalação', value: a.installPath.trim() }
   );
   return rows.filter((r) => r.value);
@@ -252,6 +316,10 @@ export interface LocalWtaInstallResult {
   exitCode?: number;
   /** O serviço WinThor apareceu depois da instalação */
   serviceFound?: boolean;
+  /** A API de login do WTA respondeu depois de instalar (false: o WTA travou na subida mesmo com reinícios) */
+  apiReady?: boolean;
+  /** O banco não respondia quando a API foi esperada: reiniciar o WTA não adianta até ele voltar */
+  dbDown?: boolean;
   logTail?: string;
   /** Modo guiado: instalador baixado */
   file?: string;
