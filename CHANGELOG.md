@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+### Corrigido
+- **Build atrás de proxy com inspeção SSL**: `npm run build:electron` falhava em `packaging` com `self-signed certificate in certificate chain`. O build agora confia também nos certificados raiz do Windows (no script e, com Node 22.15+, no `electron-builder` via `--use-system-ca`), sem desligar a validação TLS. `SYSTEM_CA=0` desliga.
+
 ### Adicionado
 - **Roteiros de evidência para o assistente**: o MCP ganhou os prompts `evidencia_dev` e `planejar_teste_jira`. O primeiro lê o diff ou o commit e a issue, pergunta só o básico e vai do deploy à evidência. O segundo lê a issue e o código e monta cenários, pré-requisitos e o roteiro de tools, sem executar nada. Para clientes sem prompts MCP, `workflow_get_guide` devolve o mesmo texto e há skills prontas em `docs/skills/`.
 - **`help_get_how_to` no MCP**: quando alguém pergunta "como posso gerar evidência?", o assistente devolve o que precisa, confere na hora o que já está pronto (Karaf, JDK, perfil de deploy, banco, Jira) com como resolver o que falta, e o passo a passo.

@@ -567,7 +567,7 @@ Se desejar compilar apenas um dos formatos para economizar tempo de empacotament
 
 #### Build atrás de proxy corporativo (TLS e mirrors)
 
-Por padrão o build **valida o certificado TLS** e baixa o Electron e os binários do `electron-builder` dos hosts oficiais. Se a sua rede faz *SSL inspection* (certificado autoassinado) e o download falha com erro de certificado, rode com `CORP_PROXY_INSECURE=1`:
+Por padrão o build **valida o certificado TLS** e baixa o Electron e os binários do `electron-builder` dos hosts oficiais. Atrás de proxy com *SSL inspection* (ex.: Netskope), o build confia também nos certificados raiz do Windows, onde a TI instala a CA da empresa: no próprio script e, com Node 22.15+, no `electron-builder` (via `NODE_OPTIONS=--use-system-ca`). Isso costuma resolver o erro `self-signed certificate in certificate chain` sem desligar nada; `SYSTEM_CA=0` desliga esse comportamento. Se a CA não estiver no repositório do Windows, exporte-a em `.pem` e aponte `NODE_EXTRA_CA_CERTS`. Só se nada disso funcionar, rode com `CORP_PROXY_INSECURE=1`:
 
 ```powershell
 $env:CORP_PROXY_INSECURE = '1'; npm run build:electron
