@@ -1,5 +1,6 @@
 import {
   DEFAULT_LLM_PROVIDER_TEMPLATES,
+  LYNN_PROXY_BASE_URL,
   LlmProviderConfig,
   LlmProviderType
 } from '../../../shared/types';
@@ -54,7 +55,10 @@ export function switchProviderType(
   draft: Partial<LlmProviderConfig>,
   provider: LlmProviderType
 ): Partial<LlmProviderConfig> {
-  const template = DEFAULT_LLM_PROVIDER_TEMPLATES.find((t) => t.provider === provider);
+  // A LYNN também é do tipo OpenAI, mas trocar para "OpenAI" deve trazer a URL da própria OpenAI.
+  const template = DEFAULT_LLM_PROVIDER_TEMPLATES.find(
+    (t) => t.provider === provider && t.baseUrl !== LYNN_PROXY_BASE_URL
+  );
   return {
     ...draft,
     provider,

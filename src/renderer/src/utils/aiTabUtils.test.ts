@@ -92,4 +92,9 @@ describe('aiTabUtils', () => {
     expect(out.provider).toBe('custom');
     expect(out.baseUrl).toBeTruthy();
   });
+
+  it('switchProviderType para OpenAI traz a URL da OpenAI, não a da LYNN', () => {
+    const out = switchProviderType({ baseUrl: 'http://x', model: 'm' }, 'openai');
+    expect(out.baseUrl).toBe('https://api.openai.com/v1');
+  });
 });

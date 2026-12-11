@@ -10,3 +10,4 @@ Decisões de produto e arquitetura, uma por arquivo, numeradas e datadas (`NNNN-
 | [0004](0004-ambientes-winthor-infr-docker.md) | 2026-11-04 | Ambientes WinThor (INFR-Docker): criar, verificar e diagnosticar pelo Hub |
 | [0005](0005-console-do-container.md) | 2026-12-09 | Console do container: texto livre só no Electron; servidor e MCP só leitura do catálogo |
 | [0006](0006-ambiente-winthor-local-no-windows.md) | 2026-12-09 | Ambiente WinThor em dois modos: containers e local no Windows (proposta) |
+| [0007](0007-lynn-como-ia-do-hub-e-mcp-no-servidor.md) | 2026-12-11 | LYNN como IA do Hub e MCP do Hub no servidor para o Garden (parte 2 pendente) |

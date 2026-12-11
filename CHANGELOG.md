@@ -4,14 +4,21 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
-## [Não lançado]
+## [1.99.0] - 2026-12-11
 ### Adicionado
+- **LYNN (TOTVS) no Assistente IA**: preset pronto, primeiro da lista e marcado como TOTVS, com o Proxy da LYNN (`https://proxy.lynn.totvs.ai`, compatível com a OpenAI) e `gpt-4o-mini`. A chave é informada em Configurações. A Central de Ajuda explica a configuração.
 - **Roteiros de evidência para o assistente**: o MCP ganhou os prompts `evidencia_dev` e `planejar_teste_jira`. O primeiro lê o diff ou o commit e a issue, pergunta só o básico e vai do deploy à evidência. O segundo lê a issue e o código e monta cenários, pré-requisitos e o roteiro de tools, sem executar nada. Para clientes sem prompts MCP, `workflow_get_guide` devolve o mesmo texto e há skills prontas em `docs/skills/`.
 - **`help_get_how_to` no MCP**: quando alguém pergunta "como posso gerar evidência?", o assistente devolve o que precisa, confere na hora o que já está pronto (Karaf, JDK, perfil de deploy, banco, Jira) com como resolver o que falta, e o passo a passo.
 - **`jira_get_issue` no MCP**: lê uma issue (descrição, critérios de aceite, vínculos e comentários), só leitura.
 - **Tabela-resumo na evidência da Validação de API**: a evidência única com várias execuções termina no passo *Resumo dos cenários*, com uma linha por cenário. `summaryColumns` acrescenta colunas como o número do pedido ou o valor de uma regra de banco (ex.: NUMLOTE).
+- **Evidência: ciclo inteiro do Zephyr**: importa todos os casos de um ciclo de uma vez, com uma evidência por caso.
+- **Evidência: abrir bug no Jira pelo passo reprovado**: cria a subtarefa pela API do Jira, sem IA, com o rascunho montado da evidência, os campos obrigatórios lidos do projeto, o print e o vídeo anexados e o bug vinculado ao passo e ao resultado do Zephyr. O QA escolhe entre um bug com todos os passos reprovados ou um bug por passo. Também vale para evidências de desenvolvimento.
+- **Evidência de desenvolvimento mais completa**: *Preencher do ambiente* traz o projeto Git (branch, último commit, pendências), os bancos cadastrados e o Karaf. O checklist de entrega é editável e aparece no relatório, no comentário do Jira e na descrição do PR. O passo anexa o log do Karaf e o SQL capturado pelo Statement Tracer no intervalo do passo.
+- **Evidência: imagem colada ou arrastada vira passo**: Ctrl+V (recorte do Win+Shift+S), arrastar ou *Imagem do computador* criam um passo com o print.
 
 ### Corrigido
+- **Relatórios de evidência**: imagem inválida não cria mais um passo vazio sem aviso; token digitado à mão numa requisição fica mascarado no relatório e no comentário do Jira; no PDF, o cabeçalho do passo não se separa do print e bloco curto não é cortado; a caixa *Pendentes* ficou legível; o status voltou a aparecer em português e a gravação de cliques está liberada nas evidências de desenvolvimento.
+- **Copilot CLI "não encontrado" com Node fora do padrão**: o Hub só procurava o Copilot CLI em `%APPDATA%\npm`. Com o Node instalado em outra pasta (ex.: `C:\Program Files\node-v22`, onde fica o `npm prefix -g`), o terminal abria o `copilot`, mas o Hub dizia que não estava instalado. Agora ele procura também no prefixo do npm e nas pastas do PATH, como o terminal.
 - **IA atrás de proxy com inspeção SSL**: o *Testar conexão* do provedor de IA (ex.: Proxy da LYNN em `https://proxy.lynn.totvs.ai`) falhava com "Falha ao conectar ao servidor" porque o Node não confiava na CA corporativa. O app, o servidor web e o MCP passam a confiar também nos certificados raiz do Windows, sem desligar a validação TLS. Quando a conexão falha, a mensagem agora mostra a causa real (código e detalhe) e, para erro de certificado, sugere `NODE_EXTRA_CA_CERTS`.
 
 ## [1.98.0] - 2026-12-09

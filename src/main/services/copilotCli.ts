@@ -9,13 +9,37 @@ import { buildCopilotMcpConfig, copilotAllowRules } from '../../shared/copilotMc
 /** Limite prático da linha de comando do Windows (~32 mil caracteres no total). */
 export const COPILOT_PROMPT_MAX = 24000;
 
-/** Entry do Copilot CLI instalado por npm. No Windows o .cmd não roda direto pelo Node, então chamamos o entry. */
-export function copilotEntry(env: NodeJS.ProcessEnv = process.env): string | null {
+const COPILOT_LOADER = ['@github', 'copilot', 'npm-loader.js'];
+
+/**
+ * Pastas onde o npm pode ter instalado o Copilot CLI globalmente, na ordem de busca:
+ * - `%APPDATA%\npm` (padrão do Windows) e `~/.npm-global` (prefixo comum no Linux/macOS);
+ * - `npm_config_prefix`, quando definido;
+ * - cada pasta do PATH, como o terminal faz. No Windows o npm põe os pacotes em `<prefixo>\node_modules`
+ *   (ex.: Node instalado em `C:\Program Files\node-v22`, com `npm prefix -g` apontando para lá);
+ *   no Linux/macOS, em `<prefixo>/lib/node_modules`, com o executável em `<prefixo>/bin`.
+ */
+export function copilotEntryCandidates(env: NodeJS.ProcessEnv = process.env): string[] {
+  const pathVar = env.PATH ?? env.Path ?? '';
+  const prefixes = [
+    env.APPDATA ? path.join(env.APPDATA, 'npm') : '',
+    env.npm_config_prefix ?? '',
+    ...pathVar.split(path.delimiter)
+  ].filter(Boolean);
   const candidates = [
-    env.APPDATA ? path.join(env.APPDATA, 'npm', 'node_modules', '@github', 'copilot', 'npm-loader.js') : '',
-    env.HOME ? path.join(env.HOME, '.npm-global', 'lib', 'node_modules', '@github', 'copilot', 'npm-loader.js') : ''
-  ];
-  return candidates.find((p) => p && fs.existsSync(p)) ?? null;
+    ...prefixes.map((dir) => path.join(dir, 'node_modules', ...COPILOT_LOADER)),
+    env.HOME ? path.join(env.HOME, '.npm-global', 'lib', 'node_modules', ...COPILOT_LOADER) : '',
+    ...pathVar.split(path.delimiter).filter(Boolean).map((dir) => path.join(dir, '..', 'lib', 'node_modules', ...COPILOT_LOADER))
+  ].filter(Boolean);
+  return [...new Set(candidates)];
+}
+
+/** Entry do Copilot CLI instalado por npm. No Windows o .cmd não roda direto pelo Node, então chamamos o entry. */
+export function copilotEntry(
+  env: NodeJS.ProcessEnv = process.env,
+  exists: (p: string) => boolean = fs.existsSync
+): string | null {
+  return copilotEntryCandidates(env).find((p) => exists(p)) ?? null;
 }
 
 /** Junta as mensagens num prompt único (o -p não recebe histórico estruturado). */
@@ -43,7 +67,7 @@ export function runCopilotCli(provider: LlmProviderConfig, messages: LlmChatMess
   }
   const entry = copilotEntry();
   if (!entry) {
-    return Promise.reject(new Error('GitHub Copilot CLI não encontrado. Instale com: npm install -g @github/copilot'));
+    return Promise.reject(new Error('GitHub Copilot CLI não encontrado: o Hub procura o npm-loader.js do @github/copilot em %APPDATA%\\npm, no prefixo do npm e nas pastas do PATH. Instale com: npm install -g @github/copilot'));
   }
   const env: NodeJS.ProcessEnv = { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
   if (provider.apiKey?.trim()) env.COPILOT_GITHUB_TOKEN = provider.apiKey.trim();
@@ -76,7 +100,7 @@ export async function runCopilotWithMcp(
     throw new Error(`Prompt grande demais para o Copilot CLI (máximo ${COPILOT_PROMPT_MAX} caracteres).`);
   }
   const entry = copilotEntry();
-  if (!entry) throw new Error('GitHub Copilot CLI não encontrado. Instale com: npm install -g @github/copilot');
+  if (!entry) throw new Error('GitHub Copilot CLI não encontrado: o Hub procura o npm-loader.js do @github/copilot em %APPDATA%\\npm, no prefixo do npm e nas pastas do PATH. Instale com: npm install -g @github/copilot');
   if (servers.filter((s) => s.enabled).length === 0) throw new Error('Nenhum servidor MCP selecionado.');
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-mcp-'));
@@ -109,7 +133,7 @@ export function openCopilotInteractive(provider: LlmProviderConfig, prompt: stri
   if (process.platform !== 'win32') throw new Error('O modo interativo abre uma janela do PowerShell e está disponível só no Windows.');
   if (prompt.length > COPILOT_PROMPT_MAX) throw new Error(`Prompt grande demais (máximo ${COPILOT_PROMPT_MAX} caracteres).`);
   const entry = copilotEntry();
-  if (!entry) throw new Error('GitHub Copilot CLI não encontrado. Instale com: npm install -g @github/copilot');
+  if (!entry) throw new Error('GitHub Copilot CLI não encontrado: o Hub procura o npm-loader.js do @github/copilot em %APPDATA%\\npm, no prefixo do npm e nas pastas do PATH. Instale com: npm install -g @github/copilot');
   if (servers.filter((s) => s.enabled).length === 0) throw new Error('Nenhum servidor MCP selecionado.');
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-copilot-'));

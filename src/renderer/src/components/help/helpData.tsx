@@ -95,6 +95,25 @@ export function getFaqList({
       )
     },
     {
+      id: 'llm-lynn-setup',
+      question: 'Como configurar a LYNN, a IA da TOTVS, no Assistente IA?',
+      category: 'Ambiente & Windows',
+      tags: ['lynn', 'totvs', 'ia', 'llm', 'proxy', 'assistente', 'chave'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            O Hub usa o Proxy da LYNN, que segue o formato da OpenAI. A busca nos dados continua no Hub; a LYNN só recebe a pergunta e os trechos escolhidos e gera a resposta.
+          </p>
+          <ol className="list-decimal pl-4 space-y-1">
+            <li>Em <strong>Configurações → IA</strong>, clique no preset <strong>LYNN (TOTVS)</strong>. Ele preenche a URL <code className="font-mono text-foreground">https://proxy.lynn.totvs.ai</code> (sem <code className="font-mono">/v1</code>) e o modelo <code className="font-mono">gpt-4o-mini</code>.</li>
+            <li>Cole a chave do Proxy, gerada em <em>Chaves de Acesso</em> na LYNN. Ela fica criptografada no computador e nunca vai para o repositório.</li>
+            <li>Confira em <em>Chaves de Modelos</em> quais modelos de chat a sua chave libera e troque o modelo, se preciso.</li>
+            <li>Clique em <strong>Testar conexão</strong>. Erro 401/403 indica chave ou modelo não liberado; 400, nome de modelo errado; erro de certificado, veja a pergunta sobre certificado TLS.</li>
+          </ol>
+        </div>
+      )
+    },
+    {
       id: 'llm-corporate-ca',
       question: 'O "Testar conexão" da IA (LYNN, OpenAI) acusa certificado TLS não confiável ou falha ao conectar. O que fazer?',
       category: 'Ambiente & Windows',
@@ -688,10 +707,10 @@ export function getFaqList({
             <span className="font-semibold text-foreground block pt-1 text-xs text-primary">Arquivos gerados na pasta release/:</span>
             <ul className="list-disc pl-4 space-y-1">
               <li>
-                <strong className="text-foreground">Hub Manager {appInfo?.appVersion || '1.98.0'}.exe (Portátil):</strong> Não precisa instalar. Basta clicar duas vezes e usar. Ideal para rodar de pendrives ou pastas de rede.
+                <strong className="text-foreground">Hub Manager {appInfo?.appVersion || '1.99.0'}.exe (Portátil):</strong> Não precisa instalar. Basta clicar duas vezes e usar. Ideal para rodar de pendrives ou pastas de rede.
               </li>
               <li>
-                <strong className="text-foreground">Hub Manager Setup {appInfo?.appVersion || '1.98.0'}.exe (Instalador):</strong> Instalador assistido (NSIS) que cria atalhos no Desktop e Menu Iniciar.
+                <strong className="text-foreground">Hub Manager Setup {appInfo?.appVersion || '1.99.0'}.exe (Instalador):</strong> Instalador assistido (NSIS) que cria atalhos no Desktop e Menu Iniciar.
               </li>
               <li>
                 <strong className="text-foreground">LEIA-ME.txt, instalar-extras.cmd e mcp\\:</strong> guia do usuário com os links dos downloads opcionais, script que instala o modelo do RAG e o Oracle Instant Client colocados na pasta, e o servidor MCP pronto para uso. Para regenerar só esses arquivos: <code className="font-mono text-primary">npm run release:folder</code>.
@@ -1385,7 +1404,7 @@ export function getFaqList({
             <span className="font-semibold text-foreground block text-xs text-primary">Como acessar e navegar:</span>
             <ul className="list-disc pl-4 space-y-1.5">
               <li>
-                <strong className="text-foreground">Badge no Header:</strong> Clique diretamente na etiqueta de versão (<code className="font-mono text-primary font-bold">v{appInfo?.appVersion || '1.98.0'}</code>) no topo esquerdo do Hub para abrir o modal.
+                <strong className="text-foreground">Badge no Header:</strong> Clique diretamente na etiqueta de versão (<code className="font-mono text-primary font-bold">v{appInfo?.appVersion || '1.99.0'}</code>) no topo esquerdo do Hub para abrir o modal.
               </li>
               <li>
                 <strong className="text-foreground">Navegação entre releases:</strong> No cabeçalho do modal, utilize os botões rápidos <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold">&lt;</kbd> e <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold">&gt;</kbd> (ou os atalhos <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold">Alt + ←</kbd> e <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold">Alt + →</kbd>) para folhear versão a versão.
