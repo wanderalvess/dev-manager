@@ -13,6 +13,7 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 - **Tabela-resumo na evidência da Validação de API**: a evidência única com várias execuções termina no passo *Resumo dos cenários*, com uma linha por cenário. `summaryColumns` acrescenta colunas como o número do pedido ou o valor de uma regra de banco (ex.: NUMLOTE).
 
 ### Corrigido
+- **Copilot CLI "não encontrado" com Node fora do padrão**: o Hub só procurava o Copilot CLI em `%APPDATA%\npm`. Com o Node instalado em outra pasta (ex.: `C:\Program Files\node-v22`, onde fica o `npm prefix -g`), o terminal abria o `copilot`, mas o Hub dizia que não estava instalado. Agora ele procura também no prefixo do npm e nas pastas do PATH, como o terminal.
 - **IA atrás de proxy com inspeção SSL**: o *Testar conexão* do provedor de IA (ex.: Proxy da LYNN em `https://proxy.lynn.totvs.ai`) falhava com "Falha ao conectar ao servidor" porque o Node não confiava na CA corporativa. O app, o servidor web e o MCP passam a confiar também nos certificados raiz do Windows, sem desligar a validação TLS. Quando a conexão falha, a mensagem agora mostra a causa real (código e detalhe) e, para erro de certificado, sugere `NODE_EXTRA_CA_CERTS`.
 
 ## [1.98.0] - 2026-12-09
