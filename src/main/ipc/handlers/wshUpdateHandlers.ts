@@ -9,7 +9,7 @@ import { defaultLocalWshIo, LocalWshUpdateService } from '../../services/wsh/Loc
 import { LocalWshInstallService } from '../../services/wsh/LocalWshInstallService';
 import { downloadInstaller } from '../../services/wsh/wshInstallerDownload';
 import { extractArchiveTree, extractFromArchive } from '../../services/wsh/sevenZipExtract';
-import { findLocalWshRoot, portOpen, tcpOpen } from '../../services/winthor/localWinthorStatus';
+import { findLocalWshRoot, portOpen, readWtaDbSuggestion, tcpOpen } from '../../services/winthor/localWinthorStatus';
 import type { LocalWshAnswers } from '../../../shared/localWshInstall';
 import { LOCAL_WSH_SERVICE } from '../../../shared/localWinthorEnv';
 import type { LocalWshPrepareRequest } from '../../../shared/localWshUpdate';
@@ -54,6 +54,7 @@ export function registerWshUpdateHandlers(ctx: IpcContext): void {
     savedPassword: (id) => ctx.configService.getSettings().databaseConnections?.find((c) => c.id === id && c.type === 'oracle')?.password || undefined,
     portBusy: portOpen,
     dbReachable: (host, port) => tcpOpen(host, port, 3000),
+    wtaDb: () => readWtaDbSuggestion(ctx.configService.getSettings()),
     download: downloadInstaller,
     extractTree: (archive, outDir) => extractArchiveTree(archive, outDir),
     readSpec: async (jar) => {

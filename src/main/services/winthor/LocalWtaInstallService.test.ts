@@ -110,6 +110,27 @@ describe('LocalWtaInstallService', () => {
       expect(vi.mocked(deps.runDbUpdate!).mock.calls[0]).toEqual([expect.objectContaining({ host: 'localhost', port: 1538, service: 'FREEPDB1', user: 'LOCAL' }), expect.stringContaining('IPMOBILE'), { host: 'localhost' }]);
     });
 
+    it('reinicia o WTA logo depois de acertar o endereço no banco, sem esperar o fim do tempo da API', async () => {
+      const direct = { ...answers, useTns: false, dbHost: 'localhost', dbPort: '1538', dbSid: 'FREEPDB1', dbUser: 'LOCAL' };
+      let restarted = 0;
+      deps.runDbUpdate = vi.fn(async () => 1);
+      deps.restartService = vi.fn(async () => ++restarted > 0);
+      deps.apiAnswers = vi.fn(async () => restarted >= 1);
+      const result = await new LocalWtaInstallService(deps, stage, wait).install(direct);
+      expect(result).toMatchObject({ success: true, apiReady: true });
+      expect(deps.restartService).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(deps.apiAnswers).mock.calls.length).toBe(1); // já respondeu na primeira conferência
+    });
+
+    it('não reinicia por causa do banco quando nenhum parâmetro precisou de ajuste', async () => {
+      const direct = { ...answers, useTns: false, dbHost: 'localhost', dbPort: '1538', dbSid: 'FREEPDB1', dbUser: 'LOCAL' };
+      deps.runDbUpdate = vi.fn(async () => 0);
+      deps.restartService = vi.fn(async () => true);
+      deps.apiAnswers = vi.fn(async () => true);
+      await new LocalWtaInstallService(deps, stage, wait).install(direct);
+      expect(deps.restartService).not.toHaveBeenCalled();
+    });
+
     it('só avisa quando não consegue acertar o endereço no banco', async () => {
       const direct = { ...answers, useTns: false, dbHost: 'localhost', dbPort: '1538', dbSid: 'FREEPDB1', dbUser: 'LOCAL' };
       deps.runDbUpdate = vi.fn(async () => {

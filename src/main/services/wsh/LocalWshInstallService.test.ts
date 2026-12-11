@@ -74,6 +74,11 @@ describe('LocalWshInstallService', () => {
     expect(deps.download).not.toHaveBeenCalled();
   });
 
+  it('o check devolve o banco do WTA instalado quando o Hub o acha', async () => {
+    deps.wtaDb = vi.fn(() => ({ host: 'h', port: 1538, service: 'S', user: 'U' }));
+    expect(await new LocalWshInstallService(deps, stage).check()).toEqual({ success: true, isAdmin: true, wtaDb: { host: 'h', port: 1538, service: 'S', user: 'U' } });
+  });
+
   it('recusa instalar quando o banco informado não responde, antes de baixar', async () => {
     deps.dbReachable = vi.fn(async () => false);
     const result = await new LocalWshInstallService(deps, stage).install(answers);

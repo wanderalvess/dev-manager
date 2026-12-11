@@ -356,6 +356,12 @@ telas do WTA e do WSH) estão em [docs/decisions/0006](docs/decisions/0006-ambie
 Comando PowerShell que busca serviço por nome literal termina com `; exit 0` (nome ausente faz o `-Command` sair com
 código 1).
 
+Na instalação sem telas do WTA o instalador deixa o texto `$serverhost` em `IPMOBILE` e `URL_MENSAGEIRO` de
+`PCPARAMFILIAL`; o WTA confere esse IP ao subir e se desliga. O Hub troca por `localhost` logo depois do instalador,
+reinicia o serviço e espera o login responder (POST com credencial inválida; um GET dá 405 mesmo com o WTA pela metade).
+Tudo depende do banco responder: WTA e WSH só são instalados com o banco no host e porta informados (ou no alias do
+`tnsnames.ora`), e o formulário do WSH sugere o banco do `core.data.json` do WTA instalado.
+
 ## Proibição de Caminhos Hardcoded & Nomes Genéricos
 
 - **Nunca chumbar caminhos absolutos ou específicos de usuário no código**: Caminhos de diretórios, pastas de projetos ou executáveis informados pelo usuário no chat (ex: `C:\Users\...\`) são de seu ambiente pessoal.

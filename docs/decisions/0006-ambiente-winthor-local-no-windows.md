@@ -290,6 +290,18 @@ Máquina de desenvolvimento com WSH instalado e rodando, **sem WTA** e sem banco
   resolve host e porta do banco (do alias do `tnsnames.ora` ou do host/porta digitados), **recusa instalar** se não
   respondem e, se a API não sobe, **não reinicia** o WTA enquanto o banco estiver fora (`dbDown`). O container de teste
   ficou com `--restart unless-stopped`.
+- **Reinício logo depois do ajuste do banco:** o WTA que o instalador liga já leu o `$serverhost` e costuma ter se desligado.
+  Depois do `UPDATE` o Hub reinicia o serviço na hora, em vez de esperar os 6 minutos da API para só então reiniciar.
+- **Banco do WTA como sugestão para o WSH:** o formulário do WSH usava 1521 como padrão, que erra em Oracle de Docker/WSL.
+  O `check` da instalação do WSH devolve host, porta, serviço e usuário lidos do `etc\br.com.pcsist.winthor.core.data.json`
+  do WTA instalado (nunca a senha, que fica cifrada ali) e o formulário os usa enquanto a pessoa não guardou outro banco.
+  O formulário grava as respostas antes de instalar, então host e porta guardados só contam como escolha da pessoa se
+  forem diferentes do padrão (`localhost:1521`).
+- **Validado fora do Windows de teste (2026-12-11):** o `LocalWtaInstallService` real rodou contra o Oracle de teste do
+  WSL (porta 1538) com um servidor HTTP falso que responde 404 e só depois 401: o `UPDATE` trocou `IPMOBILE` e
+  `URL_MENSAGEIRO` no banco, a espera reiniciou o serviço e acabou com `apiReady`, a porta errada (1521) foi recusada antes
+  de instalar e, sem API depois de 2 reinícios, a instalação terminou com `apiReady: false`. O instalador e o serviço do
+  Windows continuam simulados: a instalação do zero com o código novo ainda não foi feita em máquina real.
 - **Porta HTTP:** cada instalação define a sua (o JSON de um outro PC do time usa 8889, o padrão do `wtaUrl` do Hub). O
   padrão do assistente é 8889 só por coincidir com esse `wtaUrl`. O Hub ainda não grava o `wtaUrl` das Configurações a
   partir da porta escolhida na instalação.

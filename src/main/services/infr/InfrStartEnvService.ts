@@ -15,6 +15,7 @@ import {
   startPlan,
   wshDecision,
   wshStability,
+  WTA_LOGIN_PROBE_BODY,
   wtaApiState,
   type StartEnvResult,
   type StartProgress,
@@ -32,7 +33,7 @@ export interface StartEnvDeps {
   listEnvironments: (distro?: string) => Promise<InfrEnvironmentsResult>;
   /** Roda um script bash na distro (com limite de tempo) e devolve o stdout */
   run: (distro: string, script: string, timeoutMs: number) => Promise<string>;
-  httpStatus: (url: string, method: 'GET' | 'OPTIONS') => Promise<number | undefined>;
+  httpStatus: (url: string, method: 'GET' | 'POST') => Promise<number | undefined>;
   login: (url: string) => Promise<WtaLogin>;
   sleep: (ms: number) => Promise<void>;
   now: () => number;
@@ -73,7 +74,8 @@ export class InfrStartEnvService {
       },
       httpStatus: async (url, method) => {
         try {
-          return (await httpRequest(url, { method, headers: {}, timeout: 5000 })).status;
+          // POST com credencial inválida: GET/OPTIONS na rota de login dão 405 com o WTA pela metade
+          return (await httpRequest(url, method === 'POST' ? { method, headers: { 'Content-Type': 'application/json' }, body: WTA_LOGIN_PROBE_BODY, timeout: 5000 } : { method, headers: {}, timeout: 5000 })).status;
         } catch {
           return undefined;
         }
@@ -242,7 +244,7 @@ export class InfrStartEnvService {
       if (mapped) url = `http://localhost:${mapped}`;
       if (url) {
         lastRoot = await this.d.httpStatus(`${url}/`, 'GET');
-        const api = await this.d.httpStatus(`${url}/winthor/autenticacao/v1/login`, 'OPTIONS');
+        const api = await this.d.httpStatus(`${url}/winthor/autenticacao/v1/login`, 'POST');
         const state = wtaApiState(lastRoot, api);
         if (state === 'up') return { apiUp: true, url };
         step(state === 'booting' ? `O Karaf responde; esperando a API do WinThor subir (${formatWait(elapsed)})` : `Esperando o WTA responder (${formatWait(elapsed)})`);

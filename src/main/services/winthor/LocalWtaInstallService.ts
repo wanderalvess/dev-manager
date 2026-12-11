@@ -116,17 +116,19 @@ export class LocalWtaInstallService {
   }
 
   /** Troca o `$serverhost` literal que o instalador deixa no banco; falha aqui não derruba a instalação, só avisa. */
-  private async fixServerHostInDb(answers: LocalWtaAnswers, db: WtaDbEndpoint | undefined, serverHost: string, onProgress: Progress): Promise<void> {
+  private async fixServerHostInDb(answers: LocalWtaAnswers, db: WtaDbEndpoint | undefined, serverHost: string, onProgress: Progress): Promise<number> {
     const { runDbUpdate } = this.deps;
-    if (!runDbUpdate || !db?.service) return;
+    if (!runDbUpdate || !db?.service) return 0;
     try {
       let changed = 0;
       for (const u of WTA_SERVERHOST_UPDATES) {
         changed += await runDbUpdate({ host: db.host, port: db.port, service: db.service, user: answers.dbUser.trim(), password: answers.dbPassword }, u.sql, u.binds(serverHost));
       }
       if (changed) onProgress({ message: `Endereço do WTA gravado no banco (${changed} parâmetro${changed > 1 ? 's' : ''} de PCPARAMFILIAL: ${serverHost}).` });
+      return changed;
     } catch (err) {
       onProgress({ message: scrubSecret(`Não consegui acertar o endereço do WTA no banco (${(err as Error).message}). Se o WTA se desligar sozinho, troque IPMOBILE e URL_MENSAGEIRO de PCPARAMFILIAL por ${serverHost}.`, answers.dbPassword) });
+      return 0;
     }
   }
 
@@ -234,7 +236,12 @@ export class LocalWtaInstallService {
       const serviceFound = (await this.deps.current()).serviceExists;
       const done = text.includes('Automated installation done') && !text.includes('Automated installation FAILED');
       if (done && serviceFound) {
-        await this.fixServerHostInDb(answers, dbEndpoint, serverHost, onProgress);
+        // O WTA que o instalador ligou leu o `$serverhost` e costuma já ter se desligado: com o banco acertado, reinicia
+        // na hora em vez de esperar o tempo da API acabar para só então reiniciar.
+        if ((await this.fixServerHostInDb(answers, dbEndpoint, serverHost, onProgress)) > 0 && this.deps.restartService) {
+          onProgress({ message: 'Reiniciando o serviço WinThor com o endereço acertado…' });
+          await this.deps.restartService().catch(() => false);
+        }
         const { apiReady, dbDown } = await this.waitForApi(Number(answers.httpPort), onProgress, dbEndpoint);
         return { success: true, exitCode: code, serviceFound, apiReady, dbDown, logTail: tailLines(text) };
       }

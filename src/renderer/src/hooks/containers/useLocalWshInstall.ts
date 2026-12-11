@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { savedWshAnswers, validateWshAnswers, wshAnswersFromConnection, WSH_DEFAULT_ANSWERS, type LocalWshAnswers, type LocalWshAutoInstallResult } from '../../../../shared/localWshInstall';
+import { savedWshAnswers, validateWshAnswers, wshAnswersFromConnection, wshAnswersFromWtaDb, WSH_DEFAULT_ANSWERS, type LocalWshAnswers, type LocalWshAutoInstallResult } from '../../../../shared/localWshInstall';
 import type { WtaOracleConnection } from '../../../../shared/localWtaInstall';
 import { isValidWshVersion } from '../../../../shared/wshUpdate';
 import { requestConfirm } from '../../components/ui/confirmService';
@@ -20,12 +20,22 @@ export function useLocalWshInstall(active: boolean, version: string, onChanged: 
 
   useEffect(() => {
     if (!active || loaded || !api?.getSettings) return;
-    void api.getSettings().then((settings) => {
+    // O banco do WTA instalado é a melhor sugestão para o WSH (o 1521 padrão erra em Oracle de Docker/WSL), mas só vale
+    // enquanto a pessoa não tem respostas guardadas de uma instalação anterior.
+    const settingsDone = api.getSettings().then((settings) => {
       setLoaded(true);
       setConnections((settings.databaseConnections ?? []).filter((c) => c.type === 'oracle'));
       if (settings.localWshInstall) setAnswers((a) => ({ ...a, ...settings.localWshInstall, dbPassword: '' }));
+      // Respostas guardadas só valem como "a pessoa já escolheu o banco" se saíram do padrão: o formulário grava antes de
+      // instalar, e uma tentativa recusada com o 1521 padrão não pode impedir a sugestão do banco do WTA depois.
+      const saved = settings.localWshInstall;
+      return Boolean(saved) && (saved?.dbHost !== WSH_DEFAULT_ANSWERS.dbHost || saved?.dbPort !== WSH_DEFAULT_ANSWERS.dbPort);
     });
-    void api.checkLocalWshInstall?.().then((res) => setIsAdmin(res.success ? res.isAdmin : undefined));
+    void Promise.all([settingsDone, api.checkLocalWshInstall?.()]).then(([customDb, res]) => {
+      setIsAdmin(res?.success ? res.isAdmin : undefined);
+      const wtaDb = res?.success ? res.wtaDb : undefined;
+      if (wtaDb && !customDb) setAnswers((a) => wshAnswersFromWtaDb({ ...a, version: '' }, wtaDb));
+    });
   }, [active, api, loaded]);
 
   const full = useMemo<LocalWshAnswers>(() => ({ ...answers, version: version.trim() }), [answers, version]);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { wshInstallerSupportsAuto, buildWshAutoInstallXml, buildWshDefaultsFile, savedWshAnswers, validateWshAnswers, wshAnswersFromConnection, WSH_DEFAULT_ANSWERS, type LocalWshAnswers } from './localWshInstall';
+import { parseWtaCoreData, wshAnswersFromWtaDb, wshInstallerSupportsAuto, buildWshAutoInstallXml, buildWshDefaultsFile, savedWshAnswers, validateWshAnswers, wshAnswersFromConnection, WSH_DEFAULT_ANSWERS, type LocalWshAnswers } from './localWshInstall';
 
 const ok: LocalWshAnswers = { ...WSH_DEFAULT_ANSWERS, version: '1.39.22.31', dbSid: 'WINT', dbUser: 'local', dbPassword: 'x<1' };
 
@@ -52,5 +52,27 @@ describe('wshInstallerSupportsAuto', () => {
 
   it('recusa instalador antigo, que pede outros dados', () => {
     expect(wshInstallerSupportsAuto(`<panel>${current.replace('wshport', 'wtaport')}${field('wtaurl')}</panel>`)).toBe(false);
+  });
+});
+
+describe('banco do WTA como sugestão para o WSH', () => {
+  const json = '[{"vendor":"oracle","hostname":"127.0.0.1","port":1538,"dbusername":"LOCAL","dbpassword":"cifrada","schema":"FREEPDB1","extraParams":{"loja":"1"}}]';
+
+  it('lê host, porta, serviço e usuário do core.data.json, sem a senha', () => {
+    const db = parseWtaCoreData(`﻿${json}`);
+    expect(db).toEqual({ host: '127.0.0.1', port: 1538, service: 'FREEPDB1', user: 'LOCAL' });
+    expect(JSON.stringify(db)).not.toContain('cifrada');
+  });
+
+  it('ignora arquivo quebrado, sem banco Oracle ou com porta inválida', () => {
+    expect(parseWtaCoreData('não é json')).toBeUndefined();
+    expect(parseWtaCoreData('[{"vendor":"postgres","hostname":"h","port":5432,"schema":"s"}]')).toBeUndefined();
+    expect(parseWtaCoreData('[{"vendor":"oracle","hostname":"h","port":0,"schema":"s"}]')).toBeUndefined();
+  });
+
+  it('troca host, porta e serviço do formulário e mantém o usuário que a pessoa já escolheu', () => {
+    const filled = wshAnswersFromWtaDb({ ...ok, dbUser: 'meu' }, { host: 'h', port: 1538, service: 'FREEPDB1', user: 'LOCAL' });
+    expect(filled).toMatchObject({ dbHost: 'h', dbPort: '1538', dbSid: 'FREEPDB1', dbUser: 'meu' });
+    expect(wshAnswersFromWtaDb({ ...ok, dbUser: '' }, { host: 'h', port: 1, service: 's', user: 'LOCAL' }).dbUser).toBe('LOCAL');
   });
 });

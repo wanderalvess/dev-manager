@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { buildWshAutoInstallXml, buildWshDefaultsFile, validateWshAnswers, wshInstallerSupportsAuto, type LocalWshAnswers, type LocalWshAutoInstallResult, type LocalWshInstallCheck } from '../../../shared/localWshInstall';
+import { buildWshAutoInstallXml, buildWshDefaultsFile, validateWshAnswers, wshInstallerSupportsAuto, type LocalWshAnswers, type LocalWshAutoInstallResult, type LocalWshInstallCheck, type WtaDbSuggestion } from '../../../shared/localWshInstall';
 import { tailLines } from '../../../shared/localWshUpdate';
 import { scrubSecret } from '../../../shared/localWtaInstall';
 import { isValidWshVersion, type WshUpdateProgress } from '../../../shared/wshUpdate';
@@ -17,6 +17,8 @@ export interface LocalWshInstallDeps {
   isAdmin: () => Promise<boolean>;
   savedPassword: (connectionId: string) => string | undefined;
   portBusy: (port: number) => Promise<boolean>;
+  /** Banco do WTA instalado (do core.data.json), para sugerir o mesmo ao WSH */
+  wtaDb?: () => WtaDbSuggestion | undefined;
   /** O banco aceita conexão neste host e porta? */
   dbReachable?: (host: string, port: number) => Promise<boolean>;
   download: (version: string, dest: string, onProgress: (percent: number | undefined, done: number) => void) => Promise<unknown>;
@@ -44,7 +46,7 @@ export class LocalWshInstallService {
 
   public async check(): Promise<LocalWshInstallCheck> {
     try {
-      return { success: true, isAdmin: await this.deps.isAdmin() };
+      return { success: true, isAdmin: await this.deps.isAdmin(), wtaDb: this.deps.wtaDb?.() };
     } catch (err) {
       return { success: false, error: (err as Error).message };
     }

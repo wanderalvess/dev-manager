@@ -6,8 +6,8 @@ import { KNOWN_FAILURES, matchKnownFailures } from './infrAiKnownFailures';
 const ids = (text: string) => matchKnownFailures(text).map((f) => f.id);
 
 describe('catálogo de falhas conhecidas', () => {
-  it('está no prompt, com as 17 entradas, e o SQL e os comandos que apagam ficam no texto', () => {
-    expect(KNOWN_FAILURES).toHaveLength(17);
+  it('está no prompt, com as 18 entradas, e o SQL e os comandos que apagam ficam no texto', () => {
+    expect(KNOWN_FAILURES).toHaveLength(18);
     for (const f of KNOWN_FAILURES) expect(GUIDE_SYSTEM_PROMPT).toContain(`${f.id}. ${f.name}.`);
     expect(GUIDE_SYSTEM_PROMPT).toContain('git fetch origin && git checkout feature/imagem-por-versao && git pull');
     expect(GUIDE_SYSTEM_PROMPT).toContain('TRG_PCGRUPOSCAMPANHAI_LOG_EXCL');
@@ -121,5 +121,14 @@ describe('banco clonado da Central: leitura só do que está no relatório', () 
     expect(text).toContain('Banco (somente leitura');
     expect(text).toContain('INVALID TRIGGER TRG_PCGRUPOSCAMPANHAI_LOG_EXCL');
     expect(ids(text)).toContain(6);
+  });
+});
+
+describe('falha 18: WTA se desliga pelo endereço no banco', () => {
+  it('reconhece o log do ServerInfoChecker e o $serverhost, e pede teste com backup', () => {
+    const f = matchKnownFailures('ERRO DE CONFIGURACAO DO WTA CRITICO ... shutdown wrapper due to exit code rule').find((k) => k.id === 18);
+    expect(f?.fix).toContain('PCPARAMFILIAL');
+    expect(f?.fix).toContain('com backup');
+    expect(matchKnownFailures('URL_MENSAGEIRO = tcp://$serverhost:61616').some((k) => k.id === 18)).toBe(true);
   });
 });

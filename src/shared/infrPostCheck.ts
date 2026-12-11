@@ -6,6 +6,7 @@
  */
 import { KARAF_HOST_PORT, stuckBundles, type InfrContainerCheck, type InfrEnvCheck, type InfrRole } from './infrEnvCheck';
 import { exitCause, isNoisyLogLevel } from './infrExitCause';
+import { wtaLoginAnswered } from './infrEnvStart';
 
 export type InfrPostStatus = 'ok' | 'warn' | 'fail' | 'wait';
 
@@ -162,7 +163,7 @@ export function postChecks(containers: InfrContainerCheck[], wtaHttp: InfrHttpPr
         ? { id: 'login', status: 'wait', title: 'Login ainda não registrado', detail: `${wtaLogin.url} ainda dá 404: o Karaf não terminou de subir a autenticação.` }
         : { id: 'login', status: 'fail', title: 'Login do WinThor não subiu', detail: `${wtaLogin.url} dá 404 com o WTA ligado há mais de ${KARAF_BOOT_MINUTES} minutos. Reinicie o WTA; se continuar, veja o log do WTA.`, fix: RESTART_WTA }
     );
-  else if (wtaLogin?.status && wtaLogin.status < 500) items.push({ id: 'login', status: 'ok', title: 'Login do WinThor registrado', detail: `${wtaLogin.url} respondeu HTTP ${wtaLogin.status}.` });
+  else if (wtaLogin && wtaLoginAnswered(wtaLogin.status)) items.push({ id: 'login', status: 'ok', title: 'Login do WinThor registrado', detail: `${wtaLogin.url} respondeu HTTP ${wtaLogin.status}.` });
   else if (wtaLogin) items.push({ id: 'login', status: 'wait', title: 'Login ainda não responde', detail: `${wtaLogin.url}: ${wtaLogin.status ? `HTTP ${wtaLogin.status}` : wtaLogin.error ?? 'sem resposta'}.` });
 
   // WSH: opcional, mas se existe precisa achar o WTA e as rotas que usa
