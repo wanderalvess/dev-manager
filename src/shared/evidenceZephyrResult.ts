@@ -7,6 +7,8 @@ export interface ZephyrExecutionBody {
   status: string;
   comment: string;
   scriptResults: { index: number; status: string; comment?: string }[];
+  /** Bugs abertos nos passos reprovados: aparecem vinculados à execução no Zephyr. */
+  issueLinks?: string[];
 }
 
 /**
@@ -48,5 +50,6 @@ export function buildZephyrExecutionBody(steps: readonly EvidenceStep[]): Zephyr
   const status = ZEPHYR_RESULT_STATUS[summary.verdict === 'failed' ? 'failed' : 'passed'];
   const scriptResults = buildScriptResults(steps);
   const comment = `Evidência do Hub: ${summary.passed} de ${summary.total} passos passaram${summary.failed ? `, ${summary.failed} falharam` : ''}.`;
-  return { status, comment, scriptResults };
+  const issueLinks = [...new Set(steps.map((s) => s.bugKey).filter((k): k is string => !!k))];
+  return { status, comment, scriptResults, ...(issueLinks.length ? { issueLinks } : {}) };
 }

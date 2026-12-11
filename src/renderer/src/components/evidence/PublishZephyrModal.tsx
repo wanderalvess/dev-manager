@@ -17,7 +17,7 @@ export const PublishZephyrModal: React.FC<{
   onClose: () => void;
   onPublish: (input: { cycleKey: string; caseKey: string }) => Promise<unknown> | void;
 }> = ({ session, busy, onClose, onPublish }) => {
-  const [cycleKey, setCycleKey] = useState('');
+  const [cycleKey, setCycleKey] = useState(() => session.cycleKey ?? '');
   const [caseKey, setCaseKey] = useState(() => (zephyrKeyKind(session.task) === 'case' ? session.task.trim().toUpperCase() : ''));
   const [authorized, setAuthorized] = useState(false);
 
