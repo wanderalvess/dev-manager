@@ -140,7 +140,7 @@ export interface WtaDbSuggestion {
  */
 export function parseWtaCoreData(text: string): WtaDbSuggestion | undefined {
   try {
-    const list: unknown = JSON.parse(text.replace(/^﻿/, ''));
+    const list: unknown = JSON.parse(text.replace(/^\uFEFF/, ''));
     const first = (Array.isArray(list) ? list : [list]).find((e): e is Record<string, unknown> => Boolean(e) && typeof e === 'object' && (e as Record<string, unknown>).vendor === 'oracle');
     if (!first) return undefined;
     const host = String(first.hostname ?? '').trim();

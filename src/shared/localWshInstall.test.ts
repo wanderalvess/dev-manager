@@ -59,7 +59,7 @@ describe('banco do WTA como sugestão para o WSH', () => {
   const json = '[{"vendor":"oracle","hostname":"127.0.0.1","port":1538,"dbusername":"LOCAL","dbpassword":"cifrada","schema":"FREEPDB1","extraParams":{"loja":"1"}}]';
 
   it('lê host, porta, serviço e usuário do core.data.json, sem a senha', () => {
-    const db = parseWtaCoreData(`﻿${json}`);
+    const db = parseWtaCoreData(`\uFEFF${json}`);
     expect(db).toEqual({ host: '127.0.0.1', port: 1538, service: 'FREEPDB1', user: 'LOCAL' });
     expect(JSON.stringify(db)).not.toContain('cifrada');
   });
