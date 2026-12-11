@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Corrigido
+- **IA atrás de proxy com inspeção SSL**: o *Testar conexão* do provedor de IA (ex.: Proxy da LYNN em `https://proxy.lynn.totvs.ai`) falhava com "Falha ao conectar ao servidor" porque o Node não confiava na CA corporativa. O app, o servidor web e o MCP passam a confiar também nos certificados raiz do Windows, sem desligar a validação TLS. Quando a conexão falha, a mensagem agora mostra a causa real (código e detalhe) e, para erro de certificado, sugere `NODE_EXTRA_CA_CERTS`.
+
 ## [1.98.0] - 2026-12-09
 ### Adicionado
 - **Tela de início sem Jira**: o primeiro cartão ganhou *Retomar*, com os repositórios que têm alterações sem commit (o clique abre o Git), e os atalhos dos módulos agora trazem ícone e uma linha dizendo o que cada um faz. Numa semana ainda sem automações, *Sua semana* troca o gráfico zerado por sugestões de por onde começar, com o tempo que cada tarefa costuma levar à mão (estimativa). Sem ambiente WinThor, *Criar um ambiente* leva à tela WinThor & WSL. O cartão *Jira · opcional* convida a ligar o Jira e some de vez no X.

@@ -95,6 +95,23 @@ export function getFaqList({
       )
     },
     {
+      id: 'llm-corporate-ca',
+      question: 'O "Testar conexão" da IA (LYNN, OpenAI) acusa certificado TLS não confiável ou falha ao conectar. O que fazer?',
+      category: 'Ambiente & Windows',
+      tags: ['proxy', 'certificado', 'tls', 'ssl', 'lynn', 'ca', 'NODE_EXTRA_CA_CERTS', 'llm'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Redes com inspeção SSL trocam o certificado dos sites pelo da empresa. O Hub já confia nos certificados raiz instalados no Windows; se a CA da empresa não estiver lá, aponte o arquivo dela antes de abrir o Hub.
+          </p>
+          <ul className="list-disc pl-4 space-y-1">
+            <li>Defina a variável de ambiente <code className="font-mono text-foreground">NODE_EXTRA_CA_CERTS</code> com o caminho do <code className="font-mono">.pem</code>/<code className="font-mono">.crt</code> da CA e reinicie o Hub.</li>
+            <li>Para o Proxy da LYNN, use a URL <code className="font-mono text-foreground">https://proxy.lynn.totvs.ai</code> (sem <code className="font-mono">/v1</code>) no provedor OpenAI. Erro 401/403 depois disso indica chave ou modelo não habilitado.</li>
+          </ul>
+        </div>
+      )
+    },
+    {
       id: 'intellij-debug',
       question: `Como conectar a depuração remota do IntelliJ IDEA ao Servidor Debug (Porta ${debugPort})?`,
       category: 'Debug & IDE',
