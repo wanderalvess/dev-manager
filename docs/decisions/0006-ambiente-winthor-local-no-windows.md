@@ -2,7 +2,8 @@
 
 - **Data:** 2026-12-09
 - **Estado:** os quatro passos da entrega estão feitos (topologia comum, modo local, ligar e parar, assistente do
-  modo local). Nada disso foi testado ainda numa máquina Windows real.
+  modo local). O primeiro teste numa máquina Windows real (2026-12-10) achou um defeito na leitura dos serviços, já
+  corrigido (ver "Primeiro teste em máquina real"). As instalações sem telas (WTA e WSH) seguem **nunca executadas**.
 - **Fontes:** Tutorial WinThor Anywhere v1.11, TDN "WSH - Winthor Smart Hub", guia interno "Configuração inicial
   integração" e o relato do time sobre como Dev e QA usam hoje.
 
@@ -210,6 +211,103 @@ senha, porta do WSH e pasta) e o botão **Instalar automaticamente**, ao lado de
 sem rodá-lo. Dúvidas para o primeiro teste: se `-defaults-file` junto com o arquivo de respostas é aceito e chega a
 tempo para as validações do começo; se o modo automático reaplica a transformação da senha (aí a conexão do banco
 falharia logo na validação, sem instalar nada); e se instaladores de outras versões têm os mesmos painéis e pacotes.
+
+## Primeiro teste em máquina real (2026-12-10)
+
+Máquina de desenvolvimento com WSH instalado e rodando, **sem WTA** e sem banco Oracle no Windows (só o cliente, com
+`tnsnames.ora`). O objetivo era conferir a leitura do modo local e preparar a instalação sem telas do WTA.
+
+- **Defeito achado e corrigido: a leitura dos serviços falhava justamente sem WTA.** `Get-Service -Name 'WinThor',...`
+  com um nome que não existe deixa `$?` falso mesmo com `-ErrorAction SilentlyContinue`, e `powershell -Command` sai
+  com código 1. O Hub tratava isso como "não consegui ler os serviços" e a instalação do WTA recusava (ela confere o
+  estado antes). Corrigido com `; exit 0` no fim do comando (`localWinthorStatus.ts`), com teste. **Regra:** comando
+  PowerShell que busca serviço por nome literal precisa terminar com `exit 0`; busca por `Where-Object` ou por
+  curinga não tem o problema.
+- **`WinthorASD` não é o WTA.** O serviço "WinThor ASD Server" (`winthor-asd\sbin\ASDService.exe`, na mesma pasta
+  `produtos`) é outro componente. O WTA é o serviço `WinThor`; o Hub continua procurando só esse nome.
+- **Pasta sobrando:** `produtos\winthor` existia só com uma pasta `data` vazia. O Hub só reconhece a instalação do
+  Karaf quando há `etc/` (`karafInstallInfo.ts`), então tratou a máquina como "sem WTA", que é o caso certo.
+- **Banco para o teste:** o Oracle do container (`oracle-local`, imagem salva do time) publica a porta 1538 no
+  Windows, serviço `FREEPDB1`, usuário `LOCAL` com 2612 tabelas (o dump importado). Depois de um encerramento à força
+  (código 137) o container volta com o PDB em `MOUNTED` e o listener sem o serviço; ele abre sozinho em alguns
+  segundos, então espere o serviço `freepdb1` aparecer no listener antes de conectar.
+- **Primeira execução da instalação automática do WTA (versão 40.0.7.2): falhou, e a causa foi achada.** O download e
+  o desempacotamento funcionaram, o arquivo de respostas foi aceito e os passos de configuração rodaram, mas só o
+  pacote "WinThor Uninstaller" foi copiado: o serviço `WinThor` não foi criado e a pasta ficou com `etc/` e
+  `.installationinformation`. Os pacotes `WinThor`, `ActiveMQ ARTEMIS` e `Windows JDK` têm condição
+  (`wta.install`, `artemis.install`, `jdk.install` iguais a `true`), e quem define essas variáveis são os validadores da
+  tela de sistema (`ExistingWtaInstallValidator`, `ExistingArtemisValidator`, `ExistingJdkValidator`), que **não rodam
+  no modo automático**. O arquivo de respostas agora define as três variáveis (com teste). Com a falha, sobraram `etc/`
+  e `.installationinformation`; o Hub trata `etc/` como "WTA já instalado" e recusaria uma nova tentativa, então essas
+  sobras precisam ser apagadas antes de repetir. A senha do banco aparece cifrada em `etc\br.com.pcsist.winthor.core.data.json`.
+- **Segunda execução: os pacotes `WinThor` e `ARTEMIS` foram copiados, mas o `Windows JDK` falhou** com "arquivo em uso"
+  (`winthor-jdk\jre\bin\awt.dll`): o JDK `produtos\winthor-jdk` já existia, é compartilhado com o WSH e o ASD e eles o
+  mantêm aberto. O JDK existente era idêntico ao do instalador (1.8.0_232, 530 arquivos, mesmo tamanho) e saiu intacto.
+  O Hub agora **não reinstala o JDK nem o Artemis quando já existem ao lado da pasta do WTA** (`jdk.install` e
+  `artemis.install` ficam `false`), como os validadores do instalador fazem com telas. Cada falha deixa a pasta do WTA
+  com os pacotes já copiados (`bin`, `deploy`, `etc`, `lib`, `system`) e `produtos\artemis`; apague-os antes de repetir,
+  porque o Hub trata `etc/` como WTA instalado.
+- **Terceira execução: instalou.** Com as três variáveis e o JDK e o Artemis existentes preservados, o instalador
+  terminou ("Automated installation done"), o serviço `WinThor` ("WinThor Anywhere") e o `artemis-service` ficaram em
+  execução e, cerca de 20 segundos depois, as portas HTTP, SSH, RMI e do Mensageiro responderam (a HTTP devolveu 200).
+  O instalador avisa "NGINX do WinThor Web não encontrado; nenhuma configuração foi alterada", sem efeito aqui. **Ainda
+  não conferido:** o login no WTA com a loja e a empresa informadas (nesse teste, as duas valendo `1`), e a ligação do
+  WSH já instalado com o WTA novo.
+- **Depois de instalar, o WTA subia mas o login e a API do servidor davam 404 (em aberto).** O `winthor-autenticacao`
+  desistia depois de 5 minutos esperando o serviço OSGi `WinthorParam` ("unsatisfied dependencies"), o agendador também
+  falhava e os bundles ficavam `Unknown`. O arquivo de respostas não informava `serverhost`, então o instalador deixou
+  `etc\wtahost.properties` com `wtahost=$serverhost` (variável literal); o Hub agora informa o valor (campo "IP ou nome
+  do servidor" ou, vazio, `localhost`; a ideia inicial de escolher o IPv4 da placa foi abandonada).
+  **Isso não está provado como a correção:** com `wtahost` correto, uma subida deu certo (bundles `Active`, login 405 num
+  GET) e quatro outras, na mesma configuração, voltaram a falhar. Nas falhas o `winthor-core-data` publica
+  `PlatformTransactionManager` e `DataSource`, começa a iniciar o `winthor-core-servico` e para, sem publicar
+  `WinthorIniLoader` nem `WinthorParam`. **Causa confirmada por dump de threads** (`threads --locks` no shell do Karaf,
+  usuário `winthor`, `bin\client.bat -a 8101`): deadlock em ciclo no Gemini Blueprint. A thread
+  `EclipseGeminiBlueprintExtenderThread-1` (registrando o serviço do `core-data`) espera o lock de um
+  `ServiceDynamicInterceptor`, que está com `pool-29-thread-1`; esta espera o monitor do multicaster de eventos do Spring,
+  que está com `paxweb-extender-1-thread-1` (subindo o WAR de um bundle web), e este espera o mesmo lock da primeira.
+  É uma corrida entre o carregamento do `core-data` e a subida dos WARs do pax-web, não dado de configuração: a mesma
+  configuração subiu uma vez e travou nas outras (inclusive com conexão por TNS, como no ambiente que funciona, e com o
+  WSH/ASD parados). Trocar loja e empresa para `LOCAL` e trocar a porta HTTP também não mudaram o resultado (testado).
+  Mitigação implementada no Hub (ainda não exercitada numa instalação real): depois do instalador, ele confere
+  `/winthor/autenticacao/v1/login` a cada 15 s por até 6 min e, se seguir 404, reinicia o serviço `WinThor` (até 2 vezes);
+  o resultado traz `apiReady`.
+- **Causa do 404 neste teste: `$serverhost` no banco (confirmada).** O instalador grava o texto literal `$serverhost` em
+  `PCPARAMFILIAL` (filial 99): `IPMOBILE` e `URL_MENSAGEIRO` (`tcp://$serverhost:61616`). O `ServerInfoChecker` do
+  `ferramenta-servidor` compara `IPMOBILE` (rotina 132) com os IPs da máquina e, se não bate, loga "ERRO DE CONFIGURACAO DO
+  WTA CRITICO" e o wrapper desliga o serviço ("shutdown wrapper due to exit code rule"). Trocando os dois valores o WTA subiu
+  em 15 s, ficou de pé, o login real (`PCADMIN`) devolveu 200 com `accessToken` e `/instalacao` e
+  `/info/winthor-features/all` responderam 200 (os 404 anteriores eram do boot em que o WTA se desligava). `localhost` é
+  aceito (está na lista "IPs disponíveis" do checker), então o Hub grava `localhost` por padrão (campo "IP ou nome do
+  servidor" da tela para quem precisa do IP) e, depois do instalador, faz o `UPDATE` em `PCPARAMFILIAL` (falha só avisa).
+  O travamento de subida do Gemini Blueprint descrito acima continua possível, mas não foi o que quebrou este teste; a pasta
+  `data` de uma máquina que funciona não era necessária.
+- **GET no login não prova nada:** `GET` dá 405 mesmo com o WTA pela metade. A espera da API usa um `POST` com credencial
+  inválida e só aceita 200/400/401/403/422.
+- **Tudo depende do banco:** o container Oracle de teste (`oracle-local`) tinha caído sem reinício automático, e o WSH ficou
+  em "Banco de dados indisponível. Tentativa 541/2880" por horas, parecendo instalado e rodando. Com o banco de volta e o
+  `WinThor` reiniciado o login seguiu 404 por 6 min, então o banco fora do ar não era a única causa do 404. O Hub agora
+  resolve host e porta do banco (do alias do `tnsnames.ora` ou do host/porta digitados), **recusa instalar** se não
+  respondem e, se a API não sobe, **não reinicia** o WTA enquanto o banco estiver fora (`dbDown`). O container de teste
+  ficou com `--restart unless-stopped`.
+- **Porta HTTP:** cada instalação define a sua (o JSON de um outro PC do time usa 8889, o padrão do `wtaUrl` do Hub). O
+  padrão do assistente é 8889 só por coincidir com esse `wtaUrl`. O Hub ainda não grava o `wtaUrl` das Configurações a
+  partir da porta escolhida na instalação.
+- **Loja e empresa:** a cópia de referência do repositório usa `LOCAL` nos dois; o time confirmou que nesse ambiente os
+  dois são `LOCAL`. O Hub não tem como saber: o campo continua obrigatório e sem valor padrão.
+- **Avisos do `karaf.log` que são normais** nesta instalação: o `org.ops4j.datasource-platformdb.cfg` vem vazio (também na
+  referência), o que faz o banco "platform" cair para um H2 embutido, e `karaf.shell.core` não sobe o container
+  blueprint, sem efeito aparente.
+- **O que continua pendente:** a instalação do WSH sem telas segue sem execução (a máquina de teste já tinha o WSH). Não
+  foi feito login real no WTA (falta um usuário do WinThor), e as rotas `ferramenta/servidor/v1/...` ainda respondem 404
+  a um GET sem autenticação.
+- **Como o teste foi conduzido:** a instalação exige o Hub aberto como administrador, e uma sessão de automação **não
+  consegue** controlar a janela do Hub elevado (o Windows bloqueia a entrada de um processo de integridade menor). O
+  teste chamou as funções da janela por uma porta de depuração local temporária (`--remote-debugging-port` em
+  `127.0.0.1`), com o Hub fechado ao fim. Cada correção de código exigiu fechar o Hub, regerar o build e aceitar um novo
+  UAC.
+- O build que estava em `release/` (1.85.0) era anterior à instalação do WTA e do WSH sem telas. Antes de testar,
+  gere o build da versão atual (`npm run build:electron`).
 
 ## Complementos para a integração do PDV (2026-12-09)
 

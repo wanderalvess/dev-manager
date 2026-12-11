@@ -349,9 +349,12 @@ estão em [docs/decisions/0004](docs/decisions/0004-ambientes-winthor-infr-docke
 `src/shared/infr*.ts` (com teste ao lado), os serviços em `src/main/services/infr/`. Comando destrutivo aparece só
 para copiar: o Hub nunca o executa.
 
-A tela chama-se **Ambiente WinThor** e o assistente, **Assistente do ambiente**. Hoje só existe o modo containers; o
-modo local no Windows (Oracle, WTA e WSH como serviços) está proposto em
-[docs/decisions/0006](docs/decisions/0006-ambiente-winthor-local-no-windows.md).
+A tela chama-se **Ambiente WinThor** e o assistente, **Assistente do ambiente**. Há dois modos: containers e **Local
+(Windows)**, com Oracle, WTA (serviço `WinThor`) e WSH (serviço `winthor-integracao-core`) lidos dos serviços do
+Windows; o `WinthorASD` é outro componente, não o WTA. Decisões, o que foi testado e o que nunca rodou (instalação sem
+telas do WTA e do WSH) estão em [docs/decisions/0006](docs/decisions/0006-ambiente-winthor-local-no-windows.md).
+Comando PowerShell que busca serviço por nome literal termina com `; exit 0` (nome ausente faz o `-Command` sair com
+código 1).
 
 ## Proibição de Caminhos Hardcoded & Nomes Genéricos
 
