@@ -16,6 +16,23 @@ export interface ZephyrCaseImport {
   steps: EvidenceCaseStep[];
 }
 
+/** Ciclo do Zephyr (test run) lido para importar: os casos na ordem do ciclo, sem repetir. */
+export interface ZephyrCycleImport {
+  key: string;
+  name: string;
+  caseKeys: string[];
+}
+
+/** Resultado de importar um ciclo: uma evidência por caso; os casos que falharam não impedem os outros. */
+export interface ZephyrCycleImportResult {
+  cycleKey: string;
+  created: { caseKey: string; sessionId: string; steps: number }[];
+  failed: { caseKey: string; error: string }[];
+}
+
+/** Limite de casos por importação de ciclo: cada caso é uma chamada ao Zephyr e uma evidência. */
+export const CYCLE_CASES_MAX = 100;
+
 export const CASE_STEPS_MAX = 100;
 const TITLE_MAX = 200;
 const FIELD_MAX = 2000;

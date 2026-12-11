@@ -167,6 +167,15 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     const v = (input ?? {}) as { cycleKey?: unknown; caseKey?: unknown; confirmed?: unknown };
     return service.publishZephyrExecution(requireId(id), { cycleKey: typeof v.cycleKey === 'string' ? v.cycleKey : '', caseKey: typeof v.caseKey === 'string' ? v.caseKey : '', confirmed: v.confirmed === true });
   });
+  ipcMain.handle('evidence:fetch-zephyr-cycle', (_, key: unknown) => service.fetchZephyrCycle(typeof key === 'string' ? key : ''));
+  ipcMain.handle('evidence:import-zephyr-cycle', (_, key: unknown, caseKeys: unknown, base: unknown) => {
+    const b = (base ?? {}) as { tester?: unknown; environment?: unknown };
+    return service.importZephyrCycle(
+      typeof key === 'string' ? key : '',
+      Array.isArray(caseKeys) ? caseKeys.filter((k): k is string => typeof k === 'string') : [],
+      { tester: typeof b.tester === 'string' ? b.tester : undefined, environment: typeof b.environment === 'string' ? b.environment : undefined }
+    );
+  });
   ipcMain.handle('evidence:fetch-zephyr-case', (_, key: unknown) => service.fetchZephyrCaseSteps(typeof key === 'string' ? key : ''));
   ipcMain.handle('evidence:update-session', (_, id: string, patch: Partial<EvidenceSessionInput>) => service.updateSession(requireId(id), patch ?? {}));
   ipcMain.handle(

@@ -8,6 +8,12 @@ import { text } from './evidenceUtils';
 
 const SESSION_FILE = 'session.json';
 
+/** Só guarda chave de ciclo do Zephyr válida (PROJ-C123), em maiúsculas. */
+const cycleKeyOf = (raw: unknown): string | undefined => {
+  const key = typeof raw === 'string' ? raw.trim().toUpperCase() : '';
+  return /^[A-Z][A-Z0-9_]{1,20}-C\d{1,9}$/.test(key) ? key : undefined;
+};
+
 export class EvidenceSessionStore {
   constructor(private readonly deps: EvidenceServiceDeps) {}
 
@@ -59,6 +65,7 @@ export class EvidenceSessionStore {
       environment: text(input.environment, 500),
       objective: text(input.objective, 4000),
       precondition: text(input.precondition, 4000),
+      cycleKey: cycleKeyOf(input.cycleKey),
       ...this.linksField(input.links),
       steps: [],
       videos: [],
@@ -118,6 +125,7 @@ export class EvidenceSessionStore {
       environment: source.environment,
       objective: source.objective,
       precondition: source.precondition,
+      cycleKey: source.cycleKey,
       links: source.links
     });
   }
@@ -131,6 +139,7 @@ export class EvidenceSessionStore {
     if (patch.environment !== undefined) session.environment = text(patch.environment, 500);
     if (patch.objective !== undefined) session.objective = text(patch.objective, 4000);
     if (patch.precondition !== undefined) session.precondition = text(patch.precondition, 4000);
+    if (patch.cycleKey !== undefined) session.cycleKey = cycleKeyOf(patch.cycleKey);
     if (patch.links !== undefined) {
       const links = sanitizeLinks(patch.links, () => crypto.randomUUID());
       if (links.length) session.links = links;

@@ -257,6 +257,8 @@ export interface EvidenceSession {
   objective?: string;
   /** Pré-condição do caso de teste (importada do Zephyr ou digitada). */
   precondition?: string;
+  /** Ciclo do Zephyr (PROJ-C123) de onde o caso veio: preenche o ciclo ao publicar o resultado. */
+  cycleKey?: string;
   /** Links opcionais (PRs das versões, vídeos externos, URL da API): vão para o relatório e para o comentário do Jira. */
   links?: EvidenceLink[];
   steps: EvidenceStep[];
@@ -285,6 +287,7 @@ export interface EvidenceSessionInput {
   environment?: string;
   objective?: string;
   precondition?: string;
+  cycleKey?: string;
   links?: EvidenceLink[];
 }
 
