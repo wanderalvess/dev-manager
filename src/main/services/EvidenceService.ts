@@ -92,4 +92,5 @@ export class EvidenceService {
     return this.jira.publishToJira(id, rawKey, opts);
   }
   async lookupIssue(rawKey: string): Promise<EvidenceJiraIssue> { return this.jira.lookupIssue(rawKey); }
+  getIssueDetails(rawKey: string) { return this.jira.getIssueDetails(rawKey); }
 }

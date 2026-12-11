@@ -60,6 +60,8 @@ import { registerAuthLockoutTools } from './tools/authLockoutTools';
 import { registerApiScenarioTools } from './tools/apiScenarioTools';
 import { registerScenarioHistoryTools } from './tools/scenarioHistoryTools';
 import { registerScenarioEvidenceTools } from './tools/scenarioEvidenceTools';
+import { registerJiraTools } from './tools/jiraTools';
+import { registerWorkflowPrompts } from './prompts/workflowPrompts';
 import { ScenarioHistoryService } from '../main/services/ScenarioHistoryService';
 import { ScenarioEvidenceService } from '../main/services/ScenarioEvidenceService';
 import { EvidenceService } from '../main/services/EvidenceService';
@@ -2561,6 +2563,8 @@ const evidenceService = new EvidenceService({
 });
 const scenarioEvidenceService = new ScenarioEvidenceService(configService, scenarioHistoryService, evidenceService);
 registerScenarioEvidenceTools(server, { scenarioEvidenceService, ok, fail });
+registerJiraTools(server, { evidenceService, ok, fail });
+registerWorkflowPrompts(server);
 
 // --- Rotina 801: Catálogo Oficial e Instalação de Serviços Web ---
 server.registerTool(
