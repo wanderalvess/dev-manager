@@ -4,6 +4,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.101.0] - 2026-12-11
+### Adicionado
+- **Formulário do WSH sugere o banco do WTA instalado** (Ambiente WinThor → Local): host, porta, serviço e usuário vêm do `core.data.json` do WTA (nunca a senha), em vez do 1521 padrão que erra em Oracle de Docker/WSL.
+- **Falha conhecida 18 no Ambiente WinThor (Docker)**: o catálogo da IA reconhece o WTA que se desliga pelo endereço gravado em `PCPARAMFILIAL` (`IPMOBILE`) e orienta a conferência, com o SQL só para copiar e só em teste com backup.
+
+### Corrigido
+- **Instalação do WTA sem telas**: reinicia o serviço logo depois de acertar o endereço no banco, em vez de esperar 6 minutos pela API.
+- **Verificar, espera da subida e pós-check do ambiente em Docker**: a API do WTA agora é provada com um POST no login (só 200, 400, 401, 403 ou 422 contam); GET e OPTIONS davam 405 com o WTA pela metade e apareciam como "no ar".
+- **Formulário do WSH**: host e porta guardados só contam como escolha da pessoa quando saem do padrão, para uma instalação recusada com 1521 não impedir a sugestão do banco do WTA.
+
 ## [1.100.0] - 2026-12-11
 ### Adicionado
 - **Instalação do WTA sem telas que realmente sobe** (Ambiente WinThor → Local): o Hub confere se o banco responde antes de instalar (pelo alias do `tnsnames.ora` ou pelo host e porta digitados), troca o `$serverhost` que o instalador deixa em `PCPARAMFILIAL` (`IPMOBILE` e `URL_MENSAGEIRO`) e espera a API de login responder, reiniciando o serviço WinThor até 2 vezes se ela travar na subida. O endereço padrão do servidor é `localhost`, com campo para informar outro. Sem essa troca o WTA se desligava sozinho e o login dava 404.
