@@ -62,3 +62,21 @@ describe('jiraFieldValue', () => {
     expect(jiraFieldValue({ id: 'components', name: 'Componentes', multiple: true }, ['10', '11'])).toEqual([{ id: '10' }, { id: '11' }]);
   });
 });
+
+describe('bug com vários passos', () => {
+  it('um título e uma seção por falha, marcando os passos que falharam', () => {
+    const a = step({ id: 'a', title: 'Abrir', result: 'failed', actual: 'Tela travou' });
+    const b = step({ id: 'b', title: 'Preencher' });
+    const c = step({ id: 'c', title: 'Gravar', result: 'failed', expected: 'Gravado', actual: 'Erro 500' });
+    const d = step({ id: 'd', title: 'Imprimir' });
+    const s = session([a, b, c, d]);
+    expect(buildBugSummary(s, [c, a])).toBe('[DDWMISSI-T4026] 2 falhas: Tela travou; Erro 500');
+    const text = buildBugDescription(s, [c, a]);
+    expect(text).toContain('*Passos que falharam:* 1, 3');
+    expect(text).toContain('# Abrir *(falhou)*\n# Preencher\n# Gravar *(falhou)*');
+    expect(text).not.toContain('Imprimir');
+    expect(text).toContain('h3. Falha 1: passo 1 - Abrir\nh4. Resultado esperado');
+    expect(text).toContain('h3. Falha 2: passo 3 - Gravar\nh4. Resultado esperado\nGravado');
+    expect(text).toContain('h4. Resultado obtido\nErro 500');
+  });
+});

@@ -81,7 +81,7 @@ describe('EvidenceService: abrir bug como subtarefa', () => {
     const svc = make();
     const { id, stepId } = failedSession(svc);
     const r = await svc.createBug(id, {
-      stepId,
+      stepIds: [stepId],
       parentKey: 'DDWMISSI-6147',
       issueTypeId: '7',
       summary: '[DDWMISSI-T4026] Erro 500',
@@ -105,14 +105,25 @@ describe('EvidenceService: abrir bug como subtarefa', () => {
       }
     });
     expect(svc.get(id).steps[0].bugKey).toBe('DDWMISSI-9001');
-    const again = await svc.createBug(id, { stepId, parentKey: 'DDWMISSI-6147', issueTypeId: '7', summary: 'x', description: '', fieldValues: { priority: '2' }, attachMedia: false, confirmed: true });
+    const again = await svc.createBug(id, { stepIds: [stepId], parentKey: 'DDWMISSI-6147', issueTypeId: '7', summary: 'x', description: '', fieldValues: { priority: '2' }, attachMedia: false, confirmed: true });
     expect(again.error).toMatch(/já tem o bug DDWMISSI-9001/);
+  });
+
+  it('junta vários passos reprovados num bug só e vincula todos', async () => {
+    const svc = make();
+    const s = svc.createSession({ task: 'DDWMISSI-T4026', kind: 'qa' });
+    const all = svc.addCaseSteps(s.id, [{ title: 'A' }, { title: 'B' }, { title: 'C' }]).steps;
+    for (const st of [all[0], all[2]]) svc.updateStep(s.id, st.id, { result: 'failed' });
+    const r = await svc.createBug(s.id, { stepIds: [all[2].id, all[0].id], parentKey: 'DDWMISSI-6147', issueTypeId: '7', summary: 'Duas falhas', description: 'd', fieldValues: { priority: '2' }, attachMedia: false, confirmed: true });
+    expect(r.bugKey).toBe('DDWMISSI-9001');
+    expect(svc.get(s.id).steps.map((st) => st.bugKey)).toEqual(['DDWMISSI-9001', undefined, 'DDWMISSI-9001']);
+    expect(fetchImpl.mock.calls.filter(([, init]) => (init as RequestInit)?.method === 'POST')).toHaveLength(1);
   });
 
   it('não envia sem autorização nem com obrigatório vazio', async () => {
     const svc = make();
     const { id, stepId } = failedSession(svc);
-    const base = { stepId, parentKey: 'DDWMISSI-6147', issueTypeId: '7', summary: 'Erro', description: '', attachMedia: false };
+    const base = { stepIds: [stepId], parentKey: 'DDWMISSI-6147', issueTypeId: '7', summary: 'Erro', description: '', attachMedia: false };
     expect((await svc.createBug(id, { ...base, confirmed: false })).error).toMatch(/não autorizada/);
     expect((await svc.createBug(id, { ...base, confirmed: true })).error).toMatch(/obrigatórios do Jira: Prioridade/);
     expect(fetchImpl.mock.calls.some(([, init]) => (init as RequestInit)?.method === 'POST')).toBe(false);
@@ -125,7 +136,7 @@ describe('EvidenceService: abrir bug como subtarefa', () => {
     });
     const svc = make();
     const { id, stepId } = failedSession(svc);
-    const r = await svc.createBug(id, { stepId, parentKey: 'DDWMISSI-6147', issueTypeId: '7', summary: 'Erro', description: '', assignee: 'x', fieldValues: { priority: '2' }, attachMedia: false, confirmed: true });
+    const r = await svc.createBug(id, { stepIds: [stepId], parentKey: 'DDWMISSI-6147', issueTypeId: '7', summary: 'Erro', description: '', assignee: 'x', fieldValues: { priority: '2' }, attachMedia: false, confirmed: true });
     expect(r.success).toBe(false);
     expect(r.error).toContain("assignee: User 'x' cannot be assigned issues.");
     expect(svc.get(id).steps[0].bugKey).toBeUndefined();

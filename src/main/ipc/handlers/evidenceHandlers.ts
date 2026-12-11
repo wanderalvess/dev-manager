@@ -234,7 +234,7 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
       else if (Array.isArray(val)) values[k] = val.filter((x): x is string => typeof x === 'string');
     }
     return service.createBug(requireId(id), {
-      stepId: str(v.stepId),
+      stepIds: Array.isArray(v.stepIds) ? v.stepIds.filter((x): x is string => typeof x === 'string') : [],
       parentKey: str(v.parentKey),
       issueTypeId: str(v.issueTypeId),
       summary: str(v.summary),

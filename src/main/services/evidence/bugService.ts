@@ -120,9 +120,11 @@ export class EvidenceBugService {
   async create(sessionId: string, input: EvidenceBugInput): Promise<EvidenceBugResult> {
     if (input.confirmed !== true) return { success: false, error: 'Abertura do bug não autorizada pelo QA.' };
     const session = this.sessions.get(sessionId);
-    const step = session.steps.find((s) => s.id === input.stepId);
-    if (!step) return { success: false, error: 'Passo não encontrado.' };
-    if (step.bugKey) return { success: false, error: `Este passo já tem o bug ${step.bugKey}.` };
+    const ids = [...new Set(input.stepIds ?? [])];
+    const steps = session.steps.filter((s) => ids.includes(s.id));
+    if (!ids.length || steps.length !== ids.length) return { success: false, error: 'Passo não encontrado.' };
+    const withBug = steps.find((s) => s.bugKey);
+    if (withBug) return { success: false, error: `O passo "${withBug.title}" já tem o bug ${withBug.bugKey}.` };
     const parentKey = normalizeJiraKey(input.parentKey);
     if (!parentKey) return { success: false, error: 'Issue principal inválida (ex.: DDWMISSI-6147).' };
     const summary = input.summary.replace(/\s+/g, ' ').trim().slice(0, 255);
@@ -166,13 +168,13 @@ export class EvidenceBugService {
       const created = (await res.json()) as { key?: string };
       const bugKey = String(created.key ?? '');
       // Grava o vínculo antes dos anexos: se um anexo falhar, o bug já existe e não deve ser criado de novo.
-      this.linkStep(session, step.id, bugKey);
+      this.linkSteps(session, ids, bugKey);
 
       const attached: string[] = [];
       const failedAttach: string[] = [];
       if (input.attachMedia) {
         const dir = this.sessions.getSessionDir(sessionId);
-        const files = [step.screenshot, step.video].filter((f): f is string => !!f).map((f) => path.join(dir, f));
+        const files = steps.flatMap((st) => [st.screenshot, st.video]).filter((f): f is string => !!f).map((f) => path.join(dir, f));
         for (const file of files) {
           if (!fs.existsSync(file) || fs.statSync(file).size > EVIDENCE_JIRA_MAX_VIDEO_BYTES) continue;
           const form = new FormData();
@@ -189,10 +191,9 @@ export class EvidenceBugService {
     }
   }
 
-  private linkStep(session: EvidenceSession, stepId: string, bugKey: string): void {
+  private linkSteps(session: EvidenceSession, stepIds: readonly string[], bugKey: string): void {
     const fresh = this.sessions.get(session.id);
-    const target = fresh.steps.find((s) => s.id === stepId);
-    if (target) target.bugKey = bugKey;
+    for (const target of fresh.steps) if (stepIds.includes(target.id)) target.bugKey = bugKey;
     this.sessions.write(fresh);
   }
 }
