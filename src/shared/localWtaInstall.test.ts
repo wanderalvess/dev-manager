@@ -1,8 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { answersFromConnection, buildWtaAutoInstallXml, savedWtaAnswers, scrubSecret, validateWtaAnswers, wtaAnswerPorts, wtaGuidedRows, WTA_DEFAULT_ANSWERS, type LocalWtaAnswers } from './localWtaInstall';
+import { answersFromConnection, buildWtaAutoInstallXml, resolveDbEndpoint, savedWtaAnswers, scrubSecret, validateWtaAnswers, wtaAnswerPorts, wtaGuidedRows, WTA_DEFAULT_ANSWERS, type LocalWtaAnswers } from './localWtaInstall';
 
 const tns: LocalWtaAnswers = { ...WTA_DEFAULT_ANSWERS, tnsnamesPath: 'C:\\oracle\\network\\admin\\tnsnames.ora', alias: 'WINT', dbUser: 'local', dbPassword: 'se<nh&a"1', loja: 'loja1', empresa: 'emp' };
 const direct: LocalWtaAnswers = { ...tns, useTns: false, dbHost: '10.0.0.5', dbPort: '1521', dbSid: 'ORCL' };
+
+describe('resolveDbEndpoint', () => {
+  const ora = `LOCAL =\n  (DESCRIPTION =\n    (ADDRESS = (PROTOCOL = TCP)(HOST = 127.0.0.1)(PORT = 1538))\n    (CONNECT_DATA = (SERVICE_NAME = FREEPDB1))\n  )\n\nWINT =\n  (DESCRIPTION = (ADDRESS = (PROTOCOL = TCP)(HOST = srv-oracle)(PORT = 1521)))\n`;
+
+  it('lê host e porta do alias, sem pegar o de outro alias', () => {
+    expect(resolveDbEndpoint({ ...tns, alias: 'LOCAL' }, ora)).toEqual({ host: '127.0.0.1', port: 1538, service: 'FREEPDB1' });
+    expect(resolveDbEndpoint({ ...tns, alias: 'wint' }, ora)).toEqual({ host: 'srv-oracle', port: 1521 });
+  });
+
+  it('usa host e porta digitados sem TNS e não adivinha sem o arquivo ou o alias', () => {
+    expect(resolveDbEndpoint(direct)).toEqual({ host: '10.0.0.5', port: 1521, service: 'ORCL' });
+    expect(resolveDbEndpoint({ ...tns, alias: 'LOCAL' })).toBeUndefined();
+    expect(resolveDbEndpoint({ ...tns, alias: 'NAOEXISTE' }, ora)).toBeUndefined();
+  });
+});
 
 describe('validateWtaAnswers', () => {
   it('aceita respostas completas, por TNS ou por host', () => {
@@ -18,7 +33,7 @@ describe('validateWtaAnswers', () => {
 
   it('recusa porta inválida, portas repetidas e pasta que não é do Windows', () => {
     expect(validateWtaAnswers({ ...tns, httpPort: '70000' })).toHaveLength(1);
-    expect(validateWtaAnswers({ ...tns, sshPort: '80' })).toEqual(['As portas do WTA não podem se repetir.']);
+    expect(validateWtaAnswers({ ...tns, sshPort: '8889' })).toEqual(['As portas do WTA não podem se repetir.']);
     expect(validateWtaAnswers({ ...tns, installPath: '/opt/winthor' })).toHaveLength(1);
   });
 });
@@ -36,12 +51,40 @@ describe('buildWtaAutoInstallXml', () => {
     expect(xml).not.toContain('key="hostname"');
   });
 
+  it('liga as três variáveis que escolhem os pacotes (no modo automático os validadores do instalador não rodam)', () => {
+    const xml = buildWtaAutoInstallXml(tns, 'CHAVE');
+    for (const key of ['wta.install', 'artemis.install', 'jdk.install']) {
+      expect(xml).toContain(`<entry key="${key}" value="true"/>`);
+      expect(xml.indexOf(`key="${key}"`)).toBeLessThan(xml.indexOf('id="packs.panel"'));
+    }
+  });
+
+  it('deixa o JDK e o Artemis de fora quando já existem ao lado, mas sempre instala o WTA', () => {
+    const xml = buildWtaAutoInstallXml(tns, 'K', { installJdk: false, installArtemis: false });
+    expect(xml).toContain('<entry key="wta.install" value="true"/>');
+    expect(xml).toContain('<entry key="jdk.install" value="false"/>');
+    expect(xml).toContain('<entry key="artemis.install" value="false"/>');
+  });
+
+  it('sempre informa o serverhost, para o wtahost não ficar com a variável literal', () => {
+    expect(buildWtaAutoInstallXml({ ...tns, serverHost: '192.168.1.50' }, 'K')).toContain('<entry key="serverhost" value="192.168.1.50"/>');
+    expect(buildWtaAutoInstallXml(tns, 'K')).toContain('<entry key="serverhost" value="localhost"/>');
+  });
+
   it('escapa a senha e usa host/porta/SID sem TNS', () => {
     const xml = buildWtaAutoInstallXml(direct, 'K');
     expect(xml).toContain('<entry key="dbpassword" value="se&lt;nh&amp;a&quot;1"/>');
     expect(xml).toContain('<entry key="hostname" value="10.0.0.5"/>');
     expect(xml).toContain('<entry key="sid" value="ORCL"/>');
     expect(xml).not.toContain('key="tnsnames"');
+  });
+});
+
+describe('serverHost', () => {
+  it('aceita IP ou nome e recusa o que não é endereço', () => {
+    expect(validateWtaAnswers({ ...tns, serverHost: '192.168.1.50' })).toEqual([]);
+    expect(validateWtaAnswers({ ...tns, serverHost: 'wta-dev.local' })).toEqual([]);
+    expect(validateWtaAnswers({ ...tns, serverHost: '$serverhost' })).toHaveLength(1);
   });
 });
 
@@ -67,7 +110,7 @@ describe('conexão salva', () => {
 
 describe('apoio', () => {
   it('lista as portas e o roteiro sem a senha', () => {
-    expect(wtaAnswerPorts(tns)).toEqual([80, 8101, 1099, 61616]);
+    expect(wtaAnswerPorts(tns)).toEqual([8889, 8101, 1099, 61616]);
     const rows = wtaGuidedRows(tns);
     expect(rows.find((r) => r.label === 'Alias')?.value).toBe('WINT');
     expect(JSON.stringify(rows)).not.toContain(tns.dbPassword);

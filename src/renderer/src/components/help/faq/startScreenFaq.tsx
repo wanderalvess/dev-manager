@@ -60,8 +60,8 @@ export function getStartScreenFaq(): FaqItem[] {
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Toda vez que o Hub abre, ele mostra a abertura: o logo se montando e as áreas do Hub ficando prontas, uma a uma. Ela só começa
-            depois de a janela aparecer e dura cerca de 3 segundos (um pouco mais na primeira vez), com uma pausa curta no fim antes de trocar de tela. Em seguida você cai na{' '}
+            Toda vez que o Hub abre, ele mostra a abertura: no centro da tela o logo se monta, o nome sobe e uma barra fina mostra as áreas do Hub ficando prontas. Ela só começa
+            depois de a janela aparecer e dura cerca de 3 segundos (um pouco mais na primeira vez); no fim a cena se desfaz por cima da tela seguinte. Em seguida você cai na{' '}
             <strong className="text-foreground">tela de início</strong>.
           </p>
           <ul className="list-disc pl-4 space-y-1">

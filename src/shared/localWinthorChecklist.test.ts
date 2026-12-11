@@ -48,6 +48,16 @@ describe('buildLocalChecklist', () => {
     expect(item(s, 'wsh-no-wta')?.state).toBe('warn');
   });
 
+  it('WSH com a URL do banco mas ninguém atendendo nela vira aviso; sem conferir continua ok', () => {
+    const s = full();
+    s.wsh.dbReachable = false;
+    expect(item(s, 'wsh-db')).toMatchObject({ state: 'warn', title: 'O banco da conexão do WSH não responde' });
+    s.wsh.dbReachable = true;
+    expect(item(s, 'wsh-db')?.state).toBe('ok');
+    s.wsh.dbReachable = undefined;
+    expect(item(s, 'wsh-db')?.state).toBe('ok');
+  });
+
   it('WSH sem URL do banco no dbConfig', () => {
     const s = full();
     s.wsh.dbUrl = undefined;

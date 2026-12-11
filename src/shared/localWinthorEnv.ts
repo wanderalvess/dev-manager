@@ -43,6 +43,8 @@ export interface LocalWinthorStatus {
     root?: string;
     /** db.datasource.url do dbConfig.properties, sem usuário nem senha */
     dbUrl?: string;
+    /** O host e a porta dessa URL aceitam conexão agora (undefined: não deu para conferir) */
+    dbReachable?: boolean;
     /** Log principal, quando o arquivo existe */
     logFile?: string;
   };
@@ -106,6 +108,14 @@ export type LocalWinthorStatusResponse = { success: true; status: LocalWinthorSt
  * db.datasource.url do dbConfig.properties do WSH, só o endereço: o que vier entre "thin:" e "@" (usuário/senha, que
  * a URL do Oracle aceita ali) é descartado.
  */
+/** Host e porta de uma URL JDBC do Oracle (`@//h:p/servico`, `@h:p/servico` ou `@h:p:sid`); porta ausente vale 1521. */
+export function jdbcOracleEndpoint(url: string | undefined): { host: string; port: number } | undefined {
+  const m = /@\/{0,2}([^\s:/,()=@]+)(?::(\d{1,5}))?/.exec(url ?? '');
+  if (!m) return undefined;
+  const port = m[2] ? Number(m[2]) : 1521;
+  return port >= 1 && port <= 65535 ? { host: m[1], port } : undefined;
+}
+
 export function wshDbUrlFromProperties(text: string): string | undefined {
   const line = text.split(/\r?\n/).find((l) => /^\s*db\.datasource\.url\s*[=:]/.test(l));
   const value = line?.replace(/^\s*db\.datasource\.url\s*[=:]\s*/, '').trim();

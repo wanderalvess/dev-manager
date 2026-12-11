@@ -4,6 +4,19 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.100.0] - 2026-12-11
+### Adicionado
+- **Instalação do WTA sem telas que realmente sobe** (Ambiente WinThor → Local): o Hub confere se o banco responde antes de instalar (pelo alias do `tnsnames.ora` ou pelo host e porta digitados), troca o `$serverhost` que o instalador deixa em `PCPARAMFILIAL` (`IPMOBILE` e `URL_MENSAGEIRO`) e espera a API de login responder, reiniciando o serviço WinThor até 2 vezes se ela travar na subida. O endereço padrão do servidor é `localhost`, com campo para informar outro. Sem essa troca o WTA se desligava sozinho e o login dava 404.
+- **Aviso quando o banco do WSH não responde**: o checklist do ambiente local confere o host e a porta da URL do `dbConfig.properties` e explica que o Oracle em Docker ou WSL costuma usar outra porta que 1521. A instalação do WSH sem telas recusa instalar com o banco fora do ar.
+
+### Alterado
+- **API Studio mais parecido com o Postman**: o seletor *Ambiente* e o botão *Variáveis* agora ficam no topo da tela, e o botão abre uma tabela para editar `host`, `port`, `LOGIN`, `SENHA`, `TOKEN` e o que mais o ambiente precisar (ativar, mascarar segredos, duplicar e excluir ambiente, tudo salvo na hora). Abaixo da URL, a linha *Envia para* mostra o endereço depois de trocar as variáveis e marca em laranja as que estão sem valor; o clique numa delas abre a tabela já nela. O erro de conexão recusada ganhou o atalho *Conferir host e porta nas variáveis do ambiente*. A requisição tem nome editável e mostra a coleção; *Salvar* cria a coleção *Minhas requisições* quando não existe nenhuma. A resposta aparece embaixo da requisição, e `Enter` na URL envia.
+- **Abertura refeita**: agora é uma cena só no centro da tela. A luz do tema acende, um risco de luz atravessa, o logo pousa e se monta, o nome sobe como letreiro e uma barra fina mostra as áreas ficando prontas. No fim a cena se desfaz por cima da tela seguinte em vez de cortar. Dura cerca de 2,7 segundos para quem já usa o Hub (3,9 na primeira vez) e `Esc` continua pulando. Ficou mais leve: só movimento e transparência, sem desfoque, sem a órbita girando ao fundo e sem a lista de seis linhas se redesenhando.
+- **Tela de início redesenhada**: em janela larga (1440px ou mais) são dois planos. À esquerda ficam a hora em destaque, a saudação com o resumo do dia e o botão *Entrar no Hub*; à direita, um painel único com os mesmos cartões, separados por um fio em vez de caixas soltas. Em janela menor a saudação vira uma faixa em cima do painel. Os cartões perderam o desfoque de fundo e o painel entra de uma vez, o que deixa a troca com a abertura fluida.
+
+### Corrigido
+- A leitura dos serviços do Windows não falha mais numa máquina sem o serviço `WinThor` (o PowerShell saía com código 1).
+
 ## [1.99.0] - 2026-12-11
 ### Adicionado
 - **LYNN (TOTVS) no Assistente IA**: preset pronto, primeiro da lista e marcado como TOTVS, com o Proxy da LYNN (`https://proxy.lynn.totvs.ai`, compatível com a OpenAI) e `gpt-4o-mini`. A chave é informada em Configurações. A Central de Ajuda explica a configuração.

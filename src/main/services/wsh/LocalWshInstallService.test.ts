@@ -74,6 +74,16 @@ describe('LocalWshInstallService', () => {
     expect(deps.download).not.toHaveBeenCalled();
   });
 
+  it('recusa instalar quando o banco informado não responde, antes de baixar', async () => {
+    deps.dbReachable = vi.fn(async () => false);
+    const result = await new LocalWshInstallService(deps, stage).install(answers);
+    expect(result.success).toBe(false);
+    expect(result.error).toContain(`${answers.dbHost}:${answers.dbPort}`);
+    expect(deps.dbReachable).toHaveBeenCalledWith(answers.dbHost, Number(answers.dbPort));
+    expect(deps.download).not.toHaveBeenCalled();
+    expect(deps.run).not.toHaveBeenCalled();
+  });
+
   it('não roda instalador que pede outros dados (versão antiga)', async () => {
     vi.mocked(deps.readSpec).mockResolvedValue('<field variable="wtaurl"/>');
     expect((await new LocalWshInstallService(deps, stage).install(answers)).error).toContain('dados diferentes');

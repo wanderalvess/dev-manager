@@ -17,6 +17,8 @@ export interface LocalWshInstallDeps {
   isAdmin: () => Promise<boolean>;
   savedPassword: (connectionId: string) => string | undefined;
   portBusy: (port: number) => Promise<boolean>;
+  /** O banco aceita conexão neste host e porta? */
+  dbReachable?: (host: string, port: number) => Promise<boolean>;
   download: (version: string, dest: string, onProgress: (percent: number | undefined, done: number) => void) => Promise<unknown>;
   extractTree: (archive: string, outDir: string) => Promise<void>;
   /** userInputSpec.xml (a tela de configuração) de dentro do jar do instalador */
@@ -63,6 +65,11 @@ export class LocalWshInstallService {
       if (current.serviceExists || current.root) return { success: false, error: 'Já existe um WSH instalado neste Windows. Para trocar de versão use "Atualizar o WSH pelo Hub".' };
       if (!(await this.deps.isAdmin())) return { success: false, error: 'O instalador cria um serviço do Windows. Abra o Hub com "Executar como administrador" e repita.' };
       if (await this.deps.portBusy(Number(request.wshPort))) return { success: false, error: `A porta ${request.wshPort} já está em uso neste computador. Escolha outra porta para o WSH.` };
+      // Sem banco o instalador termina, mas o WSH fica horas em "Banco de dados indisponível" (a porta padrão 1521 não é a
+      // do Oracle em Docker/WSL, por exemplo). Melhor recusar antes e dizer onde o Hub procurou.
+      if (this.deps.dbReachable && !(await this.deps.dbReachable(request.dbHost.trim(), Number(request.dbPort)).catch(() => false))) {
+        return { success: false, error: `O banco ${request.dbHost.trim()}:${request.dbPort.trim()} não responde. Confira o endereço e a porta (o Oracle em Docker ou WSL costuma usar outra porta que 1521) e ligue o banco antes de instalar.` };
+      }
 
       const work = path.join(this.stageRoot, version);
       fs.mkdirSync(work, { recursive: true });

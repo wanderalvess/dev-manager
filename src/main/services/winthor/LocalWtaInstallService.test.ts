@@ -52,6 +52,81 @@ describe('LocalWtaInstallService', () => {
     expect(result.logTail).not.toContain('segredo9');
   });
 
+  describe('espera a API do WTA (deadlock de subida)', () => {
+    const wait = { pollMs: 1, timeoutMs: 5, restarts: 2 };
+
+    it('não reinicia quando a API já responde', async () => {
+      deps.apiAnswers = vi.fn(async () => true);
+      deps.restartService = vi.fn(async () => true);
+      const result = await new LocalWtaInstallService(deps, stage, wait).install(answers);
+      expect(result).toMatchObject({ success: true, apiReady: true });
+      expect(deps.restartService).not.toHaveBeenCalled();
+      expect(vi.mocked(deps.apiAnswers).mock.calls[0][0]).toBe(Number(answers.httpPort));
+    });
+
+    it('reinicia o serviço e segue quando a API só sobe depois do reinício', async () => {
+      let restarted = 0;
+      deps.restartService = vi.fn(async () => ++restarted > 0);
+      deps.apiAnswers = vi.fn(async () => restarted >= 1);
+      const result = await new LocalWtaInstallService(deps, stage, wait).install(answers);
+      expect(result).toMatchObject({ success: true, apiReady: true });
+      expect(deps.restartService).toHaveBeenCalledTimes(1);
+    });
+
+    it('desiste depois do limite de reinícios, sem falhar a instalação', async () => {
+      deps.apiAnswers = vi.fn(async () => false);
+      deps.restartService = vi.fn(async () => true);
+      const result = await new LocalWtaInstallService(deps, stage, wait).install(answers);
+      expect(result).toMatchObject({ success: true, apiReady: false });
+      expect(deps.restartService).toHaveBeenCalledTimes(2);
+    });
+
+    it('não instala com o banco fora do ar', async () => {
+      deps.dbReachable = vi.fn(async () => false);
+      const direct = { ...answers, useTns: false, dbHost: 'localhost', dbPort: '1538', dbSid: 'FREEPDB1' };
+      const result = await new LocalWtaInstallService(deps, stage, wait).install(direct);
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('localhost:1538');
+      expect(deps.dbReachable).toHaveBeenCalledWith('localhost', 1538);
+    });
+
+    it('não reinicia o WTA quando a API não sobe por falta do banco', async () => {
+      let calls = 0;
+      deps.dbReachable = vi.fn(async () => ++calls === 1);
+      deps.apiAnswers = vi.fn(async () => false);
+      deps.restartService = vi.fn(async () => true);
+      const direct = { ...answers, useTns: false, dbHost: 'localhost', dbPort: '1538', dbSid: 'FREEPDB1' };
+      const result = await new LocalWtaInstallService(deps, stage, wait).install(direct);
+      expect(result).toMatchObject({ success: true, apiReady: false, dbDown: true });
+      expect(deps.restartService).not.toHaveBeenCalled();
+    });
+
+    it('troca o $serverhost que o instalador deixa no banco por localhost, sem derrubar se falhar', async () => {
+      const direct = { ...answers, useTns: false, dbHost: 'localhost', dbPort: '1538', dbSid: 'FREEPDB1', dbUser: 'LOCAL' };
+      deps.runDbUpdate = vi.fn(async () => 1);
+      const ok = await new LocalWtaInstallService(deps, stage, wait).install(direct);
+      expect(ok.success).toBe(true);
+      expect(deps.runDbUpdate).toHaveBeenCalledTimes(2);
+      expect(vi.mocked(deps.runDbUpdate!).mock.calls[0]).toEqual([expect.objectContaining({ host: 'localhost', port: 1538, service: 'FREEPDB1', user: 'LOCAL' }), expect.stringContaining('IPMOBILE'), { host: 'localhost' }]);
+    });
+
+    it('só avisa quando não consegue acertar o endereço no banco', async () => {
+      const direct = { ...answers, useTns: false, dbHost: 'localhost', dbPort: '1538', dbSid: 'FREEPDB1', dbUser: 'LOCAL' };
+      deps.runDbUpdate = vi.fn(async () => {
+        throw new Error('ORA-00942');
+      });
+      const progress: string[] = [];
+      const result = await new LocalWtaInstallService(deps, stage, wait).install(direct, (p) => progress.push(p.message));
+      expect(result.success).toBe(true);
+      expect(progress.join('\n')).toContain('IPMOBILE');
+    });
+
+    it('não espera nada quando o ambiente não oferece a conferência', async () => {
+      const result = await new LocalWtaInstallService(deps, stage, wait).install(answers);
+      expect(result).toMatchObject({ success: true, apiReady: true });
+    });
+  });
+
   it('usa a senha da conexão salva quando nenhuma foi digitada', async () => {
     const service = new LocalWtaInstallService(deps, stage);
     expect((await service.install({ ...answers, dbPassword: '', connectionId: 'c1' })).success).toBe(true);
@@ -62,8 +137,8 @@ describe('LocalWtaInstallService', () => {
   it('não roda nada com respostas incompletas, WTA já instalado, sem administrador ou porta ocupada', async () => {
     const service = new LocalWtaInstallService(deps, stage);
     expect((await service.install({ ...answers, dbPassword: '' })).success).toBe(false);
-    vi.mocked(deps.portBusy).mockImplementation(async (p) => p === 80);
-    expect((await service.install(answers)).error).toContain('80');
+    vi.mocked(deps.portBusy).mockImplementation(async (p) => p === 8889);
+    expect((await service.install(answers)).error).toContain('8889');
     vi.mocked(deps.isAdmin).mockResolvedValue(false);
     expect((await service.install(answers)).error).toContain('administrador');
     vi.mocked(deps.current).mockResolvedValue({ serviceExists: true });

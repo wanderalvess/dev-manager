@@ -33,10 +33,10 @@ export const HttpClientModuleCard: React.FC<HttpClientModuleCardProps> = ({ onNa
             <strong className="text-foreground">Importação Nativa do Postman:</strong> Importe coleções inteiras (.json v2.1/v2.0) com árvores completas de pastas, rotas e corpos.
           </li>
           <li>
-            <strong className="text-foreground">Ambientes &amp; Variáveis:</strong> Interpolação dinâmica de <code className="font-mono text-primary font-bold">{'{{host}}'}</code>, <code className="font-mono text-primary font-bold">{'{{port}}'}</code>, <code className="font-mono text-primary font-bold">{'{{TOKEN}}'}</code> e <code className="font-mono text-primary font-bold">{'{{$randomInt}}'}</code>.
+            <strong className="text-foreground">Ambientes &amp; Variáveis:</strong> o seletor <em>Ambiente</em> e o botão <em>Variáveis</em> ficam no topo da tela e abrem a tabela com <code className="font-mono text-primary font-bold">{'{{host}}'}</code>, <code className="font-mono text-primary font-bold">{'{{port}}'}</code>, <code className="font-mono text-primary font-bold">{'{{TOKEN}}'}</code> e outras. Abaixo da URL, a linha <em>Envia para</em> mostra o endereço já resolvido e destaca as variáveis sem valor. <code className="font-mono text-primary font-bold">{'{{$randomInt}}'}</code> e <code className="font-mono text-primary font-bold">{'{{$uuid}}'}</code> são geradas a cada envio.
           </li>
           <li>
-            <strong className="text-foreground">1-Click Login WinThor:</strong> Autenticação direta contra <code className="font-mono text-primary">/winthor/autenticacao/v1/login</code> com injeção automática de Bearer Token.
+            <strong className="text-foreground">Login WinThor:</strong> o botão <em>Obter token</em>, na janela de variáveis, autentica com LOGIN e SENHA contra <code className="font-mono text-primary">/winthor/autenticacao/v1/login</code> com injeção automática de Bearer Token.
           </li>
           <li>
             <strong className="text-foreground">Monaco Editor &amp; Formatação:</strong> Editor de body JSON com coloração sintática, formatação Beautify e visualizador de respostas.

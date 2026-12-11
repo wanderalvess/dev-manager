@@ -6,6 +6,7 @@ import { promisify } from 'util';
 import type { AppSettings } from '../../../shared/types';
 import {
   LOCAL_SERVICE_PATTERNS,
+  jdbcOracleEndpoint,
   parseGetServiceJson,
   pickLocalWinthorServices,
   wshDbUrlFromProperties,
@@ -20,22 +21,31 @@ const execFileAsync = promisify(execFile);
 /** Pasta padrão do instalador do WinThor Anywhere: só a primeira tentativa quando a pasta do Karaf não está configurada. */
 const DEFAULT_WTA_ROOT = 'C:\\pcsist\\produtos\\winthor';
 
-/** Os padrões são constantes do app (nunca texto do usuário), então podem ir direto na linha do PowerShell. */
+/**
+ * Os padrões são constantes do app (nunca texto do usuário), então podem ir direto na linha do PowerShell.
+ * O `exit 0` no fim é necessário: um nome sem serviço (ex.: `WinThor` numa máquina sem WTA) deixa `$?` falso mesmo com
+ * `SilentlyContinue`, e o `powershell -Command` sairia com código 1, derrubando a leitura justamente no caso "sem WTA".
+ */
 async function queryServices(): Promise<LocalServiceInfo[]> {
   const names = LOCAL_SERVICE_PATTERNS.map((p) => `'${p}'`).join(',');
-  const command = `Get-Service -Name ${names} -ErrorAction SilentlyContinue | Select-Object Name,DisplayName,@{n='Status';e={[int]$_.Status}} | ConvertTo-Json -Compress`;
+  const command = `Get-Service -Name ${names} -ErrorAction SilentlyContinue | Select-Object Name,DisplayName,@{n='Status';e={[int]$_.Status}} | ConvertTo-Json -Compress; exit 0`;
   const { stdout } = await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], { timeout: 8000, windowsHide: true });
   return parseGetServiceJson(stdout);
 }
 
 export function portOpen(port: number): Promise<boolean> {
+  return tcpOpen('127.0.0.1', port);
+}
+
+/** Algo aceita conexão TCP neste host e porta? (`localhost` vira 127.0.0.1 para não cair no ::1 de um proxy do WSL) */
+export function tcpOpen(host: string, port: number, timeoutMs = 800): Promise<boolean> {
   return new Promise((resolve) => {
-    const socket = net.createConnection({ host: '127.0.0.1', port });
+    const socket = net.createConnection({ host: host.toLowerCase() === 'localhost' ? '127.0.0.1' : host, port });
     const done = (open: boolean) => {
       socket.destroy();
       resolve(open);
     };
-    socket.setTimeout(800, () => done(false));
+    socket.setTimeout(timeoutMs, () => done(false));
     socket.once('connect', () => done(true));
     socket.once('error', () => done(false));
   });
@@ -56,6 +66,12 @@ function readWshInstall(wtaRoot: string | undefined): Pick<LocalWinthorStatus['w
   }
   const logFile = path.join(root, 'logs', `${WSH_FOLDER}.out.log`);
   return { root, dbUrl, logFile: fs.existsSync(logFile) ? logFile : undefined };
+}
+
+/** Confere se o banco da URL do dbConfig.properties do WSH aceita conexão (um WSH com banco fora fica tentando por horas). */
+async function withWshDbReachable(wsh: LocalWinthorStatus['wsh']): Promise<LocalWinthorStatus['wsh']> {
+  const endpoint = jdbcOracleEndpoint(wsh.dbUrl);
+  return endpoint ? { ...wsh, dbReachable: await tcpOpen(endpoint.host, endpoint.port, 1500) } : wsh;
 }
 
 /** Pasta do WSH instalado neste Windows (para a atualização do jar), ou undefined. */
@@ -90,7 +106,7 @@ export async function getLocalWinthorStatus(settings: Pick<AppSettings, 'karafPa
           httpOpen: httpPort ? await portOpen(httpPort) : false,
           javaHome: install.found ? install.javaHome : undefined
         },
-        wsh: { ...picked.wsh, ...readWshInstall(install.found ? install.root : undefined) }
+        wsh: await withWshDbReachable({ ...picked.wsh, ...readWshInstall(install.found ? install.root : undefined) })
       }
     };
   } catch (err) {

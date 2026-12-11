@@ -4,17 +4,20 @@ import os from 'os';
 import path from 'path';
 import {
   buildWtaAutoInstallXml,
+  resolveDbEndpoint,
   scrubSecret,
   validateWtaAnswers,
   wtaAnswerPorts,
   WTA_INSTALLER_EXE,
+  WTA_SERVERHOST_UPDATES,
   WTA_INSTALLER_JAR,
   WTA_INSTALLER_URL,
   type LocalWtaAnswers,
   type LocalWtaInspectResult,
   type LocalWtaInstallResult,
   type LocalWtaPortsResult,
-  type LocalWtaProgress
+  type LocalWtaProgress,
+  type WtaDbEndpoint
 } from '../../../shared/localWtaInstall';
 import { tailLines } from '../../../shared/localWshUpdate';
 
@@ -35,7 +38,27 @@ export interface LocalWtaDeps {
   extractTree: (archive: string, outDir: string) => Promise<void>;
   run: (file: string, args: string[], cwd: string) => Promise<{ code: number; output: string }>;
   openFile: (file: string) => Promise<boolean>;
+  /**
+   * Responde se a API de login do WTA já existe (qualquer resposta que não seja 404 ou falta de resposta). Com a
+   * conferência e o reinício abaixo o Hub contorna o deadlock de subida do WTA (decisão 0006).
+   */
+  apiAnswers?: (httpPort: number) => Promise<boolean>;
+  /** O banco aceita conexão neste host e porta? (o WTA e o WSH dependem dele) */
+  dbReachable?: (host: string, port: number) => Promise<boolean>;
+  /** Roda um UPDATE no banco do WinThor (devolve as linhas alteradas) */
+  runDbUpdate?: (db: { host: string; port: number; service: string; user: string; password: string }, sql: string, binds: Record<string, string>) => Promise<number>;
+  /** Para e liga o serviço WinThor de novo */
+  restartService?: () => Promise<boolean>;
 }
+
+/** Quanto esperar a API do WTA subir e quantas vezes reiniciar o serviço antes de desistir. */
+export interface WtaApiWait {
+  pollMs: number;
+  timeoutMs: number;
+  restarts: number;
+}
+
+const DEFAULT_API_WAIT: WtaApiWait = { pollMs: 15_000, timeoutMs: 6 * 60_000, restarts: 2 };
 
 /** Procura um arquivo pelo nome dentro de uma pasta (o JDK vem numa subpasta do instalador). */
 export function findFile(dir: string, name: string | RegExp, depth = 4): string | undefined {
@@ -60,8 +83,52 @@ export function findFile(dir: string, name: string | RegExp, depth = 4): string 
 export class LocalWtaInstallService {
   constructor(
     private readonly deps: LocalWtaDeps,
-    private readonly stageRoot: string = path.join(os.tmpdir(), 'hub-manager-wta-install')
+    private readonly stageRoot: string = path.join(os.tmpdir(), 'hub-manager-wta-install'),
+    private readonly apiWait: WtaApiWait = DEFAULT_API_WAIT
   ) {}
+
+  /**
+   * O WTA às vezes trava ao subir (deadlock entre o core-data e os WARs do pax-web): o serviço fica "rodando", mas o
+   * login responde 404 para sempre. Espera a API aparecer e, se não aparecer, reinicia o serviço.
+   */
+  private async waitForApi(httpPort: number, onProgress: Progress, db?: WtaDbEndpoint): Promise<{ apiReady: boolean; dbDown: boolean }> {
+    const { apiAnswers, restartService, dbReachable } = this.deps;
+    if (!apiAnswers) return { apiReady: true, dbDown: false };
+    const { pollMs, timeoutMs, restarts } = this.apiWait;
+    const dbUp = async () => !db || !dbReachable || (await dbReachable(db.host, db.port).catch(() => false));
+    for (let attempt = 0; attempt <= restarts; attempt++) {
+      onProgress({ message: attempt ? `Esperando a API do WTA depois do reinício ${attempt}…` : 'Esperando a API do WTA subir (pode levar alguns minutos)…' });
+      const deadline = Date.now() + timeoutMs;
+      do {
+        if (await apiAnswers(httpPort).catch(() => false)) return { apiReady: true, dbDown: false };
+        await new Promise((resolve) => setTimeout(resolve, pollMs));
+      } while (Date.now() < deadline);
+      // Sem banco o WTA não sobe por mais que se reinicie: o reinício só vale com o banco respondendo.
+      if (!(await dbUp())) {
+        onProgress({ message: `O banco ${db?.host}:${db?.port} não responde. Ligue o banco; reiniciar o WTA não resolve enquanto ele estiver fora.` });
+        return { apiReady: false, dbDown: true };
+      }
+      if (attempt === restarts || !restartService) break;
+      onProgress({ message: 'A API do WTA não subiu (o WTA travou na subida). Reiniciando o serviço WinThor…' });
+      if (!(await restartService().catch(() => false))) break;
+    }
+    return { apiReady: false, dbDown: false };
+  }
+
+  /** Troca o `$serverhost` literal que o instalador deixa no banco; falha aqui não derruba a instalação, só avisa. */
+  private async fixServerHostInDb(answers: LocalWtaAnswers, db: WtaDbEndpoint | undefined, serverHost: string, onProgress: Progress): Promise<void> {
+    const { runDbUpdate } = this.deps;
+    if (!runDbUpdate || !db?.service) return;
+    try {
+      let changed = 0;
+      for (const u of WTA_SERVERHOST_UPDATES) {
+        changed += await runDbUpdate({ host: db.host, port: db.port, service: db.service, user: answers.dbUser.trim(), password: answers.dbPassword }, u.sql, u.binds(serverHost));
+      }
+      if (changed) onProgress({ message: `Endereço do WTA gravado no banco (${changed} parâmetro${changed > 1 ? 's' : ''} de PCPARAMFILIAL: ${serverHost}).` });
+    } catch (err) {
+      onProgress({ message: scrubSecret(`Não consegui acertar o endereço do WTA no banco (${(err as Error).message}). Se o WTA se desligar sozinho, troque IPMOBILE e URL_MENSAGEIRO de PCPARAMFILIAL por ${serverHost}.`, answers.dbPassword) });
+    }
+  }
 
   public async inspect(): Promise<LocalWtaInspectResult> {
     try {
@@ -138,13 +205,39 @@ export class LocalWtaInstallService {
       if (!jar || !java) return { success: false, error: 'O instalador mudou de formato: não achei o Java ou o jar dentro dele. Use "Baixar e abrir o instalador".' };
 
       recordFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hub-wta-')), 'respostas.xml');
-      fs.writeFileSync(recordFile, buildWtaAutoInstallXml(answers, crypto.randomBytes(24).toString('hex')), { mode: 0o600 });
+      // JDK e Artemis ficam ao lado da pasta do WTA (`produtos\winthor-jdk`, `produtos\artemis`); se já existem, não se mexe.
+      const produtos = path.resolve(answers.installPath.trim(), '..');
+      const installJdk = !fs.existsSync(path.join(produtos, 'winthor-jdk', 'bin', 'java.exe'));
+      const installArtemis = !fs.existsSync(path.join(produtos, 'artemis', 'version.properties'));
+      if (!installJdk) onProgress({ message: 'Já existe um JDK do WinThor ao lado: ele será mantido.' });
+      if (!installArtemis) onProgress({ message: 'Já existe um Artemis ao lado: ele será mantido.' });
+      // Tudo depende do banco: sem ele o instalador até termina, mas o WTA e o WSH ficam esperando para sempre.
+      let tnsText: string | undefined;
+      if (answers.useTns) {
+        try {
+          tnsText = fs.readFileSync(answers.tnsnamesPath.trim(), 'utf-8');
+        } catch {
+          tnsText = undefined;
+        }
+      }
+      const dbEndpoint = resolveDbEndpoint(answers, tnsText);
+      if (dbEndpoint && this.deps.dbReachable && !(await this.deps.dbReachable(dbEndpoint.host, dbEndpoint.port).catch(() => false))) {
+        return { success: false, error: `O banco ${dbEndpoint.host}:${dbEndpoint.port} (conforme ${answers.useTns ? 'o alias do tnsnames.ora' : 'o host e a porta informados'}) não responde. Ligue o banco antes de instalar.` };
+      }
+      // `localhost` está na lista de IPs válidos do WTA e não amarra a instalação a um IP que muda de rede em rede.
+      const serverHost = (answers.serverHost ?? '').trim() || 'localhost';
+      onProgress({ message: `Endereço do servidor WTA: ${serverHost}` });
+      fs.writeFileSync(recordFile, buildWtaAutoInstallXml({ ...answers, serverHost }, crypto.randomBytes(24).toString('hex'), { installJdk, installArtemis }), { mode: 0o600 });
       onProgress({ message: 'Instalando o WTA (o instalador copia os arquivos, cria os serviços e liga; pode levar vários minutos)…' });
       const { code, output } = await this.deps.run(java, ['-jar', jar, recordFile], path.dirname(jar));
       const text = scrubSecret(output, answers.dbPassword);
       const serviceFound = (await this.deps.current()).serviceExists;
       const done = text.includes('Automated installation done') && !text.includes('Automated installation FAILED');
-      if (done && serviceFound) return { success: true, exitCode: code, serviceFound, logTail: tailLines(text) };
+      if (done && serviceFound) {
+        await this.fixServerHostInDb(answers, dbEndpoint, serverHost, onProgress);
+        const { apiReady, dbDown } = await this.waitForApi(Number(answers.httpPort), onProgress, dbEndpoint);
+        return { success: true, exitCode: code, serviceFound, apiReady, dbDown, logTail: tailLines(text) };
+      }
       return {
         success: false,
         exitCode: code,
