@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   Plus,
   Upload,
-  Settings,
   Search,
   Clock,
   Layers,
@@ -11,7 +10,6 @@ import {
 import {
   HttpCollection,
   HttpRequestItem,
-  HttpEnvironment,
   HttpResponseData
 } from '../../../../shared/types';
 import { HttpCollectionTreeItem } from './HttpCollectionTreeItem';
@@ -19,10 +17,6 @@ import { HttpBadge } from './HttpBadge';
 
 interface HttpSidebarProps {
   collections: HttpCollection[];
-  environments: HttpEnvironment[];
-  selectedEnvId: string;
-  onSelectEnv: (id: string) => void;
-  onOpenEnvModal: () => void;
   onOpenImportModal: () => void;
   activeRequestId?: string;
   onSelectRequest: (req: HttpRequestItem) => void;
@@ -37,10 +31,6 @@ interface HttpSidebarProps {
 
 export const HttpSidebar: React.FC<HttpSidebarProps> = ({
   collections,
-  environments,
-  selectedEnvId,
-  onSelectEnv,
-  onOpenEnvModal,
   onOpenImportModal,
   activeRequestId,
   onSelectRequest,
@@ -60,39 +50,8 @@ export const HttpSidebar: React.FC<HttpSidebarProps> = ({
     setOpenFolders((prev) => ({ ...prev, [folderId]: !prev[folderId] }));
   };
 
-  const currentEnv = environments.find((e) => e.id === selectedEnvId) || environments[0];
-
   return (
     <div className="w-72 border-r border-border bg-card flex flex-col h-full overflow-hidden text-xs">
-      {/* Seletor de Ambiente no Topo */}
-      <div className="p-3 border-b border-border flex items-center justify-between gap-1.5">
-        <div className="flex-1 min-w-0">
-          <label className="block text-xs font-medium text-muted-foreground">
-            Ambiente
-          </label>
-          <select
-            value={selectedEnvId}
-            onChange={(e) => onSelectEnv(e.target.value)}
-            className="w-full mt-1 px-2 h-8 bg-background border border-input rounded-lg font-medium text-[13px] text-foreground focus:outline-none focus:ring-2 focus:ring-ring truncate"
-          >
-            {environments.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <button
-          type="button"
-          onClick={onOpenEnvModal}
-          className="mt-3.5 p-1.5 hover:bg-muted rounded text-muted-foreground hover:text-foreground transition-colors border border-border"
-          title="Configurar Ambientes & Variáveis"
-        >
-          <Settings className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
       {/* Botões de Ação Rápida */}
       <div className="p-3 border-b border-border flex items-center gap-1.5">
         <button
@@ -159,14 +118,17 @@ export const HttpSidebar: React.FC<HttpSidebarProps> = ({
       <div className="flex-1 overflow-y-auto p-1.5 space-y-1">
         {activeTab === 'collections' ? (
           collections.length === 0 ? (
-            <div className="py-8 text-center text-muted-foreground text-xs px-4">
-              <p>Nenhuma coleção cadastrada.</p>
+            <div className="py-8 text-center text-muted-foreground text-xs px-4 leading-relaxed">
+              <p className="font-medium text-foreground">Nenhuma coleção ainda.</p>
+              <p className="mt-1">
+                Clique em <strong className="font-medium text-foreground">Salvar</strong> numa requisição para criar a primeira, ou traga as suas do Postman.
+              </p>
               <button
                 type="button"
                 onClick={onOpenImportModal}
                 className="mt-2 text-primary hover:underline font-medium"
               >
-                Importar Coleção Postman
+                Importar coleção do Postman
               </button>
             </div>
           ) : (
