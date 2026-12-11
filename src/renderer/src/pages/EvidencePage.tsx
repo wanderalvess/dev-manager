@@ -473,7 +473,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                         <ListPlus className="w-3.5 h-3.5" /> Passos do caso
                       </button>
                     )}
-                    {!qa ? null : ev.recordingClicks ? (
+                    {ev.recordingClicks ? (
                       <button type="button" className={`${BTN_SM} !bg-red-600 !text-white !border-red-600`} onClick={() => void ev.stopClickRecording()}>
                         <Square className="w-3.5 h-3.5" /> Parar cliques
                       </button>
@@ -540,7 +540,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   </span>
                 )}
                 {ev.replayProgress?.error && <span className="text-xs text-red-600">{ev.replayProgress.error}</span>}
-                {qa && <button
+                <button
                   type="button"
                   className={BTN}
                   disabled={ev.busy || ev.recordingClicks || !session.steps.some((s) => s.actions?.length)}
@@ -556,12 +556,10 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   }
                 >
                   <Play className="w-3.5 h-3.5" /> Reexecutar roteiro
-                </button>}
-                {qa && (
-                  <button type="button" className={BTN} title="Esperas, foco da janela, tentativas e ritmo da gravação e reexecução de cliques" onClick={() => setReplaySettingsOpen(true)}>
-                    <SlidersHorizontal className="w-3.5 h-3.5" /> Ajustes
-                  </button>
-                )}
+                </button>
+                <button type="button" className={BTN} title="Esperas, foco da janela, tentativas e ritmo da gravação e reexecução de cliques" onClick={() => setReplaySettingsOpen(true)}>
+                  <SlidersHorizontal className="w-3.5 h-3.5" /> Ajustes
+                </button>
                 {replaySettingsOpen && <ReplaySettingsModal onClose={() => setReplaySettingsOpen(false)} />}
               </div>
 

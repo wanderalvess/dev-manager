@@ -251,8 +251,8 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
             </section>
           )}
 
-          {qa && (
-            <details className="rounded-[10px] border border-border/70 bg-muted/20">
+          {/* Roteiro de reexecução vale para QA e dev: os dois gravam cliques. */}
+          <details className="rounded-[10px] border border-border/70 bg-muted/20">
               <summary className="flex cursor-pointer select-none items-center gap-2 rounded-[10px] px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
                 <ListOrdered className="w-3.5 h-3.5" />
                 Roteiro de reexecução {actions.length > 0 ? `(${actions.length} ${actions.length === 1 ? 'ação' : 'ações'})` : '(opcional)'}
@@ -261,7 +261,6 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
                 <StepActions actions={step.actions} onChange={onSetActions} />
               </div>
             </details>
-          )}
         </div>
       )}
     </li>

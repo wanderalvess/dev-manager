@@ -99,8 +99,8 @@ describe('buildEvidenceHtml', () => {
 describe('buildJiraComment', () => {
   it('resume o resultado e lista os anexos', () => {
     const text = buildJiraComment(makeSession(), ['relatorio.pdf']);
-    expect(text).toContain('Resultado: *Fail*');
-    expect(text).toContain('# Salvar - Fail');
+    expect(text).toContain('Resultado: *Reprovado*');
+    expect(text).toContain('# Salvar - Reprovado');
     expect(text).toContain('[^relatorio.pdf]');
   });
 });
@@ -241,7 +241,7 @@ describe('correções vistas gerando os relatórios de ponta a ponta', () => {
     const html = buildEvidenceHtml(typed, new Map());
     expect(html).toContain('<b>Vídeo:</b> video-01.webm');
     expect(html).toContain('<b>Bug:</b> WT-99');
-    expect(buildJiraComment(typed, [])).toContain('# Gravar - Fail (bug WT-99)');
+    expect(buildJiraComment(typed, [])).toContain('# Gravar - Reprovado (bug WT-99)');
   });
 
   it('caixa de pendentes tem fundo claro e cabeçalho do passo não se separa do print no PDF', () => {

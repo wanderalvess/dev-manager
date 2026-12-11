@@ -32,7 +32,7 @@ describe('buildPrDescription', () => {
     const text = buildPrDescription(session());
     expect(text).toContain('## Carga inicial &lt;b>nova&lt;/b>');
     expect(text).toContain('- **Tarefa:** WT-1');
-    expect(text).toContain('- **Resultado:** ❌ Fail (1 aprovados, 1 reprovados, 0 pendentes de 2 passos)');
+    expect(text).toContain('- **Resultado:** ❌ Reprovado (1 aprovados, 1 reprovados, 0 pendentes de 2 passos)');
     expect(text).toContain('1. ✅ Passo 1');
     expect(text).toContain('   - Esperado: Retorna os campos');
     expect(text).toContain("   - API `GET http://h/api?x=1` → 200 OK · 12 ms · regras ✅");
@@ -83,7 +83,7 @@ describe('buildPrDescription', () => {
   it('evidência sem passos não mostra a seção de passos', () => {
     const text = buildPrDescription(session({ steps: [] }));
     expect(text).not.toContain('### Passos');
-    expect(text).toContain('⏳ Not Executed');
+    expect(text).toContain('⏳ Pendente');
   });
 });
 
