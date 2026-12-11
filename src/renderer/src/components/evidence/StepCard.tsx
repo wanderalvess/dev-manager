@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, Check, ChevronDown, ChevronRight, Copy, Database, Globe, ImageIcon, ListOrdered, StickyNote, Trash2, Video, X } from 'lucide-react';
+import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, Bug, Check, ChevronDown, ChevronRight, Copy, Database, Globe, ImageIcon, ListOrdered, StickyNote, Trash2, Video, X } from 'lucide-react';
 import { RESULT_LABEL, type EvidenceAction, type EvidenceBlockKind, type EvidenceMoveDirection, type EvidenceResult, type EvidenceStep } from '../../../../shared/evidenceTypes';
 import { StepActions } from './StepActions';
 import { StepBlocks, type ApiSuggestion, type ComposeRequest, type StepBlocksApi } from './StepBlocks';
@@ -87,6 +87,8 @@ export interface StepCardProps {
   onUpdate: (patch: EvidenceStepPatch) => void;
   onDelete: () => void;
   onDuplicate: () => void;
+  /** Abre o bug no Jira a partir deste passo (só QA, passo reprovado). */
+  onOpenBug?: () => void;
   onMove: (direction: EvidenceMoveDirection) => void;
   isFirst: boolean;
   /** Evidência de teste (QA): tem resultado do passo, esperado/obtido e roteiro de reexecução. Em desenvolvimento ficam de fora. */
@@ -97,7 +99,7 @@ export interface StepCardProps {
   onSetActions: (actions: EvidenceAction[]) => void;
 }
 
-export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onDuplicate, onMove, isFirst, isLast, qa, onRemoveScreenshot, onRemoveVideo, onSetActions }) => {
+export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onDuplicate, onOpenBug, onMove, isFirst, isLast, qa, onRemoveScreenshot, onRemoveVideo, onSetActions }) => {
   const [open, setOpen] = useState(fresh);
   const [request, setRequest] = useState<ComposeRequest | null>(null);
   const blocks = step.blocks ?? [];
@@ -209,6 +211,18 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
                 <textarea className={TEXTAREA} rows={2} placeholder="O que era esperado" defaultValue={step.expected ?? ''} onBlur={(e) => e.target.value !== (step.expected ?? '') && onUpdate({ expected: e.target.value })} />
                 <textarea className={TEXTAREA} rows={2} placeholder="O que aconteceu" defaultValue={step.actual ?? ''} onBlur={(e) => e.target.value !== (step.actual ?? '') && onUpdate({ actual: e.target.value })} />
               </div>
+              {step.bugKey ? (
+                <p className="text-xs text-foreground flex items-center gap-1.5">
+                  <Bug className="w-3.5 h-3.5 text-red-600" /> Bug aberto: <span className="font-mono">{step.bugKey}</span>
+                </p>
+              ) : (
+                step.result === 'failed' &&
+                onOpenBug && (
+                  <button type="button" className={PROOF_BTN} onClick={onOpenBug}>
+                    <Bug className="w-4 h-4 text-red-600" /> Abrir bug no Jira
+                  </button>
+                )
+              )}
             </section>
           )}
 

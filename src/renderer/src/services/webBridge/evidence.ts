@@ -39,6 +39,8 @@ export function createEvidenceApi() {
     evidenceOpenFile: () => Promise.resolve(false),
     evidenceSetRecordingSource: desktopOnly,
     evidenceLookupIssue: desktopOnly,
+    evidenceBugContext: desktopOnly,
+    evidenceCreateBug: desktopOnly,
     evidencePreviewJira: desktopOnly,
     evidencePublishJira: desktopOnly,
     evidenceRecordClicksStart: desktopOnly,

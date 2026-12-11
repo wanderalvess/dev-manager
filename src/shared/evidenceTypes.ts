@@ -175,6 +175,8 @@ export interface EvidenceStep {
   expected?: string;
   actual?: string;
   result: EvidenceResult;
+  /** Bug (subtarefa no Jira) aberto a partir deste passo reprovado. */
+  bugKey?: string;
   /** Índice do passo no caso do Zephyr de onde veio (importado). Publicar no Zephyr usa este índice, não a posição. */
   zephyrIndex?: number;
   /** Nome do arquivo PNG dentro da pasta da sessão. */

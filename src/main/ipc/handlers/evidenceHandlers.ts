@@ -222,6 +222,29 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   });
   ipcMain.handle('evidence:get-image', (_, id: string, name: string) => service.getImageDataUrl(requireId(id), String(name ?? '')));
   ipcMain.handle('evidence:get-video', (_, id: string, name: string) => service.getVideoDataUrl(requireId(id), String(name ?? '')));
+  ipcMain.handle('evidence:bug-context', (_, parentKey: unknown, typeId: unknown) =>
+    service.bugContext(typeof parentKey === 'string' ? parentKey : '', typeof typeId === 'string' ? typeId : undefined)
+  );
+  ipcMain.handle('evidence:create-bug', (_, id: unknown, input: unknown) => {
+    const v = (input ?? {}) as Record<string, unknown>;
+    const str = (x: unknown) => (typeof x === 'string' ? x : '');
+    const values: Record<string, string | string[]> = {};
+    for (const [k, val] of Object.entries((v.fieldValues ?? {}) as Record<string, unknown>)) {
+      if (typeof val === 'string') values[k] = val;
+      else if (Array.isArray(val)) values[k] = val.filter((x): x is string => typeof x === 'string');
+    }
+    return service.createBug(requireId(id), {
+      stepId: str(v.stepId),
+      parentKey: str(v.parentKey),
+      issueTypeId: str(v.issueTypeId),
+      summary: str(v.summary),
+      description: str(v.description),
+      assignee: str(v.assignee),
+      fieldValues: values,
+      attachMedia: v.attachMedia === true,
+      confirmed: v.confirmed === true
+    });
+  });
   ipcMain.handle('evidence:lookup-issue', (_, issueKey: string) => service.lookupIssue(String(issueKey ?? '')));
 
   ipcMain.handle('evidence:preview-jira', (_, id: string, includeVideos: boolean, attachFiles?: boolean) =>

@@ -6,6 +6,7 @@ import type { EvidenceCaseStep, ZephyrCaseImport, ZephyrCycleImport } from '../.
 import { CaseStepsModal } from '../components/evidence/CaseStepsModal';
 import { PublishZephyrModal } from '../components/evidence/PublishZephyrModal';
 import { JiraPublishModal } from '../components/evidence/JiraPublishModal';
+import { BugModal } from '../components/evidence/BugModal';
 import { PrDescriptionModal } from '../components/evidence/PrDescriptionModal';
 import { ReplaySettingsModal } from '../components/evidence/ReplaySettingsModal';
 import { ReportCustomizeModal } from '../components/evidence/ReportCustomizeModal';
@@ -283,6 +284,9 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
   const [publishing, setPublishing] = useState(false);
   const [publishingZephyr, setPublishingZephyr] = useState(false);
   const [prDescription, setPrDescription] = useState(false);
+  // Passo reprovado cujo bug está sendo aberto (modal).
+  const [bugStepId, setBugStepId] = useState<string | null>(null);
+  const bugStep = bugStepId ? session?.steps.find((s) => s.id === bugStepId) : undefined;
   const [customizingReport, setCustomizingReport] = useState(false);
   const [caseSteps, setCaseSteps] = useState(false);
   const [stepTitle, setStepTitle] = useState('');
@@ -522,6 +526,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     onUpdate={(patch) => void ev.updateStep(step.id, patch)}
                     onDelete={() => void ev.deleteStep(step.id)}
                     onDuplicate={() => void ev.duplicateStep(step.id)}
+                    onOpenBug={() => setBugStepId(step.id)}
                     onMove={(direction) => void ev.moveStep(step.id, direction)}
                     qa={session.kind === 'qa'}
                     isFirst={i === 0}
@@ -604,6 +609,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   }} onFetchZephyr={(key) => ev.fetchZephyrCase(key)} />}
 
               {prDescription && <PrDescriptionModal session={session} onClose={() => setPrDescription(false)} />}
+              {bugStep && <BugModal session={session} step={bugStep} onClose={() => setBugStepId(null)} bugContext={ev.bugContext} createBug={ev.createBug} />}
 
               {customizingReport && (
                 <ReportCustomizeModal

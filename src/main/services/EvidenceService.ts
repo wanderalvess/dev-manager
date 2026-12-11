@@ -23,6 +23,8 @@ import { EvidenceReportService } from './evidence/reportService';
 import { EvidenceSessionStore } from './evidence/sessionStore';
 import { EvidenceStepService } from './evidence/stepService';
 import { EvidenceZephyrService } from './evidence/zephyrService';
+import { EvidenceBugService } from './evidence/bugService';
+import type { EvidenceBugContext, EvidenceBugInput, EvidenceBugResult } from '../../shared/evidenceBug';
 
 export type { EvidenceServiceDeps } from './evidence/dependencies';
 
@@ -34,6 +36,7 @@ export class EvidenceService {
   private readonly reports: EvidenceReportService;
   private readonly zephyr: EvidenceZephyrService;
   private readonly jira: EvidenceJiraService;
+  private readonly bugs: EvidenceBugService;
 
   constructor(private readonly deps: EvidenceServiceDeps) {
     this.sessions = new EvidenceSessionStore(this.deps);
@@ -43,8 +46,11 @@ export class EvidenceService {
     this.reports = new EvidenceReportService(this.sessions, this.deps);
     this.zephyr = new EvidenceZephyrService(this.sessions, this.deps);
     this.jira = new EvidenceJiraService(this.sessions, this.reports, this.deps);
+    this.bugs = new EvidenceBugService(this.sessions, this.deps);
   }
 
+  bugContext(parentKey: string, typeId?: string): Promise<EvidenceBugContext> { return this.bugs.context(parentKey, typeId); }
+  createBug(id: string, input: EvidenceBugInput): Promise<EvidenceBugResult> { return this.bugs.create(id, input); }
   getRootDir(): string { return this.sessions.getRootDir(); }
   getSessionDir(id: string): string { return this.sessions.getSessionDir(id); }
   createSession(input: EvidenceSessionInput): EvidenceSession { return this.sessions.createSession(input); }
