@@ -214,3 +214,40 @@ describe('checklist de entrega', () => {
     expect(text).toContain('Checklist de entrega (1/2):\n* (/) Cenário principal testado\n* (x) Regressão <rotinas>');
   });
 });
+
+describe('correções vistas gerando os relatórios de ponta a ponta', () => {
+  const typed = makeSession({
+    steps: [
+      {
+        id: 's1',
+        title: 'Gravar',
+        result: 'failed',
+        video: 'video-01.webm',
+        bugKey: 'WT-99',
+        createdAt: '2026-01-01T10:00:00.000Z',
+        blocks: [{ id: 'b1', kind: 'api', phase: 'single', request: 'GET /api/x\nAuthorization: Bearer abcdef123456', response: '{}', createdAt: '2026-01-01T10:00:00.000Z' }]
+      },
+      { id: 's2', title: 'Imprimir', result: 'pending', createdAt: '2026-01-01T10:01:00.000Z' }
+    ]
+  });
+
+  it('requisição digitada à mão não leva o token ao relatório nem ao Jira', () => {
+    expect(buildEvidenceHtml(typed, new Map())).not.toContain('abcdef123456');
+    expect(buildEvidenceHtml(typed, new Map(), 'slides')).not.toContain('abcdef123456');
+    expect(buildJiraComment(typed, [])).not.toContain('abcdef123456');
+  });
+
+  it('passo mostra o vídeo e o bug; o Jira cita o bug', () => {
+    const html = buildEvidenceHtml(typed, new Map());
+    expect(html).toContain('<b>Vídeo:</b> video-01.webm');
+    expect(html).toContain('<b>Bug:</b> WT-99');
+    expect(buildJiraComment(typed, [])).toContain('# Gravar - Fail (bug WT-99)');
+  });
+
+  it('caixa de pendentes tem fundo claro e cabeçalho do passo não se separa do print no PDF', () => {
+    const html = buildEvidenceHtml(typed, new Map());
+    expect(html).toContain('.attention.pending{background:#f9fafb');
+    expect(html).toContain('class="step-top"');
+    expect(html).toContain(".step-top{break-inside:avoid");
+  });
+});

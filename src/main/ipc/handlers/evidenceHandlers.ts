@@ -169,7 +169,10 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   });
   ipcMain.handle('evidence:add-image', (_, id: string, dataUrl: string, title?: string) => {
     requireId(id);
-    return service.addStep(id, decodePngDataUrl(dataUrl), title);
+    const png = decodePngDataUrl(dataUrl);
+    // Sem imagem válida não vira passo: criaria uma nota vazia sem o QA perceber.
+    if (!png) throw new Error('Imagem inválida: só PNG é aceito.');
+    return service.addStep(id, png, title);
   });
   ipcMain.handle('evidence:add-note', (_, id: string, title?: string) => service.addStep(requireId(id), null, title));
   ipcMain.handle('evidence:add-case-steps', (_, id: string, steps: unknown) => service.addCaseSteps(requireId(id), Array.isArray(steps) ? (steps as EvidenceCaseStep[]) : []));

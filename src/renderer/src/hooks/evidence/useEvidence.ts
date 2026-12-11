@@ -1,3 +1,4 @@
+import { toPngDataUrl } from '../../utils/evidenceImagePaste';
 import type { EvidenceBugInput, EvidenceBugResult } from '../../../../shared/evidenceBug';
 import { loadReplayOptions } from '../../utils/replayOptionsStorage';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -207,6 +208,16 @@ export function useEvidence(isActive: boolean) {
       await refreshList();
     });
 
+  /** Imagens coladas ou arrastadas: cada uma vira um passo com print, na ordem. */
+  const addImages = (files: Blob[]) =>
+    session &&
+    files.length > 0 &&
+    run(async () => {
+      let updated = session;
+      for (const file of files) updated = await api.evidenceAddImage(session.id, await toPngDataUrl(file), file instanceof File && file.name && !/^image\.\w+$/i.test(file.name) ? file.name.replace(/\.[^.]+$/, '') : undefined);
+      setSession(updated);
+      info(files.length === 1 ? 'Imagem adicionada como passo.' : `${files.length} imagens adicionadas como passos.`);
+    });
   const addNote = (title?: string) => session && run(async () => setSession(await api.evidenceAddNote(session.id, title)));
   const updateStep = (stepId: string, patch: EvidenceStepPatch) =>
     session && run(async () => setSession(await api.evidenceUpdateStep(session.id, stepId, patch)));
@@ -465,6 +476,7 @@ export function useEvidence(isActive: boolean) {
     dismissFresh: () => setFreshStepId(null),
     capture,
     addNote,
+    addImages,
     updateSession,
     updateStep,
     deleteStep,

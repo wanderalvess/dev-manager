@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Camera, ChevronDown, ClipboardList, FileText, ListPlus, MousePointerClick, FolderOpen, NotebookPen, Play, Presentation, Save, Send, SlidersHorizontal, Square, Trash2, Video } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Camera, ChevronDown, ClipboardList, FileText, ListPlus, MousePointerClick, FolderOpen, ImagePlus, NotebookPen, Play, Presentation, Save, Send, SlidersHorizontal, Square, Trash2, Video } from 'lucide-react';
 import { RESULT_LABEL, guessJiraKey, zephyrKeyKind, parseHttpRequestText, summarizeEvidence, type EvidenceJiraIssue, type EvidenceKind, type EvidenceReportLayout, type EvidenceResult, type EvidenceSession } from '../../../shared/evidenceTypes';
 import type { ApiSuggestion } from '../components/evidence/StepBlocks';
 import type { EvidenceCaseStep, ZephyrCaseImport, ZephyrCycleImport } from '../../../shared/evidenceCaseSteps';
@@ -7,6 +7,7 @@ import { CaseStepsModal } from '../components/evidence/CaseStepsModal';
 import { PublishZephyrModal } from '../components/evidence/PublishZephyrModal';
 import { JiraPublishModal } from '../components/evidence/JiraPublishModal';
 import { BugModal } from '../components/evidence/BugModal';
+import { imageFilesOf, isTextPasteTarget } from '../utils/evidenceImagePaste';
 import { DevEnvironmentFill } from '../components/evidence/DevEnvironmentFill';
 import type { GitProjectInfo } from '../../../shared/types';
 import { PrDescriptionModal } from '../components/evidence/PrDescriptionModal';
@@ -292,6 +293,23 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
   // Passo reprovado cujo bug está sendo aberto (modal).
   const [bugStepId, setBugStepId] = useState<string | null>(null);
   const bugStep = bugStepId ? session?.steps.find((s) => s.id === bugStepId) : undefined;
+  const [dragging, setDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Ctrl+V com imagem (ex.: recorte do Win+Shift+S) vira passo. Colar texto num campo continua sendo edição.
+  useEffect(() => {
+    if (!session) return undefined;
+    const onPaste = (e: ClipboardEvent) => {
+      if (isTextPasteTarget(e.target, e.clipboardData)) return;
+      const files = imageFilesOf(e.clipboardData);
+      if (!files.length) return;
+      e.preventDefault();
+      void ev.addImages(files);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.id]);
   const [customizingReport, setCustomizingReport] = useState(false);
   const [caseSteps, setCaseSteps] = useState(false);
   const [stepTitle, setStepTitle] = useState('');
@@ -380,7 +398,22 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
 
           {session && summary && (
             <>
-              <div className={`${CARD} space-y-4`}>
+              <div
+                className={`${CARD} space-y-4 ${dragging ? 'ring-2 ring-primary' : ''}`}
+                onDragOver={(e) => {
+                  if (!Array.from(e.dataTransfer.items).some((i) => i.kind === 'file' && i.type.startsWith('image/'))) return;
+                  e.preventDefault();
+                  setDragging(true);
+                }}
+                onDragLeave={(e) => e.currentTarget === e.target && setDragging(false)}
+                onDrop={(e) => {
+                  setDragging(false);
+                  const files = imageFilesOf(e.dataTransfer);
+                  if (!files.length) return;
+                  e.preventDefault();
+                  void ev.addImages(files);
+                }}
+              >
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="min-w-0 flex-1">
                     <h2 className="text-base font-semibold text-foreground truncate">{session.title}</h2>
@@ -420,6 +453,21 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     <button type="button" className={BTN_SM} disabled={ev.busy} title="Registra um passo só com texto e provas, sem imagem" onClick={() => void Promise.resolve(ev.addNote(stepTitle)).then(() => setStepTitle(''))}>
                       <NotebookPen className="w-3.5 h-3.5" /> Passo sem print
                     </button>
+                    <button type="button" className={BTN_SM} disabled={ev.busy} title="Também dá para colar (Ctrl+V) um recorte do Win+Shift+S ou arrastar imagens para cá" onClick={() => fileInputRef.current?.click()}>
+                      <ImagePlus className="w-3.5 h-3.5" /> Imagem do computador
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      hidden
+                      onChange={(e) => {
+                        const files = Array.from(e.target.files ?? []);
+                        e.target.value = '';
+                        void ev.addImages(files);
+                      }}
+                    />
                     {qa && (
                       <button type="button" className={BTN_SM} disabled={ev.busy} title="Cola os passos de um caso de teste (Zephyr ou lista) e cria um passo para cada um, com dados de teste e resultado esperado" onClick={() => setCaseSteps(true)}>
                         <ListPlus className="w-3.5 h-3.5" /> Passos do caso

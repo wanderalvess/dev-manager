@@ -5,13 +5,15 @@ import {
   PHASE_LABEL,
   RESULT_LABEL,
   groupBlocks,
+  maskSecretHeaders,
   normalizeLinkUrl,
   summarizeEvidence,
   type EvidenceBlock,
   type EvidenceLink,
   type EvidenceMarker,
   type EvidenceReportLayout,
-  type EvidenceSession
+  type EvidenceSession,
+  type EvidenceStep
 } from '../../../shared/evidenceTypes';
 
 const esc = (value: string | undefined): string =>
@@ -44,6 +46,10 @@ const renderChecklist = (session: EvidenceSession): string => {
   return `<div style="grid-column:1/-1"><b>Checklist de entrega (${done}/${items.length}):</b><ul style="margin:2px 0 0;padding-left:4px">${li}</ul></div>`;
 };
 
+/** Vídeo e bug do passo: o PDF não toca vídeo, então diz qual arquivo procurar na pasta. */
+const stepExtras = (step: EvidenceStep): string =>
+  `${step.video ? `<div class="field"><b>Vídeo:</b> ${esc(step.video)} <span class="muted">(na pasta da evidência)</span></div>` : ''}${step.bugKey ? `<div class="field"><b>Bug:</b> ${esc(step.bugKey)}</div>` : ''}`;
+
 const renderLinks = (session: EvidenceSession): string => {
   const links = validLinks(session);
   if (links.length === 0) return '';
@@ -69,11 +75,11 @@ const CSS = `
   .step h2{break-after:avoid;page-break-after:avoid}
   .step img{max-width:100%;border:1px solid #e5e7eb;border-radius:4px}
   .attention{margin:8px 0;padding:8px 12px;border-radius:8px;font-size:13px;border:1px solid #e5e7eb;border-left:4px solid #6b7280;break-inside:avoid}
-  .attention.failed{border-left-color:#b91c1c;background:#fef2f2}.attention ul{margin:4px 0 0;padding-left:20px}.attention a{color:inherit}
+  .attention.failed{border-left-color:#b91c1c;background:#fef2f2}.attention.pending{background:#f9fafb;color:#111827}.attention ul{margin:4px 0 0;padding-left:20px}.attention a{color:inherit}
   .shot,.shot img{break-inside:avoid;page-break-inside:avoid}
   .shot img{max-height:240mm;object-fit:contain}
   /* Grid não quebra entre páginas no Chromium: um bloco grande ia inteiro para a página seguinte e deixava um vazio. */
-  @media print{body{padding:0}.step{break-inside:auto}.pair.one{display:block}.block{break-inside:auto}}
+  @media print{body{padding:0}.step{break-inside:auto}.pair.one{display:block}.block{break-inside:avoid}.step-top{break-inside:avoid;page-break-inside:avoid}}
   .field{font-size:13px;margin:4px 0}.field b{color:#374151}
   table.summary{border-collapse:collapse;margin:8px 0;font-size:13px}table.summary td{padding:2px 14px 2px 0}
   .shot{position:relative;display:inline-block;max-width:100%;margin-top:8px}.shot img{display:block}
@@ -132,7 +138,8 @@ export const prettyApiText = (text: string | undefined): string | undefined => {
 const renderBlock = (block: EvidenceBlock, phase: keyof typeof PHASE_LABEL): string => {
   const requestLabel = block.kind === 'sql' ? 'Consulta' : 'Requisição';
   const responseLabel = block.kind === 'sql' ? 'Resultado' : 'Resposta';
-  if (block.kind === 'api') block = { ...block, request: prettyApiText(block.request), response: prettyApiText(block.response) };
+  // Requisição digitada ou colada à mão pode ter credencial em claro: mascara antes de ir para o relatório.
+  if (block.kind === 'api') block = { ...block, request: maskSecretHeaders(prettyApiText(block.request)), response: prettyApiText(block.response) };
   const body =
     block.kind === 'text'
       ? `<pre>${esc(block.response)}</pre>`
@@ -197,12 +204,15 @@ export function buildEvidenceHtml(
       const image = step.screenshot ? images.get(step.screenshot) : undefined;
       const statusBadge = includeStepStatus ? ` <span class="verdict ${step.result}">${RESULT_LABEL[step.result]}</span>` : '';
       return `<section class="step" id="passo-${i + 1}">
+  <div class="step-top">
   <h2>${i + 1}. ${esc(step.title) || 'Passo sem título'}${statusBadge}</h2>
   <div class="muted">${esc(formatDate(step.createdAt))}</div>
   ${step.testData ? `<div class="field"><b>Dados de teste:</b> ${multiline(step.testData)}</div>` : ''}
   ${step.expected ? `<div class="field"><b>Esperado:</b> ${multiline(step.expected)}</div>` : ''}
   ${step.actual ? `<div class="field"><b>Obtido:</b> ${multiline(step.actual)}</div>` : ''}
+  ${stepExtras(step)}
   ${image ? shot(image, i + 1, step.marker) : ''}
+  </div>
   ${renderBlocks(step.blocks)}
 </section>`;
     })
@@ -268,7 +278,7 @@ function buildSlidesHtml(
   const slides = session.steps
     .map((step, i) => {
       const image = step.screenshot ? images.get(step.screenshot) : undefined;
-      const text = `${step.testData ? `<div class="field"><b>Dados de teste:</b> ${multiline(step.testData)}</div>` : ''}${step.expected ? `<div class="field"><b>Esperado:</b> ${multiline(step.expected)}</div>` : ''}${step.actual ? `<div class="field"><b>Obtido:</b> ${multiline(step.actual)}</div>` : ''}`;
+      const text = `${step.testData ? `<div class="field"><b>Dados de teste:</b> ${multiline(step.testData)}</div>` : ''}${step.expected ? `<div class="field"><b>Esperado:</b> ${multiline(step.expected)}</div>` : ''}${step.actual ? `<div class="field"><b>Obtido:</b> ${multiline(step.actual)}</div>` : ''}${stepExtras(step)}`;
       const blocks = renderBlocks(step.blocks);
       const visual = image ? shot(image, i + 1, step.marker) : blocks;
       const statusBadge = flags.includeStepStatus ? ` <span class="verdict ${step.result}">${RESULT_LABEL[step.result]}</span>` : '';
@@ -341,7 +351,7 @@ export function buildJiraComment(session: EvidenceSession, attached: readonly st
     lines.push(''); // separa a lista de links da lista numerada dos passos
   }
   session.steps.forEach((step, i) => {
-    lines.push(`# ${clean(step.title) || `Passo ${i + 1}`}${qa ? ` - ${RESULT_LABEL[step.result]}` : ''}`);
+    lines.push(`# ${clean(step.title) || `Passo ${i + 1}`}${qa ? ` - ${RESULT_LABEL[step.result]}` : ''}${step.bugKey ? ` (bug ${step.bugKey})` : ''}`);
   });
   const withBlocks = session.steps.filter((s) => s.blocks?.length);
   if (withBlocks.length) {
@@ -352,7 +362,7 @@ export function buildJiraComment(session: EvidenceSession, attached: readonly st
         const head = [PHASE_LABEL[block.phase], BLOCK_KIND_LABEL[block.kind], block.title && clean(block.title), block.meta && clean(block.meta)].filter(Boolean).join(' - ');
         lines.push(`_${head}_`);
         if (block.kind === 'text') lines.push(...jiraCode('Conteúdo', block.response));
-        else lines.push(...jiraCode(block.kind === 'sql' ? 'Consulta' : 'Requisição', block.request), ...jiraCode(block.kind === 'sql' ? 'Resultado' : 'Resposta', block.response));
+        else lines.push(...jiraCode(block.kind === 'sql' ? 'Consulta' : 'Requisição', block.kind === 'api' ? maskSecretHeaders(block.request) : block.request), ...jiraCode(block.kind === 'sql' ? 'Resultado' : 'Resposta', block.response));
       }
     }
   }

@@ -60,7 +60,7 @@ export class DevContextCollector {
         title: 'Log do Karaf',
         response: cut.text,
         meta: cut.matched
-          ? `${cut.lines} linhas entre ${hhmm(since)} e ${hhmm(until)}${errors ? ` · ${errors} ERROR/WARN` : ''}`
+          ? `${cut.lines} ${cut.lines === 1 ? 'linha' : 'linhas'} entre ${hhmm(since)} e ${hhmm(until)}${errors ? ` · ${errors} ERROR/WARN` : ''}`
           : `últimas ${cut.lines} linhas (o log não tem hora nas linhas)`
       }
     };
