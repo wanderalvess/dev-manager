@@ -153,6 +153,16 @@ export const KNOWN_FAILURES: KnownFailure[] = [
     cause: 'a rede corporativa faz inspeção SSL (ex.: Netskope): o certificado chega reassinado por uma CA da empresa, que o Windows conhece mas o cacerts do JDK do container não.',
     fix: 'confirmar o emissor com openssl s_client -showcerts -connect <host>:443 (a cadeia termina numa raiz da empresa, não numa CA pública). Correção sem passo manual: pôr o certificado raiz (*.crt, *.pem ou *.cer, um por arquivo, impressão digital conferida com a TI) numa pasta e recriar o container com ela montada: wsh_setup.sh com CA_CERTS_DIR=<pasta> e wta_setup.sh --ca-certs <pasta>; o entrypoint importa no cacerts do JDK a cada boot e o log mostra "[ca] CA importada: ca-<nome>, SHA-256 ...". Exige o entrypoint novo do INFR-Docker (imagem reconstruída). Nunca desligar a validação do certificado. Recriar o container apaga o atual: descreva no texto, só do ambiente em questão.',
     pattern: /PKIX path building failed|unable to find valid certification path/i
+  },
+  {
+    id: 18,
+    name: 'WTA se desliga: endereço do servidor no banco',
+    symptom:
+      'o WTA sobe e some uns segundos depois (container sai ou reinicia); o log tem "ERRO DE CONFIGURACAO DO WTA CRITICO", "ServerInfoChecker" ou "shutdown wrapper due to exit code rule"; o login dá 404 ou nunca responde.',
+    cause:
+      'na subida o WTA compara IPMOBILE (rotina 132, tabela PCPARAMFILIAL) com os IPs da máquina e se desliga se não bate. O instalador pode deixar o texto literal $serverhost em IPMOBILE e em URL_MENSAGEIRO (tcp://$serverhost:61616). localhost é aceito.',
+    fix: 'SOMENTE num ambiente de teste e com backup, o usuário confere no banco do ambiente: SELECT NOME, VALOR FROM PCPARAMFILIAL WHERE NOME IN (\'IPMOBILE\',\'URL_MENSAGEIRO\'); e, se aparecer $serverhost ou um IP que a máquina não tem, troca por localhost (ou pelo IP do servidor) com UPDATE, COMMIT e reinicia o WTA. Escreva o SQL no texto (não em commands) e avise que é só em teste, com backup.',
+    pattern: /ERRO DE CONFIGURACAO DO WTA|ServerInfoChecker|shutdown wrapper due to exit code|\$serverhost/i
   }
 ];
 
