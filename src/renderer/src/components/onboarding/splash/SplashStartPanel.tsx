@@ -25,17 +25,13 @@ const readInviteDismissed = (): boolean => {
   }
 };
 
-// Os cartões entram um depois do outro, da esquerda para a direita e de cima para baixo
-const CARDS_IN =
-  '[&>*]:animate-start-card [&>*:nth-child(1)]:[animation-delay:80ms] [&>*:nth-child(2)]:[animation-delay:140ms] [&>*:nth-child(3)]:[animation-delay:200ms] [&>*:nth-child(4)]:[animation-delay:260ms] [&>*:nth-child(5)]:[animation-delay:320ms] [&>*:nth-child(6)]:[animation-delay:380ms]';
-
 const NewsStrip: React.FC<{
   news: { version: string; items: ChangelogHighlight[] };
   onWhatsNew: () => void;
 }> = ({ news, onWhatsNew }) => (
   <section
     aria-label="Novidades desta versão"
-    className="min-h-9 px-4 rounded-xl border border-border bg-card/80 backdrop-blur animate-start-card [animation-delay:440ms] flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-xs sm:text-sm min-w-0 shadow-sm"
+    className="shrink-0 min-h-10 px-4 sm:px-5 rounded-2xl border border-border bg-card flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-xs sm:text-sm min-w-0"
   >
     <span className="font-mono text-2xs font-bold tracking-[0.14em] uppercase text-primary shrink-0">Novo · v{news.version}</span>
     <span className="flex-1 min-w-0 truncate text-muted-foreground">
@@ -59,6 +55,10 @@ const NewsStrip: React.FC<{
  * os repositórios a retomar e os módulos mais usados, mais um convite para ligar o Jira que dá para dispensar. Embaixo a
  * semana, o PC e o clima (se houver cidade), e as novidades da versão numa faixa. Cada cartão aparece quando o dado
  * chega; nenhum impede de entrar. Sem Jira as linhas têm a altura do conteúdo: esticadas, sobrava cartão em branco.
+ *
+ * Os cartões são células de um painel só: a grade tem 1px de vão sobre o fundo da cor da borda, e esse vão é o fio entre
+ * as células. Por isso cada linha precisa somar a largura inteira (6 colunas no sm, 12 no xl); uma célula faltando
+ * deixaria um bloco da cor da borda no lugar.
  */
 export const SplashStartPanel: React.FC<{
   data: StartScreenData;
@@ -82,14 +82,14 @@ export const SplashStartPanel: React.FC<{
     }
   };
   return (
-    <div className="w-full flex-1 min-h-0 flex flex-col gap-3 sm:gap-3.5">
+    <div className={`w-full flex-1 min-h-0 flex flex-col gap-3 ${jiraLayout ? '' : 'min-[90rem]:justify-center'}`}>
       <section
         aria-label="Tela de início"
-        className={`grid grid-cols-1 sm:grid-cols-6 xl:grid-cols-12 gap-3 sm:gap-3.5 2xl:gap-5 [@media(max-height:900px)]:gap-2.5 ${
+        className={`grid grid-cols-1 sm:grid-cols-6 xl:grid-cols-12 gap-px bg-border border border-border rounded-3xl overflow-hidden shadow-xl shadow-foreground/5 ${
           jiraLayout
             ? 'xl:flex-1 xl:auto-rows-[minmax(12rem,1fr)] [@media(max-height:900px)]:xl:auto-rows-[minmax(10rem,1fr)]'
-            : 'xl:auto-rows-[minmax(12rem,auto)] [@media(max-height:900px)]:xl:auto-rows-[minmax(10rem,auto)]'
-        } ${CARDS_IN}`}
+            : 'xl:auto-rows-[minmax(13rem,auto)] [@media(max-height:900px)]:xl:auto-rows-[minmax(10rem,auto)]'
+        }`}
       >
         {jiraLayout ? (
           <>
