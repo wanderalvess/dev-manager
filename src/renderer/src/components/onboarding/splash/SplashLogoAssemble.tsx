@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * O logo da abertura se montando: o quadro surge girando, as três faces do cubo encaixam (topo, esquerda, direita) e
+ * O logo da abertura se montando: o quadro vem da câmera e pousa, as três faces do cubo encaixam (topo, esquerda, direita) e
  * um brilho atravessa o quadro. Mesmo desenho do AppLogo, com cada face num elemento próprio para animar; um halo da
  * cor do tema pulsa uma vez atrás.
  */

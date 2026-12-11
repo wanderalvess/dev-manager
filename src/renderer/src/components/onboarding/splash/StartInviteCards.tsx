@@ -14,7 +14,7 @@ export const StartJiraInvite: React.FC<{ onOpenTab: (tab: string) => void; onDis
   onDismiss,
   className = ''
 }) => (
-  <article aria-label="Ligar o Jira" className={`${START_CARD} border-dashed ${className}`}>
+  <article aria-label="Ligar o Jira" className={`${START_CARD} ${className}`}>
     <div className="flex items-center justify-between gap-2">
       <span className={START_EYEBROW}>Jira · opcional</span>
       <button
