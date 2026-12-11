@@ -96,3 +96,10 @@ describe('buildPrDescription em desenvolvimento', () => {
     for (const bad of ['Resultado', 'Esperado', 'Obtido', '1. ✅', '2. ❌', '⏳']) expect(text).not.toContain(bad);
   });
 });
+
+describe('checklist de entrega na descrição do PR', () => {
+  it('lista os itens como caixas de seleção do markdown', () => {
+    const text = buildPrDescription(session({ kind: 'dev', checklist: [{ id: 'a', label: 'Cenário principal testado', done: true }, { id: 'b', label: 'Regressão <rotinas>', done: false }] }));
+    expect(text).toContain('### Checklist de entrega (1/2)\n- [x] Cenário principal testado\n- [ ] Regressão &lt;rotinas>');
+  });
+});

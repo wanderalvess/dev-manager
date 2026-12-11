@@ -35,6 +35,15 @@ const validLinks = (session: EvidenceSession): EvidenceLink[] =>
     return url ? [{ ...l, url }] : [];
   });
 
+/** Checklist de entrega no cabeçalho: o que o dev conferiu (☑) e o que ficou de fora (☐). */
+const renderChecklist = (session: EvidenceSession): string => {
+  const items = session.checklist ?? [];
+  if (!items.length) return '';
+  const done = items.filter((c) => c.done).length;
+  const li = items.map((c) => `<li style="list-style:none">${c.done ? '&#9745;' : '&#9744;'} ${esc(c.label)}</li>`).join('');
+  return `<div style="grid-column:1/-1"><b>Checklist de entrega (${done}/${items.length}):</b><ul style="margin:2px 0 0;padding-left:4px">${li}</ul></div>`;
+};
+
 const renderLinks = (session: EvidenceSession): string => {
   const links = validLinks(session);
   if (links.length === 0) return '';
@@ -208,6 +217,7 @@ export function buildEvidenceHtml(
   <div style="grid-column:1/-1"><b>Ambiente:</b> ${multiline(session.environment) || '-'}</div>
   ${caseInfoHtml(session)}
   ${renderLinks(session)}
+  ${renderChecklist(session)}
 </div>`
     : '';
 
@@ -246,7 +256,8 @@ function buildSlidesHtml(
   <div><b>Responsável:</b> ${esc(session.tester) || '-'}</div><div><b>Data:</b> ${esc(formatDate(session.createdAt))}</div>
   <div style="grid-column:1/-1"><b>Ambiente:</b> ${multiline(session.environment) || '-'}</div>
   ${caseInfoHtml(session)}
-  ${renderLinks(session)}</div>`
+  ${renderLinks(session)}
+  ${renderChecklist(session)}</div>`
     : '';
   const cover = `<section class="slide cover">
   <div class="muted">${esc(kind)}</div>
@@ -312,6 +323,13 @@ export function buildJiraComment(session: EvidenceSession, attached: readonly st
   if (session.environment) lines.push(`Ambiente: ${clean(session.environment)}`);
   if (session.objective) lines.push(`Objetivo: ${clean(session.objective)}`);
   if (session.precondition) lines.push(`Pré-condição: ${clean(session.precondition)}`);
+  if (session.checklist?.length) {
+    const done = session.checklist.filter((c) => c.done).length;
+    lines.push(`Checklist de entrega (${done}/${session.checklist.length}):`);
+    // (/) e (x) são os ícones de certo/errado do Jira.
+    for (const c of session.checklist) lines.push(`* ${c.done ? '(/)' : '(x)'} ${clean(c.label)}`);
+    lines.push('');
+  }
   const links = validLinks(session);
   if (links.length) {
     lines.push('Links:');

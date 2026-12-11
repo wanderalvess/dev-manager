@@ -300,7 +300,7 @@ export const BugModal: React.FC<BugModalProps> = ({ session, step, onClose, bugC
             <textarea id="bug-description" className={TEXTAREA} rows={14} value={description} disabled={sending} onChange={(e) => setDescription(e.target.value)} />
           </div>
         )}
-        {chosen.some((c) => !c.actual?.trim()) && (
+        {session.kind === 'qa' && chosen.some((c) => !c.actual?.trim()) && (
           <p className="text-xs text-amber-700">
             {chosen.length === 1 ? 'O passo não tem' : 'Há passo sem'} "O que aconteceu". Descreva o resultado obtido no passo antes de abrir o bug{separate ? '' : ' ou aqui na descrição'}.
           </p>

@@ -7,6 +7,8 @@ import { CaseStepsModal } from '../components/evidence/CaseStepsModal';
 import { PublishZephyrModal } from '../components/evidence/PublishZephyrModal';
 import { JiraPublishModal } from '../components/evidence/JiraPublishModal';
 import { BugModal } from '../components/evidence/BugModal';
+import { DevEnvironmentFill } from '../components/evidence/DevEnvironmentFill';
+import type { GitProjectInfo } from '../../../shared/types';
 import { PrDescriptionModal } from '../components/evidence/PrDescriptionModal';
 import { ReplaySettingsModal } from '../components/evidence/ReplaySettingsModal';
 import { ReportCustomizeModal } from '../components/evidence/ReportCustomizeModal';
@@ -61,7 +63,9 @@ const NewSessionForm: React.FC<{
   onCreate: (input: { task: string; title: string; kind: EvidenceKind; tester: string; environment: string; objective?: string; precondition?: string }, caseSteps?: EvidenceCaseStep[]) => Promise<unknown>;
   fetchZephyrCycle: (key: string) => Promise<ZephyrCycleImport>;
   onImportCycle: (cycleKey: string, caseKeys: string[], base: { tester?: string; environment?: string }) => Promise<unknown>;
-}> = ({ busy, lookupIssue, fetchZephyrCase, onCreate, fetchZephyrCycle, onImportCycle }) => {
+  listProjects: () => Promise<GitProjectInfo[]>;
+  devEnvironment: (projectPath?: string) => Promise<{ text: string }>;
+}> = ({ busy, lookupIssue, fetchZephyrCase, onCreate, fetchZephyrCycle, onImportCycle, listProjects, devEnvironment }) => {
   const [task, setTask] = useState('');
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<EvidenceKind>('qa');
@@ -213,7 +217,8 @@ const NewSessionForm: React.FC<{
       </div>
       <div className="space-y-1.5">
         <label className={LABEL}>Ambiente</label>
-        <textarea className={TEXTAREA} rows={2} placeholder="Versão / branch / banco" value={environment} onChange={(e) => setEnvironment(e.target.value)} />
+        <textarea className={TEXTAREA} rows={kind === 'dev' ? 4 : 2} placeholder="Versão / branch / banco" value={environment} onChange={(e) => setEnvironment(e.target.value)} />
+        {kind === 'dev' && <DevEnvironmentFill listProjects={listProjects} devEnvironment={devEnvironment} onFill={setEnvironment} />}
       </div>
       {/* Do ciclo, cada evidência leva título, objetivo e pré-condição do próprio caso. */}
       {!cycle && (
@@ -329,6 +334,8 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
             onCreate={(input, steps) => ev.create(input, steps)}
             fetchZephyrCycle={ev.fetchZephyrCycle}
             onImportCycle={(key, cases, base) => ev.importZephyrCycle(key, cases, base)}
+            listProjects={ev.listGitProjects}
+            devEnvironment={ev.devEnvironment}
           />
           <div className={`${CARD} self-start`}>
             <div className="flex items-center justify-between mb-3">
@@ -387,7 +394,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   </button>
                 </div>
 
-                <SessionDetails session={session} onUpdate={(patch) => void ev.updateSession(patch)} />
+                <SessionDetails session={session} onUpdate={(patch) => void ev.updateSession(patch)} listProjects={ev.listGitProjects} devEnvironment={ev.devEnvironment} />
 
                 <div className="border-t border-border pt-4 space-y-3">
                   {/* Linha principal: o que capturar, como chamar o passo e o botão que importa. */}
@@ -527,6 +534,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     onDelete={() => void ev.deleteStep(step.id)}
                     onDuplicate={() => void ev.duplicateStep(step.id)}
                     onOpenBug={() => setBugStepId(step.id)}
+                    onAttachDevProof={(kind) => void ev.attachDevProof(step.id, kind)}
                     onMove={(direction) => void ev.moveStep(step.id, direction)}
                     qa={session.kind === 'qa'}
                     isFirst={i === 0}

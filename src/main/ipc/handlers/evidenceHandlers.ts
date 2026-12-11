@@ -1,3 +1,4 @@
+import { DevContextCollector } from '../../services/evidence/devContextCollector';
 import { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, net, screen, session, shell } from 'electron';
 import crypto from 'crypto';
 import path from 'path';
@@ -86,7 +87,16 @@ function monitorLabels(): Map<string, string> {
 
 /** Evidências de desenvolvimento/teste (prints, gravação, relatório, Jira). Canais: evidence:* */
 export function registerEvidenceHandlers(ctx: IpcContext): void {
-  const { mainWindow, configService } = ctx;
+  const { mainWindow, configService, gitAzureService, karafService, oracleTracerCaptureService } = ctx;
+  // Ambiente do dev e provas técnicas do passo (log do Karaf, SQL do Oracle), com os serviços que o app já tem.
+  const devContext = new DevContextCollector({
+    getProjectInfo: (p) => gitAzureService.getProjectInfo(p, true),
+    getCommitHistory: (p, n) => gitAzureService.getCommitHistory(p, n),
+    getDatabases: () => configService.getSettings().databaseConnections ?? [],
+    isKarafRunning: () => karafService.isKarafRunning(),
+    getKarafLog: (n) => karafService.getKarafLog(n),
+    listOracleCaptures: () => oracleTracerCaptureService.listCaptures()
+  });
   const service = new EvidenceService({
     rootDir: path.join(path.dirname(configService.getConfigFilePath()), 'evidencias'),
     getSettings: () => configService.getSettings(),
@@ -222,6 +232,17 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   });
   ipcMain.handle('evidence:get-image', (_, id: string, name: string) => service.getImageDataUrl(requireId(id), String(name ?? '')));
   ipcMain.handle('evidence:get-video', (_, id: string, name: string) => service.getVideoDataUrl(requireId(id), String(name ?? '')));
+  ipcMain.handle('evidence:dev-environment', (_, projectPath: unknown) => devContext.environment(typeof projectPath === 'string' ? projectPath : undefined));
+  // Anexa ao passo uma prova técnica coletada agora; devolve a sessão atualizada ou o motivo de não ter o que anexar.
+  ipcMain.handle('evidence:attach-dev-proof', async (_, id: unknown, stepId: unknown, kind: unknown) => {
+    const sessionId = requireId(id);
+    const session = service.get(sessionId);
+    const step = session.steps.find((s) => s.id === stepId);
+    if (!step) return { ok: false, error: 'Passo não encontrado.' };
+    const res = kind === 'karaf-log' ? await devContext.karafLog(session, step) : kind === 'oracle-sql' ? devContext.oracleSql(session, step) : { ok: false as const, error: 'Tipo de prova inválido.' };
+    if (!res.ok) return res;
+    return { ok: true, session: service.addBlock(sessionId, step.id, res.block) };
+  });
   ipcMain.handle('evidence:bug-context', (_, parentKey: unknown, typeId: unknown) =>
     service.bugContext(typeof parentKey === 'string' ? parentKey : '', typeof typeId === 'string' ? typeId : undefined)
   );

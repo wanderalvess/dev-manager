@@ -1,3 +1,4 @@
+import type { EvidenceChecklistItem } from './evidenceDevContext';
 // Evidências de desenvolvimento e de teste: contratos compartilhados entre main, preload e renderer, mais as
 // regras puras (ids, chave do Jira, resumo). Quem toca disco, Jira ou tela é o EvidenceService.
 
@@ -261,6 +262,8 @@ export interface EvidenceSession {
   precondition?: string;
   /** Ciclo do Zephyr (PROJ-C123) de onde o caso veio: preenche o ciclo ao publicar o resultado. */
   cycleKey?: string;
+  /** Checklist de entrega (fluxo dev): o que foi conferido antes de entregar. */
+  checklist?: EvidenceChecklistItem[];
   /** Links opcionais (PRs das versões, vídeos externos, URL da API): vão para o relatório e para o comentário do Jira. */
   links?: EvidenceLink[];
   steps: EvidenceStep[];
@@ -290,6 +293,7 @@ export interface EvidenceSessionInput {
   objective?: string;
   precondition?: string;
   cycleKey?: string;
+  checklist?: EvidenceChecklistItem[];
   links?: EvidenceLink[];
 }
 

@@ -70,6 +70,9 @@ export const evidenceApi = {
   evidenceOpenFile: (id: string, kind: 'html' | 'pdf', layout?: EvidenceReportLayout): Promise<boolean> =>
     ipcRenderer.invoke('evidence:open-file', id, kind, layout),
   evidenceSetRecordingSource: (sourceId: string | null): Promise<boolean> => ipcRenderer.invoke('evidence:set-recording-source', sourceId),
+  evidenceDevEnvironment: (projectPath?: string): Promise<{ text: string }> => ipcRenderer.invoke('evidence:dev-environment', projectPath),
+  evidenceAttachDevProof: (id: string, stepId: string, kind: 'karaf-log' | 'oracle-sql'): Promise<{ ok: true; session: EvidenceSession } | { ok: false; error: string }> =>
+    ipcRenderer.invoke('evidence:attach-dev-proof', id, stepId, kind),
   evidenceBugContext: (parentKey: string, typeId?: string): Promise<EvidenceBugContext> => ipcRenderer.invoke('evidence:bug-context', parentKey, typeId),
   evidenceCreateBug: (id: string, input: EvidenceBugInput): Promise<EvidenceBugResult> => ipcRenderer.invoke('evidence:create-bug', id, input),
   evidenceLookupIssue: (issueKey: string): Promise<EvidenceJiraIssue> => ipcRenderer.invoke('evidence:lookup-issue', issueKey),

@@ -80,3 +80,14 @@ describe('bug com vários passos', () => {
     expect(text).toContain('h4. Resultado obtido\nErro 500');
   });
 });
+
+describe('bug aberto de uma evidência de dev', () => {
+  it('fala em comportamento esperado/atual e passo com problema', () => {
+    const a = step({ id: 'a', title: 'Chamar a API de preço' });
+    const text = buildBugDescription(session([a], { kind: 'dev', task: 'DDWMISSI-6147' }), a);
+    expect(text).toContain('*Passo com problema:* 1');
+    expect(text).toContain('h3. Comportamento esperado\n_(descreva o comportamento esperado)_');
+    expect(text).toContain('h3. Comportamento atual');
+    expect(text).toContain('_Aberto pelo Hub a partir da evidência de desenvolvimento._');
+  });
+});

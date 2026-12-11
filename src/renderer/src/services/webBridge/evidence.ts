@@ -40,6 +40,8 @@ export function createEvidenceApi() {
     evidenceSetRecordingSource: desktopOnly,
     evidenceLookupIssue: desktopOnly,
     evidenceBugContext: desktopOnly,
+    evidenceDevEnvironment: desktopOnly,
+    evidenceAttachDevProof: desktopOnly,
     evidenceCreateBug: desktopOnly,
     evidencePreviewJira: desktopOnly,
     evidencePublishJira: desktopOnly,

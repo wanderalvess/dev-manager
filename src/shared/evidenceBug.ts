@@ -86,9 +86,10 @@ export function buildBugSummary(session: EvidenceSession, stepOrSteps: EvidenceS
 }
 
 /** Esperado, obtido e provas (API/SQL) de um passo que falhou. */
-function failureLines(step: EvidenceStep, heading: string): string[] {
-  const lines = [`${heading}. Resultado esperado`, clean(step.expected) || '_(não informado)_', ''];
-  lines.push(`${heading}. Resultado obtido`, clean(step.actual) || '_(não informado: descreva o que aconteceu)_', '');
+function failureLines(step: EvidenceStep, heading: string, dev = false): string[] {
+  // Evidência de dev não tem esperado × obtido no passo: o dev descreve aqui no rascunho.
+  const lines = [`${heading}. ${dev ? 'Comportamento esperado' : 'Resultado esperado'}`, clean(step.expected) || (dev ? '_(descreva o comportamento esperado)_' : '_(não informado)_'), ''];
+  lines.push(`${heading}. ${dev ? 'Comportamento atual' : 'Resultado obtido'}`, clean(step.actual) || '_(não informado: descreva o que aconteceu)_', '');
   const proofs = (step.blocks ?? []).filter((b) => b.kind !== 'text' && (b.request || b.response));
   if (proofs.length) {
     lines.push(`${heading}. Provas do passo`);
@@ -120,7 +121,11 @@ export function buildBugDescription(session: EvidenceSession, stepOrSteps: Evide
   const origin = [
     session.task && `*Origem:* ${oneLine(session.task, 60)}`,
     session.cycleKey && `*Ciclo:* ${session.cycleKey}`,
-    failed.length === 1 ? `*Passo que falhou:* ${numbers[0]}` : `*Passos que falharam:* ${numbers.join(', ')}`
+    session.kind === 'dev'
+      ? `*${failed.length === 1 ? 'Passo' : 'Passos'} com problema:* ${numbers.join(', ')}`
+      : failed.length === 1
+        ? `*Passo que falhou:* ${numbers[0]}`
+        : `*Passos que falharam:* ${numbers.join(', ')}`
   ]
     .filter(Boolean)
     .join(' · ');
@@ -133,15 +138,16 @@ export function buildBugDescription(session: EvidenceSession, stepOrSteps: Evide
     if (clean(s.testData)) lines.push(`#* Dados: ${oneLine(s.testData, 400)}`);
   }
   lines.push('');
-  if (failed.length === 1) lines.push(...failureLines(failed[0], 'h3'));
+  const dev = session.kind === 'dev';
+  if (failed.length === 1) lines.push(...failureLines(failed[0], 'h3', dev));
   else
     failed.forEach((st, i) => {
       lines.push(`h3. Falha ${i + 1}: passo ${numbers[i]} - ${oneLine(st.title, 150)}`);
-      lines.push(...failureLines(st, 'h4'));
+      lines.push(...failureLines(st, 'h4', dev));
     });
   const env = [clean(session.environment), session.tester ? `Responsável pelo teste: ${oneLine(session.tester, 80)}` : ''].filter((l) => l !== '');
   if (env.length) lines.push('h3. Ambiente', ...env, '');
-  lines.push('_Aberto pelo Hub a partir da evidência de teste._');
+  lines.push(`_Aberto pelo Hub a partir da evidência de ${dev ? 'desenvolvimento' : 'teste'}._`);
   return lines.join('\n').trim();
 }
 

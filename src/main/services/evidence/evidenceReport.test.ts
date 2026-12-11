@@ -200,3 +200,17 @@ describe('prettyApiText', () => {
     expect(prettyApiText(JSON.stringify({ body: 'texto' }))).toContain('"body": "texto"');
   });
 });
+
+describe('checklist de entrega', () => {
+  const s = makeSession({ kind: 'dev', checklist: [{ id: 'a', label: 'Cenário principal testado', done: true }, { id: 'b', label: 'Regressão <rotinas>', done: false }] });
+  it('aparece no relatório, escapado', () => {
+    const html = buildEvidenceHtml(s, new Map());
+    expect(html).toContain('Checklist de entrega (1/2):');
+    expect(html).toContain('&#9745; Cenário principal testado');
+    expect(html).toContain('&#9744; Regressão &lt;rotinas&gt;');
+  });
+  it('aparece no comentário do Jira com os ícones de certo/errado', () => {
+    const text = buildJiraComment(s, []);
+    expect(text).toContain('Checklist de entrega (1/2):\n* (/) Cenário principal testado\n* (x) Regressão <rotinas>');
+  });
+});

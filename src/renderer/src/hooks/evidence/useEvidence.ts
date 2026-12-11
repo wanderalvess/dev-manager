@@ -406,6 +406,17 @@ export function useEvidence(isActive: boolean) {
 
   const lookupIssue = (issueKey: string): Promise<EvidenceJiraIssue> => api.evidenceLookupIssue(issueKey);
   const bugContext = (parentKey: string, typeId?: string) => api.evidenceBugContext(parentKey, typeId);
+  const devEnvironment = useCallback((projectPath?: string) => api.evidenceDevEnvironment(projectPath), [api]);
+  const listGitProjects = useCallback(() => api.listProjects(), [api]);
+  /** Anexa ao passo o log do Karaf ou o SQL capturado do Oracle, na janela de tempo do passo. */
+  const attachDevProof = (stepId: string, kind: 'karaf-log' | 'oracle-sql') =>
+    session &&
+    run(async () => {
+      const r = await api.evidenceAttachDevProof(session.id, stepId, kind);
+      if (!r.ok) return setMessage({ kind: 'error', text: r.error });
+      setSession(r.session);
+      info(kind === 'karaf-log' ? 'Log do Karaf anexado ao passo.' : 'SQL capturado do Oracle anexado ao passo.');
+    });
   /** Cria o bug (subtarefa) e recarrega a sessão: o passo passa a mostrar a chave do bug. */
   const createBug = async (input: EvidenceBugInput): Promise<EvidenceBugResult> => {
     if (!session) return { success: false, error: 'Nenhuma evidência aberta.' };
@@ -431,6 +442,9 @@ export function useEvidence(isActive: boolean) {
   return {
     lookupIssue,
     bugContext,
+    devEnvironment,
+    listGitProjects,
+    attachDevProof,
     createBug,
     getImage,
     saveImage,

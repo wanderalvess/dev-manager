@@ -5,6 +5,7 @@ import { buildSessionId, isValidSessionId, sanitizeLinks, type EvidenceLink, typ
 import type { EvidenceServiceDeps } from './dependencies';
 import { runSessionCreationTransaction } from './sessionCreationTransaction';
 import { text } from './evidenceUtils';
+import { sanitizeChecklist } from '../../../shared/evidenceDevContext';
 
 const SESSION_FILE = 'session.json';
 
@@ -40,6 +41,11 @@ export class EvidenceSessionStore {
     return session;
   }
 
+  private checklistField(raw: unknown): { checklist?: EvidenceSession['checklist'] } {
+    const checklist = sanitizeChecklist(raw, () => crypto.randomUUID());
+    return checklist.length ? { checklist } : {};
+  }
+
   private linksField(raw: unknown): { links?: EvidenceLink[] } {
     const links = sanitizeLinks(raw, () => crypto.randomUUID());
     return links.length ? { links } : {};
@@ -67,6 +73,7 @@ export class EvidenceSessionStore {
       precondition: text(input.precondition, 4000),
       cycleKey: cycleKeyOf(input.cycleKey),
       ...this.linksField(input.links),
+      ...this.checklistField(input.checklist),
       steps: [],
       videos: [],
       createdAt: iso,
@@ -126,6 +133,7 @@ export class EvidenceSessionStore {
       objective: source.objective,
       precondition: source.precondition,
       cycleKey: source.cycleKey,
+      checklist: source.checklist?.map((c) => ({ ...c, done: false })),
       links: source.links
     });
   }
@@ -140,6 +148,11 @@ export class EvidenceSessionStore {
     if (patch.objective !== undefined) session.objective = text(patch.objective, 4000);
     if (patch.precondition !== undefined) session.precondition = text(patch.precondition, 4000);
     if (patch.cycleKey !== undefined) session.cycleKey = cycleKeyOf(patch.cycleKey);
+    if (patch.checklist !== undefined) {
+      const checklist = sanitizeChecklist(patch.checklist, () => crypto.randomUUID());
+      if (checklist.length) session.checklist = checklist;
+      else delete session.checklist;
+    }
     if (patch.links !== undefined) {
       const links = sanitizeLinks(patch.links, () => crypto.randomUUID());
       if (links.length) session.links = links;
