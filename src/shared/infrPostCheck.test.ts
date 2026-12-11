@@ -26,7 +26,7 @@ describe('validação depois da criação', () => {
       c('wta', '2026-11-04T13:54:00Z', { stuck: [STUCK] }),
       c('wsh', '2026-11-04T13:54:20Z', { logTail: [WSH_404] })
     ];
-    const items = postChecks(cs, http, { url: 'http://localhost:8040/winthor/autenticacao/v1/login', status: 405 }, NOW);
+    const items = postChecks(cs, http, { url: 'http://localhost:8040/winthor/autenticacao/v1/login', status: 401 }, NOW);
     expect(items.find((i) => i.id === 'ordem')).toMatchObject({ status: 'fail', fix: { role: 'wta', action: 'restart' } });
     expect(items.find((i) => i.id === 'karaf')?.status).toBe('fail');
     expect(items.find((i) => i.id === 'wsh')).toMatchObject({ status: 'warn', title: 'WSH chama rotas que o WTA não tem' });
@@ -36,7 +36,7 @@ describe('validação depois da criação', () => {
 
   it('tudo de pé: pronto para usar só com banco, ordem, Karaf, login e WSH ok', () => {
     const cs = [c('oracle', '2026-11-04T14:00:00Z', { health: 'healthy' }), c('wta', '2026-11-04T14:05:00Z'), c('wsh', '2026-11-04T14:06:00Z')];
-    const items = postChecks(cs, http, { url: 'u', status: 405 }, NOW);
+    const items = postChecks(cs, http, { url: 'u', status: 401 }, NOW);
     expect(items.map((i) => i.status)).toEqual(['ok', 'ok', 'ok', 'ok', 'ok']);
     expect(refineSummary(summarizeEnvCheck(cs, http), items)).toMatchObject({ status: 'ok', title: 'Ambiente pronto para usar' });
   });
@@ -58,9 +58,9 @@ describe('validação depois da criação', () => {
 
   it('WTA e banco ligando juntos (a distro voltando) ou WTA antes sem nada travado: ordem não é problema', () => {
     const juntos = [c('oracle', '2026-11-04T14:00:30Z', { health: 'healthy' }), c('wta', '2026-11-04T14:00:00Z')];
-    expect(postChecks(juntos, http, { url: 'u', status: 405 }, NOW).find((i) => i.id === 'ordem')?.status).toBe('ok');
+    expect(postChecks(juntos, http, { url: 'u', status: 401 }, NOW).find((i) => i.id === 'ordem')?.status).toBe('ok');
     const antesSemEfeito = [c('oracle', '2026-11-04T14:30:00Z', { health: 'healthy' }), c('wta', '2026-11-04T14:00:00Z')];
-    expect(postChecks(antesSemEfeito, http, { url: 'u', status: 405 }, NOW).find((i) => i.id === 'ordem')).toMatchObject({ status: 'ok', title: 'Ordem de subida sem efeito' });
+    expect(postChecks(antesSemEfeito, http, { url: 'u', status: 401 }, NOW).find((i) => i.id === 'ordem')).toMatchObject({ status: 'ok', title: 'Ordem de subida sem efeito' });
   });
 
   it('lê do log do WSH os serviços que dão 404 no WTA', () => {

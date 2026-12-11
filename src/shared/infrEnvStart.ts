@@ -69,9 +69,20 @@ export type WtaApi = 'up' | 'booting' | 'down';
  * só a raiz respondendo é o Karaf ainda carregando as features (ou a configuração inicial pendente).
  */
 export function wtaApiState(rootStatus: number | undefined, apiStatus: number | undefined): WtaApi {
-  if (apiStatus !== undefined && apiStatus < 500 && apiStatus !== 404) return 'up';
+  if (wtaLoginAnswered(apiStatus)) return 'up';
   if (rootStatus !== undefined && rootStatus < 500) return 'booting';
   return 'down';
+}
+
+/**
+ * Corpo do POST com credencial inválida que prova que a autenticação carregou. Um GET ou OPTIONS na rota dá 405 mesmo com
+ * o WTA pela metade (um servlet já no ar), então só o POST serve (teste em máquina real, 2026-12-11).
+ */
+export const WTA_LOGIN_PROBE_BODY = JSON.stringify({ login: 'hub-check', senha: '0' });
+
+/** Respostas do POST de prova que mostram a autenticação no ar: 404, 405 e 5xx são WTA ainda subindo ou travado. */
+export function wtaLoginAnswered(status: number | undefined): boolean {
+  return status !== undefined && [200, 400, 401, 403, 422].includes(status);
 }
 
 export interface WshSample {
