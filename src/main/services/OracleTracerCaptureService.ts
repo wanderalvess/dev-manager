@@ -104,6 +104,15 @@ export class OracleTracerCaptureService {
     return this.getCaptureState(connectionId);
   }
 
+  /** Capturas existentes (ligadas ou paradas com dados), com o nome da conexão: a evidência lê o SQL delas. */
+  listCaptures(): { connectionId: string; connectionName: string; state: OracleCaptureState }[] {
+    return [...this.captures.entries()].map(([connectionId, runtime]) => ({
+      connectionId,
+      connectionName: runtime.config.name,
+      state: this.getCaptureState(connectionId)
+    }));
+  }
+
   getCaptureState(connectionId: string): OracleCaptureState {
     const runtime = this.captures.get(connectionId);
     if (!runtime) {

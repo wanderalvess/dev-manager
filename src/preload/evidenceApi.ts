@@ -1,3 +1,4 @@
+import type { EvidenceBugContext, EvidenceBugInput, EvidenceBugResult } from '../shared/evidenceBug';
 import { ipcRenderer } from 'electron';
 import type { EvidenceReportOptions } from '../shared/evidenceReportOptions';
 import type { EvidenceReplayOptions } from '../shared/evidenceReplayOptions';
@@ -21,7 +22,7 @@ import {
   type EvidenceSessionListItem,
   type EvidenceStep
 } from '../shared/evidenceTypes';
-import type { EvidenceCaseStep, ZephyrCaseImport } from '../shared/evidenceCaseSteps';
+import type { EvidenceCaseStep, ZephyrCaseImport, ZephyrCycleImport, ZephyrCycleImportResult } from '../shared/evidenceCaseSteps';
 
 export type EvidenceStepPatch = Partial<Pick<EvidenceStep, 'title' | 'testData' | 'expected' | 'actual' | 'result'>>;
 
@@ -45,6 +46,9 @@ export const evidenceApi = {
   evidenceDeleteStep: (id: string, stepId: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:delete-step', id, stepId),
   evidenceAddCaseSteps: (id: string, steps: EvidenceCaseStep[]): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:add-case-steps', id, steps),
   evidencePublishZephyr: (id: string, input: { cycleKey: string; caseKey: string; confirmed: boolean }): Promise<{ status: string; cycleKey: string; caseKey: string }> => ipcRenderer.invoke('evidence:publish-zephyr', id, input),
+  evidenceFetchZephyrCycle: (key: string): Promise<ZephyrCycleImport> => ipcRenderer.invoke('evidence:fetch-zephyr-cycle', key),
+  evidenceImportZephyrCycle: (key: string, caseKeys: string[], base: { tester?: string; environment?: string }): Promise<ZephyrCycleImportResult> =>
+    ipcRenderer.invoke('evidence:import-zephyr-cycle', key, caseKeys, base),
   evidenceFetchZephyrCase: (key: string): Promise<ZephyrCaseImport> => ipcRenderer.invoke('evidence:fetch-zephyr-case', key),
   evidenceMoveStep: (id: string, stepId: string, direction: EvidenceMoveDirection): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:move-step', id, stepId, direction),
   evidenceDuplicateStep: (id: string, stepId: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:duplicate-step', id, stepId),
@@ -66,6 +70,11 @@ export const evidenceApi = {
   evidenceOpenFile: (id: string, kind: 'html' | 'pdf', layout?: EvidenceReportLayout): Promise<boolean> =>
     ipcRenderer.invoke('evidence:open-file', id, kind, layout),
   evidenceSetRecordingSource: (sourceId: string | null): Promise<boolean> => ipcRenderer.invoke('evidence:set-recording-source', sourceId),
+  evidenceDevEnvironment: (projectPath?: string): Promise<{ text: string }> => ipcRenderer.invoke('evidence:dev-environment', projectPath),
+  evidenceAttachDevProof: (id: string, stepId: string, kind: 'karaf-log' | 'oracle-sql'): Promise<{ ok: true; session: EvidenceSession } | { ok: false; error: string }> =>
+    ipcRenderer.invoke('evidence:attach-dev-proof', id, stepId, kind),
+  evidenceBugContext: (parentKey: string, typeId?: string): Promise<EvidenceBugContext> => ipcRenderer.invoke('evidence:bug-context', parentKey, typeId),
+  evidenceCreateBug: (id: string, input: EvidenceBugInput): Promise<EvidenceBugResult> => ipcRenderer.invoke('evidence:create-bug', id, input),
   evidenceLookupIssue: (issueKey: string): Promise<EvidenceJiraIssue> => ipcRenderer.invoke('evidence:lookup-issue', issueKey),
   evidencePreviewJira: (id: string, includeVideos: boolean, attachFiles?: boolean): Promise<EvidenceJiraPreview> =>
     ipcRenderer.invoke('evidence:preview-jira', id, includeVideos, attachFiles),

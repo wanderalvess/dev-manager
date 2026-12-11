@@ -1,3 +1,5 @@
+import { toPngDataUrl } from '../../utils/evidenceImagePaste';
+import type { EvidenceBugInput, EvidenceBugResult } from '../../../../shared/evidenceBug';
 import { loadReplayOptions } from '../../utils/replayOptionsStorage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EvidenceReportOptions } from '../../../../shared/evidenceReportOptions';
@@ -206,6 +208,16 @@ export function useEvidence(isActive: boolean) {
       await refreshList();
     });
 
+  /** Imagens coladas ou arrastadas: cada uma vira um passo com print, na ordem. */
+  const addImages = (files: Blob[]) =>
+    session &&
+    files.length > 0 &&
+    run(async () => {
+      let updated = session;
+      for (const file of files) updated = await api.evidenceAddImage(session.id, await toPngDataUrl(file), file instanceof File && file.name && !/^image\.\w+$/i.test(file.name) ? file.name.replace(/\.[^.]+$/, '') : undefined);
+      setSession(updated);
+      info(files.length === 1 ? 'Imagem adicionada como passo.' : `${files.length} imagens adicionadas como passos.`);
+    });
   const addNote = (title?: string) => session && run(async () => setSession(await api.evidenceAddNote(session.id, title)));
   const updateStep = (stepId: string, patch: EvidenceStepPatch) =>
     session && run(async () => setSession(await api.evidenceUpdateStep(session.id, stepId, patch)));
@@ -217,6 +229,19 @@ export function useEvidence(isActive: boolean) {
     });
   /** Lê os passos de um caso no Zephyr (sem gravar): o QA confere antes de criar. */
   const fetchZephyrCase = (key: string) => api.evidenceFetchZephyrCase(key);
+  const fetchZephyrCycle = (key: string) => api.evidenceFetchZephyrCycle(key);
+  /** Uma evidência por caso do ciclo; abre a primeira criada e avisa quais casos falharam. */
+  const importZephyrCycle = (cycleKey: string, caseKeys: string[], base: { tester?: string; environment?: string }) =>
+    run(async () => {
+      const r = await api.evidenceImportZephyrCycle(cycleKey, caseKeys, base);
+      await refreshList();
+      if (r.created.length) setSession(await api.evidenceGet(r.created[0].sessionId));
+      const done = `${r.created.length} ${r.created.length === 1 ? 'evidência criada' : 'evidências criadas'} do ciclo ${r.cycleKey}.`;
+      if (r.failed.length) {
+        setMessage({ kind: 'error', text: `${done} Falharam: ${r.failed.map((f) => `${f.caseKey} (${f.error})`).join('; ')}` });
+      } else info(done);
+      return r.created.length > 0;
+    });
   /** Publica o resultado no ciclo do Zephyr. Só chega aqui depois da autorização do QA na tela. */
   const publishZephyr = (input: { cycleKey: string; caseKey: string }) =>
     session &&
@@ -391,6 +416,26 @@ export function useEvidence(isActive: boolean) {
     session ? api.evidenceSaveImage(session.id, name, dataUrl) : Promise.resolve(false);
 
   const lookupIssue = (issueKey: string): Promise<EvidenceJiraIssue> => api.evidenceLookupIssue(issueKey);
+  const bugContext = (parentKey: string, typeId?: string) => api.evidenceBugContext(parentKey, typeId);
+  const devEnvironment = useCallback((projectPath?: string) => api.evidenceDevEnvironment(projectPath), [api]);
+  const listGitProjects = useCallback(() => api.listProjects(), [api]);
+  /** Anexa ao passo o log do Karaf ou o SQL capturado do Oracle, na janela de tempo do passo. */
+  const attachDevProof = (stepId: string, kind: 'karaf-log' | 'oracle-sql') =>
+    session &&
+    run(async () => {
+      const r = await api.evidenceAttachDevProof(session.id, stepId, kind);
+      if (!r.ok) return setMessage({ kind: 'error', text: r.error });
+      setSession(r.session);
+      info(kind === 'karaf-log' ? 'Log do Karaf anexado ao passo.' : 'SQL capturado do Oracle anexado ao passo.');
+    });
+  /** Cria o bug (subtarefa) e recarrega a sessão: o passo passa a mostrar a chave do bug. */
+  const createBug = async (input: EvidenceBugInput): Promise<EvidenceBugResult> => {
+    if (!session) return { success: false, error: 'Nenhuma evidência aberta.' };
+    const r = await api.evidenceCreateBug(session.id, input);
+    if (r.bugKey) setSession(await api.evidenceGet(session.id));
+    if (r.success) info(r.error ?? `Bug ${r.bugKey} criado como subtarefa de ${input.parentKey}.`);
+    return r;
+  };
 
   const publish = (issueKey: string, includeVideos: boolean, attachFiles = true): Promise<EvidenceJiraResult | undefined> =>
     run(async () => {
@@ -407,6 +452,11 @@ export function useEvidence(isActive: boolean) {
 
   return {
     lookupIssue,
+    bugContext,
+    devEnvironment,
+    listGitProjects,
+    attachDevProof,
+    createBug,
     getImage,
     saveImage,
     sessions,
@@ -426,12 +476,15 @@ export function useEvidence(isActive: boolean) {
     dismissFresh: () => setFreshStepId(null),
     capture,
     addNote,
+    addImages,
     updateSession,
     updateStep,
     deleteStep,
     duplicateStep,
     addCaseSteps,
     fetchZephyrCase,
+    fetchZephyrCycle,
+    importZephyrCycle,
     publishZephyr,
     moveStep,
     removeVideo,

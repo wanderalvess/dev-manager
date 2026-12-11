@@ -39,4 +39,10 @@ describe('buildZephyrExecutionBody', () => {
     ]);
     expect(body.status).toBe('Fail');
   });
+
+  it('vincula os bugs dos passos à execução, sem repetir', () => {
+    const body = buildZephyrExecutionBody([step({ result: 'failed', bugKey: 'DDWMISSI-9' }), step({ result: 'failed', bugKey: 'DDWMISSI-9' }), step({ result: 'passed' })]);
+    expect(body.issueLinks).toEqual(['DDWMISSI-9']);
+    expect(buildZephyrExecutionBody([step({ result: 'passed' })]).issueLinks).toBeUndefined();
+  });
 });
