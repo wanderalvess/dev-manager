@@ -60,6 +60,9 @@ import { registerAuthLockoutTools } from './tools/authLockoutTools';
 import { registerApiScenarioTools } from './tools/apiScenarioTools';
 import { registerScenarioHistoryTools } from './tools/scenarioHistoryTools';
 import { registerScenarioEvidenceTools } from './tools/scenarioEvidenceTools';
+import { registerJiraTools } from './tools/jiraTools';
+import { registerHowToTools } from './tools/howToTools';
+import { registerWorkflowPrompts } from './prompts/workflowPrompts';
 import { ScenarioHistoryService } from '../main/services/ScenarioHistoryService';
 import { ScenarioEvidenceService } from '../main/services/ScenarioEvidenceService';
 import { EvidenceService } from '../main/services/EvidenceService';
@@ -2548,11 +2551,13 @@ registerWshTools(server, { wshUpdateService: new WshUpdateService(async () => (a
 registerAuthLockoutTools(server, { authLockoutTestService: new AuthLockoutTestService(configService), ok, fail });
 
 // --- Validação de API: status e campos do JSON confrontados com o esperado ---
-registerApiScenarioTools(server, { apiScenarioService: new ApiScenarioService(configService, databaseService), ok, fail });
+const apiScenarioService = new ApiScenarioService(configService, databaseService);
+registerApiScenarioTools(server, { apiScenarioService, ok, fail });
 const scenarioHistoryService = new ScenarioHistoryService(configService);
 registerScenarioHistoryTools(server, { scenarioHistoryService, ok, fail });
+const evidenceRootDir = path.join(path.dirname(configService.getConfigFilePath()), 'evidencias');
 const evidenceService = new EvidenceService({
-  rootDir: path.join(path.dirname(configService.getConfigFilePath()), 'evidencias'),
+  rootDir: evidenceRootDir,
   getSettings: () => configService.getSettings(),
   fetchImpl: fetch,
   renderPdf: async () => {
@@ -2561,6 +2566,15 @@ const evidenceService = new EvidenceService({
 });
 const scenarioEvidenceService = new ScenarioEvidenceService(configService, scenarioHistoryService, evidenceService);
 registerScenarioEvidenceTools(server, { scenarioEvidenceService, ok, fail });
+registerJiraTools(server, { evidenceService, ok, fail });
+registerWorkflowPrompts(server);
+registerHowToTools(server, {
+  getSettings: () => configService.getSettings(),
+  isKarafRunning: (port) => karafService.isKarafRunning(port),
+  countApiScenarios: async () => (await apiScenarioService.list()).length,
+  evidenceDir: evidenceRootDir,
+  ok
+});
 
 // --- Rotina 801: Catálogo Oficial e Instalação de Serviços Web ---
 server.registerTool(

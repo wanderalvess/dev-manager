@@ -1,6 +1,6 @@
 # Documentação das Ferramentas MCP (Model Context Protocol)
 
-O Hub Manager expõe **192 ferramentas (tools)** através de seu servidor MCP embutido. Estas ferramentas permitem que assistentes de Inteligência Artificial (como o próprio Antigravity ou outras IAs conectadas via MCP) leiam contextos, executem automações e gerenciem o ambiente local de desenvolvimento no Windows.
+O Hub Manager expõe **195 ferramentas (tools)** através de seu servidor MCP embutido. Estas ferramentas permitem que assistentes de Inteligência Artificial (como o próprio Antigravity ou outras IAs conectadas via MCP) leiam contextos, executem automações e gerenciem o ambiente local de desenvolvimento no Windows.
 
 Abaixo, as ferramentas estão categorizadas por domínio, para ajudar você a entender o que a IA pode fazer e como você pode pedir (exemplos de prompts).
 
@@ -271,7 +271,7 @@ Os cenários da aba **Validação de Cenários → Validação de API**: uma req
 *   **`qa_run_api_scenario`**: Executa um cenário salvo (`scenarioId`) ou uma definição avulsa (`scenario`) e valida regras de status, duração, cabeçalho, corpo, JSON, banco, vazamento de erro e logs. Para comprovar um campo novo, use uma regra JSON com caminho como `$.novoCampo` e operador `exists`, `not-empty` ou `equals`. A execução fica no histórico, devolve `requestId` (também enviado em `X-Request-Id` e `X-Correlation-Id`) e retorna os resultados por regra, resposta com tokens mascarados, passo a passo e relatório Markdown. Com `auth: "settings-wta"`, usa as credenciais WTA das Configurações.
 *   **`qa_save_api_scenario`**: Cria ou atualiza (com `id`) um cenário, que aparece na tela.
 *   **`qa_delete_api_scenario`** (destrutiva, pede confirmação): Apaga um cenário pelo id.
-*   **`qa_save_scenario_run_as_evidence`** (destrutiva, pede confirmação): Materializa uma execução já registrada como sessão na tela **Evidências**, cria o relatório HTML e grava os arquivos na pasta `evidencias/`, ao lado do `config.json`. `executionId` (uma execução) ou `executionIds` (várias) aceitam o id de `qa_list_scenario_runs` ou o `requestId` de `qa_run_api_scenario`. Com várias, `mode` escolhe: `single` cria UMA evidência com todas as execuções (um passo e uma prova por execução; `title` opcional) e `separate` (padrão) cria uma evidência por execução; o retorno vira `{ mode, evidences }`. O assistente deve perguntar qual modo o usuário quer. `saveJson` (padrão `false`) grava também `<n>-<cenário>-entrada.json` e `-saida.json` (dados mascarados) na pasta da evidência e devolve `jsonFiles`. `issueKey`, `kind` (`dev` ou `qa`; padrão `dev`), `responsible` e `version` são opcionais. Retorna a sessão (com seu id), `historyRunId`, `evidencePath`, `reportPath` e `alreadySaved`. A tool não repete a chamada à API; repetir a exportação da mesma execução devolve a sessão existente.
+*   **`qa_save_scenario_run_as_evidence`** (destrutiva, pede confirmação): Materializa uma execução já registrada como sessão na tela **Evidências**, cria o relatório HTML e grava os arquivos na pasta `evidencias/`, ao lado do `config.json`. `executionId` (uma execução) ou `executionIds` (várias) aceitam o id de `qa_list_scenario_runs` ou o `requestId` de `qa_run_api_scenario`. Com várias, `mode` escolhe: `single` cria UMA evidência com todas as execuções (um passo e uma prova por execução; `title` opcional) e `separate` (padrão) cria uma evidência por execução; o retorno vira `{ mode, evidences }`. O assistente deve perguntar qual modo o usuário quer. `saveJson` (padrão `false`) grava também `<n>-<cenário>-entrada.json` e `-saida.json` (dados mascarados) na pasta da evidência e devolve `jsonFiles`. `issueKey`, `kind` (`dev` ou `qa`; padrão `dev`), `responsible` e `version` são opcionais. Retorna a sessão (com seu id), `historyRunId`, `evidencePath`, `reportPath` e `alreadySaved`. No modo `single` com várias execuções, o último passo é **Resumo dos cenários**: uma tabela com uma linha por cenário (#, cenário, HTTP, regras, veredito). `summaryColumns` acrescenta colunas lidas do JSON da resposta (`{"label":"Pedido","path":"data.numeroPedido"}`) ou do valor obtido de uma regra (`{"label":"NUMLOTE","path":"rule:NUMLOTE"}`). `summary: false` desliga a tabela. A tool não repete a chamada à API; repetir a exportação da mesma execução devolve a sessão existente.
 
 **Exemplo de como pedir à IA:**
 > "Chame {{wtaUrl}}/winthor/ferramenta/servidor/v1/logs com o login do WTA e confira se o status é 200 e se $.itens não está vazio."
@@ -404,7 +404,7 @@ O servidor MCP roda via stdio com o mesmo poder do Cockpit na sua máquina, ent�
 
 *   **Anotações de risco**: toda tool declara `readOnlyHint` e `destructiveHint`. Consultas (`*_get_*`, `*_list_*`, `db_explain_plan`...) são leitura; ações que apagam dados, executam comando livre ou mudam configuração (`db_execute_query`, `db_restore_backup`, `db_run_backup`, `db_run_restore_drill`, `db_save_backup_config`, `profile_run`, `env_launch_app`, `karaf_exec_command`, `docker_remove_container`, `delphi_build`, `delphi_run_pipeline`, `settings_save`, `logs_clear_file`...) são marcadas como destrutivas, para o cliente (Claude Code, Copilot...) pedir a sua aprovação.
 *   **Modo somente leitura**: defina `HUB_MCP_MODE=readonly` no ambiente do servidor MCP e só as tools de leitura (101 das 190) são registradas. As demais nem aparecem para o cliente. No Claude Code: `claude mcp add dev-manager --scope user -e HUB_MCP_MODE=readonly -- cmd /c C:\DevManager\mcp\dev-manager-mcp.cmd`. Nos arquivos JSON, use o campo `env`.
-*   **Contagem por risco**: das 192 tools, 102 são de leitura, 57 de escrita e 33 destrutivas. Os números ficam em `src/shared/mcpCatalog.ts`, e um teste falha se divergirem das tools registradas.
+*   **Contagem por risco**: das 195 tools, 105 são de leitura, 57 de escrita e 33 destrutivas. Os números ficam em `src/shared/mcpCatalog.ts`, e um teste falha se divergirem das tools registradas.
 *   **Produção protegida**: `db_execute_query` recusa qualquer comando que não seja de leitura (`SELECT`, `EXPLAIN`, `SHOW`, `DESCRIBE`) em conexão marcada como **produção** no Database Studio, inclusive quando a conexão é informada inline e aponta para o mesmo destino de uma conexão de produção salva.
 *   **Arquivos de log**: `logs_clear_file` só zera arquivos com extensão de log (`.log`, `.out`, `.err`, `.txt`, `.trace`), e nenhuma tool de log lê a pasta de dados do app (onde ficam o `config.json` e a chave de criptografia).
 
@@ -422,3 +422,17 @@ Consulta a contagem **local** de uso do Hub Manager nesta máquina: quantas veze
 > "Quantas vezes usei o pipeline de ambiente nos últimos 30 dias, e quanto tempo isso levou no total?"
 > "Quais módulos do Hub Manager eu mais usei neste mês?"
 > "Quanto tempo o Hub Manager me economizou neste mês, e quanto disso é estimativa?"
+
+---
+
+## Roteiros para o assistente (prompts MCP e skills)
+
+O servidor expõe dois **prompts MCP**, que o cliente mostra como comando (no Claude Code: `/mcp__hub-manager__evidencia_dev`). Com eles, o usuário informa só o básico e o assistente lê o resto do código e do Jira.
+
+*   **`evidencia_dev`** (`issueKey`, `projectPath`, `observacoes`, todos opcionais): lê o diff ou o commit e a issue, pergunta só o que falta numa rodada, faz o deploy ou confere o bundle, roda os cenários pela Validação de API e salva a evidência única com a tabela-resumo. Termina com o texto pronto para colar na issue, sem publicar.
+*   **`planejar_teste_jira`** (`issueKey` obrigatório, `projectPath`): lê a issue e o código e devolve contexto, cenários, pré-requisitos, SELECTs, o roteiro de tools e as perguntas em aberto. Não executa nada.
+*   **`help_get_how_to`** (só leitura): responde "como posso gerar evidência?" ou "como planejo o teste de uma issue?" (`topico`: `gerar_evidencia`, padrão, ou `planejar_teste`). Confere agora, nesta máquina, cada pré-requisito (Karaf rodando, JDK do build, perfil de deploy, conexão de banco, token do Jira, cenários salvos) como `ok`, `falta` ou `opcional`, com como resolver, e devolve o passo a passo e exemplos de pedido.
+*   **`workflow_get_guide`** (só leitura): devolve o mesmo texto dos prompts, para clientes que não listam prompts MCP.
+*   **`jira_get_issue`** (só leitura): resumo, tipo, status, descrição, campos customizados com texto (critérios de aceite), issue pai, subtarefas, vínculos e os últimos comentários de uma issue. Usa o token do Jira de Configurações.
+
+Para clientes que usam `SKILL.md` (Copilot CLI, Claude Code, Cursor), copie as pastas de [docs/skills/](skills/) para a pasta de skills do cliente, por exemplo `~/.copilot/skills/` ou `~/.claude/skills/`. Cada skill só chama `workflow_get_guide`, então o roteiro acompanha a versão do Hub.
