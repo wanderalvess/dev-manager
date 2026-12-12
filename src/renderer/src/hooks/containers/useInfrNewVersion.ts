@@ -32,11 +32,13 @@ export interface InfrNewVersionForm {
   dryRun: string;
   /** '1' = clonar sem mudar nada: mesma versão da origem, sem catálogo da 801 nem troca de feature */
   clone: string;
+  /** Pasta da distro com a CA do proxy de inspeção SSL (vazio = sem CA extra) */
+  caCertsDir: string;
 }
 
 const EMPTY: InfrNewVersionForm = {
   from: '', version: '', name: '', dbMode: 'clone', dbSource: '', dbContainer: '',
-  oraclePort: '', wtaPort: '', wshPort: '', wshJar: '', originWtaUrl: '', dryRun: '', clone: ''
+  oraclePort: '', wtaPort: '', wshPort: '', wshJar: '', originWtaUrl: '', dryRun: '', clone: '', caCertsDir: ''
 };
 
 /** Portas livres para um clone (as da versão estão com a origem); null fora do modo clone. */
@@ -152,7 +154,8 @@ export function useInfrNewVersion(distro?: string, infrPath?: string, onGenerate
     oraclePort: toPort(form.oraclePort),
     wtaPort: toPort(form.wtaPort),
     wshPort: toPort(form.wshPort),
-    tagImage: clone ? preview?.clone?.tagFrom : undefined
+    tagImage: clone ? preview?.clone?.tagFrom : undefined,
+    caCertsDir: form.caCertsDir.trim() || undefined
   };
   const command = buildNewVersionEnvCommand({ ...newEnv, version: form.version });
   const canPreview = isValidWinthorVersion(form.version) && isValidEnvName(form.from) && !busy;

@@ -11,6 +11,7 @@ import { runCopilotCli } from './copilotCli';
 import { ConfigService } from './ConfigService';
 import { DocsIndexService } from './DocsIndexService';
 import { isSafeUrl } from '../utils/security';
+import { describeFetchCause, isCertificateErrorCode } from '../utils/systemCa';
 import type { AiUsageService } from './AiUsageService';
 
 export class LlmService {
@@ -547,14 +548,24 @@ export class LlmService {
     }
 
     const errMsg = err?.message || String(err);
+    const cause = describeFetchCause(err);
+    if (isCertificateErrorCode(cause.code)) {
+      return {
+        success: false,
+        message:
+          `Certificado TLS não confiável (${cause.code}). A rede provavelmente faz inspeção SSL com uma CA corporativa. ` +
+          'Exporte a CA raiz (Base64 .cer), defina a variável de ambiente NODE_EXTRA_CA_CERTS com o caminho dela e reinicie o Hub.'
+      };
+    }
     if (errMsg.includes('ECONNREFUSED') || errMsg.includes('fetch failed')) {
+      const detail = cause.code || cause.message ? ` Causa: ${[cause.code, cause.message].filter(Boolean).join(' - ')}.` : '';
       const hint =
         config.provider === 'ollama'
           ? ' Não foi possível conectar ao Ollama em ' + (config.baseUrl || 'http://localhost:11434') + '. O serviço está ativo?'
           : ' Falha ao conectar ao servidor. Verifique a URL e sua conexão de rede.';
       return {
         success: false,
-        message: hint
+        message: hint + detail
       };
     }
 

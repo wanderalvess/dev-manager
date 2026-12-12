@@ -1,6 +1,6 @@
 # Plano: diagnosticar a queda de um WTA do INFR-Docker sem depender de investigação manual
 
-Status: rascunho para decisão. Nada disto está implementado.
+Status: fases 1 a 3 implementadas (commits `70700f25` e `ccefef7c`; caixas abaixo não foram marcadas na época). A fase 4 é do INFR-Docker. Decisões usadas: D1 só comando para copiar.
 
 ## 1. Contexto: o que aconteceu em 2026-12-08
 

@@ -197,7 +197,7 @@ export class KarafService {
     onChunk: ChunkHandler = () => {},
     onSpawn?: (child: ChildProcess) => void
   ): Promise<{ code: number; stdout: string; stderr: string }> {
-    return deployOps.runMavenBuild(projectPath, skipTests, onChunk, onSpawn);
+    return deployOps.runMavenBuild(projectPath, skipTests, onChunk, onSpawn, this.configService.getSettings().jdkPath);
   }
 
   public async buildAndDeployMaven(

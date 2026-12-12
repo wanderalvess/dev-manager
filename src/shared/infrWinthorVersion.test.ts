@@ -57,6 +57,17 @@ describe('versão do WinThor nos scripts do INFR-Docker', () => {
     expect(buildNewVersionEnvCommand({ version: 'quarenta', name: 'develop', from: 'master' })).toBeNull();
   });
 
+  it('pasta da CA do proxy: exporta CA_CERTS_DIR antes do script, só com caminho seguro', () => {
+    expect(buildNewVersionEnvCommand({ version: '40', name: 'develop', from: 'master', caCertsDir: '/opt/ca-certs/' })).toBe(
+      'export CA_CERTS_DIR=/opt/ca-certs && ./new_version_env.sh --version 40 --name develop --from master'
+    );
+    expect(buildNewVersionEnvCommand({ version: '40', name: 'develop', from: 'master', caCertsDir: '  ' })).toBe(
+      './new_version_env.sh --version 40 --name develop --from master'
+    );
+    expect(buildNewVersionEnvCommand({ version: '40', name: 'develop', from: 'master', caCertsDir: '/opt/ca; rm -rf /' })).toBeNull();
+    expect(buildNewVersionEnvCommand({ version: '40', name: 'develop', from: 'master', caCertsDir: 'certs' })).toBeNull();
+  });
+
   it('clone de imagem fora do padrão: marca a imagem da origem antes do script, só se o nome for seguro', () => {
     expect(buildNewVersionEnvCommand({ version: '40', name: 'test', from: 'master', tagImage: 'linux-winthor:1.93-debian' })).toBe(
       '{ docker image inspect linux-winthor:40-debian >/dev/null 2>&1 || docker tag linux-winthor:1.93-debian linux-winthor:40-debian; } && ./new_version_env.sh --version 40 --name test --from master'

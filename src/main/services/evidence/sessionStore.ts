@@ -5,8 +5,15 @@ import { buildSessionId, isValidSessionId, sanitizeLinks, type EvidenceLink, typ
 import type { EvidenceServiceDeps } from './dependencies';
 import { runSessionCreationTransaction } from './sessionCreationTransaction';
 import { text } from './evidenceUtils';
+import { sanitizeChecklist } from '../../../shared/evidenceDevContext';
 
 const SESSION_FILE = 'session.json';
+
+/** Só guarda chave de ciclo do Zephyr válida (PROJ-C123), em maiúsculas. */
+const cycleKeyOf = (raw: unknown): string | undefined => {
+  const key = typeof raw === 'string' ? raw.trim().toUpperCase() : '';
+  return /^[A-Z][A-Z0-9_]{1,20}-C\d{1,9}$/.test(key) ? key : undefined;
+};
 
 export class EvidenceSessionStore {
   constructor(private readonly deps: EvidenceServiceDeps) {}
@@ -34,6 +41,11 @@ export class EvidenceSessionStore {
     return session;
   }
 
+  private checklistField(raw: unknown): { checklist?: EvidenceSession['checklist'] } {
+    const checklist = sanitizeChecklist(raw, () => crypto.randomUUID());
+    return checklist.length ? { checklist } : {};
+  }
+
   private linksField(raw: unknown): { links?: EvidenceLink[] } {
     const links = sanitizeLinks(raw, () => crypto.randomUUID());
     return links.length ? { links } : {};
@@ -57,7 +69,11 @@ export class EvidenceSessionStore {
       kind: input.kind === 'qa' ? 'qa' : 'dev',
       tester: text(input.tester, 80),
       environment: text(input.environment, 500),
+      objective: text(input.objective, 4000),
+      precondition: text(input.precondition, 4000),
+      cycleKey: cycleKeyOf(input.cycleKey),
       ...this.linksField(input.links),
+      ...this.checklistField(input.checklist),
       steps: [],
       videos: [],
       createdAt: iso,
@@ -114,6 +130,10 @@ export class EvidenceSessionStore {
       kind: source.kind,
       tester: source.tester,
       environment: source.environment,
+      objective: source.objective,
+      precondition: source.precondition,
+      cycleKey: source.cycleKey,
+      checklist: source.checklist?.map((c) => ({ ...c, done: false })),
       links: source.links
     });
   }
@@ -125,6 +145,14 @@ export class EvidenceSessionStore {
     if (patch.kind !== undefined && (patch.kind === 'qa' || patch.kind === 'dev')) session.kind = patch.kind;
     if (patch.tester !== undefined) session.tester = text(patch.tester, 80);
     if (patch.environment !== undefined) session.environment = text(patch.environment, 500);
+    if (patch.objective !== undefined) session.objective = text(patch.objective, 4000);
+    if (patch.precondition !== undefined) session.precondition = text(patch.precondition, 4000);
+    if (patch.cycleKey !== undefined) session.cycleKey = cycleKeyOf(patch.cycleKey);
+    if (patch.checklist !== undefined) {
+      const checklist = sanitizeChecklist(patch.checklist, () => crypto.randomUUID());
+      if (checklist.length) session.checklist = checklist;
+      else delete session.checklist;
+    }
     if (patch.links !== undefined) {
       const links = sanitizeLinks(patch.links, () => crypto.randomUUID());
       if (links.length) session.links = links;

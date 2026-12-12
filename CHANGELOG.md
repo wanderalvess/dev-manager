@@ -4,6 +4,88 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.101.1] - 2026-12-11
+### Corrigido
+- **CI**: o lint (`no-irregular-whitespace`) falhava no `verify` do 1.101.0 por um caractere BOM escrito de verdade em `localWshInstall.ts` e no teste; agora é o escape `\uFEFF`. Sem mudança de comportamento.
+
+## [1.101.0] - 2026-12-11
+### Adicionado
+- **Formulário do WSH sugere o banco do WTA instalado** (Ambiente WinThor → Local): host, porta, serviço e usuário vêm do `core.data.json` do WTA (nunca a senha), em vez do 1521 padrão que erra em Oracle de Docker/WSL.
+- **Falha conhecida 18 no Ambiente WinThor (Docker)**: o catálogo da IA reconhece o WTA que se desliga pelo endereço gravado em `PCPARAMFILIAL` (`IPMOBILE`) e orienta a conferência, com o SQL só para copiar e só em teste com backup.
+
+### Corrigido
+- **Instalação do WTA sem telas**: reinicia o serviço logo depois de acertar o endereço no banco, em vez de esperar 6 minutos pela API.
+- **Verificar, espera da subida e pós-check do ambiente em Docker**: a API do WTA agora é provada com um POST no login (só 200, 400, 401, 403 ou 422 contam); GET e OPTIONS davam 405 com o WTA pela metade e apareciam como "no ar".
+- **Formulário do WSH**: host e porta guardados só contam como escolha da pessoa quando saem do padrão, para uma instalação recusada com 1521 não impedir a sugestão do banco do WTA.
+
+## [1.100.0] - 2026-12-11
+### Adicionado
+- **Instalação do WTA sem telas que realmente sobe** (Ambiente WinThor → Local): o Hub confere se o banco responde antes de instalar (pelo alias do `tnsnames.ora` ou pelo host e porta digitados), troca o `$serverhost` que o instalador deixa em `PCPARAMFILIAL` (`IPMOBILE` e `URL_MENSAGEIRO`) e espera a API de login responder, reiniciando o serviço WinThor até 2 vezes se ela travar na subida. O endereço padrão do servidor é `localhost`, com campo para informar outro. Sem essa troca o WTA se desligava sozinho e o login dava 404.
+- **Aviso quando o banco do WSH não responde**: o checklist do ambiente local confere o host e a porta da URL do `dbConfig.properties` e explica que o Oracle em Docker ou WSL costuma usar outra porta que 1521. A instalação do WSH sem telas recusa instalar com o banco fora do ar.
+
+### Alterado
+- **API Studio mais parecido com o Postman**: o seletor *Ambiente* e o botão *Variáveis* agora ficam no topo da tela, e o botão abre uma tabela para editar `host`, `port`, `LOGIN`, `SENHA`, `TOKEN` e o que mais o ambiente precisar (ativar, mascarar segredos, duplicar e excluir ambiente, tudo salvo na hora). Abaixo da URL, a linha *Envia para* mostra o endereço depois de trocar as variáveis e marca em laranja as que estão sem valor; o clique numa delas abre a tabela já nela. O erro de conexão recusada ganhou o atalho *Conferir host e porta nas variáveis do ambiente*. A requisição tem nome editável e mostra a coleção; *Salvar* cria a coleção *Minhas requisições* quando não existe nenhuma. A resposta aparece embaixo da requisição, e `Enter` na URL envia.
+- **Abertura refeita**: agora é uma cena só no centro da tela. A luz do tema acende, um risco de luz atravessa, o logo pousa e se monta, o nome sobe como letreiro e uma barra fina mostra as áreas ficando prontas. No fim a cena se desfaz por cima da tela seguinte em vez de cortar. Dura cerca de 2,7 segundos para quem já usa o Hub (3,9 na primeira vez) e `Esc` continua pulando. Ficou mais leve: só movimento e transparência, sem desfoque, sem a órbita girando ao fundo e sem a lista de seis linhas se redesenhando.
+- **Tela de início redesenhada**: em janela larga (1440px ou mais) são dois planos. À esquerda ficam a hora em destaque, a saudação com o resumo do dia e o botão *Entrar no Hub*; à direita, um painel único com os mesmos cartões, separados por um fio em vez de caixas soltas. Em janela menor a saudação vira uma faixa em cima do painel. Os cartões perderam o desfoque de fundo e o painel entra de uma vez, o que deixa a troca com a abertura fluida.
+
+### Corrigido
+- A leitura dos serviços do Windows não falha mais numa máquina sem o serviço `WinThor` (o PowerShell saía com código 1).
+
+## [1.99.0] - 2026-12-11
+### Adicionado
+- **LYNN (TOTVS) no Assistente IA**: preset pronto, primeiro da lista e marcado como TOTVS, com o Proxy da LYNN (`https://proxy.lynn.totvs.ai`, compatível com a OpenAI) e `gpt-4o-mini`. A chave é informada em Configurações. A Central de Ajuda explica a configuração.
+- **Roteiros de evidência para o assistente**: o MCP ganhou os prompts `evidencia_dev` e `planejar_teste_jira`. O primeiro lê o diff ou o commit e a issue, pergunta só o básico e vai do deploy à evidência. O segundo lê a issue e o código e monta cenários, pré-requisitos e o roteiro de tools, sem executar nada. Para clientes sem prompts MCP, `workflow_get_guide` devolve o mesmo texto e há skills prontas em `docs/skills/`.
+- **`help_get_how_to` no MCP**: quando alguém pergunta "como posso gerar evidência?", o assistente devolve o que precisa, confere na hora o que já está pronto (Karaf, JDK, perfil de deploy, banco, Jira) com como resolver o que falta, e o passo a passo.
+- **`jira_get_issue` no MCP**: lê uma issue (descrição, critérios de aceite, vínculos e comentários), só leitura.
+- **Tabela-resumo na evidência da Validação de API**: a evidência única com várias execuções termina no passo *Resumo dos cenários*, com uma linha por cenário. `summaryColumns` acrescenta colunas como o número do pedido ou o valor de uma regra de banco (ex.: NUMLOTE).
+- **Evidência: ciclo inteiro do Zephyr**: importa todos os casos de um ciclo de uma vez, com uma evidência por caso.
+- **Evidência: abrir bug no Jira pelo passo reprovado**: cria a subtarefa pela API do Jira, sem IA, com o rascunho montado da evidência, os campos obrigatórios lidos do projeto, o print e o vídeo anexados e o bug vinculado ao passo e ao resultado do Zephyr. O QA escolhe entre um bug com todos os passos reprovados ou um bug por passo. Também vale para evidências de desenvolvimento.
+- **Evidência de desenvolvimento mais completa**: *Preencher do ambiente* traz o projeto Git (branch, último commit, pendências), os bancos cadastrados e o Karaf. O checklist de entrega é editável e aparece no relatório, no comentário do Jira e na descrição do PR. O passo anexa o log do Karaf e o SQL capturado pelo Statement Tracer no intervalo do passo.
+- **Evidência: imagem colada ou arrastada vira passo**: Ctrl+V (recorte do Win+Shift+S), arrastar ou *Imagem do computador* criam um passo com o print.
+
+### Corrigido
+- **Relatórios de evidência**: imagem inválida não cria mais um passo vazio sem aviso; token digitado à mão numa requisição fica mascarado no relatório e no comentário do Jira; no PDF, o cabeçalho do passo não se separa do print e bloco curto não é cortado; a caixa *Pendentes* ficou legível; o status voltou a aparecer em português e a gravação de cliques está liberada nas evidências de desenvolvimento.
+- **Copilot CLI "não encontrado" com Node fora do padrão**: o Hub só procurava o Copilot CLI em `%APPDATA%\npm`. Com o Node instalado em outra pasta (ex.: `C:\Program Files\node-v22`, onde fica o `npm prefix -g`), o terminal abria o `copilot`, mas o Hub dizia que não estava instalado. Agora ele procura também no prefixo do npm e nas pastas do PATH, como o terminal.
+- **IA atrás de proxy com inspeção SSL**: o *Testar conexão* do provedor de IA (ex.: Proxy da LYNN em `https://proxy.lynn.totvs.ai`) falhava com "Falha ao conectar ao servidor" porque o Node não confiava na CA corporativa. O app, o servidor web e o MCP passam a confiar também nos certificados raiz do Windows, sem desligar a validação TLS. Quando a conexão falha, a mensagem agora mostra a causa real (código e detalhe) e, para erro de certificado, sugere `NODE_EXTRA_CA_CERTS`.
+
+## [1.98.0] - 2026-12-09
+### Adicionado
+- **Tela de início sem Jira**: o primeiro cartão ganhou *Retomar*, com os repositórios que têm alterações sem commit (o clique abre o Git), e os atalhos dos módulos agora trazem ícone e uma linha dizendo o que cada um faz. Numa semana ainda sem automações, *Sua semana* troca o gráfico zerado por sugestões de por onde começar, com o tempo que cada tarefa costuma levar à mão (estimativa). Sem ambiente WinThor, *Criar um ambiente* leva à tela WinThor & WSL. O cartão *Jira · opcional* convida a ligar o Jira e some de vez no X.
+- **Assistente INFR: CA do proxy ao criar ambiente de nova versão**: o campo *Pasta da CA do proxy (opcional)* recebe o caminho na distro com o certificado raiz da rede (`*.crt`, `*.pem` ou `*.cer`). O comando gerado exporta `CA_CERTS_DIR`, e o WTA e o WSH importam a CA no truststore a cada boot. Use quando a rede faz inspeção SSL; exige a imagem com o entrypoint novo do INFR-Docker.
+- **Clima já ligado em Goiânia**: quem nunca escolheu cidade vê o clima de Goiânia. *Trocar cidade* muda o lugar, salvar o campo vazio desliga, e o link *Clima desligado · ligar* no rodapé religa. Só o nome da cidade vai para o Open-Meteo.
+
+### Alterado
+- **Abertura mais calma**: dura cerca de 3 segundos para quem já usa o Hub (antes, 2) e segura a tela pronta por meio segundo antes de trocar. O brilho do logo deixou de ser cortado no meio. `Esc` continua pulando.
+- **Fontes do Hub**: Plus Jakarta Sans e JetBrains Mono passam a ser de fato as fontes da interface e vêm dentro do aplicativo, sem depender do Google Fonts (funciona offline e atrás de proxy).
+- **Menu lateral**: o atalho `Alt+N` aparece só no item sob o mouse, e os nomes compridos (*Catálogo de Rotinas*, *Documentação Semântica*) deixaram de ser cortados.
+
+### Corrigido
+- **Tela de início**: a grade não troca mais de desenho quando a resposta do Jira chega, e uma falha na leitura do Jira deixou de ficar em "Lendo suas issues..." para sempre. Sem Jira, os cartões têm a altura do conteúdo em vez de esticarem em branco.
+- **Troca de tema**: o texto levava mais de um segundo para chegar à cor nova; agora muda junto com o fundo.
+- **WinThor & WSL em janela estreita**: a topologia passa a duas colunas quando falta largura, e os selos *PARADO* e *NÃO CRIADO* não saem mais dos cartões.
+- **Ambiente Dev**: etapa desativada fica marcada por borda tracejada e nome riscado, sem apagar os botões *Subir* e *Parar*, que continuam clicáveis.
+- **Deploy e Logs**: *Marcar todas*, *Montar fila* e *Editar etapas* ficaram mais fáceis de clicar, e o texto de exemplo da busca de logs não é mais cortado.
+
+## [1.97.1] - 2026-12-09
+### Corrigido
+- **"Obtido" completo nas regras de API**: o valor obtido de cada regra era cortado em 160 caracteres (ex.: a mensagem de erro terminava em `detailedMessage:…`). Agora guarda até 2.000, e o passo da evidência aceita até 10.000 caracteres no esperado e no obtido. Vale para execuções novas: as antigas já foram gravadas abreviadas.
+
+## [1.97.0] - 2026-12-09
+### Adicionado
+- **Complementos para a integração do PDV**: em *Ambiente WinThor → Local (Windows) → Assistente do ambiente*, um bloco novo mostra se o SiTef de demonstração, o Servidor de Faturamento (2099) e os serviços do PDVSync estão instalados e instala cada um sem telas. Clique em *Escolher arquivo e instalar* e aponte o arquivo que você recebeu do time (não há endereço público para baixar). Do PDVSync o Hub confere antes o Node.js 16+ e o .NET 6, copia o pacote para `C:\PdvSync` e roda o roteiro de serviços dele. Ao terminar, o Hub lista o que ainda fica com você (token do SiTef, variáveis de ambiente e inquilino do PDVSync, atualização de estruturas do 2099). O PDV Omni fica de fora: ele é instalado pelo BUS. Precisa do Hub como administrador.
+- **Ambiente WinThor local no Windows** (já estava no aplicativo desde a 1.96.0, sem ter sido anunciado): a tela *WinThor & WSL* passou a se chamar *Ambiente WinThor* e o seletor de ambiente tem a opção *Local (Windows)*, para quem roda Oracle, WTA e WSH como serviços do Windows. Nela dá para ver o estado de cada peça, ligar tudo na ordem (banco, WTA, WSH), ligar só o banco (para quem sobe o WTA pelo `karaf.bat`), parar, e ligar ou parar cada peça pelo cartão.
+- **Assistente do ambiente local**: confere o que está instalado no Windows (serviços, pasta e portas do WTA, `tnsnames.ora`, configuração do WSH) e diz o que falta.
+- **Instalar o WTA e o WSH pelo Hub**: sem WTA ou WSH instalado, o assistente pede só o que o instalador pediria (banco, loja, empresa, portas e pasta) e instala sem telas com o instalador oficial, ou abre o instalador e mostra o que digitar em cada tela. Os dados ficam lembrados nas Configurações; a senha do banco vem de uma conexão salva em *Banco de Dados* ou é digitada na hora.
+- **Atualizar o WSH local**: o assistente baixa o instalador da versão escolhida, troca o jar com o serviço parado, guarda o anterior ao lado e permite voltar a ele.
+
+### Alterado
+- **Instalação do WSH sem telas confere o instalador antes de rodar**: versões antigas do instalador (a 1.35, por exemplo) pedem dados diferentes. Nesse caso o Hub avisa e manda usar *Baixar e abrir o instalador*, em vez de tentar e falhar.
+
+## [1.96.1] - 2026-12-09
+### Corrigido
+- **Relatório de evidências de API mais legível**: o corpo da requisição e da resposta aparece como JSON formatado (antes vinha como texto JSON escapado, cheio de `\n` e `\"`). No PDF, uma prova grande não pula mais inteira para a página seguinte deixando um espaço em branco.
+- **Evidências de API pelo MCP mais enxutas**: `qa_save_scenario_run_as_evidence` cria um passo por execução, com as regras listadas no esperado e no obtido (✔/✘), em vez de um passo por regra repetindo a mesma prova.
+
 ## [1.96.0] - 2026-12-09
 ### Adicionado
 - **Guia "Montagem do ambiente WinThor" na Ajuda**: em *Ajuda → Guias passo a passo*, o passo a passo de montar o ambiente (Oracle e WinThor por chamado, WTA, WSH com as rotinas 2650 e 2660, SiTef, PDV Omni, servidor 2099 e PDVSync), a primeira venda e uma tabela de onde baixar cada peça. É feito a partir dos documentos do time; senhas e segredos ficam de fora. O nível de log (TRACE) do Karaf entra a partir dos documentos do próprio Hub; apontar o Karaf para outro banco ainda não está coberto. O mesmo conteúdo está em `docs/MANUAL.md`.

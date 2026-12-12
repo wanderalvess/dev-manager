@@ -106,6 +106,17 @@ export const InfrNewVersionAdjust: React.FC<{ s: InfrNewVersionState; open: bool
 
           <InfrEnvConfigSection s={s} />
 
+          <div>
+            <label htmlFor="nv-ca" className={LABEL}>
+              Pasta da CA do proxy (opcional)
+            </label>
+            <input id="nv-ca" value={form.caCertsDir} onChange={(e) => update('caCertsDir', e.target.value)} placeholder="/opt/ca-certs" className={INPUT} />
+            <p className={HELP}>
+              Caminho na distro com o certificado raiz da rede (*.crt, *.pem ou *.cer, impressão digital conferida com a TI). O WTA e o WSH importam no
+              truststore a cada boot; use quando a rede faz inspeção SSL. Exige a imagem com o entrypoint novo do INFR-Docker.
+            </p>
+          </div>
+
           {!s.clone && (
           <div className="space-y-3 pt-1">
             <p className="text-xs font-semibold text-foreground">Avançado</p>

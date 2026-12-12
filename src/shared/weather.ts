@@ -1,8 +1,18 @@
 /**
- * Clima da tela de início, pelo Open-Meteo (gratuito, sem chave). Só o NOME DA CIDADE que a pessoa digitou sai da
- * máquina, e só se ela informar uma: sem cidade, nada é consultado. Aqui ficam a validação, as URLs e a leitura das
- * respostas; quem faz a chamada é o WeatherService (o renderer não pode chamar sites de fora, por causa do CSP).
+ * Clima da tela de início, pelo Open-Meteo (gratuito, sem chave). Só o NOME DA CIDADE sai da máquina: a que a pessoa
+ * escolheu ou, enquanto ela não escolher, a padrão (DEFAULT_START_CITY). Com a cidade vazia, nada é consultado. Aqui
+ * ficam a validação, as URLs e a leitura das respostas; quem faz a chamada é o WeatherService (o renderer não pode
+ * chamar sites de fora, por causa do CSP).
  */
+
+/** Cidade do clima para quem nunca escolheu uma. */
+export const DEFAULT_START_CITY = 'Goiânia';
+
+/**
+ * Cidade em uso: a gravada nas configurações; sem nenhuma gravada (instalação nova ou anterior ao clima), a padrão.
+ * String vazia é escolha da pessoa (clima desligado) e continua vazia.
+ */
+export const resolveStartCity = (saved: string | undefined | null): string => (saved === undefined || saved === null ? DEFAULT_START_CITY : saved.trim());
 
 export type WeatherIcon = 'sun' | 'partly' | 'cloud' | 'fog' | 'drizzle' | 'rain' | 'snow' | 'storm';
 

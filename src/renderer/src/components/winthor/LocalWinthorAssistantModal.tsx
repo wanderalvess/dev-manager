@@ -6,6 +6,8 @@ import { useLocalWshUpdate } from '../../hooks/containers/useLocalWshUpdate';
 import { LocalWshUpdatePanel } from './LocalWshUpdatePanel';
 import { useLocalWtaInstall } from '../../hooks/containers/useLocalWtaInstall';
 import { LocalWtaInstallPanel } from './LocalWtaInstallPanel';
+import { useLocalExtras } from '../../hooks/containers/useLocalExtras';
+import { LocalExtrasPanel } from './LocalExtrasPanel';
 import { buildLocalChecklist, localChecklistSummary, LOCAL_DOWNLOADS_URL, LOCAL_WSH_UPDATE_STEPS, type LocalCheckState } from '../../../../shared/localWinthorChecklist';
 
 const STATE_ICON: Record<LocalCheckState, React.ReactNode> = {
@@ -34,6 +36,7 @@ export const LocalWinthorAssistantModal: React.FC<LocalWinthorAssistantModalProp
   const { refresh } = local;
   const wsh = useLocalWshUpdate(open && Boolean(local.status?.supported), () => void refresh());
   const wta = useLocalWtaInstall(open && Boolean(local.status?.supported), () => void refresh());
+  const extras = useLocalExtras(open && Boolean(local.status?.supported));
   // Some ao instalar; continua à vista enquanto mostra o resultado de uma instalação recém-feita
   const showWtaInstall = wta.available && (!wta.info?.installed || Boolean(wta.result));
 
@@ -47,7 +50,7 @@ export const LocalWinthorAssistantModal: React.FC<LocalWinthorAssistantModalProp
       description="Confere o que está instalado neste Windows e diz o que falta. O Hub não instala o banco; instala o WTA pelo instalador oficial e, do WSH, baixa o instalador e atualiza a versão."
       footer={
         <div className="flex items-center justify-between gap-2 w-full">
-          <button type="button" onClick={() => { void local.refresh(); void wsh.reload(); void wta.reload(); }} disabled={local.loading} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-sm font-medium text-foreground cursor-pointer disabled:opacity-50">
+          <button type="button" onClick={() => { void local.refresh(); void wsh.reload(); void wta.reload(); void extras.reload(); }} disabled={local.loading} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-sm font-medium text-foreground cursor-pointer disabled:opacity-50">
             <RefreshCw className={`w-3.5 h-3.5 ${local.loading ? 'animate-spin' : ''}`} /> Conferir de novo
           </button>
           <button type="button" onClick={onClose} className="h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-semibold cursor-pointer">
@@ -108,6 +111,8 @@ export const LocalWinthorAssistantModal: React.FC<LocalWinthorAssistantModalProp
                 </ol>
               </section>
             )}
+
+            {extras.available && <LocalExtrasPanel extras={extras} />}
           </>
         )}
       </div>

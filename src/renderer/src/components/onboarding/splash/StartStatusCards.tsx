@@ -2,7 +2,8 @@ import React from 'react';
 import type { StartScreenData } from './useStartScreenData';
 import { ENV_STATE_LABEL, envState, formatSaved, formatUptime, type EnvState } from './startScreenUtils';
 import { formatHours, weekBars } from './startHomeUtils';
-import { START_CARD, START_EYEBROW, START_ROW } from './startCardStyles';
+import { START_CARD, START_EYEBROW, START_LINK, START_ROW } from './startCardStyles';
+import { StartWeekSuggestions } from './StartInviteCards';
 
 const STATE_DOT: Record<EnvState, string> = {
   up: 'bg-success',
@@ -34,9 +35,11 @@ const ServicePill: React.FC<{ label: string; state?: string }> = ({ label, state
 
 export const StartEnvCard: React.FC<{
   data: StartScreenData;
+  onOpenTab?: (tab: string) => void;
   className?: string;
-}> = ({ data, className = '' }) => {
+}> = ({ data, onOpenTab, className = '' }) => {
   const envs = data.envs ?? [];
+  const canCreate = !!onOpenTab && !data.disabledModules.includes('winthor');
   const states = envs.map(envState);
   const upCount = states.filter((s) => s === 'up').length;
   return (
@@ -57,6 +60,11 @@ export const StartEnvCard: React.FC<{
           <p className="m-0 text-xs text-muted-foreground leading-relaxed">
             Não há ambiente WinThor nesta máquina, ou o WSL está desligado.
           </p>
+          {canCreate && (
+            <button type="button" onClick={() => onOpenTab?.('winthor')} className={START_LINK}>
+              Criar um ambiente <span aria-hidden="true">→</span>
+            </button>
+          )}
         </div>
       ) : (
         <ul className="m-0 p-0 list-none flex flex-col gap-1.5 min-w-0">
@@ -168,12 +176,22 @@ const compactHours = (seconds: number): string => {
 
 export const StartWeekCard: React.FC<{
   data: StartScreenData;
+  onOpenTab?: (tab: string) => void;
   className?: string;
-}> = ({ data, className = '' }) => {
+}> = ({ data, onOpenTab, className = '' }) => {
   const jiraOn = !!data.jira?.success;
   const { bars, unit } = weekBars(new Date(), data.jira, data.week?.days ?? null);
   const runs = data.week?.summary.totalRuns ?? 0;
   const barValue = (v: number) => (v <= 0 ? '' : unit === 'hours' ? compactHours(v) : `${v}`);
+  // Semana sem nenhuma automação e sem Jira: o gráfico zerado parecia quebrado; no lugar, por onde começar
+  if (onOpenTab && !jiraOn && !data.usageOff && data.week && runs === 0) {
+    return (
+      <article aria-label="Sua semana" className={`${START_CARD} ${className}`}>
+        <span className={START_EYEBROW}>Sua semana</span>
+        <StartWeekSuggestions disabledModules={data.disabledModules} onOpenTab={onOpenTab} />
+      </article>
+    );
+  }
   return (
     <article aria-label="Sua semana" className={`${START_CARD} @container ${className}`}>
       <div className="flex items-center justify-between gap-2">

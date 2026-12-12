@@ -70,7 +70,7 @@ export const ProfileStepper: React.FC<ProfileStepperProps> = ({
             )}
             <div
               className={`flex items-center gap-1.5 shrink-0 ${
-                step.enabled === false ? 'opacity-40 grayscale' : ''
+                step.enabled === false ? 'grayscale line-through decoration-muted-foreground' : ''
               }`}
               title={`${stepNum}. ${step.name}${step.port ? ` — porta ${step.port} ${isPortUp ? 'ativa' : 'inativa'}` : ` — ${step.type}`}`}
             >

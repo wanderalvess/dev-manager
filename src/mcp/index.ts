@@ -18,9 +18,9 @@ const mcpRepoRoot = path.resolve(__mcpDirname, '../..');
 const appVersion = (() => {
   if (typeof __DEV_MANAGER_VERSION__ === 'string') return __DEV_MANAGER_VERSION__;
   try {
-    return JSON.parse(fs.readFileSync(path.join(mcpRepoRoot, 'package.json'), 'utf-8')).version || '1.96.0';
+    return JSON.parse(fs.readFileSync(path.join(mcpRepoRoot, 'package.json'), 'utf-8')).version || '1.101.1';
   } catch {
-    return '1.96.0';
+    return '1.101.1';
   }
 })();
 import { ConfigService } from '../main/services/ConfigService';
@@ -60,6 +60,9 @@ import { registerAuthLockoutTools } from './tools/authLockoutTools';
 import { registerApiScenarioTools } from './tools/apiScenarioTools';
 import { registerScenarioHistoryTools } from './tools/scenarioHistoryTools';
 import { registerScenarioEvidenceTools } from './tools/scenarioEvidenceTools';
+import { registerJiraTools } from './tools/jiraTools';
+import { registerHowToTools } from './tools/howToTools';
+import { registerWorkflowPrompts } from './prompts/workflowPrompts';
 import { ScenarioHistoryService } from '../main/services/ScenarioHistoryService';
 import { ScenarioEvidenceService } from '../main/services/ScenarioEvidenceService';
 import { EvidenceService } from '../main/services/EvidenceService';
@@ -82,6 +85,9 @@ import { analyzeExplainPlan } from '../main/services/explainAnalyzer';
 import { isReadOnlySql } from '../shared/sqlSplitUtils';
 import { annotationsFor, getMcpMode, isToolAllowed } from './toolSafety';
 import type { AppSettings, BackupConfig, BackupWebhookConfig, DatabaseConnectionConfig, DeployProfile } from '../shared/types';
+import { trustSystemCertificates } from '../main/utils/systemCa';
+
+trustSystemCertificates();
 
 // --- Composição dos serviços (mesma ordem usada em src/server/index.ts e src/main/index.ts) ---
 const configService = new ConfigService();
@@ -2571,11 +2577,13 @@ registerWshTools(server, { wshUpdateService: new WshUpdateService(async () => (a
 registerAuthLockoutTools(server, { authLockoutTestService: new AuthLockoutTestService(configService), ok, fail });
 
 // --- Validação de API: status e campos do JSON confrontados com o esperado ---
-registerApiScenarioTools(server, { apiScenarioService: new ApiScenarioService(configService, databaseService), ok, fail });
+const apiScenarioService = new ApiScenarioService(configService, databaseService);
+registerApiScenarioTools(server, { apiScenarioService, ok, fail });
 const scenarioHistoryService = new ScenarioHistoryService(configService);
 registerScenarioHistoryTools(server, { scenarioHistoryService, ok, fail });
+const evidenceRootDir = path.join(path.dirname(configService.getConfigFilePath()), 'evidencias');
 const evidenceService = new EvidenceService({
-  rootDir: path.join(path.dirname(configService.getConfigFilePath()), 'evidencias'),
+  rootDir: evidenceRootDir,
   getSettings: () => configService.getSettings(),
   fetchImpl: fetch,
   renderPdf: async () => {
@@ -2584,6 +2592,15 @@ const evidenceService = new EvidenceService({
 });
 const scenarioEvidenceService = new ScenarioEvidenceService(configService, scenarioHistoryService, evidenceService);
 registerScenarioEvidenceTools(server, { scenarioEvidenceService, ok, fail });
+registerJiraTools(server, { evidenceService, ok, fail });
+registerWorkflowPrompts(server);
+registerHowToTools(server, {
+  getSettings: () => configService.getSettings(),
+  isKarafRunning: (port) => karafService.isKarafRunning(port),
+  countApiScenarios: async () => (await apiScenarioService.list()).length,
+  evidenceDir: evidenceRootDir,
+  ok
+});
 
 // --- Rotina 801: Catálogo Oficial e Instalação de Serviços Web ---
 server.registerTool(

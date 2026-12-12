@@ -692,7 +692,7 @@ export interface AppSettings {
   usageReport?: UsageReportSettings;
   /** Só leitura: o servidor devolve se há chave do Portal salva (a chave em si nunca volta). */
   hasUsageReportKey?: boolean;
-  /** Cidade do clima da tela de início; vazia = clima desligado (nada é consultado) */
+  /** Cidade do clima da tela de início; ausente = a padrão (DEFAULT_START_CITY); vazia = clima desligado (nada é consultado) */
   startCity?: string;
   /** Aba aberta ao clicar em Entrar no Hub; vazia = a última aba usada */
   startTab?: string;
@@ -2537,7 +2537,20 @@ export interface LlmRagQueryResponse {
   usageWarning?: string;
 }
 
+/** Proxy da LYNN (IA da TOTVS), compatível com a API da OpenAI. Sem `/v1`. */
+export const LYNN_PROXY_BASE_URL = 'https://proxy.lynn.totvs.ai';
+
 export const DEFAULT_LLM_PROVIDER_TEMPLATES: Omit<LlmProviderConfig, 'id'>[] = [
+  {
+    name: 'LYNN (TOTVS)',
+    provider: 'openai',
+    baseUrl: LYNN_PROXY_BASE_URL,
+    model: 'gpt-4o-mini',
+    temperature: 0.7,
+    maxTokens: 2048,
+    timeoutMs: 30000,
+    enabled: true
+  },
   {
     name: 'OpenAI',
     provider: 'openai',

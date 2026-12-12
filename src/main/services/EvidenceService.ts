@@ -1,4 +1,4 @@
-import type { EvidenceCaseStep } from '../../shared/evidenceCaseSteps';
+import type { EvidenceCaseStep, ZephyrCaseImport, ZephyrCycleImport, ZephyrCycleImportResult } from '../../shared/evidenceCaseSteps';
 import type { EvidenceReportOptions } from '../../shared/evidenceReportOptions';
 import type {
   EvidenceAction,
@@ -23,6 +23,8 @@ import { EvidenceReportService } from './evidence/reportService';
 import { EvidenceSessionStore } from './evidence/sessionStore';
 import { EvidenceStepService } from './evidence/stepService';
 import { EvidenceZephyrService } from './evidence/zephyrService';
+import { EvidenceBugService } from './evidence/bugService';
+import type { EvidenceBugContext, EvidenceBugInput, EvidenceBugResult } from '../../shared/evidenceBug';
 
 export type { EvidenceServiceDeps } from './evidence/dependencies';
 
@@ -34,6 +36,7 @@ export class EvidenceService {
   private readonly reports: EvidenceReportService;
   private readonly zephyr: EvidenceZephyrService;
   private readonly jira: EvidenceJiraService;
+  private readonly bugs: EvidenceBugService;
 
   constructor(private readonly deps: EvidenceServiceDeps) {
     this.sessions = new EvidenceSessionStore(this.deps);
@@ -43,8 +46,11 @@ export class EvidenceService {
     this.reports = new EvidenceReportService(this.sessions, this.deps);
     this.zephyr = new EvidenceZephyrService(this.sessions, this.deps);
     this.jira = new EvidenceJiraService(this.sessions, this.reports, this.deps);
+    this.bugs = new EvidenceBugService(this.sessions, this.deps);
   }
 
+  bugContext(parentKey: string, typeId?: string): Promise<EvidenceBugContext> { return this.bugs.context(parentKey, typeId); }
+  createBug(id: string, input: EvidenceBugInput): Promise<EvidenceBugResult> { return this.bugs.create(id, input); }
   getRootDir(): string { return this.sessions.getRootDir(); }
   getSessionDir(id: string): string { return this.sessions.getSessionDir(id); }
   createSession(input: EvidenceSessionInput): EvidenceSession { return this.sessions.createSession(input); }
@@ -53,8 +59,45 @@ export class EvidenceService {
   addStep(id: string, png: Buffer | null, title?: string, extra?: { actions?: EvidenceAction[]; marker?: EvidenceMarker; expected?: string }): EvidenceSession {
     return this.steps.addStep(id, png, title, extra);
   }
-  async fetchZephyrCaseSteps(caseKey: string): Promise<{ key: string; name: string; steps: EvidenceCaseStep[] }> {
+  async fetchZephyrCaseSteps(caseKey: string): Promise<ZephyrCaseImport> {
     return this.zephyr.fetchZephyrCaseSteps(caseKey);
+  }
+  async fetchZephyrCycle(cycleKey: string): Promise<ZephyrCycleImport> {
+    return this.zephyr.fetchZephyrCycle(cycleKey);
+  }
+  /**
+   * Importa os casos de um ciclo: uma evidência de QA por caso (tarefa = caso, ciclo guardado para publicar),
+   * com nome, objetivo, pré-condição e passos do Zephyr. Um caso com erro não interrompe os outros.
+   * Casos em série: o Jira da TOTVS limita requisições em rajada.
+   */
+  async importZephyrCycle(
+    cycleKey: string,
+    caseKeys: readonly string[],
+    base: { tester?: string; environment?: string } = {}
+  ): Promise<ZephyrCycleImportResult> {
+    const cycle = await this.zephyr.fetchZephyrCycle(cycleKey);
+    const wanted = caseKeys.length ? cycle.caseKeys.filter((k) => caseKeys.map((c) => c.trim().toUpperCase()).includes(k)) : cycle.caseKeys;
+    const result: ZephyrCycleImportResult = { cycleKey: cycle.key, created: [], failed: [] };
+    for (const caseKey of wanted) {
+      try {
+        const zcase = await this.zephyr.fetchZephyrCaseSteps(caseKey);
+        const session = this.sessions.createSession({
+          task: zcase.key,
+          title: zcase.name,
+          kind: 'qa',
+          tester: base.tester,
+          environment: base.environment,
+          objective: zcase.objective,
+          precondition: zcase.precondition,
+          cycleKey: cycle.key
+        });
+        const withSteps = this.steps.addCaseSteps(session.id, zcase.steps);
+        result.created.push({ caseKey: zcase.key, sessionId: withSteps.id, steps: withSteps.steps.length });
+      } catch (err) {
+        result.failed.push({ caseKey, error: err instanceof Error ? err.message : String(err) });
+      }
+    }
+    return result;
   }
   async publishZephyrExecution(id: string, input: { cycleKey: string; caseKey: string; confirmed: boolean }): Promise<{ status: string; cycleKey: string; caseKey: string }> {
     return this.zephyr.publishZephyrExecution(id, input);
@@ -92,4 +135,5 @@ export class EvidenceService {
     return this.jira.publishToJira(id, rawKey, opts);
   }
   async lookupIssue(rawKey: string): Promise<EvidenceJiraIssue> { return this.jira.lookupIssue(rawKey); }
+  getIssueDetails(rawKey: string) { return this.jira.getIssueDetails(rawKey); }
 }

@@ -108,6 +108,11 @@ export interface NewVersionEnvInput {
   wshPort?: number;
   /** Clone de imagem fora do padrão: marca esta imagem como linux-winthor:<versão>-debian antes do script */
   tagImage?: string;
+  /**
+   * Pasta da distro com a CA do proxy de inspeção SSL (*.crt, *.pem, *.cer). Vai como `CA_CERTS_DIR`, que o
+   * wta_setup.sh e o wsh_setup.sh montam em /opt/ca-certs; o entrypoint importa no cacerts a cada boot.
+   */
+  caCertsDir?: string;
 }
 
 const IMAGE_REF = /^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,199}$/;
@@ -136,12 +141,17 @@ export function buildNewVersionEnvCommand(input: NewVersionEnvInput): string | n
   if (![input.oraclePort, input.wtaPort, input.wshPort].every(validPort)) return null;
   const [dbSource, dbContainer, wtaFrom, wshFrom] = containers;
   if (input.tagImage !== undefined && !isValidImageRef(input.tagImage)) return null;
+  const caDir = input.caCertsDir?.trim().replace(/\/+$/, '');
+  if (caDir && !WSL_FILE.test(caDir)) return null;
   const opt = (flag: string, value: string | number | undefined) => (value ? ` ${flag} ${value}` : '');
   // O script pula o build quando linux-winthor:<versão>-debian existe; a tag só cria esse nome para a imagem da origem
   const target = `linux-winthor:${version.trim()}-debian`;
   const tag = input.tagImage ? `{ docker image inspect ${target} >/dev/null 2>&1 || docker tag ${input.tagImage.trim()} ${target}; } && ` : '';
+  // Variável exportada, não opção: os scripts de dentro (wta_setup.sh, wsh_setup.sh) a leem do ambiente
+  const ca = caDir ? `export CA_CERTS_DIR=${caDir} && ` : '';
   return (
     tag +
+    ca +
     `./new_version_env.sh --version ${version.trim()} --name ${name.trim()} --from ${from.trim()}` +
     (dbMode !== 'clone' ? ` --db-mode ${dbMode}` : '') +
     opt('--db-source', dbMode === 'clone' ? dbSource : undefined) +

@@ -95,11 +95,13 @@ describe('ScenarioEvidenceService', () => {
       environment: '1.2.3',
       title: 'Validação de pedido'
     });
-    expect(session.steps).toHaveLength(2);
-    expect(session.steps).toMatchObject([
-      { expected: '200', actual: '200', result: 'passed' },
-      { expected: 'pedido', actual: 'erro', result: 'failed' }
-    ]);
+    // Um passo por execução, com as regras listadas no esperado e no obtido.
+    expect(session.steps).toHaveLength(1);
+    expect(session.steps[0].result).toBe('failed');
+    expect(session.steps[0].expected).toContain(': 200');
+    expect(session.steps[0].expected).toContain(': pedido');
+    expect(session.steps[0].actual).toMatch(/✔ .*: 200/);
+    expect(session.steps[0].actual).toMatch(/✘ .*: erro/);
     expect(session.steps[0].blocks).toHaveLength(1);
     const block = firstBlock(session.steps[0]);
     expect(block).toMatchObject({ kind: 'api', phase: 'single' });
@@ -111,7 +113,45 @@ describe('ScenarioEvidenceService', () => {
     expect(stored).not.toContain(CONFIGURED_TOKEN);
     expect(path.extname(result.reportPath)).toBe('.html');
     expect(fs.existsSync(result.reportPath)).toBe(true);
-    expect(evidence.list()).toMatchObject([{ id: result.session.id, task: 'MATCON-123', stepCount: 2 }]);
+    expect(evidence.list()).toMatchObject([{ id: result.session.id, task: 'MATCON-123', stepCount: 1 }]);
+  });
+
+  it('evidência única com várias execuções termina com o passo de resumo em tabela', async () => {
+    const ok = (name: string, numped: number, lote: string) =>
+      apiRun({
+        scenarioName: name,
+        success: true,
+        requestId: `req-${numped}`,
+        response: { status: 200, durationMs: 50, headers: {}, body: JSON.stringify({ success: true, data: { numped } }), isJson: true },
+        rules: [
+          { ruleId: 'status', label: 'Status igual a 200', passed: true, expected: '200', actual: '200' },
+          { ruleId: 'db', label: 'NUMLOTE na PCPEDI', passed: true, expected: lote, actual: lote }
+        ]
+      });
+    const ids = [await saveApiRun(ok('Cenário 1', 1003906, 'PR20LT1')), await saveApiRun(apiRun({ scenarioName: 'Cenário 2', requestId: 'req-2' }))];
+
+    const result = await service.saveRunsAsCombinedEvidence(ids, {
+      summaryColumns: [{ label: 'Pedido', path: 'data.numped' }, { label: 'NUMLOTE', path: 'rule:numlote' }]
+    });
+
+    const steps = result.session.steps;
+    expect(steps).toHaveLength(3);
+    const summary = steps[2];
+    expect(summary.title).toBe('Resumo dos cenários');
+    expect(summary.actual).toBe('1 de 2 cenários passaram.');
+    expect(summary.result).toBe('failed');
+    const table = firstBlock(summary).response ?? '';
+    expect(firstBlock(summary).kind).toBe('text');
+    expect(table).toContain('| Pedido ');
+    expect(table).toMatch(/\| 1 +\| Cenário 1 +\| 200 +\| 2\/2 +\| 1003906 \| PR20LT1 +\| Passou/);
+    expect(table).toMatch(/\| 2 +\| Cenário 2 +\| 500 +\| 1\/2 .*\| Falhou/);
+    expect(fs.readFileSync(result.reportPath, 'utf-8')).toContain('Resumo dos cenários');
+  });
+
+  it('summary=false não acrescenta o resumo', async () => {
+    const ids = [await saveApiRun(apiRun({ requestId: 'a' })), await saveApiRun(apiRun({ requestId: 'b' }))];
+    const result = await service.saveRunsAsCombinedEvidence(ids, { summary: false });
+    expect(result.session.steps).toHaveLength(2);
   });
 
   it('mascara tokens da URL antes de salvar a evidencia e gerar o relatorio', async () => {

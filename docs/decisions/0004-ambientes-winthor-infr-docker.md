@@ -86,14 +86,29 @@ container não conhece a CA da empresa. O INFR-Docker (branch `feature/imagem-po
   a imagem de certificados, mas o `entrypoint.sh` novo só existe em imagens construídas depois da mudança.
 
 No Hub: a falha 17 do catálogo (`infrAiKnownFailures.ts`) reconhece o erro e aponta a correção, e a aba Verificar ganhou os
-comandos `truststore-wta` e `truststore-wsh` (só leitura: listam os aliases `ca-*`). **O Hub ainda não passa `--ca-certs`** aos
-scripts (por isso `infrScriptSupport` não o exige): a pasta vai pelo `CA_CERTS_DIR` do shell que roda o `new_version_env.sh`.
-Uma opção na tela de criação fica para depois.
+comandos `truststore-wta` e `truststore-wsh` (só leitura: listam os aliases `ca-*`). O Hub exporta `CA_CERTS_DIR` (campo "Pasta da CA do proxy" da Nova versão) antes de chamar os
+scripts, como variável e não como opção (por isso `infrScriptSupport` não exige `--ca-certs`).
 
 O endurecimento do WTA vai junto: o `tail` dos logs deixou de ser o processo principal (laço com trap de SIGTERM), TRACE/DEBUG
 herdado do volume cai para INFO (salvo `WTA_LOG_LEVEL`), os erros da rotina 132 aparecem no log e o `wta_setup.sh` cria o
 container com `HEALTHCHECK` na porta 8080 e logs do Docker maiores. Testado em containers reais (JDK 8 do WTA e imagem do WSH
 construída); **não** contra o proxy real nem a cadeia do Netskope.
+
+## Aprendido no modo Local (Windows) e aplicado aqui (2026-12-11)
+
+Os testes do modo local ([0006](0006-ambiente-winthor-local-no-windows.md)) mostraram duas coisas que valem também para os
+containers:
+
+- **GET ou OPTIONS na rota de login não provam a API.** Com o WTA pela metade a rota responde 405, e o Hub tratava
+  qualquer resposta abaixo de 500 (menos 404) como "no ar". A espera da subida, o Verificar e o pós-check agora usam um
+  POST com credencial inválida e só aceitam 200, 400, 401, 403 ou 422 (`wtaLoginAnswered`, `WTA_LOGIN_PROBE_BODY` em
+  `infrEnvStart.ts`). 404, 405 e 5xx seguem como "ainda subindo" ou travado.
+- **O WTA pode se desligar pelo endereço gravado no banco.** Na subida ele compara `IPMOBILE` (rotina 132, `PCPARAMFILIAL`)
+  com os IPs da máquina e, se não bate, o wrapper o desliga; o instalador chegou a deixar o texto `$serverhost` ali e em
+  `URL_MENSAGEIRO`. A falha 18 do catálogo (`infrAiKnownFailures.ts`) reconhece o log e orienta a conferência, com o SQL só
+  para copiar e só em teste com backup. Não foi visto num container: a imagem do INFR-Docker pode já resolver isso no
+  entrypoint, e o relatório do Hub ainda não lê esse trecho do `karaf.log` (a falha 18 só aparece se a linha estiver no
+  texto que a IA recebe).
 
 ## Ainda não validado de ponta a ponta
 

@@ -18,6 +18,7 @@ import {
   type InfrEnvCheck,
   type InfrRole
 } from '../../../shared/infrEnvCheck';
+import { WTA_LOGIN_PROBE_BODY } from '../../../shared/infrEnvStart';
 import { WTA_LOGIN_PATH, postChecks, refineSummary, type InfrHttpProbe } from '../../../shared/infrPostCheck';
 import { buildLogPath, buildLogProbeScript, parseBuildLogProbe } from '../../../shared/infrBuildLog';
 import { commandFailureDetail } from '../../../shared/infrNewVersionScripts';
@@ -62,9 +63,10 @@ export class InfrEnvCheckService {
     const containers = parseEnvCheckOutput(output, n);
     const wta = containers.find((c) => c.role === 'wta');
     const port = wta?.exists ? wtaHostPort(wta.ports) : undefined;
-    const probe = async (url: string): Promise<InfrHttpProbe> => {
+    const probe = async (url: string, method: 'GET' | 'POST' = 'GET'): Promise<InfrHttpProbe> => {
       try {
-        const res = await httpRequest(url, { method: 'GET', headers: {}, timeout: 5000 });
+        // Login: POST com credencial inválida (um GET dá 405 mesmo com a autenticação ainda fora do ar)
+        const res = await httpRequest(url, method === 'POST' ? { method, headers: { 'Content-Type': 'application/json' }, body: WTA_LOGIN_PROBE_BODY, timeout: 5000 } : { method, headers: {}, timeout: 5000 });
         return { url, status: res.status };
       } catch (err: any) {
         return { url, error: String(err?.message || err) };
@@ -73,7 +75,7 @@ export class InfrEnvCheckService {
     const up = !!port && wta?.state === 'running';
     const wtaHttp: InfrEnvCheck['wtaHttp'] = up ? await probe(`http://localhost:${port}/`) : undefined;
     // A raiz responde mesmo com o Karaf travado; a rota de login só existe com a autenticação no ar
-    const wtaLogin = up && wtaHttp?.status ? await probe(`http://localhost:${port}${WTA_LOGIN_PATH}`) : undefined;
+    const wtaLogin = up && wtaHttp?.status ? await probe(`http://localhost:${port}${WTA_LOGIN_PATH}`, 'POST') : undefined;
     const buildLog = await this.readBuildLog(distro, n);
     const post = postChecks(containers, wtaHttp, wtaLogin);
     return {

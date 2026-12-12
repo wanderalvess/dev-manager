@@ -64,7 +64,9 @@ const header = (session: EvidenceSession): string[] => {
       ? `- **Resultado:** ${ICON[summary.verdict]} ${RESULT_LABEL[summary.verdict]} (${summary.passed} aprovados, ${summary.failed} reprovados, ${summary.pending} pendentes de ${summary.total} passos)`
       : `- **Passos:** ${summary.total}`,
     session.tester && `- **Responsável:** ${oneLine(session.tester, 80)}`,
-    session.environment && `- **Ambiente:** ${oneLine(session.environment, 200)}`
+    session.environment && `- **Ambiente:** ${oneLine(session.environment, 200)}`,
+    session.objective && `- **Objetivo:** ${oneLine(session.objective, 300)}`,
+    session.precondition && `- **Pré-condição:** ${oneLine(session.precondition, 300)}`
   ].filter(Boolean) as string[];
   lines.push(...facts);
   const links = (session.links ?? []).flatMap((l) => {
@@ -72,6 +74,10 @@ const header = (session: EvidenceSession): string[] => {
     return url ? [`- ${LINK_KIND_LABEL[l.kind] ?? LINK_KIND_LABEL.other}: ${l.label ? `[${label(l.label, 80)}](${url})` : url}`] : [];
   });
   if (links.length) lines.push('', '### Links', ...links);
+  if (session.checklist?.length) {
+    const done = session.checklist.filter((c) => c.done).length;
+    lines.push('', `### Checklist de entrega (${done}/${session.checklist.length})`, ...session.checklist.map((c) => `- [${c.done ? 'x' : ' '}] ${oneLine(c.label, 160)}`));
+  }
   return lines;
 };
 

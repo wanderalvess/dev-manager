@@ -84,7 +84,9 @@ export function buildLocalChecklist(status: LocalWinthorStatus): LocalCheckGroup
     wshItems.push(
       wsh.root
         ? wsh.dbUrl
-          ? { id: 'wsh-db', state: 'ok', title: 'Conexão do banco configurada', detail: wsh.dbUrl }
+          ? wsh.dbReachable === false
+            ? { id: 'wsh-db', state: 'warn', title: 'O banco da conexão do WSH não responde', detail: `${wsh.dbUrl}: ninguém atende nesse host e porta. Com o banco fora do ar o WSH fica no log em "Banco de dados indisponível. Tentativa n/2880". Ligue o banco ou acerte db.datasource.url em ${wsh.root}\\dbConfig.properties (a porta do Oracle em Docker/WSL costuma ser outra que 1521) e reinicie o WSH.` }
+            : { id: 'wsh-db', state: 'ok', title: 'Conexão do banco configurada', detail: wsh.dbUrl }
           : { id: 'wsh-db', state: 'warn', title: 'dbConfig.properties sem a URL do banco', detail: `Confira db.datasource.url em ${wsh.root}\\dbConfig.properties (SID usa ":", SERVICE_NAME usa "/").` }
         : { id: 'wsh-root', state: 'info', title: 'Pasta do WSH não encontrada', detail: 'Procurei winthor-integracao-core ao lado da pasta do WTA. Sem ela o Hub não mostra a conexão do banco nem o log do WSH.' }
     );

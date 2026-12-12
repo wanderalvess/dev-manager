@@ -1,3 +1,4 @@
+import { buildScenarioSummaryTable, type ScenarioSummaryColumn } from '../../shared/scenarioSummaryTable';
 import fs from 'fs';
 import path from 'path';
 import type { ConfigService } from './ConfigService';
@@ -12,6 +13,10 @@ export interface ScenarioEvidenceMetadata {
   version?: string;
   /** Grava também entrada e saída de cada execução como .json na pasta da evidência. */
   saveJson?: boolean;
+  /** Evidência única com várias execuções: acrescenta no fim o passo "Resumo dos cenários" com a tabela (padrão true). */
+  summary?: boolean;
+  /** Colunas extras da tabela-resumo (campo do JSON da resposta ou `rule:<trecho do rótulo>`). */
+  summaryColumns?: ScenarioSummaryColumn[];
 }
 
 export interface ScenarioEvidenceResult {
@@ -126,6 +131,7 @@ export class ScenarioEvidenceService {
         session = this.addRun(session.id, record, options.prefixSteps);
         if (metadata?.saveJson) jsonFiles.push(...(await this.writeJsonFiles(session.id, record, jsonFiles.length / 2 + 1)));
       }
+      if (records.length > 1 && metadata?.summary !== false) session = this.addSummary(session.id, records, metadata?.summaryColumns);
       const report = await this.evidenceService.generateReport(session.id, false);
       session = this.evidenceService.get(session.id);
       const evidencePath = this.evidenceService.getSessionDir(session.id);
@@ -168,6 +174,31 @@ export class ScenarioEvidenceService {
     return files.map(([name]) => path.join(dir, name));
   }
 
+  /** Último passo da evidência única: a tabela com um cenário por linha, para quem revisa ver o resultado sem abrir cada passo. */
+  private addSummary(sessionId: string, records: ScenarioRunRecord[], columns?: ScenarioSummaryColumn[]): ReturnType<EvidenceService['get']> {
+    // Cada execução passa pelo seu próprio mascaramento antes de virar linha da tabela.
+    const runs = records.map((record) => {
+      const api = record.api!;
+      const redactor = createApiEvidenceRedactor(api);
+      return {
+        ...api,
+        scenarioName: redactor.sanitizeText(api.scenarioName),
+        response: redactor.sanitizeResponse(api.response),
+        rules: api.rules.map((rule) => ({ ...rule, label: redactor.sanitizeText(rule.label), actual: redactor.sanitizeText(rule.actual) }))
+      };
+    });
+    const table = buildScenarioSummaryTable(runs, columns ?? []);
+    const passed = runs.filter((run) => run.success).length;
+    let session = this.evidenceService.addStep(sessionId, null, 'Resumo dos cenários', { expected: 'Todos os cenários conforme o esperado.' });
+    const step = session.steps[session.steps.length - 1];
+    session = this.evidenceService.updateStep(sessionId, step.id, {
+      actual: `${passed} de ${runs.length} cenários passaram.`,
+      result: passed === runs.length ? 'passed' : 'failed'
+    });
+    this.evidenceService.addBlock(sessionId, step.id, { kind: 'text', phase: 'single', title: 'Tabela de resultados', response: table });
+    return this.evidenceService.get(sessionId);
+  }
+
   /** Adiciona os passos e a prova de uma execução à sessão. */
   private addRun(sessionId: string, record: ScenarioRunRecord, prefixSteps: boolean): ReturnType<EvidenceService['get']> {
     const api = record.api!;
@@ -179,16 +210,18 @@ export class ScenarioEvidenceService {
     let session = this.evidenceService.get(sessionId);
 
     if (api.rules.length) {
-      for (const rule of api.rules) {
-        session = this.evidenceService.addStep(sessionId, null, prefix + redactor.sanitizeText(rule.label), {
-          expected: redactor.sanitizeText(rule.expected)
-        });
-        const step = session.steps[session.steps.length - 1];
-        session = this.evidenceService.updateStep(sessionId, step.id, {
-          actual: redactor.sanitizeText(rule.actual),
-          result: rule.passed ? 'passed' : 'failed'
-        });
-      }
+      // Um passo por execução, com as regras listadas: um passo por regra deixava o relatório longo e repetitivo.
+      const title = prefixSteps ? redactor.sanitizeText(api.scenarioName) : 'Validação da resposta';
+      const expected = api.rules.map((rule) => `• ${redactor.sanitizeText(rule.label)}: ${redactor.sanitizeText(rule.expected)}`).join('\n');
+      const actual = api.rules
+        .map((rule) => `${rule.passed ? '✔' : '✘'} ${redactor.sanitizeText(rule.label)}: ${redactor.sanitizeText(rule.actual)}`)
+        .join('\n');
+      session = this.evidenceService.addStep(sessionId, null, title, { expected });
+      const step = session.steps[session.steps.length - 1];
+      session = this.evidenceService.updateStep(sessionId, step.id, {
+        actual,
+        result: api.rules.every((rule) => rule.passed) ? 'passed' : 'failed'
+      });
     } else {
       session = this.evidenceService.addStep(sessionId, null, prefix + 'Execução da API');
       const step = session.steps[session.steps.length - 1];

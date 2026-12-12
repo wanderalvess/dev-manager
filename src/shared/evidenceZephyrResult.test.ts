@@ -25,4 +25,24 @@ describe('buildZephyrExecutionBody', () => {
   it('recusa evidência sem passos', () => {
     expect(() => buildZephyrExecutionBody([])).toThrow(/não tem passos/);
   });
+
+  it('usa o índice do Zephyr dos passos importados, ignora passos manuais e junta duplicados', () => {
+    const body = buildZephyrExecutionBody([
+      step({ result: 'passed', zephyrIndex: 1 }),
+      step({ result: 'passed' }),
+      step({ result: 'passed', zephyrIndex: 0, actual: 'a' }),
+      step({ result: 'failed', zephyrIndex: 0, actual: 'b' })
+    ]);
+    expect(body.scriptResults).toEqual([
+      { index: 0, status: 'Fail', comment: 'a\nb' },
+      { index: 1, status: 'Pass' }
+    ]);
+    expect(body.status).toBe('Fail');
+  });
+
+  it('vincula os bugs dos passos à execução, sem repetir', () => {
+    const body = buildZephyrExecutionBody([step({ result: 'failed', bugKey: 'DDWMISSI-9' }), step({ result: 'failed', bugKey: 'DDWMISSI-9' }), step({ result: 'passed' })]);
+    expect(body.issueLinks).toEqual(['DDWMISSI-9']);
+    expect(buildZephyrExecutionBody([step({ result: 'passed' })]).issueLinks).toBeUndefined();
+  });
 });

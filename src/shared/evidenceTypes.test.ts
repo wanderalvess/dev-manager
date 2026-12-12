@@ -8,6 +8,7 @@ import {
   isValidSessionId,
   maskSecretHeaders,
   normalizeJiraKey,
+  zephyrKeyKind,
   normalizeLinkUrl,
   parseCurlCommand,
   proofNeedsRetry,
@@ -46,6 +47,14 @@ describe('evidenceTypes', () => {
     expect(normalizeJiraKey('WT-1/../x')).toBeNull();
     expect(guessJiraKey('ajuste wt-77 pdv')).toBe('WT-77');
     expect(guessJiraKey('sem chave')).toBe('');
+  });
+
+  it('reconhece chaves do Zephyr', () => {
+    expect(normalizeJiraKey('DDWMISSI-6147')).toBe('DDWMISSI-6147');
+    expect(zephyrKeyKind('ddwmissi-t4026')).toBe('case');
+    expect(zephyrKeyKind('DDWMISSI-T923')).toBe('case');
+    expect(zephyrKeyKind('DDWMISSI-C448')).toBe('cycle');
+    expect(zephyrKeyKind('DDWMISSI-6147')).toBeNull();
   });
 
   it('resume o veredito', () => {
