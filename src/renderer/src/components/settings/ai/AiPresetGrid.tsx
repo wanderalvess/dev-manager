@@ -1,6 +1,6 @@
 import React from 'react';
 import { Cpu } from 'lucide-react';
-import { LlmProviderConfig, DEFAULT_LLM_PROVIDER_TEMPLATES } from '../../../../../shared/types';
+import { LlmProviderConfig, DEFAULT_LLM_PROVIDER_TEMPLATES, LYNN_PROXY_BASE_URL } from '../../../../../shared/types';
 
 interface AiPresetGridProps {
   onApplyTemplate: (template: Omit<LlmProviderConfig, 'id'>) => void;
@@ -20,6 +20,7 @@ export const AiPresetGrid: React.FC<AiPresetGridProps> = ({ onApplyTemplate }) =
     <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7 gap-2">
       {DEFAULT_LLM_PROVIDER_TEMPLATES.map((tmpl) => {
         const isLocal = tmpl.provider === 'ollama';
+        const isLynn = tmpl.baseUrl === LYNN_PROXY_BASE_URL;
         return (
           <button
             key={tmpl.name}
@@ -35,6 +36,11 @@ export const AiPresetGrid: React.FC<AiPresetGridProps> = ({ onApplyTemplate }) =
             </div>
             <div className="flex items-center justify-between gap-1 text-2xs font-mono text-muted-foreground">
               <span className="truncate">{tmpl.model}</span>
+              {isLynn && (
+                <span className="px-1 py-0.2 rounded bg-primary/10 text-primary text-2xs font-bold">
+                  TOTVS
+                </span>
+              )}
               {isLocal && (
                 <span className="px-1 py-0.2 rounded bg-info/10 text-info text-2xs font-bold">
                   LOCAL

@@ -349,9 +349,18 @@ estão em [docs/decisions/0004](docs/decisions/0004-ambientes-winthor-infr-docke
 `src/shared/infr*.ts` (com teste ao lado), os serviços em `src/main/services/infr/`. Comando destrutivo aparece só
 para copiar: o Hub nunca o executa.
 
-A tela chama-se **Ambiente WinThor** e o assistente, **Assistente do ambiente**. Hoje só existe o modo containers; o
-modo local no Windows (Oracle, WTA e WSH como serviços) está proposto em
-[docs/decisions/0006](docs/decisions/0006-ambiente-winthor-local-no-windows.md).
+A tela chama-se **Ambiente WinThor** e o assistente, **Assistente do ambiente**. Há dois modos: containers e **Local
+(Windows)**, com Oracle, WTA (serviço `WinThor`) e WSH (serviço `winthor-integracao-core`) lidos dos serviços do
+Windows; o `WinthorASD` é outro componente, não o WTA. Decisões, o que foi testado e o que nunca rodou (instalação sem
+telas do WTA e do WSH) estão em [docs/decisions/0006](docs/decisions/0006-ambiente-winthor-local-no-windows.md).
+Comando PowerShell que busca serviço por nome literal termina com `; exit 0` (nome ausente faz o `-Command` sair com
+código 1).
+
+Na instalação sem telas do WTA o instalador deixa o texto `$serverhost` em `IPMOBILE` e `URL_MENSAGEIRO` de
+`PCPARAMFILIAL`; o WTA confere esse IP ao subir e se desliga. O Hub troca por `localhost` logo depois do instalador,
+reinicia o serviço e espera o login responder (POST com credencial inválida; um GET dá 405 mesmo com o WTA pela metade).
+Tudo depende do banco responder: WTA e WSH só são instalados com o banco no host e porta informados (ou no alias do
+`tnsnames.ora`), e o formulário do WSH sugere o banco do `core.data.json` do WTA instalado.
 
 ## Proibição de Caminhos Hardcoded & Nomes Genéricos
 

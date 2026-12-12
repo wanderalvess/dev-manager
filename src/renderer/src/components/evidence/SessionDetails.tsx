@@ -2,6 +2,9 @@ import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import type { EvidenceKind, EvidenceSession, EvidenceSessionInput } from '../../../../shared/evidenceTypes';
 import { LinksEditor } from './LinksEditor';
+import { ChecklistEditor } from './ChecklistEditor';
+import { DevEnvironmentFill } from './DevEnvironmentFill';
+import type { GitProjectInfo } from '../../../../shared/types';
 
 const INPUT = 'h-10 px-3 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full';
 const TEXTAREA = 'px-3 py-2 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full resize-y';
@@ -11,7 +14,14 @@ const LABEL = 'text-xs font-medium text-muted-foreground';
  * Os dados informados ao iniciar a evidência (tarefa, título, tipo, responsável, ambiente) continuam editáveis.
  * Cada campo grava ao sair dele; o resumo na linha fechada mostra o que está valendo.
  */
-export const SessionDetails: React.FC<{ session: EvidenceSession; onUpdate: (patch: Partial<EvidenceSessionInput>) => void }> = ({ session, onUpdate }) => {
+export const SessionDetails: React.FC<{
+  session: EvidenceSession;
+  onUpdate: (patch: Partial<EvidenceSessionInput>) => void;
+  /** Sem estes dois, o botão "Preencher do ambiente" não aparece (ex.: versão web). */
+  listProjects?: () => Promise<GitProjectInfo[]>;
+  devEnvironment?: (projectPath?: string) => Promise<{ text: string }>;
+}> = ({ session, onUpdate, listProjects, devEnvironment }) => {
+  const dev = session.kind === 'dev';
   const commit = (field: 'task' | 'title' | 'tester' | 'environment' | 'objective' | 'precondition', current: string | undefined) => (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (e.target.value.trim() !== (current ?? '')) onUpdate({ [field]: e.target.value });
   };
@@ -50,8 +60,16 @@ export const SessionDetails: React.FC<{ session: EvidenceSession; onUpdate: (pat
         </div>
         <div className="space-y-1.5 md:col-span-2">
           <label className={LABEL}>Ambiente</label>
-          <textarea className={TEXTAREA} rows={2} defaultValue={session.environment ?? ''} placeholder="Versão / branch / banco" onBlur={commit('environment', session.environment)} />
+          {/* key: o "Preencher do ambiente" troca o valor gravado; o campo recomeça com ele. */}
+          <textarea key={`env-${session.environment ?? ''}`} className={TEXTAREA} rows={dev ? 4 : 2} defaultValue={session.environment ?? ''} placeholder="Versão / branch / banco" onBlur={commit('environment', session.environment)} />
+          {listProjects && devEnvironment && <DevEnvironmentFill listProjects={listProjects} devEnvironment={devEnvironment} onFill={(environment) => onUpdate({ environment })} />}
         </div>
+        {dev && (
+          <div className="space-y-1.5 md:col-span-2">
+            <label className={LABEL}>Checklist de entrega</label>
+            <ChecklistEditor items={session.checklist} onChange={(checklist) => onUpdate({ checklist })} />
+          </div>
+        )}
         <div className="space-y-1.5 md:col-span-2">
           <label className={LABEL}>Objetivo</label>
           <textarea className={TEXTAREA} rows={2} defaultValue={session.objective ?? ''} placeholder="O que o teste quer comprovar" onBlur={commit('objective', session.objective)} />

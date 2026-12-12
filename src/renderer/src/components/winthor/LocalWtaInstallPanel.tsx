@@ -104,6 +104,7 @@ export const LocalWtaInstallPanel: React.FC<{ wta: LocalWtaInstallState }> = ({ 
           {field('rmiPort', 'Porta RMI', { mono: true })}
           {field('brokerPort', 'Porta do mensageiro', { mono: true })}
         </div>
+        {field('serverHost', 'IP ou nome do servidor (vazio: localhost; outros PCs precisam do IP)', { mono: true })}
         {field('installPath', 'Pasta de instalação', { mono: true })}
         {!!busyPorts.length && (
           <p className="text-xs text-danger" role="alert">
@@ -133,7 +134,15 @@ export const LocalWtaInstallPanel: React.FC<{ wta: LocalWtaInstallState }> = ({ 
 
       {result && (
         <div className={`rounded-lg p-3 space-y-1.5 ${result.success ? 'bg-success/10' : 'bg-warning/10'}`} role="status">
-          <p className="text-xs text-foreground">{result.success ? 'Feito: o instalador concluiu e o serviço WinThor foi criado. O portal leva alguns minutos para responder na primeira subida.' : result.error}</p>
+          <p className="text-xs text-foreground">
+            {result.success
+              ? result.apiReady === false && result.dbDown
+                ? 'O instalador concluiu e o serviço WinThor foi criado, mas o banco não está respondendo e o WTA depende dele. Ligue o banco (conforme o tnsnames.ora informado) e reinicie o serviço WinThor.'
+                : result.apiReady === false
+                ? 'O instalador concluiu e o serviço WinThor foi criado, mas a API do WTA não respondeu depois de esperar e de reiniciar o serviço duas vezes (o WTA costuma travar na subida). Reinicie o serviço WinThor e confira o karaf.log.'
+                : 'Feito: o instalador concluiu e o serviço WinThor foi criado e a API do WTA respondeu.'
+              : result.error}
+          </p>
           {result.logTail && !result.success && <pre className="text-2xs text-muted-foreground whitespace-pre-wrap break-words max-h-40 overflow-y-auto select-text">{result.logTail}</pre>}
         </div>
       )}

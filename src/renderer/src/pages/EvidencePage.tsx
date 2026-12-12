@@ -1,11 +1,15 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Camera, ChevronDown, ClipboardList, FileText, ListPlus, MousePointerClick, FolderOpen, NotebookPen, Play, Presentation, Save, Send, SlidersHorizontal, Square, Trash2, Video } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Camera, ChevronDown, ClipboardList, FileText, ListPlus, MousePointerClick, FolderOpen, ImagePlus, NotebookPen, Play, Presentation, Save, Send, SlidersHorizontal, Square, Trash2, Video } from 'lucide-react';
 import { RESULT_LABEL, guessJiraKey, zephyrKeyKind, parseHttpRequestText, summarizeEvidence, type EvidenceJiraIssue, type EvidenceKind, type EvidenceReportLayout, type EvidenceResult, type EvidenceSession } from '../../../shared/evidenceTypes';
 import type { ApiSuggestion } from '../components/evidence/StepBlocks';
-import type { EvidenceCaseStep, ZephyrCaseImport } from '../../../shared/evidenceCaseSteps';
+import type { EvidenceCaseStep, ZephyrCaseImport, ZephyrCycleImport } from '../../../shared/evidenceCaseSteps';
 import { CaseStepsModal } from '../components/evidence/CaseStepsModal';
 import { PublishZephyrModal } from '../components/evidence/PublishZephyrModal';
 import { JiraPublishModal } from '../components/evidence/JiraPublishModal';
+import { BugModal } from '../components/evidence/BugModal';
+import { imageFilesOf, isTextPasteTarget } from '../utils/evidenceImagePaste';
+import { DevEnvironmentFill } from '../components/evidence/DevEnvironmentFill';
+import type { GitProjectInfo } from '../../../shared/types';
 import { PrDescriptionModal } from '../components/evidence/PrDescriptionModal';
 import { ReplaySettingsModal } from '../components/evidence/ReplaySettingsModal';
 import { ReportCustomizeModal } from '../components/evidence/ReportCustomizeModal';
@@ -58,7 +62,11 @@ const NewSessionForm: React.FC<{
   lookupIssue: (key: string) => Promise<EvidenceJiraIssue>;
   fetchZephyrCase: (key: string) => Promise<ZephyrCaseImport>;
   onCreate: (input: { task: string; title: string; kind: EvidenceKind; tester: string; environment: string; objective?: string; precondition?: string }, caseSteps?: EvidenceCaseStep[]) => Promise<unknown>;
-}> = ({ busy, lookupIssue, fetchZephyrCase, onCreate }) => {
+  fetchZephyrCycle: (key: string) => Promise<ZephyrCycleImport>;
+  onImportCycle: (cycleKey: string, caseKeys: string[], base: { tester?: string; environment?: string }) => Promise<unknown>;
+  listProjects: () => Promise<GitProjectInfo[]>;
+  devEnvironment: (projectPath?: string) => Promise<{ text: string }>;
+}> = ({ busy, lookupIssue, fetchZephyrCase, onCreate, fetchZephyrCycle, onImportCycle, listProjects, devEnvironment }) => {
   const [task, setTask] = useState('');
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<EvidenceKind>('qa');
@@ -70,15 +78,32 @@ const NewSessionForm: React.FC<{
   const [caseSteps, setCaseSteps] = useState<EvidenceCaseStep[] | null>(null);
   const [objective, setObjective] = useState('');
   const [precondition, setPrecondition] = useState('');
+  // Ciclo do Zephyr buscado no campo Tarefa (DDWMISSI-C123): uma evidência por caso marcado.
+  const [cycle, setCycle] = useState<ZephyrCycleImport | null>(null);
+  const [cycleSelected, setCycleSelected] = useState<string[]>([]);
   const zephyrKind = zephyrKeyKind(task);
+
+  const errorText = (err: unknown) => (err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(err));
+
+  const fetchCycle = async (key: string) => {
+    setLooking(true);
+    try {
+      const res = await fetchZephyrCycle(key);
+      setTask(res.key);
+      setCycle(res);
+      setCycleSelected(res.caseKeys);
+      setJiraInfo({ kind: 'info', text: `${res.key}: ${res.name} · ${res.caseKeys.length} ${res.caseKeys.length === 1 ? 'caso' : 'casos'}. Cada caso marcado vira uma evidência com os passos, o objetivo e a pré-condição do Zephyr.` });
+    } catch (err) {
+      setJiraInfo({ kind: 'error', text: errorText(err) });
+    } finally {
+      setLooking(false);
+    }
+  };
 
   const fetchZephyr = async () => {
     const key = task.trim().toUpperCase();
-    if (zephyrKind === 'cycle') {
-      setJiraInfo({ kind: 'error', text: `${key} é um ciclo do Zephyr. Informe aqui o caso de teste (ex.: DDWMISSI-T923); o ciclo vai em "Publicar no Zephyr".` });
-      return;
-    }
     if (looking) return;
+    if (zephyrKind === 'cycle') return fetchCycle(key);
     setLooking(true);
     try {
       const res = await fetchZephyrCase(key);
@@ -89,7 +114,7 @@ const NewSessionForm: React.FC<{
       if (res.precondition && !precondition.trim()) setPrecondition(res.precondition);
       setJiraInfo({ kind: 'info', text: `${res.key}: ${res.name} · ${res.steps.length} ${res.steps.length === 1 ? 'passo será importado' : 'passos serão importados'} do Zephyr.` });
     } catch (err) {
-      setJiraInfo({ kind: 'error', text: err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(err) });
+      setJiraInfo({ kind: 'error', text: errorText(err) });
     } finally {
       setLooking(false);
     }
@@ -110,7 +135,9 @@ const NewSessionForm: React.FC<{
   };
 
   const submit = async () => {
-    const ok = await onCreate({ task, title, kind, tester, environment, objective, precondition }, caseSteps ?? undefined);
+    const ok = cycle
+      ? await onImportCycle(cycle.key, cycleSelected, { tester, environment })
+      : await onCreate({ task, title, kind, tester, environment, objective, precondition }, caseSteps ?? undefined);
     // Só limpa quando a evidência foi criada: se falhar, o que foi digitado continua para tentar de novo.
     if (!ok) return;
     setTask('');
@@ -122,6 +149,8 @@ const NewSessionForm: React.FC<{
     setCaseSteps(null);
     setObjective('');
     setPrecondition('');
+    setCycle(null);
+    setCycleSelected([]);
   };
 
   return (
@@ -132,12 +161,14 @@ const NewSessionForm: React.FC<{
         <div className="flex gap-2">
         <input
           className={INPUT}
-          placeholder="Ex.: DDWMISSI-6147 (Jira) ou DDWMISSI-T923 (caso do Zephyr, importa os passos)"
+          placeholder="Ex.: DDWMISSI-6147 (Jira), DDWMISSI-T923 (caso) ou DDWMISSI-C448 (ciclo, um por caso)"
           value={task}
           onChange={(e) => {
             setTask(e.target.value);
             setJiraInfo(null);
             setCaseSteps(null);
+            setCycle(null);
+            setCycleSelected([]);
           }}
           onBlur={() => void fetchIssue()}
           onKeyDown={(e) => e.key === 'Enter' && void fetchIssue()}
@@ -147,11 +178,31 @@ const NewSessionForm: React.FC<{
         </button>
         </div>
         {jiraInfo && <p className={`text-xs ${jiraInfo.kind === 'error' ? 'text-red-600' : 'text-muted-foreground'}`}>{jiraInfo.text}</p>}
+        {cycle && (
+          <div className="max-h-48 overflow-y-auto rounded-[10px] border border-border bg-muted/20 p-2 space-y-1">
+            <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+              <input type="checkbox" checked={cycleSelected.length === cycle.caseKeys.length} onChange={(e) => setCycleSelected(e.target.checked ? cycle.caseKeys : [])} />
+              Todos os casos ({cycleSelected.length}/{cycle.caseKeys.length})
+            </label>
+            {cycle.caseKeys.map((k) => (
+              <label key={k} className="flex items-center gap-2 text-xs font-mono text-foreground">
+                <input
+                  type="checkbox"
+                  checked={cycleSelected.includes(k)}
+                  onChange={(e) => setCycleSelected((prev) => (e.target.checked ? cycle.caseKeys.filter((c) => c === k || prev.includes(c)) : prev.filter((c) => c !== k)))}
+                />
+                {k}
+              </label>
+            ))}
+          </div>
+        )}
       </div>
+      {!cycle && (
       <div className="space-y-1.5">
         <label className={LABEL}>Título</label>
         <input className={INPUT} placeholder="Preenchido pelo Jira, se houver tarefa; senão, um nome para a evidência" value={title} onChange={(e) => setTitle(e.target.value)} />
       </div>
+      )}
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1.5">
           <label className={LABEL}>Tipo</label>
@@ -167,8 +218,12 @@ const NewSessionForm: React.FC<{
       </div>
       <div className="space-y-1.5">
         <label className={LABEL}>Ambiente</label>
-        <textarea className={TEXTAREA} rows={2} placeholder="Versão / branch / banco" value={environment} onChange={(e) => setEnvironment(e.target.value)} />
+        <textarea className={TEXTAREA} rows={kind === 'dev' ? 4 : 2} placeholder="Versão / branch / banco" value={environment} onChange={(e) => setEnvironment(e.target.value)} />
+        {kind === 'dev' && <DevEnvironmentFill listProjects={listProjects} devEnvironment={devEnvironment} onFill={setEnvironment} />}
       </div>
+      {/* Do ciclo, cada evidência leva título, objetivo e pré-condição do próprio caso. */}
+      {!cycle && (
+        <>
       <div className="space-y-1.5">
         <label className={LABEL}>Objetivo (opcional)</label>
         <textarea className={TEXTAREA} rows={2} placeholder="Preenchido pelo caso do Zephyr, se houver" value={objective} onChange={(e) => setObjective(e.target.value)} />
@@ -177,8 +232,10 @@ const NewSessionForm: React.FC<{
         <label className={LABEL}>Pré-condição (opcional)</label>
         <textarea className={TEXTAREA} rows={2} placeholder="Preenchida pelo caso do Zephyr, se houver" value={precondition} onChange={(e) => setPrecondition(e.target.value)} />
       </div>
-      <button type="button" className={`${BTN_PRIMARY} w-full`} disabled={busy} onClick={() => void submit()}>
-        Iniciar evidência
+        </>
+      )}
+      <button type="button" className={`${BTN_PRIMARY} w-full`} disabled={busy || (cycle !== null && cycleSelected.length === 0)} onClick={() => void submit()}>
+        {cycle ? `Criar ${cycleSelected.length} ${cycleSelected.length === 1 ? 'evidência' : 'evidências'} do ciclo` : 'Iniciar evidência'}
       </button>
     </div>
   );
@@ -233,6 +290,26 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
   const [publishing, setPublishing] = useState(false);
   const [publishingZephyr, setPublishingZephyr] = useState(false);
   const [prDescription, setPrDescription] = useState(false);
+  // Passo reprovado cujo bug está sendo aberto (modal).
+  const [bugStepId, setBugStepId] = useState<string | null>(null);
+  const bugStep = bugStepId ? session?.steps.find((s) => s.id === bugStepId) : undefined;
+  const [dragging, setDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Ctrl+V com imagem (ex.: recorte do Win+Shift+S) vira passo. Colar texto num campo continua sendo edição.
+  useEffect(() => {
+    if (!session) return undefined;
+    const onPaste = (e: ClipboardEvent) => {
+      if (isTextPasteTarget(e.target, e.clipboardData)) return;
+      const files = imageFilesOf(e.clipboardData);
+      if (!files.length) return;
+      e.preventDefault();
+      void ev.addImages(files);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.id]);
   const [customizingReport, setCustomizingReport] = useState(false);
   const [caseSteps, setCaseSteps] = useState(false);
   const [stepTitle, setStepTitle] = useState('');
@@ -271,7 +348,13 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
       <div className={`flex-1 overflow-auto px-4 py-3 md:px-5 md:py-4 grid gap-4 content-start ${session ? '' : 'lg:grid-cols-[400px_1fr]'}`}>
         {!session && (
           <>
-          <NewSessionForm busy={ev.busy} lookupIssue={ev.lookupIssue} fetchZephyrCase={ev.fetchZephyrCase} onCreate={(input, steps) => ev.create(input, steps)} />
+          <NewSessionForm busy={ev.busy} lookupIssue={ev.lookupIssue} fetchZephyrCase={ev.fetchZephyrCase}
+            onCreate={(input, steps) => ev.create(input, steps)}
+            fetchZephyrCycle={ev.fetchZephyrCycle}
+            onImportCycle={(key, cases, base) => ev.importZephyrCycle(key, cases, base)}
+            listProjects={ev.listGitProjects}
+            devEnvironment={ev.devEnvironment}
+          />
           <div className={`${CARD} self-start`}>
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-base font-semibold text-foreground">Histórico</h2>
@@ -315,7 +398,22 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
 
           {session && summary && (
             <>
-              <div className={`${CARD} space-y-4`}>
+              <div
+                className={`${CARD} space-y-4 ${dragging ? 'ring-2 ring-primary' : ''}`}
+                onDragOver={(e) => {
+                  if (!Array.from(e.dataTransfer.items).some((i) => i.kind === 'file' && i.type.startsWith('image/'))) return;
+                  e.preventDefault();
+                  setDragging(true);
+                }}
+                onDragLeave={(e) => e.currentTarget === e.target && setDragging(false)}
+                onDrop={(e) => {
+                  setDragging(false);
+                  const files = imageFilesOf(e.dataTransfer);
+                  if (!files.length) return;
+                  e.preventDefault();
+                  void ev.addImages(files);
+                }}
+              >
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="min-w-0 flex-1">
                     <h2 className="text-base font-semibold text-foreground truncate">{session.title}</h2>
@@ -329,7 +427,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   </button>
                 </div>
 
-                <SessionDetails session={session} onUpdate={(patch) => void ev.updateSession(patch)} />
+                <SessionDetails session={session} onUpdate={(patch) => void ev.updateSession(patch)} listProjects={ev.listGitProjects} devEnvironment={ev.devEnvironment} />
 
                 <div className="border-t border-border pt-4 space-y-3">
                   {/* Linha principal: o que capturar, como chamar o passo e o botão que importa. */}
@@ -355,12 +453,27 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     <button type="button" className={BTN_SM} disabled={ev.busy} title="Registra um passo só com texto e provas, sem imagem" onClick={() => void Promise.resolve(ev.addNote(stepTitle)).then(() => setStepTitle(''))}>
                       <NotebookPen className="w-3.5 h-3.5" /> Passo sem print
                     </button>
+                    <button type="button" className={BTN_SM} disabled={ev.busy} title="Também dá para colar (Ctrl+V) um recorte do Win+Shift+S ou arrastar imagens para cá" onClick={() => fileInputRef.current?.click()}>
+                      <ImagePlus className="w-3.5 h-3.5" /> Imagem do computador
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      hidden
+                      onChange={(e) => {
+                        const files = Array.from(e.target.files ?? []);
+                        e.target.value = '';
+                        void ev.addImages(files);
+                      }}
+                    />
                     {qa && (
                       <button type="button" className={BTN_SM} disabled={ev.busy} title="Cola os passos de um caso de teste (Zephyr ou lista) e cria um passo para cada um, com dados de teste e resultado esperado" onClick={() => setCaseSteps(true)}>
                         <ListPlus className="w-3.5 h-3.5" /> Passos do caso
                       </button>
                     )}
-                    {!qa ? null : ev.recordingClicks ? (
+                    {ev.recordingClicks ? (
                       <button type="button" className={`${BTN_SM} !bg-red-600 !text-white !border-red-600`} onClick={() => void ev.stopClickRecording()}>
                         <Square className="w-3.5 h-3.5" /> Parar cliques
                       </button>
@@ -427,7 +540,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   </span>
                 )}
                 {ev.replayProgress?.error && <span className="text-xs text-red-600">{ev.replayProgress.error}</span>}
-                {qa && <button
+                <button
                   type="button"
                   className={BTN}
                   disabled={ev.busy || ev.recordingClicks || !session.steps.some((s) => s.actions?.length)}
@@ -443,12 +556,10 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   }
                 >
                   <Play className="w-3.5 h-3.5" /> Reexecutar roteiro
-                </button>}
-                {qa && (
-                  <button type="button" className={BTN} title="Esperas, foco da janela, tentativas e ritmo da gravação e reexecução de cliques" onClick={() => setReplaySettingsOpen(true)}>
-                    <SlidersHorizontal className="w-3.5 h-3.5" /> Ajustes
-                  </button>
-                )}
+                </button>
+                <button type="button" className={BTN} title="Esperas, foco da janela, tentativas e ritmo da gravação e reexecução de cliques" onClick={() => setReplaySettingsOpen(true)}>
+                  <SlidersHorizontal className="w-3.5 h-3.5" /> Ajustes
+                </button>
                 {replaySettingsOpen && <ReplaySettingsModal onClose={() => setReplaySettingsOpen(false)} />}
               </div>
 
@@ -468,6 +579,8 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     onUpdate={(patch) => void ev.updateStep(step.id, patch)}
                     onDelete={() => void ev.deleteStep(step.id)}
                     onDuplicate={() => void ev.duplicateStep(step.id)}
+                    onOpenBug={() => setBugStepId(step.id)}
+                    onAttachDevProof={(kind) => void ev.attachDevProof(step.id, kind)}
                     onMove={(direction) => void ev.moveStep(step.id, direction)}
                     qa={session.kind === 'qa'}
                     isFirst={i === 0}
@@ -550,6 +663,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   }} onFetchZephyr={(key) => ev.fetchZephyrCase(key)} />}
 
               {prDescription && <PrDescriptionModal session={session} onClose={() => setPrDescription(false)} />}
+              {bugStep && <BugModal session={session} step={bugStep} onClose={() => setBugStepId(null)} bugContext={ev.bugContext} createBug={ev.createBug} />}
 
               {customizingReport && (
                 <ReportCustomizeModal

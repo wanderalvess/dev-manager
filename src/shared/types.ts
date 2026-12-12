@@ -2527,7 +2527,20 @@ export interface LlmRagQueryResponse {
   usageWarning?: string;
 }
 
+/** Proxy da LYNN (IA da TOTVS), compatível com a API da OpenAI. Sem `/v1`. */
+export const LYNN_PROXY_BASE_URL = 'https://proxy.lynn.totvs.ai';
+
 export const DEFAULT_LLM_PROVIDER_TEMPLATES: Omit<LlmProviderConfig, 'id'>[] = [
+  {
+    name: 'LYNN (TOTVS)',
+    provider: 'openai',
+    baseUrl: LYNN_PROXY_BASE_URL,
+    model: 'gpt-4o-mini',
+    temperature: 0.7,
+    maxTokens: 2048,
+    timeoutMs: 30000,
+    enabled: true
+  },
   {
     name: 'OpenAI',
     provider: 'openai',

@@ -8,13 +8,48 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 ### Corrigido
 - **Build atrás de proxy com inspeção SSL**: `npm run build:electron` falhava em `packaging` com `self-signed certificate in certificate chain`. O build agora confia também nos certificados raiz do Windows (no script e, com Node 22.15+, no `electron-builder` via `--use-system-ca`), sem desligar a validação TLS. `SYSTEM_CA=0` desliga.
 
+## [1.101.1] - 2026-12-11
+### Corrigido
+- **CI**: o lint (`no-irregular-whitespace`) falhava no `verify` do 1.101.0 por um caractere BOM escrito de verdade em `localWshInstall.ts` e no teste; agora é o escape `\uFEFF`. Sem mudança de comportamento.
+
+## [1.101.0] - 2026-12-11
 ### Adicionado
+- **Formulário do WSH sugere o banco do WTA instalado** (Ambiente WinThor → Local): host, porta, serviço e usuário vêm do `core.data.json` do WTA (nunca a senha), em vez do 1521 padrão que erra em Oracle de Docker/WSL.
+- **Falha conhecida 18 no Ambiente WinThor (Docker)**: o catálogo da IA reconhece o WTA que se desliga pelo endereço gravado em `PCPARAMFILIAL` (`IPMOBILE`) e orienta a conferência, com o SQL só para copiar e só em teste com backup.
+
+### Corrigido
+- **Instalação do WTA sem telas**: reinicia o serviço logo depois de acertar o endereço no banco, em vez de esperar 6 minutos pela API.
+- **Verificar, espera da subida e pós-check do ambiente em Docker**: a API do WTA agora é provada com um POST no login (só 200, 400, 401, 403 ou 422 contam); GET e OPTIONS davam 405 com o WTA pela metade e apareciam como "no ar".
+- **Formulário do WSH**: host e porta guardados só contam como escolha da pessoa quando saem do padrão, para uma instalação recusada com 1521 não impedir a sugestão do banco do WTA.
+
+## [1.100.0] - 2026-12-11
+### Adicionado
+- **Instalação do WTA sem telas que realmente sobe** (Ambiente WinThor → Local): o Hub confere se o banco responde antes de instalar (pelo alias do `tnsnames.ora` ou pelo host e porta digitados), troca o `$serverhost` que o instalador deixa em `PCPARAMFILIAL` (`IPMOBILE` e `URL_MENSAGEIRO`) e espera a API de login responder, reiniciando o serviço WinThor até 2 vezes se ela travar na subida. O endereço padrão do servidor é `localhost`, com campo para informar outro. Sem essa troca o WTA se desligava sozinho e o login dava 404.
+- **Aviso quando o banco do WSH não responde**: o checklist do ambiente local confere o host e a porta da URL do `dbConfig.properties` e explica que o Oracle em Docker ou WSL costuma usar outra porta que 1521. A instalação do WSH sem telas recusa instalar com o banco fora do ar.
+
+### Alterado
+- **API Studio mais parecido com o Postman**: o seletor *Ambiente* e o botão *Variáveis* agora ficam no topo da tela, e o botão abre uma tabela para editar `host`, `port`, `LOGIN`, `SENHA`, `TOKEN` e o que mais o ambiente precisar (ativar, mascarar segredos, duplicar e excluir ambiente, tudo salvo na hora). Abaixo da URL, a linha *Envia para* mostra o endereço depois de trocar as variáveis e marca em laranja as que estão sem valor; o clique numa delas abre a tabela já nela. O erro de conexão recusada ganhou o atalho *Conferir host e porta nas variáveis do ambiente*. A requisição tem nome editável e mostra a coleção; *Salvar* cria a coleção *Minhas requisições* quando não existe nenhuma. A resposta aparece embaixo da requisição, e `Enter` na URL envia.
+- **Abertura refeita**: agora é uma cena só no centro da tela. A luz do tema acende, um risco de luz atravessa, o logo pousa e se monta, o nome sobe como letreiro e uma barra fina mostra as áreas ficando prontas. No fim a cena se desfaz por cima da tela seguinte em vez de cortar. Dura cerca de 2,7 segundos para quem já usa o Hub (3,9 na primeira vez) e `Esc` continua pulando. Ficou mais leve: só movimento e transparência, sem desfoque, sem a órbita girando ao fundo e sem a lista de seis linhas se redesenhando.
+- **Tela de início redesenhada**: em janela larga (1440px ou mais) são dois planos. À esquerda ficam a hora em destaque, a saudação com o resumo do dia e o botão *Entrar no Hub*; à direita, um painel único com os mesmos cartões, separados por um fio em vez de caixas soltas. Em janela menor a saudação vira uma faixa em cima do painel. Os cartões perderam o desfoque de fundo e o painel entra de uma vez, o que deixa a troca com a abertura fluida.
+
+### Corrigido
+- A leitura dos serviços do Windows não falha mais numa máquina sem o serviço `WinThor` (o PowerShell saía com código 1).
+
+## [1.99.0] - 2026-12-11
+### Adicionado
+- **LYNN (TOTVS) no Assistente IA**: preset pronto, primeiro da lista e marcado como TOTVS, com o Proxy da LYNN (`https://proxy.lynn.totvs.ai`, compatível com a OpenAI) e `gpt-4o-mini`. A chave é informada em Configurações. A Central de Ajuda explica a configuração.
 - **Roteiros de evidência para o assistente**: o MCP ganhou os prompts `evidencia_dev` e `planejar_teste_jira`. O primeiro lê o diff ou o commit e a issue, pergunta só o básico e vai do deploy à evidência. O segundo lê a issue e o código e monta cenários, pré-requisitos e o roteiro de tools, sem executar nada. Para clientes sem prompts MCP, `workflow_get_guide` devolve o mesmo texto e há skills prontas em `docs/skills/`.
 - **`help_get_how_to` no MCP**: quando alguém pergunta "como posso gerar evidência?", o assistente devolve o que precisa, confere na hora o que já está pronto (Karaf, JDK, perfil de deploy, banco, Jira) com como resolver o que falta, e o passo a passo.
 - **`jira_get_issue` no MCP**: lê uma issue (descrição, critérios de aceite, vínculos e comentários), só leitura.
 - **Tabela-resumo na evidência da Validação de API**: a evidência única com várias execuções termina no passo *Resumo dos cenários*, com uma linha por cenário. `summaryColumns` acrescenta colunas como o número do pedido ou o valor de uma regra de banco (ex.: NUMLOTE).
+- **Evidência: ciclo inteiro do Zephyr**: importa todos os casos de um ciclo de uma vez, com uma evidência por caso.
+- **Evidência: abrir bug no Jira pelo passo reprovado**: cria a subtarefa pela API do Jira, sem IA, com o rascunho montado da evidência, os campos obrigatórios lidos do projeto, o print e o vídeo anexados e o bug vinculado ao passo e ao resultado do Zephyr. O QA escolhe entre um bug com todos os passos reprovados ou um bug por passo. Também vale para evidências de desenvolvimento.
+- **Evidência de desenvolvimento mais completa**: *Preencher do ambiente* traz o projeto Git (branch, último commit, pendências), os bancos cadastrados e o Karaf. O checklist de entrega é editável e aparece no relatório, no comentário do Jira e na descrição do PR. O passo anexa o log do Karaf e o SQL capturado pelo Statement Tracer no intervalo do passo.
+- **Evidência: imagem colada ou arrastada vira passo**: Ctrl+V (recorte do Win+Shift+S), arrastar ou *Imagem do computador* criam um passo com o print.
 
 ### Corrigido
+- **Relatórios de evidência**: imagem inválida não cria mais um passo vazio sem aviso; token digitado à mão numa requisição fica mascarado no relatório e no comentário do Jira; no PDF, o cabeçalho do passo não se separa do print e bloco curto não é cortado; a caixa *Pendentes* ficou legível; o status voltou a aparecer em português e a gravação de cliques está liberada nas evidências de desenvolvimento.
+- **Copilot CLI "não encontrado" com Node fora do padrão**: o Hub só procurava o Copilot CLI em `%APPDATA%\npm`. Com o Node instalado em outra pasta (ex.: `C:\Program Files\node-v22`, onde fica o `npm prefix -g`), o terminal abria o `copilot`, mas o Hub dizia que não estava instalado. Agora ele procura também no prefixo do npm e nas pastas do PATH, como o terminal.
 - **IA atrás de proxy com inspeção SSL**: o *Testar conexão* do provedor de IA (ex.: Proxy da LYNN em `https://proxy.lynn.totvs.ai`) falhava com "Falha ao conectar ao servidor" porque o Node não confiava na CA corporativa. O app, o servidor web e o MCP passam a confiar também nos certificados raiz do Windows, sem desligar a validação TLS. Quando a conexão falha, a mensagem agora mostra a causa real (código e detalhe) e, para erro de certificado, sugere `NODE_EXTRA_CA_CERTS`.
 
 ## [1.98.0] - 2026-12-09

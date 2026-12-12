@@ -4,13 +4,13 @@ import { SPLASH_BOOT_ITEMS } from './onboardingContent';
 
 const duration = (isNewUser: boolean): number => splashDurationMs(getSplashTiming(isNewUser), SPLASH_BOOT_ITEMS.length);
 
-// Fim das animações da abertura (index.css e SplashScreen): brilho do logo 1,15 s + 1,1 s; última letra 0,55 + 9 × 0,05 + 0,7 s
-const LOGO_SHINE_END_MS = 2250;
+// Fim das animações da abertura (index.css e SplashIntro): brilho do logo 1,2 s + 1 s; segunda palavra do nome 0,82 + 0,85 s
+const LOGO_SHINE_END_MS = 2200;
 const TITLE_END_MS = 1700;
 
 describe('getSplashTiming', () => {
   it('mantém a abertura completa para quem é novo', () => {
-    expect(getSplashTiming(true)).toEqual({ bootStartMs: 1500, lineMs: 380, holdMs: 500 });
+    expect(getSplashTiming(true)).toEqual({ bootStartMs: 1500, lineMs: 320, holdMs: 500 });
   });
 
   it('é mais curta para quem já usa o app, sem passar de 3,5 s', () => {

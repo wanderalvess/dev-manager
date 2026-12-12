@@ -99,6 +99,67 @@ describe('EvidenceService.fetchZephyrCaseSteps', () => {
   });
 });
 
+describe('EvidenceService.importZephyrCycle', () => {
+  let root: string;
+  let fetchImpl: ReturnType<typeof vi.fn>;
+  const settings = {
+    integrationCredentials: { zephyr: { baseUrl: 'https://jiraproducao.totvs.com.br/rest/atm/1.0', token: 'TOKEN-TESTE' } }
+  } as Partial<AppSettings>;
+  const CYCLE = {
+    key: 'DDWMISSI-C448',
+    name: 'Ciclo de regressão',
+    items: [{ testCaseKey: 'DDWMISSI-T923' }, { testCaseKey: 'DDWMISSI-T4026' }, { testCaseKey: 'DDWMISSI-T923' }, { testCaseKey: 'DDWMISSI-T1' }]
+  };
+
+  const make = () =>
+    new EvidenceService({
+      rootDir: root,
+      getSettings: () => settings as AppSettings,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      renderPdf: async () => Buffer.from('%PDF')
+    });
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'evid-cycle-'));
+    fetchImpl = vi.fn(async (url: string) => {
+      if (url.endsWith('/testrun/DDWMISSI-C448')) return okResponse(CYCLE);
+      if (url.endsWith('/testcase/DDWMISSI-T1')) return okResponse({}, 404);
+      const key = url.split('/').pop();
+      return okResponse({ ...CASE, key, name: `Caso ${key}` });
+    });
+  });
+
+  afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  it('lista os casos do ciclo na ordem, sem repetir', async () => {
+    const cycle = await make().fetchZephyrCycle('ddwmissi-c448');
+    expect(fetchImpl.mock.calls[0][0]).toBe('https://jiraproducao.totvs.com.br/rest/atm/1.0/testrun/DDWMISSI-C448');
+    expect(cycle).toEqual({ key: 'DDWMISSI-C448', name: 'Ciclo de regressão', caseKeys: ['DDWMISSI-T923', 'DDWMISSI-T4026', 'DDWMISSI-T1'] });
+  });
+
+  it('cria uma evidência por caso com ciclo, objetivo e passos, e relata os que falharam', async () => {
+    const svc = make();
+    const r = await svc.importZephyrCycle('DDWMISSI-C448', [], { tester: 'Ana' });
+    expect(r.created.map((c) => c.caseKey)).toEqual(['DDWMISSI-T923', 'DDWMISSI-T4026']);
+    expect(r.failed).toEqual([{ caseKey: 'DDWMISSI-T1', error: 'Caso DDWMISSI-T1 não encontrado no Zephyr.' }]);
+    const s = svc.get(r.created[1].sessionId);
+    expect(s).toMatchObject({ task: 'DDWMISSI-T4026', title: 'Caso DDWMISSI-T4026', kind: 'qa', tester: 'Ana', cycleKey: 'DDWMISSI-C448' });
+    expect(s.objective).toBeTruthy();
+    expect(s.steps.map((x) => x.zephyrIndex)).toEqual([0, 1]);
+  });
+
+  it('importa só os casos escolhidos', async () => {
+    const r = await make().importZephyrCycle('DDWMISSI-C448', ['ddwmissi-t4026']);
+    expect(r.created.map((c) => c.caseKey)).toEqual(['DDWMISSI-T4026']);
+    expect(r.failed).toEqual([]);
+  });
+
+  it('recusa ciclo sem casos', async () => {
+    fetchImpl = vi.fn(async () => okResponse({ name: 'Vazio', items: [] }));
+    await expect(make().fetchZephyrCycle('DDWMISSI-C1')).rejects.toThrow(/não tem casos/);
+  });
+});
+
 describe('EvidenceService.publishZephyrExecution', () => {
   let root: string;
   let fetchImpl: ReturnType<typeof vi.fn>;

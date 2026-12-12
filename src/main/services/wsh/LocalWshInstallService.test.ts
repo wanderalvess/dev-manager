@@ -74,6 +74,21 @@ describe('LocalWshInstallService', () => {
     expect(deps.download).not.toHaveBeenCalled();
   });
 
+  it('o check devolve o banco do WTA instalado quando o Hub o acha', async () => {
+    deps.wtaDb = vi.fn(() => ({ host: 'h', port: 1538, service: 'S', user: 'U' }));
+    expect(await new LocalWshInstallService(deps, stage).check()).toEqual({ success: true, isAdmin: true, wtaDb: { host: 'h', port: 1538, service: 'S', user: 'U' } });
+  });
+
+  it('recusa instalar quando o banco informado não responde, antes de baixar', async () => {
+    deps.dbReachable = vi.fn(async () => false);
+    const result = await new LocalWshInstallService(deps, stage).install(answers);
+    expect(result.success).toBe(false);
+    expect(result.error).toContain(`${answers.dbHost}:${answers.dbPort}`);
+    expect(deps.dbReachable).toHaveBeenCalledWith(answers.dbHost, Number(answers.dbPort));
+    expect(deps.download).not.toHaveBeenCalled();
+    expect(deps.run).not.toHaveBeenCalled();
+  });
+
   it('não roda instalador que pede outros dados (versão antiga)', async () => {
     vi.mocked(deps.readSpec).mockResolvedValue('<field variable="wtaurl"/>');
     expect((await new LocalWshInstallService(deps, stage).install(answers)).error).toContain('dados diferentes');

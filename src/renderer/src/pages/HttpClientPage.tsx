@@ -1,8 +1,10 @@
 import React from 'react';
-import { Globe, BookOpen } from 'lucide-react';
+import { Globe } from 'lucide-react';
 import { useHttpClientState } from '../hooks/http/useHttpClientState';
 import { HttpSidebar } from '../components/http/HttpSidebar';
 import { HttpRequestBar } from '../components/http/HttpRequestBar';
+import { HttpResolvedUrl } from '../components/http/HttpResolvedUrl';
+import { HttpEnvironmentBar } from '../components/http/HttpEnvironmentBar';
 import { HttpRequestEditorTabs } from '../components/http/HttpRequestEditorTabs';
 import { HttpResponseViewer } from '../components/http/HttpResponseViewer';
 import { HttpEnvironmentModal } from '../components/http/HttpEnvironmentModal';
@@ -25,16 +27,22 @@ export const HttpClientPage: React.FC<HttpClientPageProps> = ({
   return (
     <div className="flex flex-col h-full w-full overflow-hidden bg-background">
       {/* Topo / Header do Módulo */}
-      <div className="flex items-center justify-between px-5 py-3.5 bg-card border-b border-border select-none">
-        <div className="flex items-center gap-2.5">
-          <Globe className="w-5 h-5 text-muted-foreground" />
-          <div>
+      <div className="flex items-center justify-between gap-4 px-5 py-3 bg-card border-b border-border select-none">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Globe className="w-5 h-5 shrink-0 text-muted-foreground" />
+          <div className="min-w-0">
             <h1 className="text-xl font-semibold text-foreground tracking-tight leading-tight">API Studio</h1>
-            <p className="text-[13px] text-muted-foreground">
-              Teste e homologação de APIs REST WinThor/Karaf com coleções Postman, variáveis e autenticação automática.
+            <p className="text-[13px] text-muted-foreground truncate">
+              Teste de APIs REST WinThor/Karaf com coleções, variáveis por ambiente e token automático.
             </p>
           </div>
         </div>
+        <HttpEnvironmentBar
+          environments={state.environments}
+          selectedEnvId={state.selectedEnvId}
+          onSelectEnv={state.setSelectedEnvId}
+          onOpenVariables={() => state.openEnvModal()}
+        />
       </div>
 
       {/* Conteúdo Principal Dividido: Sidebar vs Workspace */}
@@ -42,10 +50,6 @@ export const HttpClientPage: React.FC<HttpClientPageProps> = ({
         {/* Sidebar Esquerda: Coleções, Pastas e Ambientes */}
         <HttpSidebar
           collections={state.collections}
-          environments={state.environments}
-          selectedEnvId={state.selectedEnvId}
-          onSelectEnv={state.setSelectedEnvId}
-          onOpenEnvModal={() => state.setIsEnvModalOpen(true)}
           onOpenImportModal={() => state.setIsImportModalOpen(true)}
           activeRequestId={state.currentRequest.id}
           onSelectRequest={state.setCurrentRequest}
@@ -62,6 +66,9 @@ export const HttpClientPage: React.FC<HttpClientPageProps> = ({
         <div className="flex-1 flex flex-col overflow-hidden">
           {/* Barra de Requisição: Método, URL e Botão Enviar */}
           <HttpRequestBar
+            name={state.currentRequest.name}
+            setName={(name) => state.setCurrentRequest({ ...state.currentRequest, name })}
+            collectionName={state.currentCollection?.name}
             method={state.currentRequest.method}
             setMethod={(method) => state.setCurrentRequest({ ...state.currentRequest, method })}
             url={state.currentRequest.url}
@@ -73,28 +80,36 @@ export const HttpClientPage: React.FC<HttpClientPageProps> = ({
               state.setIsCurlModalOpen(true);
             }}
             isLoading={state.isLoading}
-          />
+          >
+            <HttpResolvedUrl
+              request={state.currentRequest}
+              variables={state.environmentVariables}
+              environmentName={state.currentEnv?.name}
+              onOpenVariables={state.openEnvModal}
+            />
+          </HttpRequestBar>
 
           {/* Painéis: Editor de Parâmetros/Body vs Visualizador de Resposta */}
-          <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+          <div className="flex-1 flex flex-col overflow-hidden">
             {/* Editor de Requisição */}
-            <div className="flex-1 flex flex-col overflow-hidden min-h-[300px]">
+            <div className="flex-1 flex flex-col overflow-hidden min-h-[200px] basis-1/2">
               <HttpRequestEditorTabs
                 request={state.currentRequest}
                 onRequestChange={state.setCurrentRequest}
                 activeToken={state.activeToken}
-                onLoginWinThorPrompt={() => state.setIsEnvModalOpen(true)}
+                onLoginWinThorPrompt={() => state.openEnvModal('TOKEN')}
               />
             </div>
 
             {/* Visualizador de Resposta */}
-            <div className="flex-1 flex flex-col overflow-hidden min-h-[300px]">
+            <div className="flex-1 flex flex-col overflow-hidden min-h-[200px] basis-1/2">
               <HttpResponseViewer
                 response={state.response}
                 isLoading={state.isLoading}
                 onSendToQaRegression={onNavigateToQaRegression}
                 onUpdateActiveToken={state.handleUpdateActiveToken}
                 onOpenAiDiagnostic={() => state.setIsAiModalOpen(true)}
+                onOpenVariables={() => state.openEnvModal('host')}
               />
             </div>
           </div>
@@ -102,17 +117,19 @@ export const HttpClientPage: React.FC<HttpClientPageProps> = ({
       </div>
 
       {/* Modais Globais do Módulo */}
-      <HttpEnvironmentModal
-        isOpen={state.isEnvModalOpen}
-        onClose={() => state.setIsEnvModalOpen(false)}
-        environments={state.environments}
-        selectedEnvId={state.selectedEnvId}
-        onSaveEnvironments={state.handleSaveEnvironments}
-        onSelectEnvironment={state.setSelectedEnvId}
-        onTokenUpdated={(token) => {
-          state.loadData();
-        }}
-      />
+      {/* Montado só enquanto aberto: assim ele sempre parte do ambiente em uso naquele momento */}
+      {state.isEnvModalOpen && (
+        <HttpEnvironmentModal
+          isOpen
+          onClose={() => state.setIsEnvModalOpen(false)}
+          environments={state.environments}
+          selectedEnvId={state.currentEnv?.id || ''}
+          onSaveEnvironments={state.handleSaveEnvironments}
+          onSelectEnvironment={state.setSelectedEnvId}
+          onTokenUpdated={() => state.loadData()}
+          focusVariable={state.envModalFocusVariable}
+        />
+      )}
 
       <HttpImportPostmanModal
         isOpen={state.isImportModalOpen}

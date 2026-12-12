@@ -1,3 +1,4 @@
+import { DevContextCollector } from '../../services/evidence/devContextCollector';
 import { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, net, screen, session, shell } from 'electron';
 import crypto from 'crypto';
 import path from 'path';
@@ -86,7 +87,16 @@ function monitorLabels(): Map<string, string> {
 
 /** Evidências de desenvolvimento/teste (prints, gravação, relatório, Jira). Canais: evidence:* */
 export function registerEvidenceHandlers(ctx: IpcContext): void {
-  const { mainWindow, configService } = ctx;
+  const { mainWindow, configService, gitAzureService, karafService, oracleTracerCaptureService } = ctx;
+  // Ambiente do dev e provas técnicas do passo (log do Karaf, SQL do Oracle), com os serviços que o app já tem.
+  const devContext = new DevContextCollector({
+    getProjectInfo: (p) => gitAzureService.getProjectInfo(p, true),
+    getCommitHistory: (p, n) => gitAzureService.getCommitHistory(p, n),
+    getDatabases: () => configService.getSettings().databaseConnections ?? [],
+    isKarafRunning: () => karafService.isKarafRunning(),
+    getKarafLog: (n) => karafService.getKarafLog(n),
+    listOracleCaptures: () => oracleTracerCaptureService.listCaptures()
+  });
   const service = new EvidenceService({
     rootDir: path.join(path.dirname(configService.getConfigFilePath()), 'evidencias'),
     getSettings: () => configService.getSettings(),
@@ -159,13 +169,25 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   });
   ipcMain.handle('evidence:add-image', (_, id: string, dataUrl: string, title?: string) => {
     requireId(id);
-    return service.addStep(id, decodePngDataUrl(dataUrl), title);
+    const png = decodePngDataUrl(dataUrl);
+    // Sem imagem válida não vira passo: criaria uma nota vazia sem o QA perceber.
+    if (!png) throw new Error('Imagem inválida: só PNG é aceito.');
+    return service.addStep(id, png, title);
   });
   ipcMain.handle('evidence:add-note', (_, id: string, title?: string) => service.addStep(requireId(id), null, title));
   ipcMain.handle('evidence:add-case-steps', (_, id: string, steps: unknown) => service.addCaseSteps(requireId(id), Array.isArray(steps) ? (steps as EvidenceCaseStep[]) : []));
   ipcMain.handle('evidence:publish-zephyr', (_, id: unknown, input: unknown) => {
     const v = (input ?? {}) as { cycleKey?: unknown; caseKey?: unknown; confirmed?: unknown };
     return service.publishZephyrExecution(requireId(id), { cycleKey: typeof v.cycleKey === 'string' ? v.cycleKey : '', caseKey: typeof v.caseKey === 'string' ? v.caseKey : '', confirmed: v.confirmed === true });
+  });
+  ipcMain.handle('evidence:fetch-zephyr-cycle', (_, key: unknown) => service.fetchZephyrCycle(typeof key === 'string' ? key : ''));
+  ipcMain.handle('evidence:import-zephyr-cycle', (_, key: unknown, caseKeys: unknown, base: unknown) => {
+    const b = (base ?? {}) as { tester?: unknown; environment?: unknown };
+    return service.importZephyrCycle(
+      typeof key === 'string' ? key : '',
+      Array.isArray(caseKeys) ? caseKeys.filter((k): k is string => typeof k === 'string') : [],
+      { tester: typeof b.tester === 'string' ? b.tester : undefined, environment: typeof b.environment === 'string' ? b.environment : undefined }
+    );
   });
   ipcMain.handle('evidence:fetch-zephyr-case', (_, key: unknown) => service.fetchZephyrCaseSteps(typeof key === 'string' ? key : ''));
   ipcMain.handle('evidence:update-session', (_, id: string, patch: Partial<EvidenceSessionInput>) => service.updateSession(requireId(id), patch ?? {}));
@@ -213,6 +235,40 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   });
   ipcMain.handle('evidence:get-image', (_, id: string, name: string) => service.getImageDataUrl(requireId(id), String(name ?? '')));
   ipcMain.handle('evidence:get-video', (_, id: string, name: string) => service.getVideoDataUrl(requireId(id), String(name ?? '')));
+  ipcMain.handle('evidence:dev-environment', (_, projectPath: unknown) => devContext.environment(typeof projectPath === 'string' ? projectPath : undefined));
+  // Anexa ao passo uma prova técnica coletada agora; devolve a sessão atualizada ou o motivo de não ter o que anexar.
+  ipcMain.handle('evidence:attach-dev-proof', async (_, id: unknown, stepId: unknown, kind: unknown) => {
+    const sessionId = requireId(id);
+    const session = service.get(sessionId);
+    const step = session.steps.find((s) => s.id === stepId);
+    if (!step) return { ok: false, error: 'Passo não encontrado.' };
+    const res = kind === 'karaf-log' ? await devContext.karafLog(session, step) : kind === 'oracle-sql' ? devContext.oracleSql(session, step) : { ok: false as const, error: 'Tipo de prova inválido.' };
+    if (!res.ok) return res;
+    return { ok: true, session: service.addBlock(sessionId, step.id, res.block) };
+  });
+  ipcMain.handle('evidence:bug-context', (_, parentKey: unknown, typeId: unknown) =>
+    service.bugContext(typeof parentKey === 'string' ? parentKey : '', typeof typeId === 'string' ? typeId : undefined)
+  );
+  ipcMain.handle('evidence:create-bug', (_, id: unknown, input: unknown) => {
+    const v = (input ?? {}) as Record<string, unknown>;
+    const str = (x: unknown) => (typeof x === 'string' ? x : '');
+    const values: Record<string, string | string[]> = {};
+    for (const [k, val] of Object.entries((v.fieldValues ?? {}) as Record<string, unknown>)) {
+      if (typeof val === 'string') values[k] = val;
+      else if (Array.isArray(val)) values[k] = val.filter((x): x is string => typeof x === 'string');
+    }
+    return service.createBug(requireId(id), {
+      stepIds: Array.isArray(v.stepIds) ? v.stepIds.filter((x): x is string => typeof x === 'string') : [],
+      parentKey: str(v.parentKey),
+      issueTypeId: str(v.issueTypeId),
+      summary: str(v.summary),
+      description: str(v.description),
+      assignee: str(v.assignee),
+      fieldValues: values,
+      attachMedia: v.attachMedia === true,
+      confirmed: v.confirmed === true
+    });
+  });
   ipcMain.handle('evidence:lookup-issue', (_, issueKey: string) => service.lookupIssue(String(issueKey ?? '')));
 
   ipcMain.handle('evidence:preview-jira', (_, id: string, includeVideos: boolean, attachFiles?: boolean) =>

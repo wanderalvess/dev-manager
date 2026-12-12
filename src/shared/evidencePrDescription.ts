@@ -74,6 +74,10 @@ const header = (session: EvidenceSession): string[] => {
     return url ? [`- ${LINK_KIND_LABEL[l.kind] ?? LINK_KIND_LABEL.other}: ${l.label ? `[${label(l.label, 80)}](${url})` : url}`] : [];
   });
   if (links.length) lines.push('', '### Links', ...links);
+  if (session.checklist?.length) {
+    const done = session.checklist.filter((c) => c.done).length;
+    lines.push('', `### Checklist de entrega (${done}/${session.checklist.length})`, ...session.checklist.map((c) => `- [${c.done ? 'x' : ' '}] ${oneLine(c.label, 160)}`));
+  }
   return lines;
 };
 

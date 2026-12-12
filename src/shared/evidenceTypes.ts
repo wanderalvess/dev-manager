@@ -1,3 +1,4 @@
+import type { EvidenceChecklistItem } from './evidenceDevContext';
 // Evidências de desenvolvimento e de teste: contratos compartilhados entre main, preload e renderer, mais as
 // regras puras (ids, chave do Jira, resumo). Quem toca disco, Jira ou tela é o EvidenceService.
 
@@ -175,6 +176,8 @@ export interface EvidenceStep {
   expected?: string;
   actual?: string;
   result: EvidenceResult;
+  /** Bug (subtarefa no Jira) aberto a partir deste passo reprovado. */
+  bugKey?: string;
   /** Índice do passo no caso do Zephyr de onde veio (importado). Publicar no Zephyr usa este índice, não a posição. */
   zephyrIndex?: number;
   /** Nome do arquivo PNG dentro da pasta da sessão. */
@@ -257,6 +260,10 @@ export interface EvidenceSession {
   objective?: string;
   /** Pré-condição do caso de teste (importada do Zephyr ou digitada). */
   precondition?: string;
+  /** Ciclo do Zephyr (PROJ-C123) de onde o caso veio: preenche o ciclo ao publicar o resultado. */
+  cycleKey?: string;
+  /** Checklist de entrega (fluxo dev): o que foi conferido antes de entregar. */
+  checklist?: EvidenceChecklistItem[];
   /** Links opcionais (PRs das versões, vídeos externos, URL da API): vão para o relatório e para o comentário do Jira. */
   links?: EvidenceLink[];
   steps: EvidenceStep[];
@@ -285,6 +292,8 @@ export interface EvidenceSessionInput {
   environment?: string;
   objective?: string;
   precondition?: string;
+  cycleKey?: string;
+  checklist?: EvidenceChecklistItem[];
   links?: EvidenceLink[];
 }
 
@@ -412,8 +421,8 @@ export function summarizeEvidence(steps: readonly EvidenceStep[]): EvidenceSumma
   return { total: steps.length, passed, failed, pending, verdict };
 }
 
-/** Nomes iguais aos status de resultado do Zephyr (TEST_RESULT), para o QA ver o mesmo termo nos dois lados. */
-export const RESULT_LABEL: Record<EvidenceResult, string> = { pending: 'Not Executed', passed: 'Pass', failed: 'Fail' };
+/** Rótulos em português na tela e nos relatórios. No Zephyr o status sai com o nome de lá (ZEPHYR_RESULT_STATUS). */
+export const RESULT_LABEL: Record<EvidenceResult, string> = { pending: 'Pendente', passed: 'Aprovado', failed: 'Reprovado' };
 export const BLOCK_KIND_LABEL: Record<EvidenceBlockKind, string> = { api: 'API', sql: 'SQL', text: 'Anotação' };
 export const PHASE_LABEL: Record<EvidencePhase, string> = { before: 'Antes', after: 'Depois', single: 'Evidência' };
 

@@ -12,6 +12,8 @@ interface HttpResponseViewerProps {
   onSendToQaRegression?: (rawJson: string) => void;
   onUpdateActiveToken?: (token: string) => void;
   onOpenAiDiagnostic?: () => void;
+  /** Atalho para as variáveis do ambiente quando a chamada nem chegou ao servidor. */
+  onOpenVariables?: () => void;
 }
 
 export const HttpResponseViewer: React.FC<HttpResponseViewerProps> = ({
@@ -19,7 +21,8 @@ export const HttpResponseViewer: React.FC<HttpResponseViewerProps> = ({
   isLoading,
   onSendToQaRegression,
   onUpdateActiveToken,
-  onOpenAiDiagnostic
+  onOpenAiDiagnostic,
+  onOpenVariables
 }) => {
   const [activeTab, setActiveTab] = useState<'body' | 'headers'>('body');
   const [copied, setCopied] = useState(false);
@@ -127,16 +130,16 @@ export const HttpResponseViewer: React.FC<HttpResponseViewerProps> = ({
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-8 text-muted-foreground bg-background">
         <Globe className="w-10 h-10 mb-3 text-muted-foreground/30" />
-        <p className="text-xs font-medium">Nenhuma requisição enviada ainda.</p>
+        <p className="text-xs font-medium">A resposta aparece aqui.</p>
         <p className="text-xs text-muted-foreground/60 mt-1">
-          Informe a URL e clique em &quot;Enviar&quot; ou pressione <kbd className="px-1.5 py-0.5 bg-muted rounded font-mono text-xs">Ctrl + Enter</kbd>.
+          Informe a URL e clique em &quot;Enviar&quot; ou pressione <kbd className="px-1.5 py-0.5 bg-muted rounded font-mono text-xs">Enter</kbd> no campo da URL.
         </p>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-background border-t lg:border-t-0 lg:border-l border-border">
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-background border-t border-border">
       {/* Topo / Métricas de Resposta & Ações */}
       <HttpResponseTopBar
         response={response}
@@ -163,7 +166,7 @@ export const HttpResponseViewer: React.FC<HttpResponseViewerProps> = ({
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
-            Response Body
+            Body
           </button>
           <button
             type="button"
@@ -220,6 +223,15 @@ export const HttpResponseViewer: React.FC<HttpResponseViewerProps> = ({
             <div>
               <p className="font-semibold">Erro ao processar requisição</p>
               <p className="text-xs text-danger/90 font-mono mt-0.5">{response.error}</p>
+              {response.status === 0 && onOpenVariables && (
+                <button
+                  type="button"
+                  onClick={onOpenVariables}
+                  className="mt-1.5 font-medium underline underline-offset-2 hover:no-underline cursor-pointer"
+                >
+                  Conferir host e porta nas variáveis do ambiente
+                </button>
+              )}
             </div>
           </div>
         )}

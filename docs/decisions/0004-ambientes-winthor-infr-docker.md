@@ -94,6 +94,22 @@ herdado do volume cai para INFO (salvo `WTA_LOG_LEVEL`), os erros da rotina 132 
 container com `HEALTHCHECK` na porta 8080 e logs do Docker maiores. Testado em containers reais (JDK 8 do WTA e imagem do WSH
 construída); **não** contra o proxy real nem a cadeia do Netskope.
 
+## Aprendido no modo Local (Windows) e aplicado aqui (2026-12-11)
+
+Os testes do modo local ([0006](0006-ambiente-winthor-local-no-windows.md)) mostraram duas coisas que valem também para os
+containers:
+
+- **GET ou OPTIONS na rota de login não provam a API.** Com o WTA pela metade a rota responde 405, e o Hub tratava
+  qualquer resposta abaixo de 500 (menos 404) como "no ar". A espera da subida, o Verificar e o pós-check agora usam um
+  POST com credencial inválida e só aceitam 200, 400, 401, 403 ou 422 (`wtaLoginAnswered`, `WTA_LOGIN_PROBE_BODY` em
+  `infrEnvStart.ts`). 404, 405 e 5xx seguem como "ainda subindo" ou travado.
+- **O WTA pode se desligar pelo endereço gravado no banco.** Na subida ele compara `IPMOBILE` (rotina 132, `PCPARAMFILIAL`)
+  com os IPs da máquina e, se não bate, o wrapper o desliga; o instalador chegou a deixar o texto `$serverhost` ali e em
+  `URL_MENSAGEIRO`. A falha 18 do catálogo (`infrAiKnownFailures.ts`) reconhece o log e orienta a conferência, com o SQL só
+  para copiar e só em teste com backup. Não foi visto num container: a imagem do INFR-Docker pode já resolver isso no
+  entrypoint, e o relatório do Hub ainda não lê esse trecho do `karaf.log` (a falha 18 só aparece se a linha estiver no
+  texto que a IA recebe).
+
 ## Ainda não validado de ponta a ponta
 
 - Modo Atualizar com o catálogo real da 801 (o login do `wta-local` não subiu nos testes).
