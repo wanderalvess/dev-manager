@@ -4,6 +4,7 @@ import { useIntegrationConfig } from '../../../hooks/settings/useIntegrationConf
 import { IntegrationLayersEditor } from '../integration/IntegrationLayersEditor';
 import { IntegrationFlowsEditor } from '../integration/IntegrationFlowsEditor';
 import { IntegrationEssentialsCard } from '../integration/IntegrationEssentialsCard';
+import { IntegrationErrorLogPanel } from '../integration/IntegrationErrorLogPanel';
 import { IntegrationOptionalSection } from '../integration/IntegrationOptionalSection';
 import { hubDefaultsFrom } from '../../../../../shared/integrationInheritance';
 import { countConfiguredLayers } from '../../../utils/integrationSettingsUtils';
@@ -48,6 +49,14 @@ export const IntegrationTab: React.FC<IntegrationTabProps> = ({ settings, setSet
           onPatchLayerPdvSync={config.updateLayerPdvSync}
           onBrowseLog={(layer) => void config.browseLayerLog(layer)}
         />
+      </IntegrationOptionalSection>
+
+      <IntegrationOptionalSection
+        title="Log de erros da integração"
+        purpose="Os itens que o WSH recusou e os lotes que pararam no rastreio, com o motivo, para analisar sem caçar print. Só leitura."
+        summary="WSH e rastreio"
+      >
+        <IntegrationErrorLogPanel />
       </IntegrationOptionalSection>
 
       <IntegrationOptionalSection

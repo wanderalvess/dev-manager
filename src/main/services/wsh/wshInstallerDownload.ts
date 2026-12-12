@@ -56,7 +56,18 @@ export async function downloadInstaller(
   onProgress: (percent: number | undefined, doneBytes: number) => void,
   fetchImpl: FetchLike = fetch
 ): Promise<{ sizeBytes: number; md5: string }> {
-  const res = await fetchImpl(wshInstallerUrl(version), { signal: AbortSignal.timeout(15 * 60 * 1000) });
+  return downloadUrl(wshInstallerUrl(version), target, onProgress, fetchImpl);
+}
+
+/** Baixa `url` para `target` com as mesmas conferências (tamanho e MD5 do servidor, arquivo `.part`). */
+export async function downloadUrl(
+  url: string,
+  target: string,
+  onProgress: (percent: number | undefined, doneBytes: number) => void,
+  fetchImpl: FetchLike = fetch,
+  timeoutMs = 15 * 60 * 1000
+): Promise<{ sizeBytes: number; md5: string }> {
+  const res = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
   if (!res.ok || !res.body) throw new Error(`O download falhou (HTTP ${res.status}).`);
   const total = Number(res.headers.get('content-length')) || undefined;
   const expectedMd5 = md5FromGoogHash(res.headers.get('x-goog-hash'));

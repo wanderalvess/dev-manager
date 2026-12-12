@@ -1,4 +1,5 @@
 import {
+  COPILOT_CLI_USAGE_WARNING,
   LlmProviderConfig,
   LlmChatRequest,
   LlmChatResponse,
@@ -6,9 +7,11 @@ import {
   LlmRagQueryRequest,
   LlmRagQueryResponse
 } from '../../shared/types';
+import { runCopilotCli } from './copilotCli';
 import { ConfigService } from './ConfigService';
 import { DocsIndexService } from './DocsIndexService';
 import { isSafeUrl } from '../utils/security';
+import { describeFetchCause, isCertificateErrorCode } from '../utils/systemCa';
 import type { AiUsageService } from './AiUsageService';
 
 export class LlmService {
@@ -46,6 +49,15 @@ export class LlmService {
    * medindo a latência e fornecendo diagnósticos claros de erro.
    */
   public async testConnection(config: LlmProviderConfig): Promise<LlmTestResult> {
+    if (config.provider === 'copilot-cli') {
+      const startTime = Date.now();
+      try {
+        const text = await runCopilotCli(config, [{ role: 'user', content: 'Responda apenas: ok' }], 60000);
+        return { success: text.length > 0, message: `Copilot CLI respondeu em ${Date.now() - startTime} ms. ${COPILOT_CLI_USAGE_WARNING}`, latencyMs: Date.now() - startTime };
+      } catch (err) {
+        return { success: false, message: err instanceof Error ? err.message : String(err) };
+      }
+    }
     const timeoutMs = config.timeoutMs && config.timeoutMs > 0 ? config.timeoutMs : 30000;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -169,6 +181,11 @@ export class LlmService {
       throw new Error(
         'Nenhum provedor de LLM configurado ou ativo. Acesse Configurações > IA & Modelos LLM para configurar sua chave.'
       );
+    }
+
+    if (provider.provider === 'copilot-cli') {
+      const text = await runCopilotCli(provider, request.messages, provider.timeoutMs || 120000);
+      return this.trackUsage(provider, { text, provider: provider.name, model: provider.model, usageWarning: COPILOT_CLI_USAGE_WARNING }, request.source);
     }
 
     if (provider.provider !== 'ollama' && (!provider.apiKey || !provider.apiKey.trim())) {
@@ -531,14 +548,24 @@ export class LlmService {
     }
 
     const errMsg = err?.message || String(err);
+    const cause = describeFetchCause(err);
+    if (isCertificateErrorCode(cause.code)) {
+      return {
+        success: false,
+        message:
+          `Certificado TLS não confiável (${cause.code}). A rede provavelmente faz inspeção SSL com uma CA corporativa. ` +
+          'Exporte a CA raiz (Base64 .cer), defina a variável de ambiente NODE_EXTRA_CA_CERTS com o caminho dela e reinicie o Hub.'
+      };
+    }
     if (errMsg.includes('ECONNREFUSED') || errMsg.includes('fetch failed')) {
+      const detail = cause.code || cause.message ? ` Causa: ${[cause.code, cause.message].filter(Boolean).join(' - ')}.` : '';
       const hint =
         config.provider === 'ollama'
           ? ' Não foi possível conectar ao Ollama em ' + (config.baseUrl || 'http://localhost:11434') + '. O serviço está ativo?'
           : ' Falha ao conectar ao servidor. Verifique a URL e sua conexão de rede.';
       return {
         success: false,
-        message: hint
+        message: hint + detail
       };
     }
 

@@ -17,7 +17,7 @@ interface EnvStepProps {
   onDetect: () => void;
   /** Abre Configurações já na seção desta parte do ambiente. */
   onOpenSettings: (section?: string) => void;
-  /** Ambiente WinThor no Docker do zero: abre o Assistente INFR em Primeiros passos */
+  /** Ambiente WinThor no Docker do zero: abre o Assistente do ambiente em Primeiros passos */
   onOpenInfrFirstSteps: () => void;
 }
 
@@ -126,7 +126,7 @@ export const EnvStep: React.FC<EnvStepProps> = ({
         <span className="flex-1 min-w-[16rem] flex flex-col gap-1">
           <span className="font-bold">Ambiente WinThor no Docker</span>
           <span className="text-sm text-muted-foreground">
-            Nunca subiu banco, WTA e WSH no WSL? O Assistente INFR confere WSL, distro, INFR-Docker e arquivos e guia até o ambiente pronto.
+            Nunca subiu banco, WTA e WSH no WSL? O Assistente do ambiente confere WSL, distro, INFR-Docker e arquivos e guia até o ambiente pronto.
           </span>
         </span>
         <button

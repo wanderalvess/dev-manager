@@ -86,3 +86,20 @@ describe('buildPrDescription', () => {
     expect(text).toContain('⏳ Pendente');
   });
 });
+
+describe('buildPrDescription em desenvolvimento', () => {
+  it('lista os passos e as provas sem resultado nem esperado/obtido', () => {
+    const text = buildPrDescription(session({ kind: 'dev' }));
+    expect(text).toContain('- **Passos:** 2');
+    expect(text).toContain('1. Passo 1');
+    expect(text).toContain('API `GET http://h/api?x=1`');
+    for (const bad of ['Resultado', 'Esperado', 'Obtido', '1. ✅', '2. ❌', '⏳']) expect(text).not.toContain(bad);
+  });
+});
+
+describe('checklist de entrega na descrição do PR', () => {
+  it('lista os itens como caixas de seleção do markdown', () => {
+    const text = buildPrDescription(session({ kind: 'dev', checklist: [{ id: 'a', label: 'Cenário principal testado', done: true }, { id: 'b', label: 'Regressão <rotinas>', done: false }] }));
+    expect(text).toContain('### Checklist de entrega (1/2)\n- [x] Cenário principal testado\n- [ ] Regressão &lt;rotinas>');
+  });
+});

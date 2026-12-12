@@ -54,12 +54,61 @@ Verificar mostrava o erro da tentativa anterior e a IA não tinha o que ler. Cad
    "Gerar" virou "Criar" em tudo que a pessoa lê. O "Antes de criar" confere portas fixas, sobras de `wta-`/`wsh-`/
    volume, configuração por versão, imagem que é apelido de outra e jar do WSH.
 
+8. **Por que um WTA caiu (adendo de 2026-12-08, fases 1 a 3 do plano de diagnóstico).** O Hub passa a ler, do `docker inspect`,
+   o código de saída, `OOMKilled`, `FinishedAt` e `State.Error`; do WTA, as linhas do entrypoint (`[ERRO]`...), os erros do
+   `tail` e `log4j2.rootLogger.level` (`docker cp ... - | tar -xO`, que funciona parado). `infrExitCause` dá o veredito.
+   O comando que baixa o nível de log para INFO é só para copiar: altera o container, e o Hub nunca executa comando que
+   altera ambiente. Ao subir um ambiente, o Hub grava o `docker logs -f` de cada container que ele liga em
+   `<pasta de dados>/infr-captures/subida-<ambiente>-<data>.log`, sem DEBUG/TRACE (só a contagem), mascarado, com teto de
+   5 MB por container e os 20 arquivos mais recentes. Antes de ligar o WTA, confere se `DB_USER`, `DB_PASSWORD` e `DB_HOST`
+   estão definidos (só "definida/vazia", nunca o valor); vazio bloqueia, `DB_HOST` que não resolve e serviço que o listener
+   não conhece são só avisos. Os nomes das variáveis e os caminhos do WTA vêm do `entrypoint.sh` lido em 2026-12-08.
+
 ## Regras de trabalho
 
 - Nunca imprimir credenciais (Nexus `usuário:senha@`, `Authorization: Basic` da Central, `DB_PASSWORD`).
 - DDL sugerido é testado antes numa base de teste com backup.
 - Containers da pessoa só são parados ou subidos dentro de um teste combinado, e o estado é restaurado depois.
 - Falha conhecida mostra "Como resolver" com o comando para copiar, não o erro cru.
+
+## CA do proxy de inspeção SSL (2026-12-09)
+
+Atrás de um proxy que reassina o HTTPS, o WSH e o WTA falham com `PKIX path building failed`: o `cacerts` do JDK de cada
+container não conhece a CA da empresa. O INFR-Docker (branch `feature/imagem-por-versao`) passou a importá-la sozinho:
+
+- `import_ca_certs.sh` (igual em `linux-winthor/common` e `wsh-winthor`): importa `*.crt`, `*.pem` ou `*.cer` no `cacerts`,
+  opcional, idempotente (alias `ca-<arquivo>`, troca se a CA mudou) e com o SHA-256 no log (`[ca] CA importada: ...`).
+- WSH: o Dockerfile importa o que houver em `wsh-winthor/certs/` no build (antes exigia `certs/netskope-totvs-root.crt`, que não
+  está no repositório); o entrypoint importa `/opt/ca-certs` a cada boot, e `wsh_setup.sh` monta `CA_CERTS_DIR`.
+- WTA: o entrypoint importa `/opt/ca-certs`; `wta_setup.sh` ganhou `--ca-certs <pasta>` (ou `CA_CERTS_DIR`).
+- O JDK do WTA é `/opt/pcsist/produtos/winthor-jdk` (`jre/lib/security/cacerts`); o do WSH, `/opt/java/openjdk`. O WSH vem de
+  imagem pré-construída (`wsh_setup.sh` faz `docker load`), por isso o import no boot e a pasta montada valem sem reconstruir
+  a imagem de certificados, mas o `entrypoint.sh` novo só existe em imagens construídas depois da mudança.
+
+No Hub: a falha 17 do catálogo (`infrAiKnownFailures.ts`) reconhece o erro e aponta a correção, e a aba Verificar ganhou os
+comandos `truststore-wta` e `truststore-wsh` (só leitura: listam os aliases `ca-*`). O Hub exporta `CA_CERTS_DIR` (campo "Pasta da CA do proxy" da Nova versão) antes de chamar os
+scripts, como variável e não como opção (por isso `infrScriptSupport` não exige `--ca-certs`).
+
+O endurecimento do WTA vai junto: o `tail` dos logs deixou de ser o processo principal (laço com trap de SIGTERM), TRACE/DEBUG
+herdado do volume cai para INFO (salvo `WTA_LOG_LEVEL`), os erros da rotina 132 aparecem no log e o `wta_setup.sh` cria o
+container com `HEALTHCHECK` na porta 8080 e logs do Docker maiores. Testado em containers reais (JDK 8 do WTA e imagem do WSH
+construída); **não** contra o proxy real nem a cadeia do Netskope.
+
+## Aprendido no modo Local (Windows) e aplicado aqui (2026-12-11)
+
+Os testes do modo local ([0006](0006-ambiente-winthor-local-no-windows.md)) mostraram duas coisas que valem também para os
+containers:
+
+- **GET ou OPTIONS na rota de login não provam a API.** Com o WTA pela metade a rota responde 405, e o Hub tratava
+  qualquer resposta abaixo de 500 (menos 404) como "no ar". A espera da subida, o Verificar e o pós-check agora usam um
+  POST com credencial inválida e só aceitam 200, 400, 401, 403 ou 422 (`wtaLoginAnswered`, `WTA_LOGIN_PROBE_BODY` em
+  `infrEnvStart.ts`). 404, 405 e 5xx seguem como "ainda subindo" ou travado.
+- **O WTA pode se desligar pelo endereço gravado no banco.** Na subida ele compara `IPMOBILE` (rotina 132, `PCPARAMFILIAL`)
+  com os IPs da máquina e, se não bate, o wrapper o desliga; o instalador chegou a deixar o texto `$serverhost` ali e em
+  `URL_MENSAGEIRO`. A falha 18 do catálogo (`infrAiKnownFailures.ts`) reconhece o log e orienta a conferência, com o SQL só
+  para copiar e só em teste com backup. Não foi visto num container: a imagem do INFR-Docker pode já resolver isso no
+  entrypoint, e o relatório do Hub ainda não lê esse trecho do `karaf.log` (a falha 18 só aparece se a linha estiver no
+  texto que a IA recebe).
 
 ## Ainda não validado de ponta a ponta
 
@@ -68,3 +117,5 @@ Verificar mostrava o erro da tentativa anterior e a IA não tinha o que ler. Cad
 - Leitura do banco num Oracle XE (o ambiente do Nathan).
 - `docker logs --timestamps` contra um Karaf travado de verdade.
 - Propostas do canvas não feitas: progresso das 5 etapas no Acompanhar e indicador de passo.
+- Fases 1 a 3 do diagnóstico de queda contra containers reais: o roteiro do `docker inspect`, a leitura do nível de log, a captura e a pré-checagem só têm teste com dublês.
+- `DB_SERVICE`/`DB_SID`/`DB_NAME` como nome do serviço no listener e `getent`/`lsnrctl` dentro da imagem do Oracle: suposição.

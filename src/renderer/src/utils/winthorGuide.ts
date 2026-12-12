@@ -1,7 +1,7 @@
 import type { StackTopology } from './dockerContainerUtils';
 
 export type GuideStatus = 'wrong-runtime' | 'docker-off' | 'not-created' | 'incomplete' | 'starting' | 'stopped' | 'partial' | 'running';
-export type GuideActionId = 'use-distro' | 'start-docker' | 'start-stack' | 'create' | 'open-portal' | 'update-wsh';
+export type GuideActionId = 'use-distro' | 'start-docker' | 'start-stack' | 'create' | 'open-portal' | 'update-wsh' | 'start-local-db' | 'stop-stack';
 export type GuideTone = 'info' | 'warning' | 'danger' | 'success';
 
 export interface GuideAction {
@@ -49,7 +49,7 @@ function buildSteps(i: GuideInput): GuideStep[] {
 }
 
 /**
- * O que a pessoa precisa fazer agora na tela WinThor & WSL, a partir do que existe e do que está no ar.
+ * O que a pessoa precisa fazer agora na tela Ambiente WinThor, a partir do que existe e do que está no ar.
  * Devolve só a próxima ação (uma), para ela não ter que descobrir sozinha a ordem: Docker → criar → subir → usar.
  */
 export function computeWinthorGuide(i: GuideInput): WinthorGuide {
@@ -137,8 +137,8 @@ export function computeWinthorGuide(i: GuideInput): WinthorGuide {
 }
 
 /** Texto curto de cada nó da topologia: criado, parado ou no ar (o "OFF" antigo misturava "parado" com "nem existe"). */
-export function nodeStatusLabel(node: { exists: boolean; running: boolean }): { label: string; tone: 'running' | 'stopped' | 'absent' } {
-  if (!node.exists) return { label: 'NÃO CRIADO', tone: 'absent' };
+export function nodeStatusLabel(node: { exists: boolean; running: boolean; absentLabel?: string }): { label: string; tone: 'running' | 'stopped' | 'absent' } {
+  if (!node.exists) return { label: node.absentLabel ?? 'NÃO CRIADO', tone: 'absent' };
   return node.running ? { label: 'NO AR', tone: 'running' } : { label: 'PARADO', tone: 'stopped' };
 }
 

@@ -349,6 +349,19 @@ estão em [docs/decisions/0004](docs/decisions/0004-ambientes-winthor-infr-docke
 `src/shared/infr*.ts` (com teste ao lado), os serviços em `src/main/services/infr/`. Comando destrutivo aparece só
 para copiar: o Hub nunca o executa.
 
+A tela chama-se **Ambiente WinThor** e o assistente, **Assistente do ambiente**. Há dois modos: containers e **Local
+(Windows)**, com Oracle, WTA (serviço `WinThor`) e WSH (serviço `winthor-integracao-core`) lidos dos serviços do
+Windows; o `WinthorASD` é outro componente, não o WTA. Decisões, o que foi testado e o que nunca rodou (instalação sem
+telas do WTA e do WSH) estão em [docs/decisions/0006](docs/decisions/0006-ambiente-winthor-local-no-windows.md).
+Comando PowerShell que busca serviço por nome literal termina com `; exit 0` (nome ausente faz o `-Command` sair com
+código 1).
+
+Na instalação sem telas do WTA o instalador deixa o texto `$serverhost` em `IPMOBILE` e `URL_MENSAGEIRO` de
+`PCPARAMFILIAL`; o WTA confere esse IP ao subir e se desliga. O Hub troca por `localhost` logo depois do instalador,
+reinicia o serviço e espera o login responder (POST com credencial inválida; um GET dá 405 mesmo com o WTA pela metade).
+Tudo depende do banco responder: WTA e WSH só são instalados com o banco no host e porta informados (ou no alias do
+`tnsnames.ora`), e o formulário do WSH sugere o banco do `core.data.json` do WTA instalado.
+
 ## Proibição de Caminhos Hardcoded & Nomes Genéricos
 
 - **Nunca chumbar caminhos absolutos ou específicos de usuário no código**: Caminhos de diretórios, pastas de projetos ou executáveis informados pelo usuário no chat (ex: `C:\Users\...\`) são de seu ambiente pessoal.
@@ -360,7 +373,9 @@ para copiar: o Hub nunca o executa.
 ## Consistência de Design e Design System
 
 - **Manter sempre o design visual do sistema**:
-  - Respeitar a identidade visual escura do Hub Manager (paleta Tailwind, classes `cockpit-panel`, `bg-card`, `border-border`, tokens semânticos `primary`, `foreground`, `muted-foreground`).
+  - Respeitar a identidade visual do Hub Manager nos dois modos (claro e escuro) e nos seis temas; uma instalação nova abre no tema Papel claro. Use só tokens semânticos (`bg-card`, `border-border`, `primary`, `foreground`, `muted-foreground`, `success`/`warning`/`danger`/`info`) e confira a tela nova no claro e no escuro.
+  - Fontes: Plus Jakarta Sans (texto) e JetBrains Mono (`font-mono`), empacotadas via `@fontsource-variable` e ligadas em `--font-sans`/`--font-mono` no `@theme` do [index.css](src/renderer/src/index.css). Não volte a carregar fonte de CDN (o CSP só aceita `'self'`) nem a definir a família em `@layer base`: as utilities `font-sans`/`font-mono` vencem.
+  - Não coloque `color`, `fill` ou `stroke` na transição global de `*`: são herdadas e a troca de tema passa a demorar mais de um segundo. Cor de texto animada é `transition-colors` no próprio elemento.
   - Não introduzir elementos ou componentes com estilos desconexos ("AI slop", botões fora do padrão, fontes não mono onde se espera mono, ou quebras de alinhamento).
   - Manter consistência nos ícones (`lucide-react`), densidade de dados, estados de loading, tooltips e feedback sonoro/visual (toasts).
 

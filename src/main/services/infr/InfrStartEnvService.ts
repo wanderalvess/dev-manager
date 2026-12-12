@@ -15,12 +15,17 @@ import {
   startPlan,
   wshDecision,
   wshStability,
+  WTA_LOGIN_PROBE_BODY,
   wtaApiState,
   type StartEnvResult,
   type StartProgress,
   type WshSample,
   type WtaLogin
 } from '../../../shared/infrEnvStart';
+import { describeCapture } from '../../../shared/infrStartCapture';
+import { evaluateStartPreflight, startPreflightScript } from '../../../shared/infrStartPreflight';
+import type { CaptureSession } from './InfrStartCapture';
+import type { StartCaptureInfo } from '../../../shared/infrStartCapture';
 
 export type { StartEnvResult, StartProgress };
 
@@ -28,10 +33,12 @@ export interface StartEnvDeps {
   listEnvironments: (distro?: string) => Promise<InfrEnvironmentsResult>;
   /** Roda um script bash na distro (com limite de tempo) e devolve o stdout */
   run: (distro: string, script: string, timeoutMs: number) => Promise<string>;
-  httpStatus: (url: string, method: 'GET' | 'OPTIONS') => Promise<number | undefined>;
+  httpStatus: (url: string, method: 'GET' | 'POST') => Promise<number | undefined>;
   login: (url: string) => Promise<WtaLogin>;
   sleep: (ms: number) => Promise<void>;
   now: () => number;
+  /** Abre a gravação do log da subida (distro, ambiente); sem ela a subida não grava nada */
+  capture?: (distro: string, env: string) => CaptureSession | undefined;
 }
 
 interface Inspect {
@@ -54,18 +61,21 @@ export class InfrStartEnvService {
   /** As dependências de verdade: wsl.exe com o docker da distro, HTTP direto e o login do WTA. */
   public static withDefaults(
     listEnvironments: StartEnvDeps['listEnvironments'],
-    login: (url: string) => Promise<WtaLogin>
+    login: (url: string) => Promise<WtaLogin>,
+    capture?: StartEnvDeps['capture']
   ): InfrStartEnvService {
     return new InfrStartEnvService({
       listEnvironments,
       login,
+      capture,
       run: async (distro, script, timeoutMs) => {
         const { stdout } = await execWsl(['-d', distro, '--', 'bash', '-c', script], { timeout: timeoutMs });
         return stdout;
       },
       httpStatus: async (url, method) => {
         try {
-          return (await httpRequest(url, { method, headers: {}, timeout: 5000 })).status;
+          // POST com credencial inválida: GET/OPTIONS na rota de login dão 405 com o WTA pela metade
+          return (await httpRequest(url, method === 'POST' ? { method, headers: { 'Content-Type': 'application/json' }, body: WTA_LOGIN_PROBE_BODY, timeout: 5000 } : { method, headers: {}, timeout: 5000 })).status;
         } catch {
           return undefined;
         }
@@ -101,6 +111,24 @@ export class InfrStartEnvService {
   }
 
   public async start(req: { distro?: string; name: string }, onProgress: (p: StartProgress) => void = () => {}): Promise<StartEnvResult> {
+    const holder: { session?: CaptureSession; capture?: StartCaptureInfo } = {};
+    let result: StartEnvResult;
+    try {
+      result = await this.startPlanned(req, onProgress, holder);
+    } finally {
+      // O arquivo fecha em qualquer saída, com sucesso, falha ou exceção
+      if (holder.session) holder.capture = await holder.session.finish();
+    }
+    if (!holder.capture) return result;
+    // Na falha o caminho vai junto da mensagem: é onde está o início do log, que o docker logs já pode ter perdido
+    return { ...result, capture: holder.capture, ...(result.success ? {} : { error: [result.error, describeCapture(holder.capture)].filter(Boolean).join('\n') }) };
+  }
+
+  private async startPlanned(
+    req: { distro?: string; name: string },
+    onProgress: (p: StartProgress) => void,
+    holder: { session?: CaptureSession }
+  ): Promise<StartEnvResult> {
     const fail = (error: string, failed?: string, started: string[] = [], notes: string[] = []): StartEnvResult => ({ success: false, error, failed, started, notes });
     if (!isValidEnvName(req.name)) return fail('Nome de ambiente inválido.');
     if (req.distro && !isValidIdentifier(req.distro)) return fail('Distro WSL inválida.');
@@ -113,6 +141,7 @@ export class InfrStartEnvService {
 
     const info = describeEnvironment(found);
     const plan = startPlan(info);
+    holder.session = this.d.capture?.(distro, req.name.trim());
     const started: string[] = [];
     const notes: string[] = [];
     let wtaUrl = info.wtaUrl;
@@ -132,6 +161,13 @@ export class InfrStartEnvService {
         step('Conferindo o container');
         const before = await this.inspect(distro, name);
         if (before.state !== 'running') {
+          if (role === 'wta') {
+            // Antes de ligar o WTA: variáveis do banco vazias fariam o entrypoint sair com código 1
+            step('Conferindo as variáveis do banco do WTA');
+            const problem = await this.preflight(distro, name, plan.find((p) => p.role === 'oracle')?.name, notes);
+            if (problem) return fail(problem, name, started, notes);
+          }
+          holder.session?.watch(name);
           step('Iniciando o container');
           await this.d.run(distro, `timeout 20 docker start ${name}`, 30000);
           started.push(name);
@@ -155,6 +191,27 @@ export class InfrStartEnvService {
       }
     }
     return { success: true, started, notes };
+  }
+
+  /**
+   * Pré-checagem do WTA que vai ser ligado. Só variável obrigatória vazia bloqueia; o resto vira aviso. Qualquer falha na
+   * leitura (docker, imagem sem getent ou lsnrctl) deixa a subida seguir: a checagem nunca impede um ambiente sadio.
+   */
+  private async preflight(distro: string, wta: string, oracle: string | undefined, notes: string[]): Promise<string | undefined> {
+    if (!oracle) return undefined;
+    let out = '';
+    try {
+      const b64 = Buffer.from(startPreflightScript(wta, oracle)).toString('base64');
+      // O wsl.exe expande o `$` antes do bash: o roteiro vai em base64
+      out = await this.d.run(distro, `echo ${b64} | base64 -d | bash`, 60000);
+    } catch {
+      return undefined;
+    }
+    const items = evaluateStartPreflight(out);
+    const block = items.find((i) => i.status === 'block');
+    if (block) return `${block.title}: ${block.detail}`;
+    for (const w of items.filter((i) => i.status === 'warn')) notes.push(`${w.title}: ${w.detail}`);
+    return undefined;
   }
 
   private async waitOracle(distro: string, name: string, step: (m: string, w?: number) => void): Promise<string | undefined> {
@@ -187,7 +244,7 @@ export class InfrStartEnvService {
       if (mapped) url = `http://localhost:${mapped}`;
       if (url) {
         lastRoot = await this.d.httpStatus(`${url}/`, 'GET');
-        const api = await this.d.httpStatus(`${url}/winthor/autenticacao/v1/login`, 'OPTIONS');
+        const api = await this.d.httpStatus(`${url}/winthor/autenticacao/v1/login`, 'POST');
         const state = wtaApiState(lastRoot, api);
         if (state === 'up') return { apiUp: true, url };
         step(state === 'booting' ? `O Karaf responde; esperando a API do WinThor subir (${formatWait(elapsed)})` : `Esperando o WTA responder (${formatWait(elapsed)})`);

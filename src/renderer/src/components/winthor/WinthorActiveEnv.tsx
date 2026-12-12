@@ -3,36 +3,51 @@ import { RefreshCw } from 'lucide-react';
 import { activeEnvStatusText } from '../../../../shared/infrActiveEnv';
 import type { ActiveEnvironmentState } from '../../hooks/containers/useActiveEnvironment';
 import { friendlyEnvListError } from '../../utils/winthorGuide';
+import type { LocalWinthorState } from '../../hooks/containers/useLocalWinthor';
+import { LOCAL_ENV_VALUE } from '../../utils/localWinthorTopology';
 
 /**
- * Seletor do ambiente ativo: qual ambiente (oracle-, wta-, wsh-<nome>) o Hub usa. Escolher aponta Subir WinThor, a
- * topologia, a URL do WTA, a Rotina 801 e o SSH do Karaf para ele; o texto embaixo diz o que mudou.
+ * Seletor do ambiente: o instalado no Windows (Local) ou um dos de container (oracle-, wta-, wsh-<nome>). Escolher um
+ * de container aponta Subir WinThor, os cartões, a URL do WTA, a Rotina 801 e o SSH do Karaf para ele; o texto embaixo
+ * diz o que mudou. Escolher Local só troca o que a tela mostra, sem mexer nas Configurações.
  */
-export const WinthorActiveEnv: React.FC<{ env: ActiveEnvironmentState }> = ({ env }) => {
+export const WinthorActiveEnv: React.FC<{ env: ActiveEnvironmentState; local: LocalWinthorState }> = ({ env, local }) => {
   const { list, loading, message, active } = env;
   const envs = list?.environments ?? [];
-  if (!list || (list.success && envs.length === 0 && !loading)) return null;
+  const isLocal = local.selected;
+
+  const onChange = (value: string) => {
+    if (value === LOCAL_ENV_VALUE) local.setSelected(true);
+    else {
+      local.setSelected(false);
+      // Voltar de Local para o mesmo ambiente de container não precisa reaplicar as Configurações
+      if (value !== (list?.active ?? '')) void env.apply(value);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-1 min-w-0" data-tour="winthor-active-env">
       <label className="flex items-center gap-2 text-xs font-semibold text-foreground">
         <span className="shrink-0">Ambiente</span>
         <select
-          value={list.active ?? ''}
-          onChange={(e) => void env.apply(e.target.value)}
-          disabled={loading || !list.success}
-          aria-label="Ambiente ativo"
-          title="O ambiente que o Hub usa: Subir WinThor, topologia, WTA, Rotina 801 e SSH do Karaf apontam para ele"
+          value={isLocal ? LOCAL_ENV_VALUE : (list?.active ?? '')}
+          onChange={(e) => onChange(e.target.value)}
+          disabled={loading && !isLocal}
+          aria-label="Ambiente"
+          title="Qual ambiente a tela mostra: o instalado no Windows (Local) ou um de container. Os de container também apontam Subir WinThor, WTA, Rotina 801 e SSH do Karaf para ele"
           className="h-9 max-w-[16rem] px-2.5 rounded-lg border border-border bg-card text-xs font-mono text-foreground cursor-pointer disabled:opacity-60"
         >
-          <option value="">Detectar pelos nomes</option>
-          {envs.map((e) => (
-            <option key={e.name} value={e.name}>
-              {e.name} · {activeEnvStatusText(e.status)}
-            </option>
-          ))}
+          <option value={LOCAL_ENV_VALUE}>Local (Windows)</option>
+          <optgroup label="Containers (Docker)">
+            <option value="">Detectar pelos nomes</option>
+            {envs.map((e) => (
+              <option key={e.name} value={e.name}>
+                {e.name} · {activeEnvStatusText(e.status)}
+              </option>
+            ))}
+          </optgroup>
         </select>
-        {list.stale && active && (
+        {!isLocal && list?.stale && active && (
           <button
             type="button"
             onClick={() => void env.apply(active.name)}
@@ -43,8 +58,8 @@ export const WinthorActiveEnv: React.FC<{ env: ActiveEnvironmentState }> = ({ en
           </button>
         )}
       </label>
-      {!list.success && <span className="text-2xs text-danger break-words max-w-[24rem]" title={list.error}>{friendlyEnvListError(list.error)}</span>}
-      {message && (
+      {!isLocal && list && !list.success && <span className="text-2xs text-danger break-words max-w-[24rem]" title={list.error}>{friendlyEnvListError(list.error)}</span>}
+      {!isLocal && message && (
         <span role="status" className="text-2xs text-muted-foreground max-w-[28rem] break-words" title={message}>
           {message}
         </span>

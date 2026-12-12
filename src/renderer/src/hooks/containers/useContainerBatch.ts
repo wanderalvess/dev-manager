@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import type { DockerContainerInfo } from '../../../../shared/types';
 import { getSelectedContainerNames } from '../../utils/dockerSequenceUtils';
+import { toggleSelectVisible } from '../../utils/containerListFilters';
 import type { DockerDataState } from './useDockerData';
 import type { ContainerErrorsState } from './useContainerErrors';
 import type { SequenceProgressState } from './useContainerSequenceProgress';
@@ -34,14 +35,7 @@ export function useContainerBatch(
   }, []);
 
   const handleToggleSelectAll = useCallback(() => {
-    setSelectedContainerIds((prev) => {
-      if (filteredContainers.length === 0) return new Set();
-      const allSelected = filteredContainers.every((c) => prev.has(c.id));
-      if (allSelected) {
-        return new Set();
-      }
-      return new Set(filteredContainers.map((c) => c.id));
-    });
+    setSelectedContainerIds((prev) => toggleSelectVisible(prev, filteredContainers));
   }, [filteredContainers]);
 
   const handleClearSelection = useCallback(() => {

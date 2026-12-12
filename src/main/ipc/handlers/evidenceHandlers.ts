@@ -1,3 +1,4 @@
+import { DevContextCollector } from '../../services/evidence/devContextCollector';
 import { app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, net, screen, session, shell } from 'electron';
 import crypto from 'crypto';
 import path from 'path';
@@ -18,8 +19,10 @@ import {
   type EvidenceSessionInput,
   type EvidenceStep
 } from '../../../shared/evidenceTypes';
+import type { EvidenceCaseStep } from '../../../shared/evidenceCaseSteps';
 import { EvidenceService } from '../../services/EvidenceService';
-import { InputReplayer, computeClickMarker, startClickWatcher, type RawClickMonitor } from '../../services/evidence/inputAutomation';
+import { sanitizeReplayOptions } from '../../../shared/evidenceReplayOptions';
+import { InputReplayer, computeClickMarker, isClickOnOwnApp, startClickWatcher, type RawClick, type RawClickMonitor } from '../../services/evidence/inputAutomation';
 import { safeSend } from '../../utils/ipcSend';
 import type { IpcContext } from '../ipcContext';
 
@@ -84,7 +87,16 @@ function monitorLabels(): Map<string, string> {
 
 /** Evidências de desenvolvimento/teste (prints, gravação, relatório, Jira). Canais: evidence:* */
 export function registerEvidenceHandlers(ctx: IpcContext): void {
-  const { mainWindow, configService } = ctx;
+  const { mainWindow, configService, gitAzureService, karafService, oracleTracerCaptureService } = ctx;
+  // Ambiente do dev e provas técnicas do passo (log do Karaf, SQL do Oracle), com os serviços que o app já tem.
+  const devContext = new DevContextCollector({
+    getProjectInfo: (p) => gitAzureService.getProjectInfo(p, true),
+    getCommitHistory: (p, n) => gitAzureService.getCommitHistory(p, n),
+    getDatabases: () => configService.getSettings().databaseConnections ?? [],
+    isKarafRunning: () => karafService.isKarafRunning(),
+    getKarafLog: (n) => karafService.getKarafLog(n),
+    listOracleCaptures: () => oracleTracerCaptureService.listCaptures()
+  });
   const service = new EvidenceService({
     rootDir: path.join(path.dirname(configService.getConfigFilePath()), 'evidencias'),
     getSettings: () => configService.getSettings(),
@@ -157,17 +169,41 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   });
   ipcMain.handle('evidence:add-image', (_, id: string, dataUrl: string, title?: string) => {
     requireId(id);
-    return service.addStep(id, decodePngDataUrl(dataUrl), title);
+    const png = decodePngDataUrl(dataUrl);
+    // Sem imagem válida não vira passo: criaria uma nota vazia sem o QA perceber.
+    if (!png) throw new Error('Imagem inválida: só PNG é aceito.');
+    return service.addStep(id, png, title);
   });
   ipcMain.handle('evidence:add-note', (_, id: string, title?: string) => service.addStep(requireId(id), null, title));
+  ipcMain.handle('evidence:add-case-steps', (_, id: string, steps: unknown) => service.addCaseSteps(requireId(id), Array.isArray(steps) ? (steps as EvidenceCaseStep[]) : []));
+  ipcMain.handle('evidence:publish-zephyr', (_, id: unknown, input: unknown) => {
+    const v = (input ?? {}) as { cycleKey?: unknown; caseKey?: unknown; confirmed?: unknown };
+    return service.publishZephyrExecution(requireId(id), { cycleKey: typeof v.cycleKey === 'string' ? v.cycleKey : '', caseKey: typeof v.caseKey === 'string' ? v.caseKey : '', confirmed: v.confirmed === true });
+  });
+  ipcMain.handle('evidence:fetch-zephyr-cycle', (_, key: unknown) => service.fetchZephyrCycle(typeof key === 'string' ? key : ''));
+  ipcMain.handle('evidence:import-zephyr-cycle', (_, key: unknown, caseKeys: unknown, base: unknown) => {
+    const b = (base ?? {}) as { tester?: unknown; environment?: unknown };
+    return service.importZephyrCycle(
+      typeof key === 'string' ? key : '',
+      Array.isArray(caseKeys) ? caseKeys.filter((k): k is string => typeof k === 'string') : [],
+      { tester: typeof b.tester === 'string' ? b.tester : undefined, environment: typeof b.environment === 'string' ? b.environment : undefined }
+    );
+  });
+  ipcMain.handle('evidence:fetch-zephyr-case', (_, key: unknown) => service.fetchZephyrCaseSteps(typeof key === 'string' ? key : ''));
   ipcMain.handle('evidence:update-session', (_, id: string, patch: Partial<EvidenceSessionInput>) => service.updateSession(requireId(id), patch ?? {}));
   ipcMain.handle(
     'evidence:update-step',
-    (_, id: string, stepId: string, patch: Partial<Pick<EvidenceStep, 'title' | 'expected' | 'actual' | 'result'>>) =>
+    (_, id: string, stepId: string, patch: Partial<Pick<EvidenceStep, 'title' | 'testData' | 'expected' | 'actual' | 'result'>>) =>
       service.updateStep(requireId(id), String(stepId), patch ?? {})
   );
   ipcMain.handle('evidence:delete-step', (_, id: string, stepId: string) => service.deleteStep(requireId(id), String(stepId)));
+  ipcMain.handle('evidence:move-step', (_, id: string, stepId: string, direction: string) => {
+    if (direction !== 'up' && direction !== 'down' && direction !== 'top' && direction !== 'bottom') throw new Error('Direção inválida.');
+    return service.moveStep(requireId(id), String(stepId), direction);
+  });
+  ipcMain.handle('evidence:duplicate-step', (_, id: string, stepId: string) => service.duplicateStep(requireId(id), String(stepId)));
   ipcMain.handle('evidence:remove-screenshot', (_, id: string, stepId: string) => service.removeScreenshot(requireId(id), String(stepId)));
+  ipcMain.handle('evidence:remove-video', (_, id: string, stepId: string) => service.removeVideo(requireId(id), String(stepId)));
   ipcMain.handle('evidence:save-video', (_, id: string, data: unknown) => service.saveVideo(requireId(id), toBuffer(data)));
 
   ipcMain.handle('evidence:add-block', (_, id: string, stepId: string, input: EvidenceBlockInput) =>
@@ -199,6 +235,40 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   });
   ipcMain.handle('evidence:get-image', (_, id: string, name: string) => service.getImageDataUrl(requireId(id), String(name ?? '')));
   ipcMain.handle('evidence:get-video', (_, id: string, name: string) => service.getVideoDataUrl(requireId(id), String(name ?? '')));
+  ipcMain.handle('evidence:dev-environment', (_, projectPath: unknown) => devContext.environment(typeof projectPath === 'string' ? projectPath : undefined));
+  // Anexa ao passo uma prova técnica coletada agora; devolve a sessão atualizada ou o motivo de não ter o que anexar.
+  ipcMain.handle('evidence:attach-dev-proof', async (_, id: unknown, stepId: unknown, kind: unknown) => {
+    const sessionId = requireId(id);
+    const session = service.get(sessionId);
+    const step = session.steps.find((s) => s.id === stepId);
+    if (!step) return { ok: false, error: 'Passo não encontrado.' };
+    const res = kind === 'karaf-log' ? await devContext.karafLog(session, step) : kind === 'oracle-sql' ? devContext.oracleSql(session, step) : { ok: false as const, error: 'Tipo de prova inválido.' };
+    if (!res.ok) return res;
+    return { ok: true, session: service.addBlock(sessionId, step.id, res.block) };
+  });
+  ipcMain.handle('evidence:bug-context', (_, parentKey: unknown, typeId: unknown) =>
+    service.bugContext(typeof parentKey === 'string' ? parentKey : '', typeof typeId === 'string' ? typeId : undefined)
+  );
+  ipcMain.handle('evidence:create-bug', (_, id: unknown, input: unknown) => {
+    const v = (input ?? {}) as Record<string, unknown>;
+    const str = (x: unknown) => (typeof x === 'string' ? x : '');
+    const values: Record<string, string | string[]> = {};
+    for (const [k, val] of Object.entries((v.fieldValues ?? {}) as Record<string, unknown>)) {
+      if (typeof val === 'string') values[k] = val;
+      else if (Array.isArray(val)) values[k] = val.filter((x): x is string => typeof x === 'string');
+    }
+    return service.createBug(requireId(id), {
+      stepIds: Array.isArray(v.stepIds) ? v.stepIds.filter((x): x is string => typeof x === 'string') : [],
+      parentKey: str(v.parentKey),
+      issueTypeId: str(v.issueTypeId),
+      summary: str(v.summary),
+      description: str(v.description),
+      assignee: str(v.assignee),
+      fieldValues: values,
+      attachMedia: v.attachMedia === true,
+      confirmed: v.confirmed === true
+    });
+  });
   ipcMain.handle('evidence:lookup-issue', (_, issueKey: string) => service.lookupIssue(String(issueKey ?? '')));
 
   ipcMain.handle('evidence:preview-jira', (_, id: string, includeVideos: boolean, attachFiles?: boolean) =>
@@ -210,8 +280,6 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
 
   // ---- Gravação de cliques e reexecução do roteiro (Windows) ----
   const CLICK_SETTLE_MS = 500;
-  const REPLAY_SETTLE_MS = 700;
-  const REPLAY_COUNTDOWN_MS = 3000;
   const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
   let watcher: { stop: () => void; sessionId: string } | null = null;
   let queue: Promise<unknown> = Promise.resolve();
@@ -261,11 +329,10 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     return screen.getDisplayNearestPoint(screen.screenToDipPoint({ x, y }));
   };
 
-  const clickedOnHub = (click: { x: number; y: number; win?: { process: string } }): boolean => {
-    if (mainWindow.isDestroyed() || mainWindow.isMinimized() || !mainWindow.isVisible()) return false;
-    if (!click.win || click.win.process.toLowerCase() !== path.basename(process.execPath, path.extname(process.execPath)).toLowerCase()) return false;
-    const b = screen.dipToScreenRect(mainWindow, mainWindow.getBounds());
-    return click.x >= b.x && click.x < b.x + b.width && click.y >= b.y && click.y < b.y + b.height;
+  const clickedOnHub = (click: RawClick): boolean => {
+    const hubVisible = !mainWindow.isDestroyed() && !mainWindow.isMinimized() && mainWindow.isVisible();
+    const bounds = hubVisible ? screen.dipToScreenRect(mainWindow, mainWindow.getBounds()) : null;
+    return isClickOnOwnApp(click, path.basename(process.execPath, path.extname(process.execPath)), bounds, hubVisible && mainWindow.isFocused());
   };
 
   const stopWatcher = () => {
@@ -273,16 +340,21 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     watcher = null;
   };
 
-  ipcMain.handle('evidence:record-clicks-start', (_, id: string) => {
+  ipcMain.handle('evidence:record-clicks-start', (_, id: string, rawOptions?: unknown) => {
     requireId(id);
+    const recordOptions = sanitizeReplayOptions(rawOptions);
+    let lastClickAt = 0;
     if (replaying) throw new Error('Aguarde a reexecução terminar.');
     stopWatcher();
     const sessionId = id;
     const handle = startClickWatcher(
       (click) => {
-        // Cliques no próprio Hub (ex.: o botão de parar) não são passos. O foco pode ainda não ter passado para o Hub
-        // quando o clique chega, então confere também se o clique caiu numa janela deste app dentro dos limites do Hub.
-        if (mainWindow.isFocused() || clickedOnHub(click)) return;
+        // Cliques no próprio Hub (ex.: o botão de parar) não são passos.
+        if (clickedOnHub(click)) return;
+        // Tempo real desde o clique anterior: na reexecução vira uma espera, para não clicar antes de a tela abrir.
+        const now = Date.now();
+        const gap = lastClickAt ? Math.min(now - lastClickAt, recordOptions.maxRecordedDelayMs) : 0;
+        lastClickAt = now;
         queue = queue
           .then(async () => {
             await sleep(CLICK_SETTLE_MS);
@@ -300,8 +372,9 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
               ...(click.win ? { win: click.win } : {})
             };
             const where = click.win?.title.trim() || click.win?.process;
+            const wait = recordOptions.recordDelays && gap >= 300 ? [{ id: crypto.randomUUID(), type: 'wait' as const, ms: Math.round(gap) }] : [];
             const updated = service.addStep(sessionId, png, where ? `Clique em ${where}`.slice(0, 200) : undefined, {
-              actions: [action],
+              actions: [...wait, action],
               marker
             });
             safeSend(mainWindow, EVIDENCE_AUTO_EVENT, updated);
@@ -326,8 +399,9 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   });
   ipcMain.handle('evidence:set-actions', (_, id: string, stepId: string, actions: unknown) => service.setActions(requireId(id), String(stepId), actions));
 
-  ipcMain.handle('evidence:replay', async (_, id: string): Promise<EvidenceSession> => {
+  ipcMain.handle('evidence:replay', async (_, id: string, rawOptions?: unknown): Promise<EvidenceSession> => {
     requireId(id);
+    const opts = sanitizeReplayOptions(rawOptions);
     if (replaying) throw new Error('Já existe uma reexecução em andamento.');
     const source = service.get(id);
     const steps = source.steps.filter((s) => s.actions?.length);
@@ -346,21 +420,31 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     try {
       await replayer.start();
       mainWindow.minimize();
-      await sleep(REPLAY_COUNTDOWN_MS);
+      await sleep(opts.countdownMs);
+      const failures: string[] = [];
       for (const [i, step] of steps.entries()) {
-        for (const action of step.actions ?? []) {
-          if (abortReplay) throw new Error('Reexecução interrompida.');
-          await replayer.perform(action);
-          if (action.type !== 'wait') await sleep(150);
+        let stepError: string | undefined;
+        try {
+          for (const action of step.actions ?? []) {
+            if (abortReplay) throw new Error('Reexecução interrompida.');
+            await replayer.perform(action, opts);
+            if (action.type !== 'wait') await sleep(opts.actionDelayMs * opts.speedFactor);
+          }
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          if (abortReplay || !opts.continueOnError) throw new Error(`Passo ${i + 1}: ${message}`);
+          stepError = message;
+          failures.push(`passo ${i + 1}`);
         }
         if (abortReplay) throw new Error('Reexecução interrompida.');
-        await sleep(REPLAY_SETTLE_MS);
+        await sleep(opts.settleMs * opts.speedFactor);
         // O print é do monitor onde o cursor parou (o último clique do passo), esteja a janela onde estiver.
         const shot = await captureDisplayPng(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()));
-        service.addStep(target.id, shot, step.title, { actions: step.actions, marker: step.marker, expected: step.expected });
+        const title = stepError ? `${step.title ?? 'Passo'} (falhou: ${stepError})`.slice(0, 200) : step.title;
+        service.addStep(target.id, shot, title, { actions: step.actions, marker: step.marker, expected: step.expected });
         progress(i + 1);
       }
-      progress(steps.length, { finished: true });
+      progress(steps.length, { finished: true, ...(failures.length ? { error: `Falhas em: ${failures.join(', ')}` } : {}) });
     } catch (err) {
       progress(service.get(target.id).steps.length, { finished: true, error: err instanceof Error ? err.message : String(err) });
     } finally {

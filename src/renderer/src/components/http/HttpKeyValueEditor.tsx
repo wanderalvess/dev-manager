@@ -1,111 +1,100 @@
 import React from 'react';
-import { Plus, Trash2, CheckSquare, Square } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { HttpKeyValueItem } from '../../../../shared/types';
 
 interface HttpKeyValueEditorProps {
   items: HttpKeyValueItem[];
   onChange: (items: HttpKeyValueItem[]) => void;
+  keyLabel?: string;
   keyPlaceholder?: string;
   valuePlaceholder?: string;
+  /** Texto do botão de inclusão e do estado vazio (ex.: "parâmetro", "header"). */
+  itemLabel?: string;
 }
+
+const GRID = 'grid grid-cols-[32px_minmax(0,2fr)_minmax(0,3fr)_32px] items-center gap-1 px-2';
+const CELL_INPUT =
+  'w-full h-8 px-2 bg-transparent border border-transparent rounded-md font-mono text-[13px] text-foreground placeholder:text-muted-foreground/60 hover:border-border focus:border-input focus:bg-background focus:outline-none focus:ring-2 focus:ring-ring';
 
 export const HttpKeyValueEditor: React.FC<HttpKeyValueEditorProps> = ({
   items,
   onChange,
+  keyLabel = 'Chave',
   keyPlaceholder = 'Chave (ex: Content-Type)',
-  valuePlaceholder = 'Valor (ex: application/json)'
+  valuePlaceholder = 'Valor (ex: application/json)',
+  itemLabel = 'item'
 }) => {
-  const handleToggle = (id: string) => {
-    onChange(items.map((i) => (i.id === id ? { ...i, enabled: !i.enabled } : i)));
-  };
-
-  const handleUpdate = (id: string, field: 'key' | 'value' | 'description', val: string) => {
-    onChange(items.map((i) => (i.id === id ? { ...i, [field]: val } : i)));
-  };
-
-  const handleDelete = (id: string) => {
-    onChange(items.filter((i) => i.id !== id));
+  const handleUpdate = (id: string, patch: Partial<HttpKeyValueItem>) => {
+    onChange(items.map((i) => (i.id === id ? { ...i, ...patch } : i)));
   };
 
   const handleAdd = () => {
-    const newItem: HttpKeyValueItem = {
-      id: Math.random().toString(36).substring(2, 9),
-      key: '',
-      value: '',
-      enabled: true
-    };
-    onChange([...items, newItem]);
+    onChange([...items, { id: Math.random().toString(36).substring(2, 9), key: '', value: '', enabled: true }]);
   };
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-card/30">
-        <span className="text-xs font-medium text-muted-foreground">
-          Itens ({items.filter((i) => i.enabled).length}/{items.length} ativos)
-        </span>
-        <button
-          type="button"
-          onClick={handleAdd}
-          className="flex items-center gap-1 px-2 py-1 text-xs bg-muted hover:bg-muted/80 text-foreground rounded border border-border transition-colors"
-        >
-          <Plus className="w-3.5 h-3.5 text-primary" />
-          <span>Adicionar</span>
-        </button>
+      <div className={`${GRID} h-8 shrink-0 bg-muted/40 border-b border-border text-xs font-medium text-muted-foreground`}>
+        <span />
+        <span className="px-2">{keyLabel}</span>
+        <span className="px-2">Valor</span>
+        <span />
       </div>
 
-      <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
-        {items.length === 0 ? (
-          <div className="py-6 text-center text-xs text-muted-foreground">
-            Nenhum item configurado. Clique em &quot;Adicionar&quot; para criar um novo parâmetro ou cabeçalho.
-          </div>
-        ) : (
-          items.map((item) => (
-            <div
-              key={item.id}
-              className={`flex items-center gap-2 p-1.5 rounded border transition-colors ${
-                item.enabled ? 'bg-background border-border' : 'bg-muted/20 border-border/40 opacity-60'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => handleToggle(item.id)}
-                className="text-muted-foreground hover:text-foreground"
-                title={item.enabled ? 'Desabilitar item' : 'Habilitar item'}
-              >
-                {item.enabled ? (
-                  <CheckSquare className="w-4 h-4 text-primary" />
-                ) : (
-                  <Square className="w-4 h-4 text-muted-foreground" />
-                )}
-              </button>
-
+      <div className="flex-1 overflow-y-auto">
+        <div className="divide-y divide-border/60">
+          {items.map((item) => (
+            <div key={item.id} className={`${GRID} py-1 ${item.enabled ? '' : 'opacity-50'}`}>
+              <input
+                type="checkbox"
+                checked={item.enabled}
+                onChange={(e) => handleUpdate(item.id, { enabled: e.target.checked })}
+                className="w-4 h-4 mx-auto accent-primary cursor-pointer"
+                title={item.enabled ? 'Não enviar este item' : 'Enviar este item'}
+                aria-label={`Enviar ${item.key || itemLabel}`}
+              />
               <input
                 type="text"
                 value={item.key}
-                onChange={(e) => handleUpdate(item.id, 'key', e.target.value)}
+                onChange={(e) => handleUpdate(item.id, { key: e.target.value })}
                 placeholder={keyPlaceholder}
-                className="w-1/3 px-2 py-1 bg-muted/40 border border-border/60 rounded font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                spellCheck={false}
+                aria-label={keyLabel}
+                className={CELL_INPUT}
               />
-
               <input
                 type="text"
                 value={item.value}
-                onChange={(e) => handleUpdate(item.id, 'value', e.target.value)}
+                onChange={(e) => handleUpdate(item.id, { value: e.target.value })}
                 placeholder={valuePlaceholder}
-                className="flex-1 px-2 py-1 bg-muted/40 border border-border/60 rounded font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                spellCheck={false}
+                aria-label={`Valor de ${item.key || itemLabel}`}
+                className={CELL_INPUT}
               />
-
               <button
                 type="button"
-                onClick={() => handleDelete(item.id)}
-                className="p-1 text-muted-foreground hover:text-danger rounded transition-colors"
+                onClick={() => onChange(items.filter((i) => i.id !== item.id))}
+                className="p-1.5 text-muted-foreground hover:text-danger hover:bg-muted rounded-md transition-colors"
                 title="Remover"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
-          ))
-        )}
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleAdd}
+          className="flex items-center gap-1.5 px-4 h-9 w-full text-[13px] font-medium text-primary hover:bg-muted/50 transition-colors"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Adicionar {itemLabel}</span>
+        </button>
+
+        <p className="px-4 pt-1 pb-3 text-xs text-muted-foreground">
+          Chave e valor aceitam variáveis do ambiente, como <code className="font-mono text-foreground">{'{{TOKEN}}'}</code>.
+        </p>
       </div>
     </div>
   );

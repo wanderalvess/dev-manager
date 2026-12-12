@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { ContainerEnvironment } from '../../../../shared/types';
 import type { StartEnvResult } from '../../../../shared/infrEnvStart';
+import { describeCapture } from '../../../../shared/infrStartCapture';
 import { showToast } from '../../components/ToastHost';
 import { getGroupContainerNames } from '../../utils/dockerContainerUtils';
 import {
@@ -156,7 +157,7 @@ export function useContainerEnvironments(
         });
       } else {
         if (res.notes.length) showToast(`Ambiente ${group.name}: nem tudo subiu. Veja o aviso sob o seletor de ambiente.`, 'info');
-        else showToast(res.started.length ? `Ambiente ${group.name} no ar.` : `O ambiente ${group.name} já estava no ar.`, 'success');
+        else showToast(`${res.started.length ? `Ambiente ${group.name} no ar.` : `O ambiente ${group.name} já estava no ar.`}${res.capture ? ` ${describeCapture(res.capture)}` : ''}`, 'success');
       }
       await loadDockerData();
       return res;
@@ -223,6 +224,7 @@ export function useContainerEnvironments(
     closeEnvironmentEditor,
     handleStartEnvironment,
     handleStopEnvironment,
+    handleStartActiveEnvironment,
     handleStartWinThorSequence,
     handleSaveEnvironment,
     handleDeleteEnvironment

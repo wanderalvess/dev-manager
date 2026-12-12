@@ -1,4 +1,4 @@
-import { buildAuthorization, resolveJiraSources } from '../../shared/integrationCredentials';
+import { buildJiraAuthorization, resolveJiraSources } from '../../shared/integrationCredentials';
 import type { AppSettings, JiraSourceConfig } from '../../shared/types';
 import {
   JQL_DUE_SOON,
@@ -140,7 +140,7 @@ export class JiraTodayService {
     try {
       const res = await this.fetchImpl(`${source.baseUrl.replace(/\/+$/, '')}${pathAndQuery}`, {
         signal: controller.signal,
-        headers: { Accept: 'application/json', Authorization: buildAuthorization(source.authToken, source.authEmail) }
+        headers: { Accept: 'application/json', Authorization: buildJiraAuthorization(source.authToken) }
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return (await res.json()) as T;

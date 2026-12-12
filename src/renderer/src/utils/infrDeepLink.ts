@@ -2,7 +2,7 @@ const EVENT_NAME = 'hub:infr-first-steps';
 let pending = false;
 
 /**
- * Pede à tela WinThor & WSL para abrir o Assistente INFR em Primeiros passos (vale também se a
+ * Pede à tela Ambiente WinThor para abrir o Assistente do ambiente em Primeiros passos (vale também se a
  * tela ainda não foi montada: ela consome o pedido ao ficar ativa).
  */
 export function requestInfrFirstSteps(): void {

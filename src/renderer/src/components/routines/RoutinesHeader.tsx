@@ -1,5 +1,5 @@
 import React from 'react';
-import { RefreshCw, Layers, Sparkles, Server, DownloadCloud, Hammer } from 'lucide-react';
+import { RefreshCw, Layers, Sparkles, Server, DownloadCloud, Hammer, DatabaseZap } from 'lucide-react';
 import { KarafWtaStatusResult } from '../../../../shared/types';
 import { getKarafWtaBadgeInfo } from '../../utils/routineLaunchUiUtils';
 import { CcwInitialTab } from '../../utils/routinesPageUtils';
@@ -22,6 +22,7 @@ interface RoutinesHeaderProps {
   onOpenCcwModal: (routineName?: string, tab?: CcwInitialTab) => void;
   onRefresh: () => void;
   onOpenDelphiBuild: () => void;
+  onOpenRoutine814: () => void;
   onOpenTour: () => void;
 }
 
@@ -42,6 +43,7 @@ export const RoutinesHeader: React.FC<RoutinesHeaderProps> = ({
   onOpenCcwModal,
   onRefresh,
   onOpenDelphiBuild,
+  onOpenRoutine814,
   onOpenTour
 }) => {
   const badgeInfo = getKarafWtaBadgeInfo(karafStatus, isCheckingKaraf, winthorStartActive);
@@ -111,6 +113,16 @@ export const RoutinesHeader: React.FC<RoutinesHeaderProps> = ({
           >
             <Layers className="w-4 h-4 text-muted-foreground" />
             <span>Atualização em lote</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenRoutine814}
+            className="h-10 px-3 bg-card hover:bg-muted text-foreground border border-border rounded-[10px] text-sm font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
+            title="Abrir a rotina 814 e atualizar os objetos de banco que impedem de abrir"
+          >
+            <DatabaseZap className="w-4 h-4 text-muted-foreground" />
+            <span>Rotina 814</span>
           </button>
 
           <button

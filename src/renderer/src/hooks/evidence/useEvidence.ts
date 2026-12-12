@@ -1,5 +1,9 @@
+import { toPngDataUrl } from '../../utils/evidenceImagePaste';
+import type { EvidenceBugInput, EvidenceBugResult } from '../../../../shared/evidenceBug';
+import { loadReplayOptions } from '../../utils/replayOptionsStorage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EvidenceReportOptions } from '../../../../shared/evidenceReportOptions';
+import type { EvidenceCaseStep } from '../../../../shared/evidenceCaseSteps';
 import { formatHttpExchange, formatQueryTable, isReadOnlySql } from '../../../../shared/evidenceTypes';
 import type {
   EvidenceAction,
@@ -9,6 +13,7 @@ import type {
   EvidenceJiraIssue,
   EvidenceJiraPreview,
   EvidenceJiraResult,
+  EvidenceMoveDirection,
   EvidenceReportLayout,
   EvidenceSession,
   EvidenceSessionInput,
@@ -17,7 +22,12 @@ import type {
 import type { HttpEnvironment, HttpKeyValueItem, HttpMethod } from '../../../../shared/httpClientTypes';
 import type { DatabaseConnectionConfig } from '../../../../shared/types';
 import type { EvidenceStepPatch } from '../../../../preload/evidenceApi';
-import { acquireEvidenceDisplayStream } from '../../utils/evidenceCapture';
+import {
+  acquireEvidenceDisplayStream,
+  DEFAULT_EVIDENCE_VIDEO_QUALITY,
+  evidenceVideoQualityOf,
+  type EvidenceVideoQuality
+} from '../../utils/evidenceCapture';
 
 const errorText = (err: unknown): string =>
   err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(err);
@@ -28,6 +38,7 @@ export function useEvidence(isActive: boolean) {
   const [sources, setSources] = useState<EvidenceCaptureSource[]>([]);
   const [sourceId, setSourceId] = useState<string>('');
   const [recording, setRecording] = useState(false);
+  const [videoQuality, setVideoQuality] = useState<EvidenceVideoQuality>(DEFAULT_EVIDENCE_VIDEO_QUALITY);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -123,7 +134,7 @@ export function useEvidence(isActive: boolean) {
   const startClickRecording = () =>
     session &&
     run(async () => {
-      await api.evidenceRecordClicksStart(session.id);
+      await api.evidenceRecordClicksStart(session.id, loadReplayOptions());
       setRecordingClicks(true);
       info('Registrando cliques: navegue em outras janelas; cada clique vira um passo com print. Volte ao Hub para parar.');
     });
@@ -139,7 +150,7 @@ export function useEvidence(isActive: boolean) {
     session &&
     run(async () => {
       setReplayProgress(null);
-      const result = await api.evidenceReplay(session.id);
+      const result = await api.evidenceReplay(session.id, loadReplayOptions());
       await refreshList();
       setSession(result);
       info(`Reexecução concluída em uma nova evidência (${result.steps.length} passos).`);
@@ -160,9 +171,11 @@ export function useEvidence(isActive: boolean) {
     [fail]
   );
 
-  const create = (input: EvidenceSessionInput) =>
+  /** Cria a evidência; com caseSteps (caso do Zephyr buscado no campo Tarefa), já cria os passos do caso. */
+  const create = (input: EvidenceSessionInput, caseSteps?: EvidenceCaseStep[]) =>
     run(async () => {
-      setSession(await api.evidenceCreate(input));
+      const created = await api.evidenceCreate(input);
+      setSession(caseSteps?.length ? await api.evidenceAddCaseSteps(created.id, caseSteps) : created);
       setMessage(null);
       await refreshList();
       return true;
@@ -195,10 +208,57 @@ export function useEvidence(isActive: boolean) {
       await refreshList();
     });
 
+  /** Imagens coladas ou arrastadas: cada uma vira um passo com print, na ordem. */
+  const addImages = (files: Blob[]) =>
+    session &&
+    files.length > 0 &&
+    run(async () => {
+      let updated = session;
+      for (const file of files) updated = await api.evidenceAddImage(session.id, await toPngDataUrl(file), file instanceof File && file.name && !/^image\.\w+$/i.test(file.name) ? file.name.replace(/\.[^.]+$/, '') : undefined);
+      setSession(updated);
+      info(files.length === 1 ? 'Imagem adicionada como passo.' : `${files.length} imagens adicionadas como passos.`);
+    });
   const addNote = (title?: string) => session && run(async () => setSession(await api.evidenceAddNote(session.id, title)));
   const updateStep = (stepId: string, patch: EvidenceStepPatch) =>
     session && run(async () => setSession(await api.evidenceUpdateStep(session.id, stepId, patch)));
+  const addCaseSteps = (steps: EvidenceCaseStep[]) =>
+    session &&
+    run(async () => {
+      setSession(await api.evidenceAddCaseSteps(session.id, steps));
+      info(`${steps.length} ${steps.length === 1 ? 'passo criado' : 'passos criados'} a partir do caso de teste.`);
+    });
+  /** Lê os passos de um caso no Zephyr (sem gravar): o QA confere antes de criar. */
+  const fetchZephyrCase = (key: string) => api.evidenceFetchZephyrCase(key);
+  const fetchZephyrCycle = (key: string) => api.evidenceFetchZephyrCycle(key);
+  /** Uma evidência por caso do ciclo; abre a primeira criada e avisa quais casos falharam. */
+  const importZephyrCycle = (cycleKey: string, caseKeys: string[], base: { tester?: string; environment?: string }) =>
+    run(async () => {
+      const r = await api.evidenceImportZephyrCycle(cycleKey, caseKeys, base);
+      await refreshList();
+      if (r.created.length) setSession(await api.evidenceGet(r.created[0].sessionId));
+      const done = `${r.created.length} ${r.created.length === 1 ? 'evidência criada' : 'evidências criadas'} do ciclo ${r.cycleKey}.`;
+      if (r.failed.length) {
+        setMessage({ kind: 'error', text: `${done} Falharam: ${r.failed.map((f) => `${f.caseKey} (${f.error})`).join('; ')}` });
+      } else info(done);
+      return r.created.length > 0;
+    });
+  /** Publica o resultado no ciclo do Zephyr. Só chega aqui depois da autorização do QA na tela. */
+  const publishZephyr = (input: { cycleKey: string; caseKey: string }) =>
+    session &&
+    run(async () => {
+      const r = await api.evidencePublishZephyr(session.id, { ...input, confirmed: true });
+      info(`Resultado ${r.status} publicado em ${r.cycleKey} para ${r.caseKey}.`);
+    });
+  const moveStep = (stepId: string, direction: EvidenceMoveDirection) =>
+    session && run(async () => setSession(await api.evidenceMoveStep(session.id, stepId, direction)));
+  const duplicateStep = (stepId: string) =>
+    session &&
+    run(async () => {
+      setSession(await api.evidenceDuplicateStep(session.id, stepId));
+      info('Passo duplicado logo abaixo do original.');
+    });
   const removeScreenshot = (stepId: string) => session && run(async () => setSession(await api.evidenceRemoveScreenshot(session.id, stepId)));
+  const removeVideo = (stepId: string) => session && run(async () => setSession(await api.evidenceRemoveVideo(session.id, stepId)));
   const deleteStep = (stepId: string) => session && run(async () => setSession(await api.evidenceDeleteStep(session.id, stepId)));
 
   // A fonte é informada antes do clique: getDisplayMedia exige ativação do usuário e não pode esperar por IPC.
@@ -209,13 +269,16 @@ export function useEvidence(isActive: boolean) {
   const startRecording = async () => {
     if (!session || !sourceId || recording) return;
     try {
-      const stream = await acquireEvidenceDisplayStream(navigator.mediaDevices, sourceId);
+      const quality = evidenceVideoQualityOf(videoQuality);
+      const stream = await acquireEvidenceDisplayStream(navigator.mediaDevices, sourceId, quality.frameRate);
       const sessionId = session.id;
       const chunks: Blob[] = [];
-      const preferredMime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) =>
+      const preferredMime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) =>
         typeof MediaRecorder.isTypeSupported === 'function' ? MediaRecorder.isTypeSupported(m) : m === 'video/webm'
       );
-      const recorder = preferredMime ? new MediaRecorder(stream, { mimeType: preferredMime }) : new MediaRecorder(stream);
+      const recorderOptions: MediaRecorderOptions = { videoBitsPerSecond: quality.bitsPerSecond };
+      if (preferredMime) recorderOptions.mimeType = preferredMime;
+      const recorder = new MediaRecorder(stream, recorderOptions);
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) chunks.push(e.data);
       };
@@ -223,7 +286,8 @@ export function useEvidence(isActive: boolean) {
         stream.getTracks().forEach((t) => t.stop());
         setRecording(false);
         void run(async () => {
-          const updated = await api.evidenceSaveVideo(sessionId, await new Blob(chunks, { type: 'video/webm' }).arrayBuffer());
+          // O formato real é detectado no serviço pelo conteúdo; o tipo aqui é só o que o gravador informou
+          const updated = await api.evidenceSaveVideo(sessionId, await new Blob(chunks, { type: recorder.mimeType || 'video/webm' }).arrayBuffer());
           if (sessionRef.current?.id === sessionId) setSession(updated);
           info('Gravação salva na pasta da evidência.');
           await refreshList();
@@ -352,6 +416,26 @@ export function useEvidence(isActive: boolean) {
     session ? api.evidenceSaveImage(session.id, name, dataUrl) : Promise.resolve(false);
 
   const lookupIssue = (issueKey: string): Promise<EvidenceJiraIssue> => api.evidenceLookupIssue(issueKey);
+  const bugContext = (parentKey: string, typeId?: string) => api.evidenceBugContext(parentKey, typeId);
+  const devEnvironment = useCallback((projectPath?: string) => api.evidenceDevEnvironment(projectPath), [api]);
+  const listGitProjects = useCallback(() => api.listProjects(), [api]);
+  /** Anexa ao passo o log do Karaf ou o SQL capturado do Oracle, na janela de tempo do passo. */
+  const attachDevProof = (stepId: string, kind: 'karaf-log' | 'oracle-sql') =>
+    session &&
+    run(async () => {
+      const r = await api.evidenceAttachDevProof(session.id, stepId, kind);
+      if (!r.ok) return setMessage({ kind: 'error', text: r.error });
+      setSession(r.session);
+      info(kind === 'karaf-log' ? 'Log do Karaf anexado ao passo.' : 'SQL capturado do Oracle anexado ao passo.');
+    });
+  /** Cria o bug (subtarefa) e recarrega a sessão: o passo passa a mostrar a chave do bug. */
+  const createBug = async (input: EvidenceBugInput): Promise<EvidenceBugResult> => {
+    if (!session) return { success: false, error: 'Nenhuma evidência aberta.' };
+    const r = await api.evidenceCreateBug(session.id, input);
+    if (r.bugKey) setSession(await api.evidenceGet(session.id));
+    if (r.success) info(r.error ?? `Bug ${r.bugKey} criado como subtarefa de ${input.parentKey}.`);
+    return r;
+  };
 
   const publish = (issueKey: string, includeVideos: boolean, attachFiles = true): Promise<EvidenceJiraResult | undefined> =>
     run(async () => {
@@ -368,6 +452,11 @@ export function useEvidence(isActive: boolean) {
 
   return {
     lookupIssue,
+    bugContext,
+    devEnvironment,
+    listGitProjects,
+    attachDevProof,
+    createBug,
     getImage,
     saveImage,
     sessions,
@@ -387,12 +476,23 @@ export function useEvidence(isActive: boolean) {
     dismissFresh: () => setFreshStepId(null),
     capture,
     addNote,
+    addImages,
     updateSession,
     updateStep,
     deleteStep,
+    duplicateStep,
+    addCaseSteps,
+    fetchZephyrCase,
+    fetchZephyrCycle,
+    importZephyrCycle,
+    publishZephyr,
+    moveStep,
+    removeVideo,
     removeScreenshot,
     startRecording,
     stopRecording,
+    videoQuality,
+    setVideoQuality,
     report,
     save,
     previewJira,

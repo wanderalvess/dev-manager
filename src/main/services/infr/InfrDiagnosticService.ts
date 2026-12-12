@@ -16,6 +16,8 @@ import {
   type DiagnosticScript
 } from '../../../shared/infrDiagnostic';
 import type { InfrDiagnosticRequest, InfrDiagnosticResult } from '../../../shared/infrDiagnosticTypes';
+import { describeStop } from '../../../shared/infrEnvCheck';
+import { exitCause } from '../../../shared/infrExitCause';
 import { commandFailureDetail } from '../../../shared/infrNewVersionScripts';
 import { INFR_SCRIPT_PATHS, hubScriptRequirements, scriptGapsMessage, scriptKnowsFlag, type ScriptGap } from '../../../shared/infrScriptSupport';
 import { isValidEnvName, isValidWinthorVersion } from '../../../shared/infrWinthorVersion';
@@ -85,7 +87,22 @@ export class InfrDiagnosticService {
       scripts,
       gapsMessage: gaps.length ? scriptGapsMessage(gaps, infr.windows) : undefined,
       files: this.files(infr.windows, version),
-      containers: check.containers.map((c) => ({ name: c.container, exists: c.exists, state: c.state, health: c.health, restarts: c.restarts, image: c.image, ports: c.ports })),
+      containers: check.containers.map((c) => {
+        const cause = exitCause(c, check.containers.find((o) => o.role === 'oracle'));
+        return {
+          name: c.container,
+          exists: c.exists,
+          state: c.state,
+          health: c.health,
+          restarts: c.restarts,
+          image: c.image,
+          ports: c.ports,
+          stop: describeStop(c),
+          cause: cause ? `${cause.verdict} ${cause.next}` : undefined,
+          logLevel: c.logLevel,
+          entry: c.entryLines
+        };
+      }),
       probe,
       buildLog: check.buildLog?.exists ? { path: check.buildLog.path, failure: check.buildLog.failure, stage: check.buildLog.stage } : undefined,
       notes: req.notes?.slice(0, MAX_NOTES)

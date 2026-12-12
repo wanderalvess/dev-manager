@@ -1,5 +1,6 @@
 import {
   DEFAULT_LLM_PROVIDER_TEMPLATES,
+  LYNN_PROXY_BASE_URL,
   LlmProviderConfig,
   LlmProviderType
 } from '../../../shared/types';
@@ -15,6 +16,7 @@ export function findActiveLlmProvider(
 /** Nunca exibe a chave inteira: só os 4 últimos caracteres. */
 export function maskApiKey(provider: Pick<LlmProviderConfig, 'apiKey' | 'provider'>): string {
   if (provider.apiKey) return `••••••••${provider.apiKey.slice(-4)}`;
+  if (provider.provider === 'copilot-cli') return 'Login do Copilot CLI';
   return provider.provider === 'ollama' ? 'Sem chave (Local)' : 'Não informada';
 }
 
@@ -53,7 +55,10 @@ export function switchProviderType(
   draft: Partial<LlmProviderConfig>,
   provider: LlmProviderType
 ): Partial<LlmProviderConfig> {
-  const template = DEFAULT_LLM_PROVIDER_TEMPLATES.find((t) => t.provider === provider);
+  // A LYNN também é do tipo OpenAI, mas trocar para "OpenAI" deve trazer a URL da própria OpenAI.
+  const template = DEFAULT_LLM_PROVIDER_TEMPLATES.find(
+    (t) => t.provider === provider && t.baseUrl !== LYNN_PROXY_BASE_URL
+  );
   return {
     ...draft,
     provider,
@@ -85,6 +90,8 @@ export function apiKeyPlaceholder(provider: LlmProviderType | undefined): string
 
 /** Provedor em nuvem sem chave não consegue responder; o Ollama local dispensa. */
 export function llmProviderNeedsKey(provider: Pick<LlmProviderConfig, 'apiKey' | 'provider'>): boolean {
+  // Copilot CLI usa o login da própria CLI: a chave é opcional (COPILOT_GITHUB_TOKEN).
+  if (provider.provider === 'copilot-cli') return false;
   return provider.provider !== 'ollama' && !provider.apiKey?.trim();
 }
 

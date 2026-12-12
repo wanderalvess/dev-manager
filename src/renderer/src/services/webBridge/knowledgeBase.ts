@@ -2,7 +2,10 @@ import type {
   KbAskResponse,
   KbChatRequest,
   KbChatResponse,
+  KbCodeScan,
   KbDivergenceReport,
+  KbPublishCodeResult,
+  KbRelatedLinks,
   KbSearchRequest,
   KbSearchResponse
 } from '../../../../shared/knowledgeBaseTypes';
@@ -29,6 +32,13 @@ export function createKnowledgeBaseApi({ apiFetch, wsManager }: BridgeDeps) {
       const qs = q.toString();
       return apiFetch<KbDivergenceReport>(`/api/knowledge-base/divergences${qs ? `?${qs}` : ''}`);
     },
+    kbRelatedLinks: () => apiFetch<KbRelatedLinks>('/api/knowledge-base/related-links'),
+    kbSetRelatedLinks: (code: string, tdnIds: string[]) =>
+      post<KbRelatedLinks>('/api/knowledge-base/related-links', { code, tdnIds }),
+    kbScanCode: (projectPath: string, module?: string) => post<KbCodeScan>('/api/knowledge-base/scan-code', { projectPath, module }),
+    kbScanCodeFolder: (folderPath: string, module?: string) => post<KbCodeScan>('/api/knowledge-base/scan-code-folder', { folderPath, module }),
+    kbPublishCode: (scanId: string, ids: string[], overrides?: Record<string, string>) =>
+      post<KbPublishCodeResult>('/api/knowledge-base/publish-code', { scanId, ids, overrides }),
     kbImport: (version?: string) => post<KbImportSummary>('/api/knowledge-base/import', { version }),
     kbSyncEmbeddings: () => post<EmbeddingSyncResult>('/api/knowledge-base/sync-embeddings', {}),
     onKbEmbeddingsProgress: (callback: (progress: KbEmbeddingsProgress) => void) =>

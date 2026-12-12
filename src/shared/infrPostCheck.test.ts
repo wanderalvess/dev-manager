@@ -26,7 +26,7 @@ describe('validação depois da criação', () => {
       c('wta', '2026-11-04T13:54:00Z', { stuck: [STUCK] }),
       c('wsh', '2026-11-04T13:54:20Z', { logTail: [WSH_404] })
     ];
-    const items = postChecks(cs, http, { url: 'http://localhost:8040/winthor/autenticacao/v1/login', status: 405 }, NOW);
+    const items = postChecks(cs, http, { url: 'http://localhost:8040/winthor/autenticacao/v1/login', status: 401 }, NOW);
     expect(items.find((i) => i.id === 'ordem')).toMatchObject({ status: 'fail', fix: { role: 'wta', action: 'restart' } });
     expect(items.find((i) => i.id === 'karaf')?.status).toBe('fail');
     expect(items.find((i) => i.id === 'wsh')).toMatchObject({ status: 'warn', title: 'WSH chama rotas que o WTA não tem' });
@@ -36,7 +36,7 @@ describe('validação depois da criação', () => {
 
   it('tudo de pé: pronto para usar só com banco, ordem, Karaf, login e WSH ok', () => {
     const cs = [c('oracle', '2026-11-04T14:00:00Z', { health: 'healthy' }), c('wta', '2026-11-04T14:05:00Z'), c('wsh', '2026-11-04T14:06:00Z')];
-    const items = postChecks(cs, http, { url: 'u', status: 405 }, NOW);
+    const items = postChecks(cs, http, { url: 'u', status: 401 }, NOW);
     expect(items.map((i) => i.status)).toEqual(['ok', 'ok', 'ok', 'ok', 'ok']);
     expect(refineSummary(summarizeEnvCheck(cs, http), items)).toMatchObject({ status: 'ok', title: 'Ambiente pronto para usar' });
   });
@@ -58,9 +58,9 @@ describe('validação depois da criação', () => {
 
   it('WTA e banco ligando juntos (a distro voltando) ou WTA antes sem nada travado: ordem não é problema', () => {
     const juntos = [c('oracle', '2026-11-04T14:00:30Z', { health: 'healthy' }), c('wta', '2026-11-04T14:00:00Z')];
-    expect(postChecks(juntos, http, { url: 'u', status: 405 }, NOW).find((i) => i.id === 'ordem')?.status).toBe('ok');
+    expect(postChecks(juntos, http, { url: 'u', status: 401 }, NOW).find((i) => i.id === 'ordem')?.status).toBe('ok');
     const antesSemEfeito = [c('oracle', '2026-11-04T14:30:00Z', { health: 'healthy' }), c('wta', '2026-11-04T14:00:00Z')];
-    expect(postChecks(antesSemEfeito, http, { url: 'u', status: 405 }, NOW).find((i) => i.id === 'ordem')).toMatchObject({ status: 'ok', title: 'Ordem de subida sem efeito' });
+    expect(postChecks(antesSemEfeito, http, { url: 'u', status: 401 }, NOW).find((i) => i.id === 'ordem')).toMatchObject({ status: 'ok', title: 'Ordem de subida sem efeito' });
   });
 
   it('lê do log do WSH os serviços que dão 404 no WTA', () => {
@@ -76,5 +76,41 @@ describe('banco de destino parado antes do build', () => {
     expect(cmd).toContain('healthy');
     expect(wakeDbCommand({ name: 'homolog', dbContainer: 'oracle-teste' })).toContain('docker start oracle-teste');
     expect(wakeDbCommand({ name: 'x; rm -rf /' })).toBe('');
+  });
+});
+
+describe('queda do WTA, nível de log e porta do Karaf (fase 2)', () => {
+  const stopped = (extra: Partial<InfrContainerCheck>) => c('wta', '2026-11-04T14:00:00Z', { state: 'exited', exitCode: 1, finishedAt: '2026-11-04T14:01:30Z', ...extra });
+  const db = c('oracle', '2026-11-04T13:50:00Z', { health: 'healthy' });
+
+  it('WTA parado pela rotação do log: o item "queda" traz a causa e o resumo a repete', () => {
+    const wta = stopped({ logLevel: 'TRACE', entryLines: ['tail: x.log: cannot seek to offset 0: Bad file descriptor'] });
+    const cs = [db, wta];
+    const items = postChecks(cs, undefined, undefined, NOW);
+    expect(items.find((i) => i.id === 'queda')).toMatchObject({ status: 'fail', detail: expect.stringContaining('rotação do log') });
+    expect(items.find((i) => i.id === 'logs')).toMatchObject({ status: 'warn' });
+    expect(items.find((i) => i.id === 'karaf')?.fix).toMatchObject({ role: 'wta', action: 'start' });
+    const s = refineSummary(summarizeEnvCheck(cs, undefined), items);
+    expect(s.status).toBe('fail');
+    expect(s.detail).toContain('rotação do log');
+  });
+
+  it('causa desconhecida vira aviso, não afirma nada', () => {
+    const items = postChecks([db, stopped({ exitCode: 2 })], undefined, undefined, NOW);
+    expect(items.find((i) => i.id === 'queda')).toMatchObject({ status: 'warn', title: expect.stringContaining('não identificada') });
+  });
+
+  it('WTA rodando com log em TRACE: aviso de risco, sem a queda', () => {
+    const items = postChecks([db, c('wta', '2026-11-04T14:00:00Z', { logLevel: 'TRACE' })], http, undefined, NOW);
+    expect(items.find((i) => i.id === 'logs')?.detail).toContain('TRACE');
+    expect(items.some((i) => i.id === 'queda')).toBe(false);
+    expect(postChecks([db, c('wta', '2026-11-04T14:00:00Z', { logLevel: 'INFO' })], http, undefined, NOW).some((i) => i.id === 'logs')).toBe(false);
+  });
+
+  it('porta 8101 do host publicada por outro ambiente: aviso; pelo próprio ambiente: nada', () => {
+    const other = postChecks([db, c('wta', '2026-11-04T14:00:00Z', { portOwners: ['wta-outro'] })], http, undefined, NOW);
+    expect(other.find((i) => i.id === 'portas')).toMatchObject({ status: 'warn', detail: expect.stringContaining('wta-outro') });
+    const own = postChecks([db, c('wta', '2026-11-04T14:00:00Z', { portOwners: ['wta-homolog'] })], http, undefined, NOW);
+    expect(own.some((i) => i.id === 'portas')).toBe(false);
   });
 });

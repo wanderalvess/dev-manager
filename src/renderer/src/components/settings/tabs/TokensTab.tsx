@@ -1,6 +1,7 @@
 import React from 'react';
 import type { AppSettings, IntegrationCredentialKey, SharedCredential } from '../../../../../shared/types';
 import { SharedCredentialCard } from '../tokens/SharedCredentialCard';
+import { McpServersCard } from '../tokens/McpServersCard';
 
 interface TokensTabProps {
   settings: AppSettings;
@@ -46,6 +47,7 @@ export const TokensTab: React.FC<TokensTabProps> = ({ settings, setSettings, onG
         <span>O token do Azure DevOps e a configuração do projeto Cypress continuam em suas seções.</span>
         <button type="button" onClick={onGoToAzure} className="text-primary font-semibold hover:underline">Abrir Git & Azure DevOps</button>
       </div>
+      <McpServersCard />
     </div>
   );
 };

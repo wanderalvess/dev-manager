@@ -3,7 +3,10 @@ import type {
   KbAskResponse,
   KbChatRequest,
   KbChatResponse,
+  KbCodeScan,
   KbDivergenceReport,
+  KbPublishCodeResult,
+  KbRelatedLinks,
   KbSearchRequest,
   KbSearchResponse
 } from '../shared/knowledgeBaseTypes';
@@ -21,6 +24,13 @@ export const knowledgeBaseApi = {
   kbTestCopilot: (): Promise<{ ok: true; reply: string }> => ipcRenderer.invoke('kb:test-copilot'),
   kbDivergences: (module?: string, limit?: number): Promise<KbDivergenceReport> =>
     ipcRenderer.invoke('kb:divergences', module, limit),
+  kbRelatedLinks: (): Promise<KbRelatedLinks> => ipcRenderer.invoke('kb:related-links'),
+  kbSetRelatedLinks: (code: string, tdnIds: string[]): Promise<KbRelatedLinks> =>
+    ipcRenderer.invoke('kb:set-related-links', code, tdnIds),
+  kbScanCode: (projectPath: string, module?: string): Promise<KbCodeScan> => ipcRenderer.invoke('kb:scan-code', projectPath, module),
+  kbScanCodeFolder: (folderPath: string, module?: string): Promise<KbCodeScan> => ipcRenderer.invoke('kb:scan-code-folder', folderPath, module),
+  kbPublishCode: (scanId: string, ids: string[], overrides?: Record<string, string>): Promise<KbPublishCodeResult> =>
+    ipcRenderer.invoke('kb:publish-code', scanId, ids, overrides),
   kbImport: (version?: string): Promise<KbImportSummary> => ipcRenderer.invoke('kb:import', version),
   kbSyncEmbeddings: (): Promise<EmbeddingSyncResult> => ipcRenderer.invoke('kb:sync-embeddings'),
   onKbEmbeddingsProgress: (callback: (progress: KbEmbeddingsProgress) => void) => {

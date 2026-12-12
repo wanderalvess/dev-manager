@@ -489,6 +489,38 @@ export interface KarafWtaStatusResult {
   message: string;
 }
 
+/** Objeto de banco (migration) do WTA: pacote, permissão etc. exigido por uma rotina. */
+export interface WtaMigration {
+  nome: string;
+  descricao: string;
+  tipo: string;
+  /** Versão disponível no WTA */
+  versao: string;
+  /** Versão instalada no banco (00.00.00.000 = não instalado) */
+  versaoAtual: string;
+  data?: string;
+  status?: string;
+  updatable: boolean;
+}
+
+export interface RoutineDependenciesResult {
+  success: boolean;
+  routine: string;
+  /** Dependências conhecidas da rotina, já com a situação no banco */
+  items: WtaMigration[];
+  /** Nomes que o WTA não devolveu na busca */
+  notFound: string[];
+  message?: string;
+}
+
+export interface RoutineDependenciesUpdateResult {
+  success: boolean;
+  routine: string;
+  updated: string[];
+  failed: { nome: string; error: string }[];
+  message: string;
+}
+
 export interface PathStatusInfo {
   path: string;
   exists: boolean;
@@ -605,6 +637,10 @@ export interface AppSettings {
   backupWebhooks?: BackupWebhookConfig[];
   /** Perfis de conexão com bancos de dados (Oracle, MySQL, PostgreSQL) */
   databaseConnections?: DatabaseConnectionConfig[];
+  /** Respostas da última instalação do WTA pelo assistente local (sem a senha; ela vem da conexão salva) */
+  localWtaInstall?: import('./localWtaInstall').LocalWtaSavedAnswers;
+  /** Respostas da última instalação do WSH pelo assistente local (sem a senha) */
+  localWshInstall?: import('./localWshInstall').LocalWshSavedAnswers;
   /** Evidências: o que fazer logo depois de um print. 'ask' mostra o convite de prova (API/SQL/texto), 'api' abre direto a prova de API, 'off' não sugere nada. Padrão: 'ask' */
   evidenceAfterCapture?: 'ask' | 'api' | 'off';
   /** Pastas locais dedicadas de documentação indexadas pelo RAG */
@@ -646,7 +682,7 @@ export interface AppSettings {
   activeLlmProviderId?: string;
   /** Contagem local de uso (só contadores e durações, nada de conteúdo). Ligada por padrão; `false` desliga. */
   usageMetricsEnabled?: boolean;
-  /** Cidade do clima da tela de início; vazia = clima desligado (nada é consultado) */
+  /** Cidade do clima da tela de início; ausente = a padrão (DEFAULT_START_CITY); vazia = clima desligado (nada é consultado) */
   startCity?: string;
   /** Aba aberta ao clicar em Entrar no Hub; vazia = a última aba usada */
   startTab?: string;
@@ -2414,7 +2450,11 @@ export interface LogAnalysisSummary {
 // Provedor de LLM Próprio (BYOK - Bring Your Own Key)
 // ==========================================
 
-export type LlmProviderType = 'openai' | 'gemini' | 'anthropic' | 'ollama' | 'openrouter' | 'custom';
+export type LlmProviderType = 'openai' | 'gemini' | 'anthropic' | 'ollama' | 'openrouter' | 'custom' | 'copilot-cli';
+
+/** Aviso mostrado sempre que o provedor é o Copilot CLI: cada chamada gasta créditos da conta Copilot, fora dos tetos do Hub. */
+export const COPILOT_CLI_USAGE_WARNING =
+  'Chamadas pelo GitHub Copilot CLI gastam créditos de IA da sua conta Copilot. Os tetos de tokens do Hub não controlam esse consumo: confira o uso com /usage no próprio Copilot.';
 
 /** Configuração de um provedor de LLM (BYOK). Templates de Groq/DeepSeek usam provider: 'openai'
  *  com baseUrl fixo (https://api.groq.com/openai/v1, https://api.deepseek.com), pois ambos
@@ -2487,7 +2527,20 @@ export interface LlmRagQueryResponse {
   usageWarning?: string;
 }
 
+/** Proxy da LYNN (IA da TOTVS), compatível com a API da OpenAI. Sem `/v1`. */
+export const LYNN_PROXY_BASE_URL = 'https://proxy.lynn.totvs.ai';
+
 export const DEFAULT_LLM_PROVIDER_TEMPLATES: Omit<LlmProviderConfig, 'id'>[] = [
+  {
+    name: 'LYNN (TOTVS)',
+    provider: 'openai',
+    baseUrl: LYNN_PROXY_BASE_URL,
+    model: 'gpt-4o-mini',
+    temperature: 0.7,
+    maxTokens: 2048,
+    timeoutMs: 30000,
+    enabled: true
+  },
   {
     name: 'OpenAI',
     provider: 'openai',
@@ -2556,6 +2609,14 @@ export const DEFAULT_LLM_PROVIDER_TEMPLATES: Omit<LlmProviderConfig, 'id'>[] = [
     temperature: 0.7,
     maxTokens: 2048,
     timeoutMs: 30000,
+    enabled: true
+  },
+  {
+    // Usa o login do GitHub Copilot CLI da máquina (ou COPILOT_GITHUB_TOKEN na chave). Sem tetos do Hub: ver COPILOT_CLI_USAGE_WARNING.
+    name: 'GitHub Copilot CLI',
+    provider: 'copilot-cli',
+    model: 'auto',
+    timeoutMs: 120000,
     enabled: true
   }
 ];

@@ -15,8 +15,11 @@ import {
   RoutineRollbackResult,
   BatchRoutineDownloadRequest,
   BatchRoutineItemProgress,
-  BatchRoutineDownloadResult
+  BatchRoutineDownloadResult,
+  RoutineDependenciesResult,
+  RoutineDependenciesUpdateResult
 } from '../../shared/types';
+import { RoutineDependenciesService } from './routines/RoutineDependenciesService';
 import { ConfigService } from './ConfigService';
 import { isSafePath, isSafeLocalPath } from '../utils/security';
 import { readExecutableVersion } from '../utils/peVersionUtils';
@@ -139,6 +142,22 @@ export class RoutinesService {
       console.warn(`[RoutinesService] Erro durante login automático no WTA:`, err?.message || err);
     }
     return null;
+  }
+
+  private readonly routineDependencies = new RoutineDependenciesService({
+    getWtaUrl: () => this.configService.getSettings().wtaUrl,
+    getAuthToken: () => this.configService.getSettings().wtaAuthToken,
+    login: () => this.loginWta()
+  });
+
+  /** Situação no banco dos objetos que a rotina exige (ex.: 814 → LOGISTICA e PERMISSAO_ACESSO.930). */
+  public getRoutineDependencies(routine: string): Promise<RoutineDependenciesResult> {
+    return this.routineDependencies.getDependencies(routine);
+  }
+
+  /** Atualiza no banco os objetos pendentes da rotina; a tela confirma antes de chamar. */
+  public updateRoutineDependencies(routine: string): Promise<RoutineDependenciesUpdateResult> {
+    return this.routineDependencies.updateDependencies(routine);
   }
 
   /**

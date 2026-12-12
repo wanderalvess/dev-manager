@@ -9,6 +9,7 @@ import {
 import { safeSend } from '../../utils/ipcSend';
 import type { IpcContext } from '../ipcContext';
 import { getKarafInstallStatus } from '../../services/karaf/karafInstallInfo';
+import { getLocalWinthorStatus } from '../../services/winthor/localWinthorStatus';
 
 /** Karaf: deploy, console embutido, bundles, features e JVM. Canais: karaf:* */
 export function registerKarafHandlers(ctx: IpcContext): void {
@@ -22,6 +23,7 @@ export function registerKarafHandlers(ctx: IpcContext): void {
   });
 
   ipcMain.handle('karaf:install-info', () => getKarafInstallStatus(ctx.configService.getSettings()));
+  ipcMain.handle('winthor:local-status', () => getLocalWinthorStatus(ctx.configService.getSettings()));
 
   ipcMain.handle('karaf:get-persisted-logs', async (_, maxChars?: number) => {
     return { output: karafLogPersistenceService.read(maxChars) };

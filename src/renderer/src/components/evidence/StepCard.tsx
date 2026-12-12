@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Database, Globe, ImageIcon, ListOrdered, StickyNote, Trash2, Video, X } from 'lucide-react';
-import { RESULT_LABEL, type EvidenceAction, type EvidenceBlockKind, type EvidenceResult, type EvidenceStep } from '../../../../shared/evidenceTypes';
+import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, Bug, Check, ChevronDown, ChevronRight, Copy, Database, FileText, Globe, ImageIcon, ListOrdered, StickyNote, Trash2, Video, X } from 'lucide-react';
+import { RESULT_LABEL, type EvidenceAction, type EvidenceBlockKind, type EvidenceMoveDirection, type EvidenceResult, type EvidenceStep } from '../../../../shared/evidenceTypes';
 import { StepActions } from './StepActions';
 import { StepBlocks, type ApiSuggestion, type ComposeRequest, type StepBlocksApi } from './StepBlocks';
 import { StepImage, type StepImageProps } from './StepImage';
@@ -13,7 +13,10 @@ const LABEL = 'text-xs font-medium text-muted-foreground';
 const STEP_BORDER: Record<EvidenceResult, string> = { pending: 'border-l-border', passed: 'border-l-green-600', failed: 'border-l-red-600' };
 const CHIP_ON: Record<EvidenceResult, string> = { pending: 'bg-muted text-foreground', passed: 'bg-green-600 text-white', failed: 'bg-red-600 text-white' };
 const PROOF_BTN =
-  'h-9 px-3 border border-border rounded-[10px] bg-card hover:bg-muted text-sm font-medium text-foreground flex items-center gap-1.5 transition-colors cursor-pointer';
+  'h-9 px-3 border border-border rounded-[10px] bg-card hover:bg-muted text-sm font-medium text-foreground flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
+/** Botão só de ícone do cabeçalho do passo: alvo de toque de 36px e anel de foco visível para teclado. */
+const ICON_BTN =
+  'shrink-0 p-2 rounded-[10px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30 disabled:cursor-default';
 
 const RESULTS = Object.keys(RESULT_LABEL) as EvidenceResult[];
 
@@ -83,11 +86,22 @@ export interface StepCardProps {
   onDismissFresh: () => void;
   onUpdate: (patch: EvidenceStepPatch) => void;
   onDelete: () => void;
+  onDuplicate: () => void;
+  /** Abre o bug no Jira a partir deste passo (só QA, passo reprovado). */
+  onOpenBug?: () => void;
+  /** Anexa o log do Karaf ou o SQL capturado do Oracle da janela de tempo deste passo. */
+  onAttachDevProof?: (kind: 'karaf-log' | 'oracle-sql') => void;
+  onMove: (direction: EvidenceMoveDirection) => void;
+  isFirst: boolean;
+  /** Evidência de teste (QA): tem resultado do passo, esperado/obtido e roteiro de reexecução. Em desenvolvimento ficam de fora. */
+  qa: boolean;
+  isLast: boolean;
   onRemoveScreenshot: () => void;
+  onRemoveVideo: () => void;
   onSetActions: (actions: EvidenceAction[]) => void;
 }
 
-export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onRemoveScreenshot, onSetActions }) => {
+export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onDuplicate, onOpenBug, onAttachDevProof, onMove, isFirst, isLast, qa, onRemoveScreenshot, onRemoveVideo, onSetActions }) => {
   const [open, setOpen] = useState(fresh);
   const [request, setRequest] = useState<ComposeRequest | null>(null);
   const blocks = step.blocks ?? [];
@@ -115,7 +129,7 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
   }, [eligible, afterCapture]);
 
   return (
-    <li className={`border border-border rounded-[14px] bg-card shadow-xs border-l-4 ${STEP_BORDER[step.result]} ${fresh ? 'ring-2 ring-primary/30' : ''}`}>
+    <li className={`border border-border rounded-[14px] bg-card shadow-xs border-l-4 ${qa ? STEP_BORDER[step.result] : 'border-l-border'} ${fresh ? 'ring-2 ring-primary/30' : ''}`}>
       <div className="flex items-center gap-2 p-3">
         <button type="button" title={open ? 'Recolher passo' : 'Expandir passo'} className="shrink-0 p-1 rounded-[8px] text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer" onClick={() => setOpen((v) => !v)}>
           {open ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
@@ -156,8 +170,25 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
             )}
           </span>
         )}
-        <ResultChips value={step.result} onChange={(result) => onUpdate({ result })} />
-        <button type="button" title="Excluir passo" className="shrink-0 p-2 rounded-[10px] text-muted-foreground hover:text-red-600 hover:bg-muted cursor-pointer" onClick={() => (blocks.length === 0 && !step.screenshot && !step.video) || window.confirm(`Excluir o passo ${index + 1} com print/provas?`) ? onDelete() : undefined}>
+        {qa && <ResultChips value={step.result} onChange={(result) => onUpdate({ result })} />}
+        <div role="group" aria-label={`Ordem do passo ${index + 1}`} className="inline-flex shrink-0 items-center rounded-[10px] border border-border/70 bg-muted/30 p-0.5">
+          <button type="button" title="Mover para o início" aria-label={`Mover o passo ${index + 1} para o início`} disabled={isFirst} className={ICON_BTN} onClick={() => onMove('top')}>
+            <ArrowUpToLine className="w-4 h-4" />
+          </button>
+          <button type="button" title="Subir passo" aria-label={`Subir o passo ${index + 1}`} disabled={isFirst} className={ICON_BTN} onClick={() => onMove('up')}>
+            <ArrowUp className="w-4 h-4" />
+          </button>
+          <button type="button" title="Descer passo" aria-label={`Descer o passo ${index + 1}`} disabled={isLast} className={ICON_BTN} onClick={() => onMove('down')}>
+            <ArrowDown className="w-4 h-4" />
+          </button>
+          <button type="button" title="Mover para o fim" aria-label={`Mover o passo ${index + 1} para o fim`} disabled={isLast} className={ICON_BTN} onClick={() => onMove('bottom')}>
+            <ArrowDownToLine className="w-4 h-4" />
+          </button>
+        </div>
+        <button type="button" title="Duplicar passo (copia print, roteiro e requisições; as respostas são limpas para rodar de novo)" aria-label={`Duplicar o passo ${index + 1}`} className={ICON_BTN} onClick={onDuplicate}>
+          <Copy className="w-4 h-4" />
+        </button>
+        <button type="button" title="Excluir passo" aria-label={`Excluir o passo ${index + 1}`} className={`${ICON_BTN} hover:text-red-600`} onClick={() => (blocks.length === 0 && !step.screenshot && !step.video) || window.confirm(`Excluir o passo ${index + 1} com print/provas?`) ? onDelete() : undefined}>
           <Trash2 className="w-4 h-4" />
         </button>
       </div>
@@ -165,32 +196,71 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
       {open && (
         <div className="px-4 pb-4 pt-1 space-y-4">
           {step.screenshot && <StepImage {...image} name={step.screenshot} sessionId={sessionId} marker={step.marker} onRemove={onRemoveScreenshot} />}
-          {step.video && <StepVideo sessionId={sessionId} name={step.video} />}
+          {step.video && <StepVideo sessionId={sessionId} name={step.video} onRemove={onRemoveVideo} />}
 
           {showPrompt && <AfterCapturePrompt hasShot={!!step.screenshot} hasVideo={!!step.video} hasLastApi={!!suggestion} onPick={pick} onSkip={onDismissFresh} />}
 
           <section className="space-y-2">
             <div className={LABEL}>Provas (API, SQL, texto)</div>
             <StepBlocks blocks={step.blocks} api={blocksApi} openRequest={request} suggestion={suggestion} />
+            {onAttachDevProof && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted-foreground">Do momento deste passo:</span>
+                <button type="button" className={PROOF_BTN} title="Trecho do log do Karaf entre o passo anterior e agora" onClick={() => onAttachDevProof('karaf-log')}>
+                  <FileText className="w-4 h-4" /> Log do Karaf
+                </button>
+                <button type="button" className={PROOF_BTN} title="SQL que a captura do Statement Tracer viu entre o passo anterior e agora" onClick={() => onAttachDevProof('oracle-sql')}>
+                  <Database className="w-4 h-4" /> SQL capturado do Oracle
+                </button>
+              </div>
+            )}
+            {!qa &&
+              (step.bugKey ? (
+                <p className="text-xs text-foreground flex items-center gap-1.5">
+                  <Bug className="w-3.5 h-3.5 text-red-600" /> Bug aberto: <span className="font-mono">{step.bugKey}</span>
+                </p>
+              ) : (
+                onOpenBug && (
+                  <button type="button" className={PROOF_BTN} onClick={onOpenBug}>
+                    <Bug className="w-4 h-4 text-red-600" /> Abrir bug no Jira
+                  </button>
+                )
+              ))}
           </section>
 
-          <section className="space-y-2">
-            <div className={LABEL}>Resultado do teste</div>
-            <div className="grid gap-2 md:grid-cols-2">
-              <textarea className={TEXTAREA} rows={2} placeholder="O que era esperado" defaultValue={step.expected ?? ''} onBlur={(e) => e.target.value !== (step.expected ?? '') && onUpdate({ expected: e.target.value })} />
-              <textarea className={TEXTAREA} rows={2} placeholder="O que aconteceu" defaultValue={step.actual ?? ''} onBlur={(e) => e.target.value !== (step.actual ?? '') && onUpdate({ actual: e.target.value })} />
-            </div>
-          </section>
+          {qa && (
+            <section className="space-y-2">
+              <div className={LABEL}>Resultado do teste</div>
+              <textarea className={TEXTAREA} rows={2} placeholder="Dados de teste (opcional): cliente, pedido, parâmetros usados neste passo" defaultValue={step.testData ?? ''} onBlur={(e) => e.target.value !== (step.testData ?? '') && onUpdate({ testData: e.target.value })} />
+              <div className="grid gap-2 md:grid-cols-2">
+                <textarea className={TEXTAREA} rows={2} placeholder="O que era esperado" defaultValue={step.expected ?? ''} onBlur={(e) => e.target.value !== (step.expected ?? '') && onUpdate({ expected: e.target.value })} />
+                <textarea className={TEXTAREA} rows={2} placeholder="O que aconteceu" defaultValue={step.actual ?? ''} onBlur={(e) => e.target.value !== (step.actual ?? '') && onUpdate({ actual: e.target.value })} />
+              </div>
+              {step.bugKey ? (
+                <p className="text-xs text-foreground flex items-center gap-1.5">
+                  <Bug className="w-3.5 h-3.5 text-red-600" /> Bug aberto: <span className="font-mono">{step.bugKey}</span>
+                </p>
+              ) : (
+                step.result === 'failed' &&
+                onOpenBug && (
+                  <button type="button" className={PROOF_BTN} onClick={onOpenBug}>
+                    <Bug className="w-4 h-4 text-red-600" /> Abrir bug no Jira
+                  </button>
+                )
+              )}
+            </section>
+          )}
 
+          {/* Roteiro de reexecução vale para QA e dev: os dois gravam cliques. */}
           <details className="rounded-[10px] border border-border/70 bg-muted/20">
-            <summary className="flex cursor-pointer select-none items-center gap-2 px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground">
-              <ListOrdered className="w-3.5 h-3.5" />
-              Roteiro de reexecução {actions.length > 0 ? `(${actions.length} ${actions.length === 1 ? 'ação' : 'ações'})` : '(opcional)'}
-            </summary>
-            <div className="px-3 pb-3">
-              <StepActions actions={step.actions} onChange={onSetActions} />
-            </div>
-          </details>
+              <summary className="flex cursor-pointer select-none items-center gap-2 rounded-[10px] px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+                <ListOrdered className="w-3.5 h-3.5" />
+                Roteiro de reexecução {actions.length > 0 ? `(${actions.length} ${actions.length === 1 ? 'ação' : 'ações'})` : '(opcional)'}
+              </summary>
+              <div className="px-3 pb-3">
+                <StepActions actions={step.actions} onChange={onSetActions} />
+              </div>
+            </details>
         </div>
       )}
     </li>

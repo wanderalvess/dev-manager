@@ -33,7 +33,7 @@ export interface AppGlobalModalsProps {
   onFinishWelcome: (wantsTour: boolean) => void;
   onSettingsSaved: () => void;
   onOpenSettings: () => void;
-  /** Etapa Ambiente → Começar do zero: Assistente INFR em Primeiros passos */
+  /** Etapa Ambiente → Começar do zero: Assistente do ambiente em Primeiros passos */
   onOpenInfrFirstSteps: () => void;
   onCloseTour: () => void;
   onClosePageToursPrompt: () => void;

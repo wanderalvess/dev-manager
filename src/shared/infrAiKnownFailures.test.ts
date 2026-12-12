@@ -6,13 +6,43 @@ import { KNOWN_FAILURES, matchKnownFailures } from './infrAiKnownFailures';
 const ids = (text: string) => matchKnownFailures(text).map((f) => f.id);
 
 describe('catálogo de falhas conhecidas', () => {
-  it('está no prompt, com as 13 entradas, e o SQL e os comandos que apagam ficam no texto', () => {
-    expect(KNOWN_FAILURES).toHaveLength(13);
+  it('está no prompt, com as 18 entradas, e o SQL e os comandos que apagam ficam no texto', () => {
+    expect(KNOWN_FAILURES).toHaveLength(18);
     for (const f of KNOWN_FAILURES) expect(GUIDE_SYSTEM_PROMPT).toContain(`${f.id}. ${f.name}.`);
     expect(GUIDE_SYSTEM_PROMPT).toContain('git fetch origin && git checkout feature/imagem-por-versao && git pull');
     expect(GUIDE_SYSTEM_PROMPT).toContain('TRG_PCGRUPOSCAMPANHAI_LOG_EXCL');
     expect(GUIDE_SYSTEM_PROMPT).toContain('NUMBER(9)');
     expect(GUIDE_SYSTEM_PROMPT).toContain('ambiente de teste, com backup');
+  });
+
+  it('falhas 14 a 16: WTA que cai com log em TRACE, pool sem conexão e variável obrigatória', () => {
+    expect(ids("tail: '/opt/pcsist/produtos/winthor/data/log/2026-12-08_winthor.3.log' has been replaced;  following new file")).toContain(14);
+    expect(ids('tail: /opt/pcsist/produtos/winthor/data/log/2026-12-08_winthor.3.log: cannot seek to offset 0: Bad file descriptor')).toContain(14);
+    expect(ids('2026-12-08 14:30:49,252 EclipseGeminiBlueprintExtenderThread-1 ERROR Recursive call to appender PaxOsgi')).toContain(14);
+    expect(ids("java.lang.RuntimeException: Falha ao criar Pool de Conexões para o tenant 'OracleDatabase [hostname=<host>, port=1521]'")).toContain(15);
+    expect(ids('Could not determine driver to use. Specify either osgi.jdbc.driver.class or osgi.jdbc.driver.name')).toContain(15);
+    expect(ids("[ERRO] Variável obrigatória 'DB_USER' não definida no wta.env.")).toContain(16);
+    expect(ids('Stopping container. SIGTERM received, shutting down database!')).not.toContain(14);
+  });
+
+  it('falha 17: PKIX por inspeção SSL aponta a CA do proxy, sem desligar a validação', () => {
+    const erro =
+      'Erro na chamada da API: I/O error on POST request for "https://pdvsync.exemplo/api": PKIX path building failed: ' +
+      'sun.security.provider.certpath.SunCertPathBuilderException: unable to find valid certification path to requested target';
+    expect(ids(erro)).toContain(17);
+    expect(ids('unable to find valid certification path to requested target')).toContain(17);
+    expect(ids('Connection refused')).not.toContain(17);
+    const f = KNOWN_FAILURES.find((x) => x.id === 17)!;
+    expect(f.fix).toMatch(/--ca-certs/);
+    expect(f.fix).toMatch(/CA_CERTS_DIR/);
+    expect(f.fix).toMatch(/Nunca desligar a validação/);
+    expect(GUIDE_SYSTEM_PROMPT).toContain('17. inspeção SSL');
+  });
+
+  it('137 só é memória com OOMKilled; SIGTERM no log é docker stop (item 11)', () => {
+    const f = KNOWN_FAILURES.find((x) => x.id === 11)!;
+    expect(f.cause).toMatch(/OOMKilled=true/);
+    expect(f.cause).toMatch(/docker stop/);
   });
 
   it('casos de log: cada sintoma acha a sua entrada', () => {
@@ -91,5 +121,14 @@ describe('banco clonado da Central: leitura só do que está no relatório', () 
     expect(text).toContain('Banco (somente leitura');
     expect(text).toContain('INVALID TRIGGER TRG_PCGRUPOSCAMPANHAI_LOG_EXCL');
     expect(ids(text)).toContain(6);
+  });
+});
+
+describe('falha 18: WTA se desliga pelo endereço no banco', () => {
+  it('reconhece o log do ServerInfoChecker e o $serverhost, e pede teste com backup', () => {
+    const f = matchKnownFailures('ERRO DE CONFIGURACAO DO WTA CRITICO ... shutdown wrapper due to exit code rule').find((k) => k.id === 18);
+    expect(f?.fix).toContain('PCPARAMFILIAL');
+    expect(f?.fix).toContain('com backup');
+    expect(matchKnownFailures('URL_MENSAGEIRO = tcp://$serverhost:61616').some((k) => k.id === 18)).toBe(true);
   });
 });

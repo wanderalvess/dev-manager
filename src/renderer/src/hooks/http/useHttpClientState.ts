@@ -1,14 +1,18 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   HttpCollection,
   HttpRequestItem,
   HttpEnvironment,
   HttpResponseData,
-  HttpMethod,
   PostmanImportResult
 } from '../../../../shared/types';
 import { api } from '../../services/apiBridge';
 import { showToast } from '../../components/ToastHost';
+import { environmentToVariableMap } from '../../utils/httpVariablePreview';
+
+function newId(): string {
+  return Math.random().toString(36).substring(2, 9);
+}
 
 const DEFAULT_REQUEST: HttpRequestItem = {
   id: 'draft-req',
@@ -34,6 +38,7 @@ export function useHttpClientState() {
 
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isEnvModalOpen, setIsEnvModalOpen] = useState(false);
+  const [envModalFocusVariable, setEnvModalFocusVariable] = useState<string | undefined>();
   const [isCurlModalOpen, setIsCurlModalOpen] = useState(false);
   const [curlModalMode, setCurlModalMode] = useState<'export' | 'import'>('export');
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
@@ -62,6 +67,13 @@ export function useHttpClientState() {
 
   const currentEnv = environments.find((e) => e.id === selectedEnvId) || environments[0];
   const activeToken = currentEnv?.variables?.find((v) => v.key.toUpperCase() === 'TOKEN')?.value;
+  const environmentVariables = useMemo(() => environmentToVariableMap(currentEnv), [currentEnv]);
+  const currentCollection = collections.find((c) => c.id === currentRequest.collectionId);
+
+  const openEnvModal = (focusVariable?: string) => {
+    setEnvModalFocusVariable(focusVariable);
+    setIsEnvModalOpen(true);
+  };
 
   const handleExecute = async () => {
     if (!currentRequest.url.trim()) {
@@ -72,18 +84,11 @@ export function useHttpClientState() {
     setIsLoading(true);
     setResponse(null);
 
-    const envVars: Record<string, string> = {};
-    if (currentEnv) {
-      for (const v of currentEnv.variables) {
-        if (v.enabled) envVars[v.key] = v.value;
-      }
-    }
-
     try {
       const res = await api.httpExecute({
         request: currentRequest,
         environmentId: currentEnv?.id,
-        environmentVariables: envVars,
+        environmentVariables,
         activeToken
       });
 
@@ -98,16 +103,30 @@ export function useHttpClientState() {
   };
 
   const handleSaveRequest = async () => {
-    if (!currentRequest.collectionId && collections.length > 0) {
-      // Se não tem coleção definida, salva na primeira
-      currentRequest.collectionId = collections[0].id;
-    }
-
     try {
-      await api.httpSaveRequest(currentRequest);
-      showToast('Requisição salva com sucesso!', 'success');
+      // Sem coleção o backend não tem onde gravar: usa a primeira ou cria uma na hora.
+      let collectionId = currentRequest.collectionId || collections[0]?.id;
+      if (!collectionId) {
+        const created = await api.httpSaveCollection({
+          id: newId(),
+          name: 'Minhas requisições',
+          folders: [],
+          requests: []
+        });
+        collectionId = created.id;
+      }
+      const toSave: HttpRequestItem = {
+        ...currentRequest,
+        id: currentRequest.id === DEFAULT_REQUEST.id ? newId() : currentRequest.id,
+        name: currentRequest.name.trim() || 'Requisição sem nome',
+        collectionId
+      };
+      await api.httpSaveRequest(toSave);
+      setCurrentRequest(toSave);
       const updatedCols = await api.httpListCollections();
       setCollections(updatedCols || []);
+      const collectionName = (updatedCols || []).find((c) => c.id === collectionId)?.name;
+      showToast(`"${toSave.name}" salva${collectionName ? ` em ${collectionName}` : ''}.`, 'success');
     } catch (err: any) {
       showToast(err?.message || 'Falha ao salvar requisição.', 'error');
     }
@@ -248,6 +267,11 @@ export function useHttpClientState() {
     isLoading,
     history,
     activeToken,
+    currentEnv,
+    environmentVariables,
+    currentCollection,
+    openEnvModal,
+    envModalFocusVariable,
     isImportModalOpen,
     setIsImportModalOpen,
     isEnvModalOpen,

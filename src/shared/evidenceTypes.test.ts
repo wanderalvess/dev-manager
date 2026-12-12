@@ -8,8 +8,10 @@ import {
   isValidSessionId,
   maskSecretHeaders,
   normalizeJiraKey,
+  zephyrKeyKind,
   normalizeLinkUrl,
   parseCurlCommand,
+  proofNeedsRetry,
   sanitizeLinks,
   slugifyTask,
   summarizeEvidence,
@@ -45,6 +47,14 @@ describe('evidenceTypes', () => {
     expect(normalizeJiraKey('WT-1/../x')).toBeNull();
     expect(guessJiraKey('ajuste wt-77 pdv')).toBe('WT-77');
     expect(guessJiraKey('sem chave')).toBe('');
+  });
+
+  it('reconhece chaves do Zephyr', () => {
+    expect(normalizeJiraKey('DDWMISSI-6147')).toBe('DDWMISSI-6147');
+    expect(zephyrKeyKind('ddwmissi-t4026')).toBe('case');
+    expect(zephyrKeyKind('DDWMISSI-T923')).toBe('case');
+    expect(zephyrKeyKind('DDWMISSI-C448')).toBe('cycle');
+    expect(zephyrKeyKind('DDWMISSI-6147')).toBeNull();
   });
 
   it('resume o veredito', () => {
@@ -142,5 +152,20 @@ describe('links da evidência', () => {
     ]);
     expect(sanitizeLinks(Array.from({ length: 50 }, () => ({ url: 'https://x.com' })), () => 'i')).toHaveLength(20);
     expect(sanitizeLinks('nada', () => 'i')).toEqual([]);
+  });
+});
+
+describe('proofNeedsRetry', () => {
+  it('pede nova tentativa quando a chamada falhou, deu 4xx/5xx ou reprovou nas regras', () => {
+    expect(proofNeedsRetry({ kind: 'api', meta: 'Falha na requisição' })).toBe(true);
+    expect(proofNeedsRetry({ kind: 'api', meta: '500 Internal Server Error · 80 ms' })).toBe(true);
+    expect(proofNeedsRetry({ kind: 'api', meta: '404 · 10 ms' })).toBe(true);
+    expect(proofNeedsRetry({ kind: 'api', meta: '200 OK', verdict: { passed: false, results: [] } })).toBe(true);
+  });
+
+  it('não sugere repetir o que deu certo nem anotações', () => {
+    expect(proofNeedsRetry({ kind: 'api', meta: '200 OK · 80 ms' })).toBe(false);
+    expect(proofNeedsRetry({ kind: 'sql', meta: '3 linha(s) · 12 ms · local' })).toBe(false);
+    expect(proofNeedsRetry({ kind: 'text', meta: 'Falha' })).toBe(false);
   });
 });

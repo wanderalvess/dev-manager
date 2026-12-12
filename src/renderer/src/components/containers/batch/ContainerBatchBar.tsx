@@ -4,6 +4,8 @@ import { Play, Square, RotateCw, FolderPlus, X, CheckSquare } from 'lucide-react
 export interface ContainerBatchBarProps {
   selectedCount: number;
   totalFilteredCount: number;
+  /** Selecionados que o filtro atual esconde (as ações em lote também agem neles). */
+  hiddenSelectedCount?: number;
   isAllSelected: boolean;
   onToggleSelectAll: () => void;
   onClearSelection: () => void;
@@ -18,6 +20,7 @@ export interface ContainerBatchBarProps {
 export const ContainerBatchBar: React.FC<ContainerBatchBarProps> = ({
   selectedCount,
   totalFilteredCount,
+  hiddenSelectedCount = 0,
   isAllSelected,
   onToggleSelectAll,
   onClearSelection,
@@ -51,6 +54,14 @@ export const ContainerBatchBar: React.FC<ContainerBatchBarProps> = ({
           </span>
           <span>{selectedCount === 1 ? 'container selecionado' : 'containers selecionados'}</span>
         </span>
+        {hiddenSelectedCount > 0 && (
+          <span
+            className="text-xs text-warning"
+            title="As ações em lote também valem para os selecionados que o filtro esconde"
+          >
+            ({hiddenSelectedCount} {hiddenSelectedCount === 1 ? 'oculto' : 'ocultos'} pelo filtro)
+          </span>
+        )}
       </div>
 
       <div className="flex items-center gap-2 flex-wrap">

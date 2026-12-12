@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
-import { Container, ListChecks } from 'lucide-react';
+import { Container, ListChecks, Wrench } from 'lucide-react';
 import { InfrDockerGuide } from '../guides/InfrDockerGuide';
+import { WinthorSetupGuide } from '../guides/WinthorSetupGuide';
 import { ScenarioValidationGuide } from '../guides/ScenarioValidationGuide';
 
-type GuideId = 'infr-docker' | 'scenarios';
+type GuideId = 'infr-docker' | 'scenarios' | 'winthor-setup';
 
 const GUIDES: { id: GuideId; label: string; icon: React.ElementType }[] = [
   { id: 'infr-docker', label: 'Ambientes WinThor no Docker', icon: Container },
-  { id: 'scenarios', label: 'Validação de Cenários', icon: ListChecks }
+  { id: 'scenarios', label: 'Validação de Cenários', icon: ListChecks },
+  { id: 'winthor-setup', label: 'Montagem do ambiente WinThor', icon: Wrench }
 ];
 
 const STORAGE_KEY = 'devmanager:help-guide';
@@ -52,7 +54,13 @@ export const HelpGuidesTab: React.FC<{ openLink: (url: string) => void }> = ({ o
         ))}
       </div>
       <div className="p-5 md:p-6 bg-card border border-border/80 rounded-xl">
-        {active === 'scenarios' ? <ScenarioValidationGuide /> : <InfrDockerGuide openLink={openLink} />}
+        {active === 'scenarios' ? (
+          <ScenarioValidationGuide />
+        ) : active === 'winthor-setup' ? (
+          <WinthorSetupGuide />
+        ) : (
+          <InfrDockerGuide openLink={openLink} />
+        )}
       </div>
     </div>
   );

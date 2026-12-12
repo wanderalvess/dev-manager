@@ -1,4 +1,4 @@
-import type { EvidenceSession, EvidenceStep } from './evidenceTypes';
+import type { EvidenceResult, EvidenceSession, EvidenceStep } from './evidenceTypes';
 
 /** Personalização de um passo só para a exportação do relatório (sem alterar o session.json). */
 export interface EvidenceReportStepOverride {
@@ -80,13 +80,17 @@ export function buildDefaultReportOptions(session: EvidenceSession): EvidenceRep
  */
 export function applyReportOptions(session: EvidenceSession, options?: EvidenceReportOptions): ResolvedReportData {
   if (!options) {
-    return { session, includeMeta: true, includeLinks: true, includeSummary: true, includeStepStatus: true, includeVideos: true };
+    // Teste sem personalização: a própria sessão. Desenvolvimento passa pelas regras abaixo para tirar resultado e esperado/obtido.
+    if (session.kind === 'qa') return { session, includeMeta: true, includeLinks: true, includeSummary: true, includeStepStatus: true, includeVideos: true };
+    options = {};
   }
 
   const includeMeta = options.includeMeta !== false;
   const includeLinks = includeMeta && options.includeLinks !== false;
   const includeSummary = options.includeSummary !== false;
-  const includeStepStatus = options.includeStepStatus !== false;
+  // Evidência de desenvolvimento não tem resultado de teste: sem selo de status nem Esperado/Obtido.
+  const dev = session.kind !== 'qa';
+  const includeStepStatus = !dev && options.includeStepStatus !== false;
   const includeVideos = options.includeVideos !== false;
 
   const stepById = new Map<string, EvidenceStep>(session.steps.map((s) => [s.id, s]));
@@ -107,8 +111,9 @@ export function applyReportOptions(session: EvidenceSession, options?: EvidenceR
       orderedSteps.push({
         ...orig,
         title: ov.title !== undefined ? ov.title.trim() : orig.title,
-        expected: ov.expected !== undefined ? cleanOptional(ov.expected) : orig.expected,
-        actual: ov.actual !== undefined ? cleanOptional(ov.actual) : orig.actual,
+        testData: dev ? undefined : orig.testData,
+        expected: dev ? undefined : ov.expected !== undefined ? cleanOptional(ov.expected) : orig.expected,
+        actual: dev ? undefined : ov.actual !== undefined ? cleanOptional(ov.actual) : orig.actual,
         screenshot: keepShot ? orig.screenshot : undefined,
         marker: keepShot ? orig.marker : undefined,
         blocks: filteredBlocks
@@ -119,7 +124,7 @@ export function applyReportOptions(session: EvidenceSession, options?: EvidenceR
       if (!seen.has(orig.id)) orderedSteps.push(orig);
     }
   } else {
-    orderedSteps.push(...session.steps);
+    orderedSteps.push(...(dev ? session.steps.map((s) => ({ ...s, testData: undefined, expected: undefined, actual: undefined })) : session.steps));
   }
 
   let videos = session.videos;
@@ -145,5 +150,14 @@ export function applyReportOptions(session: EvidenceSession, options?: EvidenceR
     includeSummary,
     includeStepStatus,
     includeVideos
+  };
+}
+
+/** Marca para o relatório só os passos com um dos resultados indicados; a ordem e os textos ficam como estão. */
+export function selectStepsByResult(options: EvidenceReportOptions, session: EvidenceSession, results: readonly EvidenceResult[]): EvidenceReportOptions {
+  const resultById = new Map(session.steps.map((s) => [s.id, s.result]));
+  return {
+    ...options,
+    steps: (options.steps ?? []).map((s) => ({ ...s, included: results.includes(resultById.get(s.id) ?? 'pending') }))
   };
 }

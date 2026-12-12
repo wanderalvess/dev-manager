@@ -35,7 +35,7 @@ export const MonacoJsonViewer: React.FC<MonacoJsonViewerProps> = ({
       lineNumbers: 'on',
       tabSize: 2,
       wordWrap: 'on',
-      fontFamily: 'JetBrains Mono, Fira Code, Consolas, monospace',
+      fontFamily: "'JetBrains Mono Variable', 'JetBrains Mono', Consolas, monospace",
       formatOnPaste: true,
       folding: true,
       scrollbar: {

@@ -1,5 +1,5 @@
 /**
- * Conferência antes de criar uma versão nova (Assistente INFR → Nova versão, passo 4): cada ponto
+ * Conferência antes de criar uma versão nova (Assistente do ambiente → Nova versão, passo 4): cada ponto
  * diz se está ok, se merece atenção ou se impede o ambiente de subir, numa frase.
  */
 import type { InfrDbMode } from './infrWinthorVersion';

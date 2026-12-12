@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { describeEnvironment } from './infrActiveEnv';
-import { formatWait, oracleReadiness, startPlan, wshDecision, wshStability, wtaApiState } from './infrEnvStart';
+import { formatWait, oracleReadiness, startPlan, wshDecision, wshStability, wtaApiState, wtaLoginAnswered } from './infrEnvStart';
 
 const c = (name: string, state = 'exited', ports = '') => ({ name, image: 'img', state, ports });
 
@@ -40,10 +40,19 @@ describe('oracleReadiness', () => {
 });
 
 describe('wtaApiState', () => {
-  it('API respondendo (nem 404 nem 5xx) é no ar', () => {
-    expect(wtaApiState(200, 204)).toBe('up');
+  it('o POST de prova respondendo como autenticação é no ar', () => {
+    expect(wtaApiState(200, 200)).toBe('up');
+    expect(wtaApiState(200, 400)).toBe('up');
     expect(wtaApiState(200, 401)).toBe('up');
-    expect(wtaApiState(200, 405)).toBe('up');
+    expect(wtaApiState(200, 403)).toBe('up');
+    expect(wtaApiState(200, 422)).toBe('up');
+  });
+
+  it('405 não prova nada: o WTA pela metade responde assim (e 204 não é resposta de login)', () => {
+    expect(wtaApiState(200, 405)).toBe('booting');
+    expect(wtaApiState(200, 204)).toBe('booting');
+    expect(wtaLoginAnswered(405)).toBe(false);
+    expect(wtaLoginAnswered(undefined)).toBe(false);
   });
 
   it('só a raiz respondendo é o Karaf ainda carregando', () => {

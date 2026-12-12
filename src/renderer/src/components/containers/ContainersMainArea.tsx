@@ -12,6 +12,9 @@ import { DockerComposePanel } from './compose/DockerComposePanel';
 import { ContainerGroupsBar } from './groups/ContainerGroupsBar';
 import { ContainerBatchBar } from './batch/ContainerBatchBar';
 import { ContainersStatusBar } from './ContainersStatusBar';
+import { ContainersFilterBar } from './ContainersFilterBar';
+import type { ContainerListViewState } from '../../hooks/containers/useContainerListView';
+import { autoEnvironmentGroup, countHiddenSelected } from '../../utils/containerListFilters';
 import { ContainerListSection } from './ContainerListSection';
 
 interface ContainersMainAreaProps {
@@ -24,6 +27,7 @@ interface ContainersMainAreaProps {
   tools: ContainerToolModalsState;
   compose: DockerComposeState;
   filteredContainers: DockerContainerInfo[];
+  view: ContainerListViewState;
 }
 
 /** Área rolável: compose, grupos, barra de status/lote e lista de containers. */
@@ -36,12 +40,13 @@ export const ContainersMainArea: React.FC<ContainersMainAreaProps> = ({
   logs,
   tools,
   compose,
-  filteredContainers
+  filteredContainers,
+  view
 }) => {
   const { containers } = data;
-  const runningCount = containers.filter((c) => c.state === 'running').length;
   const stoppedCount = containers.filter((c) => c.state !== 'running').length;
   const selectedCount = batch.selectedContainerIds.size;
+  const hiddenSelectedCount = countHiddenSelected(batch.selectedContainerIds, filteredContainers);
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden space-y-3 pb-8">
@@ -72,6 +77,7 @@ export const ContainersMainArea: React.FC<ContainersMainAreaProps> = ({
       />
 
       <ContainerGroupsBar
+        defaultExpanded={containers.length === 0}
         environments={envs.environments}
         containers={containers}
         sequenceProgress={sequence.sequenceProgress}
@@ -83,21 +89,14 @@ export const ContainersMainArea: React.FC<ContainersMainAreaProps> = ({
         onCreateGroup={() => envs.openCreateGroup()}
       />
 
-      <ContainersStatusBar
-        runningCount={runningCount}
-        stoppedCount={stoppedCount}
-        totalCount={containers.length}
-        isPruning={actions.isPruning}
-        onPruneClick={() => actions.setShowPruneConfirm(true)}
-      />
-
-      {/* Barra de Ações em Lote (Sticky no topo durante a rolagem) */}
-      {selectedCount > 0 && (
-        <div className="sticky top-2 z-20">
+      <div className="sticky top-0 z-30 space-y-2">
+        <ContainersFilterBar view={view} shownCount={filteredContainers.length} />
+        {selectedCount > 0 && (
           <ContainerBatchBar
             selectedCount={selectedCount}
             totalFilteredCount={filteredContainers.length}
-            isAllSelected={selectedCount > 0 && selectedCount === filteredContainers.length}
+            hiddenSelectedCount={hiddenSelectedCount}
+            isAllSelected={filteredContainers.length > 0 && filteredContainers.every((c) => batch.selectedContainerIds.has(c.id))}
             onToggleSelectAll={batch.handleToggleSelectAll}
             onClearSelection={batch.handleClearSelection}
             onBatchStart={batch.handleBatchStart}
@@ -107,8 +106,14 @@ export const ContainersMainArea: React.FC<ContainersMainAreaProps> = ({
             isExecutingBatch={batch.isExecutingBatch}
             batchActionType={batch.batchActionType}
           />
-        </div>
-      )}
+        )}
+      </div>
+
+      <ContainersStatusBar
+        stoppedCount={stoppedCount}
+        isPruning={actions.isPruning}
+        onPruneClick={() => actions.setShowPruneConfirm(true)}
+      />
 
       <ContainerListSection
         containers={containers}
@@ -120,6 +125,16 @@ export const ContainersMainArea: React.FC<ContainersMainAreaProps> = ({
         batch={batch}
         logs={logs}
         tools={tools}
+        criteria={view.criteria}
+        onClearFilters={view.clear}
+        layout={view.layout}
+        grouped={view.grouped}
+        busy={sequence.sequenceProgress.running}
+        onStartEnv={(env) => void envs.handleStartActiveEnvironment(autoEnvironmentGroup(env, containers))}
+        onStopEnv={(env) => {
+          const g = autoEnvironmentGroup(env, containers);
+          void envs.handleStopEnvironment({ ...g, containers: [...g.containers].reverse() });
+        }}
       />
     </div>
   );

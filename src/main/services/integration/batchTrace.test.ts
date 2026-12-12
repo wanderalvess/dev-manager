@@ -15,7 +15,7 @@ describe('runBatchTrace: com o PDVSync', () => {
     expect(stepOf(result, 'pdv-arrival')).toMatchObject({ status: 'ok', source: 'ch-api' });
     expect(stepOf(result, 'pdv-arrival').message).toContain('Todas as 2 lojas baixaram o lote.');
     expect(stepOf(result, 'pdv-arrival').message).toContain('Encontrado no banco do PDV');
-    for (const id of ['winthor-login', 'jolt', 'pdvsync-login', 'send']) {
+    for (const id of ['winthor-login', 'jolt', 'pdvsync-login']) {
       expect(stepOf(result, id).status).toBe('unknown');
       expect(stepOf(result, id).message).toMatch(/^Sem evidência: /);
     }

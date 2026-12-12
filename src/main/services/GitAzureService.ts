@@ -1,4 +1,4 @@
-import { buildAuthorization, resolveJiraSources } from '../../shared/integrationCredentials';
+import { buildJiraAuthorization, resolveJiraSources } from '../../shared/integrationCredentials';
 import fs from 'fs';
 import path from 'path';
 import {
@@ -759,7 +759,7 @@ export class GitAzureService {
             method: 'GET',
             headers: {
               Accept: 'application/json',
-              Authorization: buildAuthorization(js.authToken, js.authEmail)
+              Authorization: buildJiraAuthorization(js.authToken)
             },
             timeout: 10000
           });

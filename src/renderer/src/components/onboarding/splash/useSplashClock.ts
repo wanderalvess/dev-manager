@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getSplashTiming } from '../splashTiming';
+import { getSplashTiming, splashDurationMs } from '../splashTiming';
 
 // Quadros seguidos abaixo desse intervalo (ms) indicam que o app terminou de montar e a tela está fluida
 const SMOOTH_FRAME_MS = 34;
@@ -53,8 +53,9 @@ export function useSplashClock(isOpen: boolean, isNewUser: boolean, itemCount: n
       finish();
       return;
     }
-    const { bootStartMs, lineMs } = getSplashTiming(isNewUserRef.current);
-    const endMs = bootStartMs + itemCount * lineMs;
+    const timing = getSplashTiming(isNewUserRef.current);
+    const { bootStartMs, lineMs } = timing;
+    const endMs = splashDurationMs(timing, itemCount);
     let last = 0;
     let waited = 0;
     let smooth = 0;

@@ -38,6 +38,7 @@ const DESTRUCTIVE_TOOLS = new Set([
   'db_clear_oracle_capture',
   'logs_clear_file',
   'qa_delete_template',
+  'qa_save_scenario_run_as_evidence',
   // Bloqueia contas de teste de propósito (e o nome termina em _test, que parece leitura)
   'qa_run_auth_lockout_test',
   'qa_delete_api_scenario',

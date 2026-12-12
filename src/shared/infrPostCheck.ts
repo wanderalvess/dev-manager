@@ -1,10 +1,12 @@
 /**
- * Validação depois da criação (Assistente INFR → Verificar ambiente): além de "os três rodando e o WTA responde na
+ * Validação depois da criação (Assistente do ambiente → Verificar ambiente): além de "os três rodando e o WTA responde na
  * raiz", confere o que faz o ambiente funcionar de fato. Banco aberto, WTA ligado depois do banco, Karaf sem bundle
  * travado, rota de login registrada e o WSH achando as rotas do WTA. Cada ponto diz o que fazer, e o que o Hub resolve
  * sozinho (ligar o banco, reiniciar o WTA) vem com o botão.
  */
-import { stuckBundles, type InfrContainerCheck, type InfrEnvCheck, type InfrRole } from './infrEnvCheck';
+import { KARAF_HOST_PORT, stuckBundles, type InfrContainerCheck, type InfrEnvCheck, type InfrRole } from './infrEnvCheck';
+import { exitCause, isNoisyLogLevel } from './infrExitCause';
+import { wtaLoginAnswered } from './infrEnvStart';
 
 export type InfrPostStatus = 'ok' | 'warn' | 'fail' | 'wait';
 
@@ -16,7 +18,7 @@ export interface InfrPostFix {
 }
 
 export interface InfrPostItem {
-  id: 'banco' | 'ordem' | 'karaf' | 'login' | 'wsh';
+  id: 'banco' | 'ordem' | 'karaf' | 'login' | 'wsh' | 'queda' | 'logs' | 'portas';
   status: InfrPostStatus;
   title: string;
   detail: string;
@@ -87,6 +89,30 @@ export function postChecks(containers: InfrContainerCheck[], wtaHttp: InfrHttpPr
   else if (oracle.health === 'starting') items.push({ id: 'banco', status: 'wait', title: 'Banco abrindo', detail: `${oracle.container} ligou às ${hhmm(oracle.startedAt)} e ainda está abrindo o banco.` });
   else items.push({ id: 'banco', status: 'ok', title: 'Banco aberto', detail: `${oracle.container} rodando${oracle.health ? ` (${oracle.health})` : ''} desde ${hhmm(oracle.startedAt)}.` });
 
+  // Por que o WTA parou: o veredito vem antes do "WTA parado" para o resumo mostrar a causa
+  const fall = exitCause(wta, oracle);
+  if (fall)
+    items.push({ id: 'queda', status: fall.known ? 'fail' : 'warn', title: fall.known ? 'Por que o WTA caiu' : 'O WTA caiu, causa não identificada', detail: `${fall.verdict} ${fall.next}` });
+
+  // Nível de log: TRACE/DEBUG gira o log de 32 MB várias vezes por segundo e derruba o tail do entrypoint
+  if (wta?.exists && isNoisyLogLevel(wta.logLevel))
+    items.push({
+      id: 'logs',
+      status: 'warn',
+      title: `Nível de log do WTA em ${wta.logLevel}`,
+      detail: `log4j2.rootLogger.level = ${wta.logLevel}: o Karaf gira o log várias vezes por segundo e o tail do entrypoint pode derrubar o container. Use "Baixar o nível de log do WTA para INFO" em Os mesmos testes no terminal (comando para copiar).`
+    });
+
+  // Porta do console do Karaf do host publicada por outro ambiente: o console em localhost:8101 mostra o ambiente errado
+  const others = (wta?.portOwners ?? []).filter((o) => o !== wta?.container);
+  if (wta?.exists && others.length && !(wta.portOwners ?? []).includes(wta.container))
+    items.push({
+      id: 'portas',
+      status: 'warn',
+      title: `A porta ${KARAF_HOST_PORT} do host é de outro ambiente`,
+      detail: `${others.join(', ')} publica a porta ${KARAF_HOST_PORT}, não ${wta.container}: o console em localhost:${KARAF_HOST_PORT} mostra o outro ambiente. Use "Console do Karaf deste ambiente" nos comandos.`
+    });
+
   if (!isUp(wta)) {
     items.push({ id: 'karaf', status: wta?.exists ? 'fail' : 'wait', title: wta?.exists ? 'WTA parado' : 'WTA ainda não criado', detail: wta?.exists ? `${wta.container} está ${wta.state}.` : `O container ${wta?.container ?? 'do WTA'} não existe.`, ...(wta?.exists ? { fix: { role: 'wta', action: 'start', label: 'Ligar o WTA' } as InfrPostFix } : {}) });
     return items;
@@ -137,7 +163,7 @@ export function postChecks(containers: InfrContainerCheck[], wtaHttp: InfrHttpPr
         ? { id: 'login', status: 'wait', title: 'Login ainda não registrado', detail: `${wtaLogin.url} ainda dá 404: o Karaf não terminou de subir a autenticação.` }
         : { id: 'login', status: 'fail', title: 'Login do WinThor não subiu', detail: `${wtaLogin.url} dá 404 com o WTA ligado há mais de ${KARAF_BOOT_MINUTES} minutos. Reinicie o WTA; se continuar, veja o log do WTA.`, fix: RESTART_WTA }
     );
-  else if (wtaLogin?.status && wtaLogin.status < 500) items.push({ id: 'login', status: 'ok', title: 'Login do WinThor registrado', detail: `${wtaLogin.url} respondeu HTTP ${wtaLogin.status}.` });
+  else if (wtaLogin && wtaLoginAnswered(wtaLogin.status)) items.push({ id: 'login', status: 'ok', title: 'Login do WinThor registrado', detail: `${wtaLogin.url} respondeu HTTP ${wtaLogin.status}.` });
   else if (wtaLogin) items.push({ id: 'login', status: 'wait', title: 'Login ainda não responde', detail: `${wtaLogin.url}: ${wtaLogin.status ? `HTTP ${wtaLogin.status}` : wtaLogin.error ?? 'sem resposta'}.` });
 
   // WSH: opcional, mas se existe precisa achar o WTA e as rotas que usa
@@ -166,6 +192,8 @@ export function postChecks(containers: InfrContainerCheck[], wtaHttp: InfrHttpPr
 export function refineSummary(base: NonNullable<InfrEnvCheck['summary']>, items: InfrPostItem[]): NonNullable<InfrEnvCheck['summary']> {
   const order = items.find((i) => i.id === 'ordem' && i.status === 'fail');
   if (base.status === 'fail' || base.status === 'missing') {
+    const fall = items.find((i) => i.id === 'queda' && i.status === 'fail');
+    if (fall && base.status === 'fail') return { ...base, detail: `${fall.detail} ${base.detail}` };
     return order && base.title === 'O WTA não termina de subir' ? { ...base, title: 'O WTA subiu antes do banco e travou', detail: `${order.detail} ${base.detail}` } : base;
   }
   const fail = items.find((i) => i.status === 'fail');

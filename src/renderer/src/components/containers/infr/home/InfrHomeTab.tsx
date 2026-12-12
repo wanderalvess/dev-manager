@@ -3,6 +3,7 @@ import { Activity, Bot, GitBranchPlus, Plus, RotateCw, type LucideIcon } from 'l
 import type { InfrEnvironmentsResult } from '../../../../../../shared/infrWinthorVersion';
 import type { InfrBootstrapTab } from '../../../../utils/infrBootstrapModalUtils';
 import { showToast } from '../../../ToastHost';
+import { describeCapture } from '../../../../../../shared/infrStartCapture';
 import { InfrHomeEnvRow } from './InfrHomeEnvRow';
 
 const TASKS: { tab: InfrBootstrapTab; icon: LucideIcon; title: string; text: string }[] = [
@@ -44,8 +45,8 @@ export const InfrHomeTab: React.FC<{
     try {
       const res = await api.startInfrEnvironment({ distro: distro || envs?.distro, name });
       if (!res.success) showToast(`Não subiu o ${name}: ${res.error || res.failed || 'erro desconhecido'}`, 'error');
-      else if (res.notes.length) showToast(`${name}: ${res.notes[0]}`, 'info');
-      else showToast(res.started.length ? `${name} no ar.` : `O ${name} já estava no ar.`, 'success');
+      else if (res.notes.length) showToast(`${name}: ${res.notes[0]}${res.capture ? ` ${describeCapture(res.capture)}` : ''}`, 'info');
+      else showToast(`${res.started.length ? `${name} no ar.` : `O ${name} já estava no ar.`}${res.capture ? ` ${describeCapture(res.capture)}` : ''}`, 'success');
     } finally {
       setStarting('');
       onReload();

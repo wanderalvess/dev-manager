@@ -13,7 +13,7 @@ export function getInfrVersionFaq(): FaqItem[] {
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Abra <strong className="text-foreground">WinThor &amp; WSL</strong>. O painel colorido no alto da tela diz em uma frase o estado do ambiente e oferece <strong className="text-foreground">uma</strong> ação,
+            Abra <strong className="text-foreground">Ambiente WinThor</strong>. O painel colorido no alto da tela diz em uma frase o estado do ambiente e oferece <strong className="text-foreground">uma</strong> ação,
             sempre na ordem <em>Docker ligado → containers criados → ambiente no ar → WSH rodando</em> (as quatro etapas aparecem embaixo dele; a atual fica em destaque).
           </p>
           <ul className="list-disc pl-4 space-y-1.5">
@@ -25,7 +25,7 @@ export function getInfrVersionFaq(): FaqItem[] {
               <strong className="text-foreground">O Docker desta distro está desligado:</strong> <em>Ligar o Docker</em>.
             </li>
             <li>
-              <strong className="text-foreground">Os containers ainda não foram criados</strong> (ou falta o banco ou o WTA): <em>Criar o ambiente</em> abre o Assistente INFR, que cria tudo passo a passo. A primeira vez leva de 40 minutos a 1 hora, quase tudo esperando downloads.
+              <strong className="text-foreground">Os containers ainda não foram criados</strong> (ou falta o banco ou o WTA): <em>Criar o ambiente</em> abre o Assistente do ambiente, que cria tudo passo a passo. A primeira vez leva de 40 minutos a 1 hora, quase tudo esperando downloads.
             </li>
             <li>
               <strong className="text-foreground">O ambiente está parado:</strong> <em>Subir WinThor</em> liga o banco, espera ficar pronto, liga o WTA e por fim o WSH, sempre nessa ordem (de 1 a 3 minutos). Ligar um por um fora dessa ordem faz o WTA e o WSH falharem.
@@ -88,7 +88,7 @@ export function getInfrVersionFaq(): FaqItem[] {
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            No assistente de bootstrap do INFR-Docker (tela WinThor &amp; WSL → Assistente INFR), o campo{' '}
+            No assistente de bootstrap do INFR-Docker (tela Ambiente WinThor → Assistente do ambiente), o campo{' '}
             <strong className="text-foreground">Versão do WinThor</strong>, acima das abas, vale para banco, WTA e WSH. Com ele preenchido, o WTA sobe da imagem{' '}
             <code className={C}>linux-winthor:&lt;versão&gt;-debian</code>, que já traz as features do manifesto{' '}
             <code className={C}>linux-winthor/versions/&lt;versão&gt;.features</code>. Se a imagem ainda não existe, o terminal roda antes o{' '}
@@ -96,7 +96,7 @@ export function getInfrVersionFaq(): FaqItem[] {
           </p>
           <ul className="list-disc pl-4 space-y-1.5">
             <li>
-              <strong className="text-foreground">Vários ambientes lado a lado:</strong> na tela WinThor &amp; WSL, o seletor <strong className="text-foreground">Ambiente</strong>{' '}
+              <strong className="text-foreground">Vários ambientes lado a lado:</strong> na tela Ambiente WinThor, o seletor <strong className="text-foreground">Ambiente</strong>{' '}
               escolhe qual deles o Hub usa. <strong className="text-foreground">Subir WinThor</strong> e a topologia passam a ser do ambiente escolhido, e a URL do WTA, a da
               Rotina 801 e a porta SSH do Karaf, nas Configurações, são apontadas para as portas reais dele (<code className={C}>docker ps</code>): rotinas, 801 e integrações
               falam com ele. A senha do WTA continua salva. Se o container for recriado e a porta mudar, use <em>Atualizar portas</em>. Com um ambiente escolhido, o <strong className="text-foreground">Subir WinThor</strong>{' '}
@@ -106,12 +106,12 @@ export function getInfrVersionFaq(): FaqItem[] {
             <li>
               <strong className="text-foreground">Karaf do WTA em container:</strong> em Configurações → Karaf, escolha <em>Container (WTA)</em>. O cliente do Karaf roda dentro do
               container (<code className={C}>docker exec</code>, em <code className={C}>/opt/pcsist/produtos/winthor/bin/client</code>), sem Karaf instalado no Windows; o container é o
-              <code className={C}>wta-&lt;ambiente&gt;</code> escolhido na tela WinThor &amp; WSL. Bundles, features e diagnósticos rodam por esse caminho. O deploy por Maven não: o Hub compila no{' '}
+              <code className={C}>wta-&lt;ambiente&gt;</code> escolhido na tela Ambiente WinThor. Bundles, features e diagnósticos rodam por esse caminho. O deploy por Maven não: o Hub compila no{' '}
               <code className={C}>~/.m2</code> do Windows e o container instala pelo Nexus, então o jar novo não chega a ele.
             </li>
             <li>
               <strong className="text-foreground">Nunca instalou nada?</strong> Use <strong className="text-foreground">Montar do zero</strong>, na tela
-              inicial do assistente (ou <em>Começar do zero</em> na tela WinThor &amp; WSL sem distro). A etapa da vez ocupa a tela e as feitas viram uma linha. O Hub confere WSL, distro, Docker, o clone do INFR-Docker no
+              inicial do assistente (ou <em>Começar do zero</em> na tela Ambiente WinThor sem distro). A etapa da vez ocupa a tela e as feitas viram uma linha. O Hub confere WSL, distro, Docker, o clone do INFR-Docker no
               branch <code className={C}>feature/imagem-por-versao</code>, os arquivos fora do git (<code className={C}>pcsist.tar.gz</code>, dump,{' '}
               <code className={C}>Winthor.ini</code>, jar do WSH), sobe banco, WTA e WSH da versão e espera a configuração inicial do WTA. Cada etapa
               traz o comando com Copiar e a ação. Ficam com você: o administrador para instalar o WSL, o login no Drive e no Azure DevOps, o acesso ao
@@ -144,7 +144,7 @@ export function getInfrVersionFaq(): FaqItem[] {
             <li>
               <strong className="text-foreground">Guia completo:</strong> o que é cada projeto (oracle-winthor, linux-winthor, wsh-winthor e o Hub), por que
               existe, como um ambiente sobe, o que o Hub faz por você e os problemas conhecidos estão em Central de Ajuda → <strong className="text-foreground">Guias</strong>,
-              e no botão <strong className="text-foreground">Como funciona</strong> do Assistente INFR.
+              e no botão <strong className="text-foreground">Como funciona</strong> do Assistente do ambiente.
             </li>
             <li>
               <strong className="text-foreground">Como a tela guia:</strong> o assistente abre em <strong className="text-foreground">Ambientes</strong>:

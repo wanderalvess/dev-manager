@@ -17,7 +17,7 @@ export function parseWslVersion(raw: Buffer | string): string | undefined {
 }
 
 /**
- * Primeiros passos do Assistente INFR: lê o computador (WSL, distro, Docker, Git, clone do
+ * Primeiros passos do Assistente do ambiente: lê o computador (WSL, distro, Docker, Git, clone do
  * INFR-Docker, arquivos fora do git, containers da versão e o login do WTA) e devolve o checklist.
  * Uma chamada ao wsl.exe para tudo o que é de dentro da distro.
  */

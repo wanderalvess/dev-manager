@@ -124,11 +124,25 @@ export async function deploy(
   return result;
 }
 
+/**
+ * Ambiente do Maven com o JDK configurado (settings.jdkPath): sem isso o mvn herda o JAVA_HOME de quem iniciou o
+ * processo (ex.: o servidor MCP subiu com JDK 21 e o Lombok do projeto só compila em JDK 8). Sem jdkPath válido,
+ * devolve undefined e o processo filho herda o ambiente atual, como antes.
+ */
+export function mavenJavaEnv(jdkPath?: string): NodeJS.ProcessEnv | undefined {
+  if (!jdkPath || !fs.existsSync(jdkPath)) return undefined;
+  const env: NodeJS.ProcessEnv = { ...process.env, JAVA_HOME: jdkPath };
+  const pathKey = Object.keys(env).find((k) => k.toUpperCase() === 'PATH') || 'PATH';
+  env[pathKey] = [path.join(jdkPath, 'bin'), env[pathKey]].filter(Boolean).join(path.delimiter);
+  return env;
+}
+
 export async function runMavenBuild(
   projectPath: string,
   skipTests: boolean,
   onChunk: ChunkHandler,
-  onSpawn?: (child: ChildProcess) => void
+  onSpawn?: (child: ChildProcess) => void,
+  jdkPath?: string
 ): Promise<{ code: number; stdout: string; stderr: string }> {
   onChunk(`\r\n==========================================\r\n`);
   onChunk(`🔨 EXECUTANDO COMPILAÇÃO MAVEN (mvn clean install)\r\n`);
@@ -157,11 +171,14 @@ export async function runMavenBuild(
     cmd = mvnwSh;
   }
 
+  const env = mavenJavaEnv(jdkPath);
+  onChunk(env ? `JAVA_HOME: ${jdkPath}\r\n` : `JAVA_HOME: ${process.env.JAVA_HOME || '(não definido)'} (herdado; configure o Diretório do JDK)\r\n`);
   onChunk(`> ${cmd} ${args.join(' ')}\r\n\r\n`);
 
+  const options = env ? { cwd: projectPath, env } : { cwd: projectPath };
   const result = isWin
-    ? await runCapturedProcess('cmd.exe', ['/c', cmd, ...args], { cwd: projectPath }, onChunk, undefined, onSpawn)
-    : await runCapturedProcess(cmd, args, { cwd: projectPath }, onChunk, undefined, onSpawn);
+    ? await runCapturedProcess('cmd.exe', ['/c', cmd, ...args], options, onChunk, undefined, onSpawn)
+    : await runCapturedProcess(cmd, args, options, onChunk, undefined, onSpawn);
 
   onChunk(
     result.code === 0

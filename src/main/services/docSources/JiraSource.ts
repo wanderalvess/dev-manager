@@ -1,4 +1,4 @@
-import { buildAuthorization } from '../../../shared/integrationCredentials';
+import { buildJiraAuthorization } from '../../../shared/integrationCredentials';
 import { DocSource, DocSourceEntry } from './DocSource';
 import { httpRequest } from '../../utils/httpRequest';
 import { JiraSourceConfig } from '../../../shared/types';
@@ -51,7 +51,7 @@ export class JiraSource implements DocSource {
   private authHeaders(): Record<string, string> {
     return {
       Accept: 'application/json',
-      Authorization: buildAuthorization(this.config.authToken, this.config.authEmail)
+      Authorization: buildJiraAuthorization(this.config.authToken)
     };
   }
 

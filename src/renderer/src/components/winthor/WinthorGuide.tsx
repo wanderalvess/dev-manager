@@ -26,7 +26,7 @@ const ICON: Record<Guide['status'], React.ReactNode> = {
 };
 
 /**
- * "O que fazer agora" da tela WinThor & WSL: diz em uma frase o estado do ambiente e oferece a próxima ação
+ * "O que fazer agora" da tela Ambiente WinThor: diz em uma frase o estado do ambiente e oferece a próxima ação
  * (ligar o Docker, criar, subir ou abrir o portal), com as quatro etapas embaixo para a pessoa se situar.
  */
 export const WinthorGuide: React.FC<WinthorGuideProps> = ({ guide, onAction }) => {

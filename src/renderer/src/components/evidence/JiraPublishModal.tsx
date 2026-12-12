@@ -4,6 +4,7 @@ import {
   RESULT_LABEL,
   guessJiraKey,
   normalizeJiraKey,
+  zephyrKeyKind,
   summarizeEvidence,
   type EvidenceJiraIssue,
   type EvidenceJiraPreview,
@@ -45,6 +46,7 @@ export const JiraPublishModal: React.FC<JiraPublishModalProps> = ({ session, onC
   const [copiedComment, setCopiedComment] = useState(false);
   const summary = summarizeEvidence(session.steps);
   const normalized = normalizeJiraKey(key);
+  const zephyrKind = zephyrKeyKind(key);
 
   useEffect(() => {
     let alive = true;
@@ -89,7 +91,7 @@ export const JiraPublishModal: React.FC<JiraPublishModalProps> = ({ session, onC
 
   const videos = session.videos.length;
   const warnings = [
-    summary.pending > 0 && `${summary.pending} ${summary.pending === 1 ? 'passo ainda está pendente' : 'passos ainda estão pendentes'}`,
+    session.kind === 'qa' && summary.pending > 0 && `${summary.pending} ${summary.pending === 1 ? 'passo ainda está pendente' : 'passos ainda estão pendentes'}`,
     summary.total === 0 && 'a evidência não tem nenhum passo'
   ].filter(Boolean) as string[];
 
@@ -119,12 +121,18 @@ export const JiraPublishModal: React.FC<JiraPublishModalProps> = ({ session, onC
           </label>
           <input id="jira-publish-key" data-autofocus className={`${INPUT} max-w-[220px]`} placeholder="Ex.: WT-123" value={key} onChange={(e) => setKey(e.target.value)} />
           {normalized && issue && <p className={`text-xs ${issue.ok ? 'text-muted-foreground' : 'text-amber-700'}`}>{issue.text}</p>}
-          {!normalized && key.trim() && <p className="text-xs text-red-600">Chave inválida (ex.: WT-123).</p>}
+          {!normalized && key.trim() && (
+            <p className="text-xs text-red-600">
+              {zephyrKind
+                ? `${key.trim().toUpperCase()} é ${zephyrKind === 'case' ? 'um caso de teste' : 'um ciclo'} do Zephyr, não uma issue do Jira. Aqui vai a issue (ex.: DDWMISSI-6147); para registrar o resultado no caso/ciclo use "Publicar no Zephyr".`
+                : 'Chave inválida (ex.: WT-123).'}
+            </p>
+          )}
           {!key.trim() && <p className="text-xs text-muted-foreground">Esta evidência não tem tarefa. Informe a do Jira para publicar; ela fica guardada na evidência.</p>}
         </div>
 
         {warnings.length > 0 && (
-          <p className="text-xs rounded-[10px] border border-amber-500/40 bg-amber-500/10 text-amber-800 px-3 py-2">Atenção: {warnings.join(' e ')}. O comentário vai mostrar o resultado como {RESULT_LABEL[summary.verdict]}.</p>
+          <p className="text-xs rounded-[10px] border border-amber-500/40 bg-amber-500/10 text-amber-800 px-3 py-2">Atenção: {warnings.join(' e ')}. {session.kind === 'qa' ? `O comentário vai mostrar o resultado como ${RESULT_LABEL[summary.verdict]}.` : ''}</p>
         )}
 
         <div className="space-y-1.5">

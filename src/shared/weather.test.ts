@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeWeatherCode, describeWeatherFetchError, forecastUrl, geocodeUrl, isValidCity, parseForecast, parseGeocode } from './weather';
+import { describeWeatherCode, describeWeatherFetchError, forecastUrl, geocodeUrl, isValidCity, parseForecast, parseGeocode, DEFAULT_START_CITY, resolveStartCity } from './weather';
 
 const FORECAST = {
   current: { temperature_2m: 27.6, apparent_temperature: 29.2, relative_humidity_2m: 58, wind_speed_10m: 11.4, weather_code: 2 },
@@ -83,5 +83,21 @@ describe('describeWeatherFetchError', () => {
     );
     expect(describeWeatherFetchError(new Error('HTTP 503'))).toBe('Não foi possível ler o clima agora (HTTP 503). Confira a internet.');
     expect(describeWeatherFetchError(new TypeError('fetch failed'))).toContain('(fetch failed)');
+  });
+});
+
+describe('resolveStartCity', () => {
+  it('usa a cidade padrão para quem nunca escolheu uma', () => {
+    expect(resolveStartCity(undefined)).toBe(DEFAULT_START_CITY);
+    expect(resolveStartCity(null)).toBe('Goiânia');
+  });
+
+  it('mantém a cidade escolhida e respeita o clima desligado (vazia)', () => {
+    expect(resolveStartCity(' Anápolis ')).toBe('Anápolis');
+    expect(resolveStartCity('')).toBe('');
+  });
+
+  it('a cidade padrão passa na validação', () => {
+    expect(isValidCity(DEFAULT_START_CITY)).toBe(true);
   });
 });

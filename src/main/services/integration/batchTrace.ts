@@ -12,6 +12,7 @@ import { buildTraceFilter, pickWinthorTrace, stepFromTrace } from './apmCorrelat
 import { extractLogExcerpt } from './logEvidence';
 import type { PdvSyncLookup } from './pdvSyncClient';
 import { mergeArrivalSteps, stepsFromLookup, unknownStep, type PdvSyncSteps } from './pdvSyncSteps';
+import { buildWshBatchQuery, sendStepFromItems, WSH_BATCH_MAX_ROWS } from './wshBatchEvidence';
 import {
   buildEvidenceBinds,
   pollEvidence,
@@ -40,6 +41,8 @@ export interface BatchTraceDeps {
   readLogLines: (filePath: string) => Promise<string[] | null>;
   /** `null` quando a camada CH não tem o login, o inquilino e o endereço de consulta do PDVSync configurados. */
   lookupPdvSync: (batchNumber: string, branchId?: string) => Promise<PdvSyncLookup | null>;
+  /** Leitura só de consulta no Oracle da camada WinThor, onde o WSH grava. `null` quando essa conexão não está escolhida. */
+  queryWsh: (sql: string, binds: Record<string, string>) => Promise<EvidenceQueryResult | null>;
 }
 
 export interface BatchTraceInputs {
@@ -54,8 +57,7 @@ export interface BatchTraceInputs {
 const NO_SOURCE_REASONS: Partial<Record<IntegrationStepId, string>> = {
   'winthor-login': 'o login do WinThor é feito pelo WSH e não deixa rastro que o Hub leia.',
   jolt: 'a transformação só pode ser comparada com os dois JSONs (antes e depois do JOLT).',
-  'pdvsync-login': 'o login do PDVSync é feito pelo WSH e não deixa rastro que o Hub leia.',
-  send: 'o envio ao lote só aparece na resposta do PDVSync ao WSH, que o Hub não lê; o status do lote mostra o resultado.'
+  'pdvsync-login': 'o login do PDVSync é feito pelo WSH e não deixa rastro que o Hub leia.'
 };
 
 const PDVSYNC_NOT_CONFIGURED =
@@ -179,6 +181,25 @@ async function resolveSqlArrival(ctx: RunContext, expected: number | undefined, 
   };
 }
 
+/** Envio ao lote pelos itens que o WSH gravou (PCINTEGRACAOCORE, com o número do lote na observação ou nas variáveis). */
+async function resolveWshSend(ctx: RunContext): Promise<IntegrationTraceStep> {
+  const { request } = ctx.inputs;
+  const { sql, binds } = buildWshBatchQuery(request.batchNumber, ctx.startMs, ctx.deps.now());
+  const result = await ctx.deps.queryWsh(sql, binds);
+  if (result === null) {
+    return unknownStep('send', 'a conexão Oracle da camada WinThor não está escolhida (é onde o WSH grava as integrações).');
+  }
+  if (!result.success) {
+    ctx.notes.push(`Consulta dos itens do WSH falhou: ${shortError(result.error)}`);
+    return unknownStep('send', `a consulta dos itens do WSH não pôde ser executada (${shortError(result.error)}).`);
+  }
+  const rows = (result.rows ?? []).slice(0, WSH_BATCH_MAX_ROWS);
+  if ((result.rows ?? []).length > WSH_BATCH_MAX_ROWS) {
+    ctx.notes.push(`O lote tem mais de ${WSH_BATCH_MAX_ROWS} itens no WSH: o envio foi avaliado só com os primeiros.`);
+  }
+  return sendStepFromItems(rows, request.batchNumber);
+}
+
 async function collectLogs(ctx: RunContext): Promise<IntegrationLogExcerpt[]> {
   const { request, flow, layers } = ctx.inputs;
   const sources = [
@@ -205,7 +226,12 @@ export async function runBatchTrace(inputs: BatchTraceInputs, deps: BatchTraceDe
   const { request, flow } = inputs;
   const ctx: RunContext = { inputs, deps, startMs: startedAt - request.lookbackMinutes * 60_000, notes: [] };
 
-  const [winthorStep, logExcerpts, pdvsync] = await Promise.all([resolveWinthorStep(ctx), collectLogs(ctx), resolvePdvSync(ctx)]);
+  const [winthorStep, logExcerpts, pdvsync, sendStep] = await Promise.all([
+    resolveWinthorStep(ctx),
+    collectLogs(ctx),
+    resolvePdvSync(ctx),
+    resolveWshSend(ctx)
+  ]);
   const pdvsyncFinal = pdvsync && (pdvsync.arrival.status === 'ok' || pdvsync.arrival.status === 'failed');
   const sqlStep = await resolveSqlArrival(ctx, winthorStep.itemCount, Boolean(pdvsyncFinal) || Boolean(inputs.refresh));
 
@@ -214,6 +240,7 @@ export async function runBatchTrace(inputs: BatchTraceInputs, deps: BatchTraceDe
     steps = applyStepUpdate(steps, unknownStep(id as IntegrationStepId, reason ?? ''));
   }
   steps = applyStepUpdate(steps, winthorStep);
+  steps = applyStepUpdate(steps, sendStep);
   steps = applyStepUpdate(steps, pdvsync?.open ?? unknownStep('open-batch', PDVSYNC_NOT_CONFIGURED));
   steps = applyStepUpdate(steps, pdvsync?.close ?? unknownStep('close-batch', PDVSYNC_NOT_CONFIGURED));
   steps = applyStepUpdate(steps, mergeArrivalSteps(pdvsync?.arrival, sqlStep));

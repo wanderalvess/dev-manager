@@ -179,7 +179,7 @@ export function useAppShellOnboarding(setActiveTab: (tab: string) => void) {
     setActiveTab('settings');
   }, [handleCloseTour, setActiveTab]);
 
-  // Etapa Ambiente → Começar do zero: a tela WinThor & WSL abre o Assistente INFR em Primeiros passos
+  // Etapa Ambiente → Começar do zero: a tela Ambiente WinThor abre o Assistente do ambiente em Primeiros passos
   const handleWelcomeOpenInfrFirstSteps = useCallback(() => {
     markWelcomeDone();
     setIsWelcomeOpen(false);

@@ -36,8 +36,6 @@ export interface ContainersHeaderProps {
   };
   containersCount: number;
   onOpenSaveEnvModal: () => void;
-  filter: string;
-  onFilterChange: (value: string) => void;
   isLoading: boolean;
   onRefreshData: () => void;
   onOpenTour: () => void;
@@ -65,8 +63,6 @@ export const ContainersHeader: React.FC<ContainersHeaderProps> = ({
   sequenceProgress,
   containersCount,
   onOpenSaveEnvModal,
-  filter,
-  onFilterChange,
   isLoading,
   onRefreshData,
   onOpenTour,
@@ -108,8 +104,6 @@ export const ContainersHeader: React.FC<ContainersHeaderProps> = ({
           <ContainersActionsBar
             containersCount={containersCount}
             onOpenSaveEnvModal={onOpenSaveEnvModal}
-            filter={filter}
-            onFilterChange={onFilterChange}
             isLoading={isLoading}
             onRefreshData={onRefreshData}
           />

@@ -16,6 +16,8 @@ import { registerSettingsHandlers } from './handlers/settingsHandlers';
 import { registerDatabaseHandlers } from './handlers/databaseHandlers';
 import { registerWslHandlers } from './handlers/wslHandlers';
 import { registerWshUpdateHandlers } from './handlers/wshUpdateHandlers';
+import { registerLocalWtaHandlers } from './handlers/localWtaHandlers';
+import { registerLocalExtrasHandlers } from './handlers/localExtrasHandlers';
 import { registerContainerHandlers } from './handlers/containersHandlers';
 import { registerNetworkHandlers } from './handlers/networkHandlers';
 import { registerLogsHandlers } from './handlers/logsHandlers';
@@ -30,6 +32,7 @@ import { registerKnowledgeBaseHandlers } from './handlers/knowledgeBaseHandlers'
 import { registerApiScenarioHandlers } from './handlers/apiScenarioHandlers';
 import { registerScenarioHistoryHandlers } from './handlers/scenarioHistoryHandlers';
 import { registerEvidenceHandlers } from './handlers/evidenceHandlers';
+import { registerQaMcpHandlers } from './handlers/qaMcpHandlers';
 import { registerTerminalHandlers } from './handlers/terminalHandlers';
 
 export type { IpcContext } from './ipcContext';
@@ -53,6 +56,8 @@ export function registerIpcHandlers(ctx: IpcContext): void {
     registerDatabaseHandlers(ctx);
     registerWslHandlers(ctx);
     registerWshUpdateHandlers(ctx);
+    registerLocalWtaHandlers(ctx);
+    registerLocalExtrasHandlers(ctx);
     registerContainerHandlers(ctx);
     registerNetworkHandlers(ctx);
     registerLogsHandlers(ctx);
@@ -68,6 +73,7 @@ export function registerIpcHandlers(ctx: IpcContext): void {
     registerApiScenarioHandlers(ctx);
     registerScenarioHistoryHandlers(ctx);
     registerEvidenceHandlers(ctx);
+    registerQaMcpHandlers(ctx);
     registerTerminalHandlers(ctx);
   } finally {
     restoreIpc();

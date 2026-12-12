@@ -41,7 +41,7 @@ export const StepCard: React.FC<StepCardProps> = ({
     <div
       className={`p-3.5 bg-card border rounded-[10px] flex flex-col gap-2 transition-colors ${
         step.enabled === false
-          ? 'opacity-60 border-border bg-muted/40'
+          ? 'border-dashed border-border bg-muted/40'
           : isPortActive || (srvFound && srvFound.state === 'RUNNING')
           ? 'border-success/50'
           : 'border-border hover:border-input'
@@ -61,7 +61,7 @@ export const StepCard: React.FC<StepCardProps> = ({
               <span className="w-5 h-5 flex items-center justify-center rounded-full bg-muted text-2xs font-semibold text-muted-foreground shrink-0">
                 {index + 1}
               </span>
-              <span className="text-[13px] font-medium text-foreground truncate">{step.name}</span>
+              <span className={`text-[13px] font-medium truncate ${step.enabled === false ? 'text-muted-foreground line-through' : 'text-foreground'}`}>{step.name}</span>
               <span className="text-2xs font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border flex items-center gap-1">
                 <StepIcon className="w-3 h-3" />
                 {step.type}

@@ -27,7 +27,7 @@ const ICONS: Record<WeatherIcon, LucideIcon> = {
   storm: CloudLightning
 };
 
-/** Clima da cidade escolhida. Sem cidade, um campo para informar; só o nome dela sai da máquina. */
+/** Clima da cidade em uso (a padrão ou a escolhida). "Trocar cidade" abre o campo; salvar vazio desliga o clima. */
 export const SplashWeatherCard: React.FC<{
   data: StartScreenData;
   className?: string;
@@ -44,7 +44,7 @@ export const SplashWeatherCard: React.FC<{
     if (!err) setEditing(false);
   };
 
-  if (!data.city || editing) {
+  if (editing) {
     return (
       <article aria-label="Clima" className={CARD}>
         <span className={EYEBROW}>CLIMA</span>
@@ -72,10 +72,20 @@ export const SplashWeatherCard: React.FC<{
           >
             Salvar
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setEditing(false);
+            }}
+            className="h-8.5 px-3 rounded-lg border border-border text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+          >
+            Cancelar
+          </button>
         </div>
         {error && <p className="m-0 text-xs text-danger">{error}</p>}
         <p className="m-0 text-2xs sm:text-xs text-muted-foreground leading-relaxed">
-          Só o nome da cidade vai para o Open-Meteo. Sem cidade, o clima fica desligado.
+          Só o nome da cidade vai para o Open-Meteo. Para desligar o clima, apague o campo e salve.
         </p>
       </article>
     );

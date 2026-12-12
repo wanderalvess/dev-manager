@@ -37,6 +37,35 @@ export function createKnowledgeBaseRouter(
       res.json(await service.divergences(module, limit));
     })
   );
+  router.get('/related-links', safe((_req, res) => void res.json(service.getRelatedLinks())));
+  router.post(
+    '/related-links',
+    safe((req, res) => {
+      const { code, tdnIds } = req.body ?? {};
+      res.json(service.setRelatedLinks(code, tdnIds));
+    })
+  );
+  router.post(
+    '/scan-code',
+    safe((req, res) => {
+      const { projectPath, module } = req.body ?? {};
+      res.json(service.scanCode(projectPath, typeof module === 'string' ? module : undefined));
+    })
+  );
+  router.post(
+    '/scan-code-folder',
+    safe((req, res) => {
+      const { folderPath, module } = req.body ?? {};
+      res.json(service.scanCodeFolder(folderPath, typeof module === 'string' ? module : undefined));
+    })
+  );
+  router.post(
+    '/publish-code',
+    safe((req, res) => {
+      const { scanId, ids, overrides } = req.body ?? {};
+      res.json(service.publishCode(scanId, ids, overrides));
+    })
+  );
   router.post(
     '/sync-embeddings',
     safe(async (_req, res) => {

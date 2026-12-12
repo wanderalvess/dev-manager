@@ -204,9 +204,9 @@ export const InfrVerifyTab: React.FC<{
             </summary>
             <div className="px-4 pb-4 space-y-2.5">
               {commands.map((c) => (
-                <InfrCommandLine key={c.id} label={c.label} command={c.command} onRun={() => v.run(c.id)} />
+                <InfrCommandLine key={c.id} label={c.label} command={c.command} onRun={c.copyOnly ? undefined : () => v.run(c.id)} />
               ))}
-              <p className="text-2xs text-muted-foreground">Executar abre o Windows Terminal na distro com o comando. Copiar leva o texto para colar no WSL.</p>
+              <p className="text-2xs text-muted-foreground">Executar abre o Windows Terminal na distro com o comando. Copiar leva o texto para colar no WSL. O que altera o ambiente (nível de log) só tem Copiar: o Hub não executa.</p>
               {v.message && <p className="text-2xs text-foreground/80 break-all">{v.message}</p>}
             </div>
           </details>

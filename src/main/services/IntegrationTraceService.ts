@@ -42,6 +42,7 @@ import { buildDependencyQuery, dependencyFlows, toDependencies } from './integra
 import { buildLayoutQuery, toRouteLayouts, validateLayoutRequest } from './integration/wshLayoutQuery';
 import { FLOW_STEPS_SQL, SCHEDULE_FLOWS_SQL, SCHEDULE_MAX_ROWS, SCHEDULES_SQL, toScheduleInfo } from './integration/wshScheduleQuery';
 import { attachRuns } from './integration/wshExecutionQuery';
+import { WSH_BATCH_MAX_ROWS } from './integration/wshBatchEvidence';
 import type { OnlineOrderLogRequest, OnlineOrderLogResponse } from '../../shared/onlineOrderLog';
 import { searchOrderLog } from './integration/onlineOrderLogQuery';
 import { createReadinessDeps } from './integration/readinessDeps';
@@ -171,6 +172,13 @@ export class IntegrationTraceService {
         return { success: result.success, rows: result.rows, error: result.error };
       },
       getTraces: async (filter) => this.extras.apmTraces.getTraces(filter),
+      queryWsh: async (sql, binds) => {
+        // O WSH grava no Oracle da camada WinThor; `null` quando essa conexão não está escolhida
+        const connection = this.wshConnection();
+        if (!connection) return null;
+        const result = await this.databaseService.executeQuery(connection, sql, WSH_BATCH_MAX_ROWS + 1, binds);
+        return { success: result.success, rows: result.rows, error: result.error };
+      },
       lookupPdvSync: async (batchNumber, branchId) => {
         // `null` avisa o rastreio que a camada CH não tem o PDVSync configurado por inteiro
         const settings = toPdvSyncSettings(this.getLayers().find((layer) => layer.layer === 'ch'));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeClickMarker, parseClickLine } from './inputAutomation';
+import { computeClickMarker, isClickOnOwnApp, parseClickLine } from './inputAutomation';
 
 describe('parseClickLine', () => {
   it('lê clique esquerdo e direito no formato antigo', () => {
@@ -43,5 +43,29 @@ describe('computeClickMarker', () => {
   it('cai no retângulo do Electron quando o monitor não foi informado', () => {
     expect(computeClickMarker({ x: 480, y: 270 }, { x: 0, y: 0, width: 1920, height: 1080 })).toEqual({ x: 0.25, y: 0.25 });
     expect(computeClickMarker({ x: 3000, y: 270 }, { x: 0, y: 0, width: 1920, height: 1080 })).toBeUndefined();
+  });
+});
+
+describe('isClickOnOwnApp', () => {
+  const hub = { x: 100, y: 100, width: 800, height: 600 };
+  const inHub = { x: 300, y: 300, win: { process: 'Hub Manager', title: 'Hub', dx: 200, dy: 200 } };
+  const inOther = { x: 300, y: 300, win: { process: 'chrome', title: 'Site', dx: 10, dy: 10 } };
+
+  it('o Hub em foco não descarta o clique que caiu em outra janela', () => {
+    expect(isClickOnOwnApp(inOther, 'Hub Manager', hub, true)).toBe(false);
+  });
+
+  it('descarta o clique dentro da janela do Hub, com ou sem foco', () => {
+    expect(isClickOnOwnApp(inHub, 'hub manager', hub, false)).toBe(true);
+    expect(isClickOnOwnApp(inHub, 'Hub Manager', hub, true)).toBe(true);
+  });
+
+  it('mesmo processo fora dos limites do Hub (outra janela do app) conta como passo', () => {
+    expect(isClickOnOwnApp({ ...inHub, x: 50 }, 'Hub Manager', hub, true)).toBe(false);
+  });
+
+  it('sem informação da janela, o foco do Hub decide', () => {
+    expect(isClickOnOwnApp({ x: 300, y: 300 }, 'Hub Manager', hub, true)).toBe(true);
+    expect(isClickOnOwnApp({ x: 300, y: 300 }, 'Hub Manager', hub, false)).toBe(false);
   });
 });

@@ -13,7 +13,8 @@ describe('classifyTool', () => {
       'karaf_exec_command',
       'docker_remove_container',
       'logs_clear_file',
-      'env_batch_kill_processes'
+      'env_batch_kill_processes',
+      'qa_save_scenario_run_as_evidence'
     ]) {
       expect(classifyTool(name), name).toBe('destructive');
     }
@@ -50,6 +51,7 @@ describe('annotationsFor', () => {
     expect(annotationsFor('system_get_info')).toEqual({ readOnlyHint: true, destructiveHint: false });
     expect(annotationsFor('karaf_deploy')).toEqual({ readOnlyHint: false, destructiveHint: false });
     expect(annotationsFor('db_execute_query')).toEqual({ readOnlyHint: false, destructiveHint: true });
+    expect(annotationsFor('qa_save_scenario_run_as_evidence')).toEqual({ readOnlyHint: false, destructiveHint: true });
   });
 });
 
@@ -65,6 +67,7 @@ describe('modo somente leitura', () => {
     expect(isToolAllowed('db_list_tables', 'readonly')).toBe(true);
     expect(isToolAllowed('db_execute_query', 'readonly')).toBe(false);
     expect(isToolAllowed('karaf_deploy', 'readonly')).toBe(false);
+    expect(isToolAllowed('qa_save_scenario_run_as_evidence', 'readonly')).toBe(false);
     expect(isToolAllowed('db_execute_query', 'full')).toBe(true);
   });
 });

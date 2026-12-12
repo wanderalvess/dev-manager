@@ -108,6 +108,114 @@ describe('EvidenceService', () => {
     expect(fs.existsSync(path.join(svc.getSessionDir(s.id), step.screenshot!))).toBe(false);
   });
 
+  it('duplicateStep copia o passo logo abaixo, com print próprio e provas sem a resposta', () => {
+    const svc = make();
+    const s = svc.createSession({ task: 'WT-7', kind: 'qa' });
+    const first = svc.addStep(s.id, Buffer.from('png'), 'Chamar API', { expected: 'ok', actions: [{ id: 'a1', type: 'wait', ms: 500 }] }).steps[0];
+    svc.addStep(s.id, null, 'Outro');
+    svc.addBlock(s.id, first.id, { kind: 'api', phase: 'single', request: 'GET http://x/y', response: '{"a":1}', meta: '500 · 10 ms', checks: 'status 200' });
+    svc.addBlock(s.id, first.id, { kind: 'text', phase: 'single', response: 'anotação' });
+    svc.updateStep(s.id, first.id, { result: 'failed' });
+
+    const original = svc.get(s.id).steps[0];
+    const after = svc.duplicateStep(s.id, first.id);
+    expect(after.steps.map((x) => x.title)).toEqual(['Chamar API', 'Chamar API (cópia)', 'Outro']);
+    const copy = after.steps[1];
+    expect(copy.id).not.toBe(first.id);
+    expect(copy.result).toBe('pending');
+    expect(copy.expected).toBe('ok');
+    expect(copy.actions).toMatchObject([{ type: 'wait', ms: 500 }]);
+    expect(copy.screenshot).toBeTruthy();
+    expect(copy.screenshot).not.toBe(first.screenshot);
+    expect(fs.existsSync(path.join(svc.getSessionDir(s.id), copy.screenshot!))).toBe(true);
+    const [api, note] = copy.blocks!;
+    expect(api).toMatchObject({ kind: 'api', request: 'GET http://x/y', checks: 'status 200' });
+    expect(api.response).toBeUndefined();
+    expect(api.meta).toBeUndefined();
+    expect(api.id).not.toBe(original.blocks![0].id);
+    expect(note.response).toBe('anotação');
+    expect(() => svc.duplicateStep(s.id, 'nao-existe')).toThrow('Passo não encontrado.');
+  });
+
+  it('moveStep troca a posição do passo, leva ao início/fim e ignora quem já está lá', () => {
+    const svc = make();
+    const s = svc.createSession({ task: 'WT-8', kind: 'qa' });
+    svc.addStep(s.id, null, 'A');
+    svc.addStep(s.id, null, 'B');
+    const [a, b, c] = svc.addStep(s.id, null, 'C').steps;
+    const titles = (x: { steps: { title: string }[] }) => x.steps.map((st) => st.title);
+    expect(titles(svc.moveStep(s.id, b.id, 'up'))).toEqual(['B', 'A', 'C']);
+    expect(titles(svc.moveStep(s.id, b.id, 'up'))).toEqual(['B', 'A', 'C']);
+    expect(titles(svc.moveStep(s.id, a.id, 'down'))).toEqual(['B', 'C', 'A']);
+    expect(titles(svc.moveStep(s.id, a.id, 'down'))).toEqual(['B', 'C', 'A']);
+    expect(titles(svc.moveStep(s.id, c.id, 'top'))).toEqual(['C', 'B', 'A']);
+    expect(titles(svc.moveStep(s.id, c.id, 'bottom'))).toEqual(['B', 'A', 'C']);
+    expect(titles(svc.moveStep(s.id, c.id, 'bottom'))).toEqual(['B', 'A', 'C']);
+    expect(() => svc.moveStep(s.id, 'nao-existe', 'up')).toThrow('Passo não encontrado.');
+  });
+
+  it('o PDF sai de uma cópia com os prints por arquivo, que é removida; o HTML continua autocontido', async () => {
+    let pdfSource = '';
+    let pdfSourcePath = '';
+    const svc = new EvidenceService({
+      rootDir: root,
+      getSettings: () => settings as AppSettings,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      renderPdf: async (htmlPath: string) => {
+        pdfSourcePath = htmlPath;
+        pdfSource = fs.readFileSync(htmlPath, 'utf-8');
+        return Buffer.from('%PDF');
+      },
+      now: () => new Date(2026, 0, 2, 3, 4, 5)
+    });
+    const s = svc.createSession({ task: 'WT-11', kind: 'qa' });
+    const step = svc.addStep(s.id, Buffer.from('png'), 'Com print').steps[0];
+
+    const files = await svc.generateReport(s.id, true);
+    expect(pdfSource).toContain(`src="${step.screenshot}"`);
+    expect(pdfSource).not.toContain('base64,');
+    expect(path.dirname(pdfSourcePath)).toBe(path.dirname(files.html));
+    expect(fs.existsSync(pdfSourcePath)).toBe(false);
+    expect(fs.readFileSync(files.html, 'utf-8')).toContain('data:image/png;base64,');
+  });
+
+  it('removeVideo e deleteStep apagam a gravação, e uma nova não sobrescreve a existente', () => {
+    const svc = make();
+    const s = svc.createSession({ task: 'WT-8', kind: 'qa' });
+    svc.saveVideo(s.id, Buffer.from('um'));
+    const two = svc.saveVideo(s.id, Buffer.from('dois'));
+    expect(two.videos).toEqual(['video-01.webm', 'video-02.webm']);
+    const dir = svc.getSessionDir(s.id);
+
+    const afterRemove = svc.removeVideo(s.id, two.steps[0].id);
+    expect(afterRemove.videos).toEqual(['video-02.webm']);
+    expect(afterRemove.steps[0].video).toBeUndefined();
+    expect(afterRemove.steps).toHaveLength(2);
+    expect(fs.existsSync(path.join(dir, 'video-01.webm'))).toBe(false);
+
+    // total + 1 seria video-02 (ainda existe): precisa pegar o próximo livre
+    const three = svc.saveVideo(s.id, Buffer.from('tres'));
+    expect(three.videos).toEqual(['video-02.webm', 'video-03.webm']);
+    expect(fs.readFileSync(path.join(dir, 'video-02.webm'), 'utf8')).toBe('dois');
+
+    const afterDelete = svc.deleteStep(s.id, three.steps[1].id);
+    expect(afterDelete.videos).toEqual(['video-03.webm']);
+    expect(fs.existsSync(path.join(dir, 'video-02.webm'))).toBe(false);
+  });
+
+  it('grava MP4 quando o conteúdo é MP4, sem colidir com WebM já existente', () => {
+    const svc = make();
+    const s = svc.createSession({ task: 'WT-12', kind: 'qa' });
+    const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypisom'), Buffer.from('dados')]);
+    svc.saveVideo(s.id, Buffer.from('webm'));
+    const after = svc.saveVideo(s.id, mp4);
+    expect(after.videos).toEqual(['video-01.webm', 'video-02.mp4']);
+    expect(fs.existsSync(path.join(svc.getSessionDir(s.id), 'video-02.mp4'))).toBe(true);
+    expect(svc.getVideoDataUrl(s.id, 'video-02.mp4')).toMatch(/^data:video\/mp4;base64,/);
+    expect(svc.getVideoDataUrl(s.id, 'video-01.webm')).toMatch(/^data:video\/webm;base64,/);
+    expect(svc.getVideoDataUrl(s.id, 'video-01.avi')).toBeNull();
+  });
+
   it('removeScreenshot apaga só o print e mantém o passo', () => {
     const svc = make();
     const s = svc.createSession({ task: 'WT-9', kind: 'qa' });
@@ -234,6 +342,34 @@ describe('EvidenceService', () => {
     expect(r.error).toContain('já foram enviados (relatorio_WT-1.pdf)');
   });
 
+  it('Jira recusa o cliente (XSRF): tenta outro User-Agent e segue com ele no comentário', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fetchImpl
+      .mockResolvedValueOnce({ ok: false, status: 403, text: async () => 'XSRF check failed' })
+      .mockResolvedValueOnce({ ok: true, status: 200 })
+      .mockResolvedValueOnce({ ok: true, status: 200 });
+    const svc = make();
+    const s = svc.createSession({ task: 'WT-1', kind: 'qa' });
+    const r = await svc.publishToJira(s.id, 'WT-1', { includeVideos: false });
+    expect(r).toMatchObject({ success: true, attached: ['relatorio_WT-1.pdf'] });
+    const uas = fetchImpl.mock.calls.map((c) => c[1].headers['User-Agent']);
+    expect(uas).toEqual([undefined, 'curl/8.4.0', 'curl/8.4.0']);
+    expect(fetchImpl.mock.calls[2][1].headers['X-Atlassian-Token']).toBe('no-check');
+    expect(JSON.stringify(errSpy.mock.calls)).not.toContain('S3CRET');
+    errSpy.mockRestore();
+  });
+
+  it('recusa por permissão (403 sem XSRF): não troca de User-Agent', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fetchImpl.mockResolvedValueOnce(jiraError(403, { errorMessages: ['No permission'] }));
+    const svc = make();
+    const s = svc.createSession({ task: 'WT-1', kind: 'qa' });
+    const r = await svc.publishToJira(s.id, 'WT-1', { includeVideos: false });
+    expect(r).toMatchObject({ success: false, failedStep: 'attach' });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    errSpy.mockRestore();
+  });
+
   it('PDF que não gera: não culpa o Jira, não publica nada e oferece só o comentário', async () => {
     const svc = new EvidenceService({
       rootDir: root,
@@ -296,5 +432,25 @@ describe('EvidenceService', () => {
     expect((await svc.publishToJira(s.id, 'abc', { includeVideos: false })).success).toBe(false);
     settings = {};
     expect((await svc.publishToJira(s.id, 'WT-1', { includeVideos: false })).error).toMatch(/Cadastre/);
+  });
+});
+
+describe('EvidenceService.addCaseSteps', () => {
+  it('cria passos sem print com dados de teste e esperado, e a cópia leva os dados', () => {
+    const root2 = fs.mkdtempSync(path.join(os.tmpdir(), 'evid-'));
+    const svc = new EvidenceService({
+      rootDir: root2,
+      getSettings: () => ({}) as AppSettings,
+      fetchImpl: vi.fn() as unknown as typeof fetch,
+      renderPdf: async () => Buffer.from('%PDF'),
+      now: () => new Date(2026, 0, 2, 3, 4, 5)
+    });
+    const s = svc.createSession({ task: 'WT-12', kind: 'qa' });
+    const after = svc.addCaseSteps(s.id, [{ title: 'Logar', testData: 'user=ana', expected: 'Entra' }, { title: '  ' }, { title: 'Salvar' }]);
+    expect(after.steps.map((x) => x.title)).toEqual(['Logar', 'Salvar']);
+    expect(after.steps[0]).toMatchObject({ testData: 'user=ana', expected: 'Entra', result: 'pending' });
+    expect(after.steps[0].screenshot).toBeUndefined();
+    expect(svc.updateStep(s.id, after.steps[1].id, { testData: 'pedido 7' }).steps[1].testData).toBe('pedido 7');
+    expect(svc.duplicateStep(s.id, after.steps[0].id).steps[1].testData).toBe('user=ana');
   });
 });

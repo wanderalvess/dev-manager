@@ -11,12 +11,12 @@ export function getTokensFaq(): FaqItem[] {
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Não. Cadastre uma vez em <strong className="text-foreground">Configurações › Integrações &amp; Tokens</strong>: URL base, e-mail (só no Cloud) e token.
+            Não. Cadastre uma vez em <strong className="text-foreground">Configurações › Integrações &amp; Tokens</strong>: URL base, e-mail (só no Confluence Cloud) e token.
             A tela de início, <strong className="text-foreground">Evidências</strong> (publicar no Jira), as tarefas do <strong className="text-foreground">Git</strong>, a
             indexação de <strong className="text-foreground">Docs</strong> e as fontes de <strong className="text-foreground">Qualidade</strong> leem dali.
           </p>
           <ul className="list-disc pl-4 space-y-1">
-            <li>Com e-mail, o Hub autentica com Basic (Jira/Confluence Cloud); sem e-mail, com Bearer (Server/Data Center).</li>
+            <li>O Jira sempre autentica com Bearer e o token (PAT do Data Center); o e-mail não entra nessa autenticação. Só o Confluence Cloud usa Basic, quando há e-mail.</li>
             <li>Uma fonte de Docs ou de Qualidade pode deixar o token em branco para usar o cadastro único; se tiver token próprio, ele vence.</li>
             <li>
               <strong className="text-foreground">Cypress:</strong> o botão <strong className="text-foreground">Sincronizar .env com Oracle Ativo</strong> (projeto TAUT/Cypress) também grava URL e token do Jira/Zephyr nas variáveis que o projeto já tem no <code className="font-mono text-primary">.env</code> (<code className="font-mono text-primary">JIRA_BASE_URL</code>, <code className="font-mono text-primary">JIRA_TOKEN</code>, <code className="font-mono text-primary">ZEPHYR_API_TOKEN</code> e similares); não cria variáveis novas.

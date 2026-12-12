@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CcwRoutineModal } from '../components/CcwRoutineModal';
 import { DelphiBuildModal } from '../components/delphi/DelphiBuildModal';
+import { RoutineDependenciesModal } from '../components/routines/RoutineDependenciesModal';
 import { OnboardingTour } from '../components/onboarding/OnboardingTour';
 import { usePageTour } from '../components/onboarding/usePageTour';
 import { ROUTINES_TOUR_STEPS, ROUTINES_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/routinesTour';
@@ -32,6 +33,7 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({
   const [selectedModule, setSelectedModule] = useState<string>('TODOS');
 
   const [isDelphiBuildOpen, setIsDelphiBuildOpen] = useState<boolean>(false);
+  const [isRoutine814Open, setIsRoutine814Open] = useState<boolean>(false);
 
   // Modal de Download & Atualização via Central de Controle (CCW)
   const [isCcwModalOpen, setIsCcwModalOpen] = useState<boolean>(false);
@@ -90,6 +92,7 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({
         onOpenCcwModal={handleOpenCcwModal}
         onRefresh={loadRoutines}
         onOpenDelphiBuild={() => setIsDelphiBuildOpen(true)}
+        onOpenRoutine814={() => setIsRoutine814Open(true)}
         onOpenTour={tour.open}
       />
 
@@ -148,6 +151,14 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({
         initialRoutineName={ccwInitialRoutine}
         initialTab={ccwInitialTab}
         appPath={appPath}
+      />
+
+      <RoutineDependenciesModal
+        open={isRoutine814Open}
+        onClose={() => setIsRoutine814Open(false)}
+        routineCode="814"
+        routine={routines.find((r) => /(^|[^0-9])814([^0-9]|$)/.test(r.name))}
+        onLaunch={(routine) => handleLaunchRoutine(routine)}
       />
 
       <DelphiBuildModal open={isDelphiBuildOpen} onClose={() => setIsDelphiBuildOpen(false)} />

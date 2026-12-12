@@ -7,6 +7,7 @@ import { execFileAsync } from '../../utils/security';
 import { buildContainerInspect } from '../../utils/dockerInspectUtils';
 import { parseContainerList, parseContainerStats } from '../../utils/dockerOutputParsers';
 import type { DockerContext } from './dockerContext';
+import { normalizeLogsSince } from '../../../shared/dockerLogsSince';
 
 /**
  * Lista todos os containers locais (em execução e parados).
@@ -35,25 +36,27 @@ export async function listContainers(ctx: DockerContext): Promise<DockerContaine
 /**
  * Obtém os logs mais recentes de um container.
  */
-export async function getContainerLogs(ctx: DockerContext, containerId: string, lines = 200): Promise<string> {
+export async function getContainerLogs(ctx: DockerContext, containerId: string, lines = 200, since?: string): Promise<string> {
   if (!ctx.isValidContainerId(containerId)) {
     throw new Error('Identificador de container inválido.');
   }
 
-  const safeLines = Math.min(Math.max(Number(lines) || 200, 10), 1000);
+  const safeLines = Math.min(Math.max(Number(lines) || 200, 10), 5000);
+  const safeSince = normalizeLogsSince(since);
 
   try {
     const { binary, finalArgs } = await ctx.resolveCommandAndArgs('logs', [
       '--tail',
       String(safeLines),
       '--timestamps',
+      ...(safeSince ? ['--since', safeSince] : []),
       containerId
     ]);
 
     const { stdout, stderr } = await execFileAsync(binary, finalArgs, {
       timeout: 12000,
       windowsHide: true,
-      maxBuffer: 5 * 1024 * 1024
+      maxBuffer: 16 * 1024 * 1024
     });
 
     return stdout || stderr || '(Sem logs registrados)';

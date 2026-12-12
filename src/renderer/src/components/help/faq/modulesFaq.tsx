@@ -56,7 +56,7 @@ export function getModulesFaq(onNavigate?: (tab: string) => void): FaqItem[] {
           <p>O menu lateral tem 5 grupos:</p>
           <ul className="list-disc pl-4 space-y-1">
             <li>
-              <strong className="text-foreground">Infraestrutura</strong>: Ambiente Dev, Containers, WinThor &amp; WSL, Catálogo de
+              <strong className="text-foreground">Infraestrutura</strong>: Ambiente Dev, Containers, Ambiente WinThor, Catálogo de
               Rotinas e Karaf &amp; OSGi.
             </li>
             <li>

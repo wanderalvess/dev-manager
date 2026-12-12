@@ -120,6 +120,10 @@ export interface StackTopologyNode {
   running: boolean;
   port: string;
   exists: boolean;
+  /** Linha de apoio do cartão (ambiente local: por onde está rodando, o que não foi achado) */
+  hint?: string;
+  /** Selo quando não existe; o padrão é NÃO CRIADO (containers) */
+  absentLabel?: string;
 }
 
 export interface StackTopology {

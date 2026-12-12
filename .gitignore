@@ -64,3 +64,8 @@ desktop.ini
 scratch/
 .system_generated/
 setup-commits.*
+
+# Documentação de terceiros salva do TDN (não versionar)
+docs/mapeamento/
+# Chave de API local (não versionar)
+api_chave_agile.txt

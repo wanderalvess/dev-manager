@@ -97,6 +97,7 @@ describe('baselineKeyFor', () => {
   it('tool MCP usa o mapa e cai na mesma chave da interface', () => {
     expect(baselineKeyFor('database', 'db_run_backup', 'mcp')).toBe('database/backup-run');
     expect(baselineKeyFor('environment', 'profile_run', 'mcp')).toBe('environment/pipeline-run');
+    expect(baselineKeyFor('qa', 'qa_save_scenario_run_as_evidence', 'mcp')).toBe('qa/api-evidence-export');
   });
 
   it('ação sem equivalente manual não tem linha de base', () => {

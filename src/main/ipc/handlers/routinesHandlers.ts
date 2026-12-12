@@ -19,6 +19,14 @@ export function registerRoutinesHandlers(ctx: IpcContext): void {
     return routinesService.checkKarafWtaStatus();
   });
 
+  ipcMain.handle('routines:get-dependencies', async (_, routine: string) => {
+    return routinesService.getRoutineDependencies(routine);
+  });
+
+  ipcMain.handle('routines:update-dependencies', async (_, routine: string) => {
+    return routinesService.updateRoutineDependencies(routine);
+  });
+
   ipcMain.handle('routines:launch-mapped', async (_, id: string) => {
     return routinesService.launchMappedProgram(id);
   });

@@ -8,18 +8,20 @@ interface DocsFileCardProps {
   onOpenPreview: (filePath: string, title: string) => void;
   onOpenInEditor: (filePath: string) => void;
   onOpenInFolder: (filePath: string) => void;
+  selected?: boolean;
 }
 
 export const DocsFileCard: React.FC<DocsFileCardProps> = ({
   file,
   onOpenPreview,
   onOpenInEditor,
-  onOpenInFolder
+  onOpenInFolder,
+  selected = false
 }) => {
   const { fileName, ext, parentFolder } = getDocFileDisplayMeta(file.title);
 
   return (
-    <div className="cockpit-card rounded-xl p-3 border border-border shadow-2xs flex items-center justify-between gap-3 hover:border-primary/50 transition-all group">
+    <div aria-current={selected ? 'true' : undefined} className={`cockpit-card rounded-xl p-3 border shadow-2xs ${selected ? 'border-primary/60 bg-muted/40' : 'border-border'} flex items-center justify-between gap-3 hover:border-primary/50 transition-all group`}>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-2xs font-mono font-bold px-1.5 py-0.5 rounded-md bg-primary/10 text-primary shrink-0">

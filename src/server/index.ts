@@ -1,4 +1,6 @@
 import express from 'express';
+import { maskDiagnostic } from '../shared/infrDiagnostic';
+import { resolveReadOnlyExec } from '../main/services/docker/dockerExec';
 import cors from 'cors';
 import http from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -29,6 +31,7 @@ import { InfrOriginCheckService } from '../main/services/infr/InfrOriginCheckSer
 import { InfrFirstStepsService } from '../main/services/infr/InfrFirstStepsService';
 import { InfrFirstStepsActions } from '../main/services/infr/InfrFirstStepsActions';
 import { InfrActiveEnvService } from '../main/services/infr/InfrActiveEnvService';
+import { InfrStartCapture } from '../main/services/infr/InfrStartCapture';
 import { InfrStartEnvService } from '../main/services/infr/InfrStartEnvService';
 import { NetworkService } from '../main/services/NetworkService';
 import { DeployService } from '../main/services/DeployService';
@@ -70,7 +73,7 @@ import { createHttpClientRouter } from './routes/httpClientRoutes';
 import { createAzurePipelineRouter } from './routes/azurePipelineRoutes';
 import { createDelphiRouter } from './routes/delphiRoutes';
 import { createKarafStreamRouter } from './routes/karafStreamRoutes';
-import { createKarafInstallRouter } from './routes/karafInstallRoutes';
+import { createKarafInstallRouter, createLocalWinthorRouter } from './routes/karafInstallRoutes';
 import { createDeployWorkspaceRouter } from './routes/deployWorkspaceRoutes';
 import { PomGraphService } from '../main/services/PomGraphService';
 import { DelphiBuildService } from '../main/services/DelphiBuildService';
@@ -97,6 +100,9 @@ import {
   jsonErrorHandler,
   wrapAsyncRoutes
 } from './httpSecurity';
+import { trustSystemCertificates } from '../main/utils/systemCa';
+
+trustSystemCertificates();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -648,6 +654,14 @@ app.get('/api/routines', (_req, res) => {
 
 app.get('/api/routines/karaf-status', async (_req, res) => {
   res.json(await routinesService.checkKarafWtaStatus());
+});
+
+app.get('/api/routines/:routine/dependencies', async (req, res) => {
+  res.json(await routinesService.getRoutineDependencies(req.params.routine));
+});
+
+app.post('/api/routines/:routine/dependencies/update', async (req, res) => {
+  res.json(await routinesService.updateRoutineDependencies(req.params.routine));
 });
 
 app.post('/api/routines/launch', async (req, res) => {
@@ -1333,7 +1347,7 @@ app.post('/api/wsl/open-opt', async (req, res) => {
   }
 });
 
-// --- Snapshots WSL & INFR-Docker Setup ---
+// --- Backups da distro & INFR-Docker Setup ---
 app.get('/api/wsl/snapshots', async (req, res) => {
   try {
     const dir = req.query.dir as string | undefined;
@@ -1413,7 +1427,7 @@ app.post('/api/infr/run-script', async (req, res) => {
   }
 });
 
-// Nova versão do WinThor a partir de outro ambiente (Assistente INFR → Nova versão)
+// Nova versão do WinThor a partir de outro ambiente (Assistente do ambiente → Nova versão)
 wslService.setProjectsRootProvider(() => configService.getSettings().projectsPath);
 const infrVersionService = new InfrVersionService(wslService, routine801Service);
 const infrEnvCheckService = new InfrEnvCheckService(wslService);
@@ -1422,12 +1436,14 @@ const infrOriginCheckService = new InfrOriginCheckService(wslService, routine801
 const infrFirstStepsService = new InfrFirstStepsService(wslService, routine801Service);
 const infrFirstStepsActions = new InfrFirstStepsActions(wslService);
 const infrActiveEnvService = new InfrActiveEnvService(infrVersionService, configService);
+const startCapture = InfrStartCapture.withDefaults(getAppDataDir);
 const infrStartEnvService = InfrStartEnvService.withDefaults(
   (distro) => infrVersionService.listEnvironments(distro),
   async (url) => {
     const r = await routine801Service.testWtaLogin(url);
     return { ok: r.ok, needsCredentials: r.needsCredentials, error: r.error };
-  }
+  },
+  (distro, env) => startCapture.begin(distro, env)
 );
 
 // Sobe o ambiente esperando cada parte ficar pronta (banco saudável, API do WTA, login, WSH estável)
@@ -1642,10 +1658,22 @@ app.post('/api/docker/containers/:id/restart', async (req, res) => {
   }
 });
 
+// Console no navegador: o servidor não tem login, então só comandos de leitura do catálogo, por id (ADR 0005).
+app.post('/api/docker/containers/:id/exec', async (req, res) => {
+  const resolved = resolveReadOnlyExec(req.params.id, req.body?.suggestionId);
+  if ('error' in resolved) {
+    res.status(400).json({ success: false, output: '', exitCode: null, truncated: false, timedOut: false, cancelled: false, error: resolved.error });
+    return;
+  }
+  const result = await dockerService.execRunner.run(`http-${Date.now()}-${Math.random().toString(36).slice(2)}`, resolved.req);
+  res.json(resolved.mask ? { ...result, output: maskDiagnostic(result.output) } : result);
+});
+
 app.get('/api/docker/containers/:id/logs', async (req, res) => {
   try {
     const lines = req.query.lines ? Number(req.query.lines) : 200;
-    const logs = await dockerService.getContainerLogs(req.params.id, lines);
+    const since = typeof req.query.since === 'string' ? req.query.since : undefined;
+    const logs = await dockerService.getContainerLogs(req.params.id, lines, since);
     res.json({ logs });
   } catch (err: any) {
     res.status(500).json({ logs: `Erro: ${err.message}` });
@@ -2457,6 +2485,7 @@ app.post('/api/taut/abort', (_req, res) => {
 app.use('/api/http-client', createHttpClientRouter(httpClientService, httpCollectionService));
 app.use('/api/karaf/stream', createKarafStreamRouter(karafService, broadcastWs));
 app.use('/api/karaf/install', createKarafInstallRouter(configService));
+app.use('/api/winthor', createLocalWinthorRouter(configService));
 app.use('/api/deploy', createDeployWorkspaceRouter(new PomGraphService(configService)));
 app.use('/api/delphi', createDelphiRouter(new DelphiBuildService(configService, windowsService), broadcastWs));
 app.use(

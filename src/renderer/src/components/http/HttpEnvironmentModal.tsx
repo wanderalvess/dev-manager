@@ -1,18 +1,32 @@
-import React, { useState } from 'react';
-import { Plus, Trash2, ShieldCheck, Lock, RefreshCw, KeyRound, CheckSquare, Square } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Check, Copy, KeyRound, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
+import { requestConfirm } from '../ui/confirmService';
 import { api } from '../../services/apiBridge';
 import { showToast } from '../ToastHost';
 import { HttpEnvironment, HttpEnvironmentVariable } from '../../../../shared/types';
+import { HttpEnvironmentVariablesTable } from './HttpEnvironmentVariablesTable';
 
 interface HttpEnvironmentModalProps {
   isOpen: boolean;
   onClose: () => void;
   environments: HttpEnvironment[];
+  /** Ambiente em uso nas requisições. */
   selectedEnvId: string;
   onSaveEnvironments: (envs: HttpEnvironment[]) => void;
   onSelectEnvironment: (id: string) => void;
+  /** Chamado depois de um login no WinThor: o backend já gravou o TOKEN, a tela só precisa recarregar. */
   onTokenUpdated?: (token: string) => void;
+  /** Variável a destacar ao abrir; é criada no ambiente em uso se ainda não existir. */
+  focusVariable?: string;
+}
+
+function newId(): string {
+  return Math.random().toString(36).substring(2, 9);
+}
+
+function findValue(env: HttpEnvironment, key: string): string {
+  return env.variables.find((v) => v.enabled && v.key.toLowerCase() === key.toLowerCase())?.value ?? '';
 }
 
 export const HttpEnvironmentModal: React.FC<HttpEnvironmentModalProps> = ({
@@ -22,112 +36,93 @@ export const HttpEnvironmentModal: React.FC<HttpEnvironmentModalProps> = ({
   selectedEnvId,
   onSaveEnvironments,
   onSelectEnvironment,
-  onTokenUpdated
+  onTokenUpdated,
+  focusVariable
 }) => {
-  const [envs, setEnvs] = useState<HttpEnvironment[]>(environments);
-  const [activeEnvId, setActiveEnvId] = useState<string>(selectedEnvId || environments[0]?.id || '');
+  const [editingEnvId, setEditingEnvId] = useState<string>(selectedEnvId);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+
+  const currentEnv = environments.find((e) => e.id === editingEnvId) || environments[0];
+
+  useEffect(() => {
+    if (!isOpen || !focusVariable || !currentEnv) return;
+    if (currentEnv.variables.some((v) => v.key === focusVariable)) return;
+    const added: HttpEnvironmentVariable = { id: newId(), key: focusVariable, value: '', enabled: true };
+    onSaveEnvironments(
+      environments.map((e) => (e.id === currentEnv.id ? { ...e, variables: [...e.variables, added] } : e))
+    );
+    // Roda uma vez ao abrir: cria a variável que a requisição usa e o ambiente ainda não tem.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, focusVariable]);
 
   if (!isOpen) return null;
 
-  const currentEnv = envs.find((e) => e.id === activeEnvId) || envs[0];
+  const patchEnv = (id: string, patch: Partial<HttpEnvironment>) => {
+    onSaveEnvironments(environments.map((e) => (e.id === id ? { ...e, ...patch } : e)));
+  };
 
   const handleAddEnv = () => {
     const newEnv: HttpEnvironment = {
-      id: Math.random().toString(36).substring(2, 9),
-      name: `Novo Ambiente (${envs.length + 1})`,
+      id: newId(),
+      name: `Novo ambiente (${environments.length + 1})`,
       variables: [
-        { id: Math.random().toString(36).substring(2, 9), key: 'host', value: 'localhost', enabled: true },
-        { id: Math.random().toString(36).substring(2, 9), key: 'port', value: '8181', enabled: true },
-        { id: Math.random().toString(36).substring(2, 9), key: 'LOGIN', value: 'PCADMIN', enabled: true },
-        { id: Math.random().toString(36).substring(2, 9), key: 'SENHA', value: '', enabled: true, isSecret: true },
-        { id: Math.random().toString(36).substring(2, 9), key: 'TOKEN', value: '', enabled: true, isSecret: true }
+        { id: newId(), key: 'host', value: 'localhost', enabled: true },
+        { id: newId(), key: 'port', value: '8181', enabled: true },
+        { id: newId(), key: 'LOGIN', value: 'PCADMIN', enabled: true },
+        { id: newId(), key: 'SENHA', value: '', enabled: true, isSecret: true },
+        { id: newId(), key: 'TOKEN', value: '', enabled: true, isSecret: true }
       ]
     };
-    const updated = [...envs, newEnv];
-    setEnvs(updated);
-    setActiveEnvId(newEnv.id);
-    onSaveEnvironments(updated);
+    onSaveEnvironments([...environments, newEnv]);
+    setEditingEnvId(newEnv.id);
   };
 
-  const handleDeleteEnv = (id: string) => {
-    if (envs.length <= 1) {
-      showToast('Deve haver ao menos um ambiente configurado.', 'info');
-      return;
-    }
-    const filtered = envs.filter((e) => e.id !== id);
-    setEnvs(filtered);
-    setActiveEnvId(filtered[0]?.id || '');
-    onSaveEnvironments(filtered);
-  };
-
-  const handleUpdateVariable = (varId: string, field: keyof HttpEnvironmentVariable, val: any) => {
+  const handleDuplicateEnv = () => {
     if (!currentEnv) return;
-    const updatedVars = currentEnv.variables.map((v) => (v.id === varId ? { ...v, [field]: val } : v));
-    const updatedEnvs = envs.map((e) => (e.id === currentEnv.id ? { ...e, variables: updatedVars } : e));
-    setEnvs(updatedEnvs);
-    onSaveEnvironments(updatedEnvs);
-  };
-
-  const handleAddVariable = () => {
-    if (!currentEnv) return;
-    const newVar: HttpEnvironmentVariable = {
-      id: Math.random().toString(36).substring(2, 9),
-      key: '',
-      value: '',
-      enabled: true
+    const copy: HttpEnvironment = {
+      id: newId(),
+      name: `${currentEnv.name} (cópia)`,
+      variables: currentEnv.variables.map((v) => ({ ...v, id: newId() }))
     };
-    const updatedVars = [...currentEnv.variables, newVar];
-    const updatedEnvs = envs.map((e) => (e.id === currentEnv.id ? { ...e, variables: updatedVars } : e));
-    setEnvs(updatedEnvs);
-    onSaveEnvironments(updatedEnvs);
+    onSaveEnvironments([...environments, copy]);
+    setEditingEnvId(copy.id);
   };
 
-  const handleDeleteVariable = (varId: string) => {
-    if (!currentEnv) return;
-    const updatedVars = currentEnv.variables.filter((v) => v.id !== varId);
-    const updatedEnvs = envs.map((e) => (e.id === currentEnv.id ? { ...e, variables: updatedVars } : e));
-    setEnvs(updatedEnvs);
-    onSaveEnvironments(updatedEnvs);
+  const handleDeleteEnv = async (env: HttpEnvironment) => {
+    const confirmed = await requestConfirm({
+      title: 'Excluir ambiente',
+      message: `Excluir "${env.name}" e as ${env.variables.length} variáveis dele? Não dá para desfazer.`,
+      tone: 'danger'
+    });
+    if (!confirmed) return;
+    const remaining = environments.filter((e) => e.id !== env.id);
+    onSaveEnvironments(remaining);
+    if (editingEnvId === env.id) setEditingEnvId(remaining[0]?.id || '');
+    if (selectedEnvId === env.id) onSelectEnvironment(remaining[0]?.id || '');
   };
 
   const handleWinThorLogin = async () => {
     if (!currentEnv) return;
-
-    const loginVar = currentEnv.variables.find((v) => v.key.toUpperCase() === 'LOGIN');
-    const senhaVar = currentEnv.variables.find((v) => v.key.toUpperCase() === 'SENHA');
-    const hostVar = currentEnv.variables.find((v) => v.key.toLowerCase() === 'host');
-    const portVar = currentEnv.variables.find((v) => v.key.toLowerCase() === 'port');
-
-    if (!loginVar?.value || !senhaVar?.value) {
-      showToast('Preencha as variáveis LOGIN e SENHA no ambiente para autenticar.', 'info');
+    const login = findValue(currentEnv, 'LOGIN');
+    const senha = findValue(currentEnv, 'SENHA');
+    if (!login || !senha) {
+      showToast('Preencha as variáveis LOGIN e SENHA deste ambiente para autenticar.', 'info');
       return;
     }
-
-    const host = hostVar?.value || 'localhost';
-    const port = portVar?.value || '8181';
-    const loginUrl = `http://${host}:${port}/winthor/autenticacao/v1/login`;
+    const host = findValue(currentEnv, 'host') || 'localhost';
+    const port = findValue(currentEnv, 'port') || '8181';
 
     setIsLoggingIn(true);
     try {
       const res = await api.httpLoginWinThor({
-        loginUrl,
-        login: loginVar.value,
-        senha: senhaVar.value,
+        loginUrl: `http://${host}:${port}/winthor/autenticacao/v1/login`,
+        login,
+        senha,
         environmentId: currentEnv.id
       });
-
       if (res.success && res.accessToken) {
-        showToast('Login WinThor efetuado! Variável TOKEN atualizada com sucesso.', 'success');
-        if (onTokenUpdated) onTokenUpdated(res.accessToken);
-
-        // Atualiza a variável no estado local
-        const tokenVar = currentEnv.variables.find((v) => v.key.toUpperCase() === 'TOKEN');
-        if (tokenVar) {
-          handleUpdateVariable(tokenVar.id, 'value', res.accessToken);
-        } else {
-          handleAddVariable();
-        }
+        showToast('Login no WinThor feito. A variável TOKEN foi atualizada.', 'success');
+        onTokenUpdated?.(res.accessToken);
       } else {
         showToast(res.error || 'Falha na autenticação do WinThor.', 'error');
       }
@@ -138,142 +133,125 @@ export const HttpEnvironmentModal: React.FC<HttpEnvironmentModalProps> = ({
     }
   };
 
+  const isInUse = currentEnv?.id === selectedEnvId;
+
   return (
-    <Modal open onClose={onClose} title="Gerenciar Ambientes & Variáveis" size="xl">
-      <div className="flex gap-4 h-[420px] text-xs">
-        {/* Painel lateral de ambientes */}
-        <div className="w-52 border-r border-border pr-3 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-semibold text-muted-foreground text-xs">Ambientes</span>
+    <Modal
+      open
+      onClose={onClose}
+      title="Ambientes e variáveis"
+      description="Cada ambiente guarda os valores que entram no lugar de {{variavel}} na URL, nos headers, no body e na autenticação. As alterações são salvas na hora."
+      size="xl"
+      footer={
+        <button
+          type="button"
+          onClick={onClose}
+          className="px-4 h-9 bg-primary text-primary-foreground font-medium rounded-lg text-[13px] hover:bg-primary/90 transition-colors"
+        >
+          Concluir
+        </button>
+      }
+    >
+      <div className="flex gap-4 h-[440px]">
+        <div className="w-52 shrink-0 flex flex-col border-r border-border pr-3">
+          <span className="text-xs font-medium text-muted-foreground mb-2">Ambientes</span>
+          <div className="flex-1 overflow-y-auto space-y-0.5">
+            {environments.map((env) => (
+              <button
+                key={env.id}
+                type="button"
+                onClick={() => setEditingEnvId(env.id)}
+                className={`w-full flex items-center justify-between gap-2 px-2.5 h-8 rounded-md text-[13px] text-left transition-colors ${
+                  env.id === currentEnv?.id ? 'bg-primary/10 text-primary font-medium' : 'text-foreground hover:bg-muted'
+                }`}
+              >
+                <span className="truncate">{env.name}</span>
+                {env.id === selectedEnvId && (
+                  <span className="shrink-0 px-1.5 py-0.5 rounded bg-success/15 text-success text-[11px] font-medium">em uso</span>
+                )}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={handleAddEnv}
+            className="mt-2 flex items-center justify-center gap-1.5 h-8 border border-border rounded-lg text-[13px] font-medium text-foreground hover:bg-muted transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5 text-primary" />
+            <span>Novo ambiente</span>
+          </button>
+        </div>
+
+        {currentEnv && (
+          <div className="flex-1 min-w-0 flex flex-col gap-3">
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={currentEnv.name}
+                onChange={(e) => patchEnv(currentEnv.id, { name: e.target.value })}
+                aria-label="Nome do ambiente"
+                className="flex-1 min-w-0 h-9 px-2.5 bg-background border border-input rounded-lg text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              />
+              {isInUse ? (
+                <span className="flex items-center gap-1 px-2.5 h-9 rounded-lg bg-success/10 text-success text-[13px] font-medium">
+                  <Check className="w-3.5 h-3.5" />
+                  Em uso
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onSelectEnvironment(currentEnv.id)}
+                  className="px-3 h-9 border border-border rounded-lg text-[13px] font-medium text-foreground hover:bg-muted transition-colors"
+                >
+                  Usar este ambiente
+                </button>
+              )}
               <button
                 type="button"
-                onClick={handleAddEnv}
-                className="p-1 hover:bg-muted rounded text-primary transition-colors"
-                title="Novo Ambiente"
+                onClick={handleDuplicateEnv}
+                className="p-2.5 border border-border rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                title="Duplicar ambiente"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Copy className="w-3.5 h-3.5" />
+              </button>
+              {environments.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => handleDeleteEnv(currentEnv)}
+                  className="p-2.5 border border-border rounded-lg text-muted-foreground hover:text-danger hover:bg-muted transition-colors"
+                  title="Excluir ambiente"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <HttpEnvironmentVariablesTable
+              key={currentEnv.id}
+              variables={currentEnv.variables}
+              onChange={(variables) => patchEnv(currentEnv.id, { variables })}
+              focusKey={isInUse ? focusVariable : undefined}
+            />
+
+            <div className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg bg-muted/40 border border-border">
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                <strong className="text-foreground font-medium">Token do WinThor:</strong> faz login com{' '}
+                <code className="font-mono text-foreground">LOGIN</code> e <code className="font-mono text-foreground">SENHA</code> em{' '}
+                <code className="font-mono text-foreground">host:port</code> e grava o resultado em{' '}
+                <code className="font-mono text-foreground">TOKEN</code>.
+              </p>
+              <button
+                type="button"
+                onClick={handleWinThorLogin}
+                disabled={isLoggingIn}
+                className="shrink-0 flex items-center gap-1.5 px-3 h-8 border border-border bg-card rounded-lg text-[13px] font-medium text-foreground hover:bg-muted disabled:opacity-50 transition-colors"
+              >
+                {isLoggingIn ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <KeyRound className="w-3.5 h-3.5 text-primary" />}
+                <span>{isLoggingIn ? 'Autenticando...' : 'Obter token'}</span>
               </button>
             </div>
-
-            <div className="space-y-1">
-              {envs.map((env) => (
-                <div
-                  key={env.id}
-                  onClick={() => {
-                    setActiveEnvId(env.id);
-                    onSelectEnvironment(env.id);
-                  }}
-                  className={`flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer transition-colors ${
-                    env.id === currentEnv?.id ? 'bg-primary/20 text-primary font-medium' : 'hover:bg-muted/60 text-foreground'
-                  }`}
-                >
-                  <span className="truncate">{env.name}</span>
-                  {envs.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteEnv(env.id);
-                      }}
-                      className="p-0.5 text-muted-foreground hover:text-danger"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
           </div>
-        </div>
-
-        {/* Variáveis do Ambiente Ativo */}
-        <div className="flex-1 flex flex-col justify-between overflow-hidden">
-          {currentEnv && (
-            <div className="flex-1 flex flex-col overflow-hidden">
-              <div className="flex items-center justify-between pb-2 border-b border-border">
-                <input
-                  type="text"
-                  value={currentEnv.name}
-                  onChange={(e) => {
-                    const updated = envs.map((env) => (env.id === currentEnv.id ? { ...env, name: e.target.value } : env));
-                    setEnvs(updated);
-                    onSaveEnvironments(updated);
-                  }}
-                  className="font-semibold text-sm bg-transparent border-b border-transparent hover:border-border focus:border-primary px-1 text-foreground focus:outline-none"
-                />
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleWinThorLogin}
-                    disabled={isLoggingIn}
-                    className="flex items-center gap-1.5 px-2.5 py-1 bg-success/10 hover:bg-success/25 text-success rounded text-xs font-medium transition-colors"
-                    title="Faz POST /winthor/autenticacao/v1/login e atualiza a variável TOKEN"
-                  >
-                    {isLoggingIn ? <RefreshCw className="w-3 h-3 animate-spin" /> : <Lock className="w-3 h-3" />}
-                    <span>Autenticar no WinThor</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleAddVariable}
-                    className="flex items-center gap-1 px-2 py-1 bg-muted hover:bg-muted/80 rounded border border-border text-foreground transition-colors"
-                  >
-                    <Plus className="w-3 h-3 text-primary" />
-                    <span>Variável</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Tabela de Variáveis */}
-              <div className="flex-1 overflow-y-auto pt-3 space-y-2">
-                {currentEnv.variables.map((v) => (
-                  <div key={v.id} className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleUpdateVariable(v.id, 'enabled', !v.enabled)}
-                      className="text-muted-foreground hover:text-foreground"
-                    >
-                      {v.enabled ? <CheckSquare className="w-3.5 h-3.5 text-primary" /> : <Square className="w-3.5 h-3.5 text-muted-foreground" />}
-                    </button>
-                    <input
-                      type="text"
-                      value={v.key}
-                      onChange={(e) => handleUpdateVariable(v.id, 'key', e.target.value)}
-                      placeholder="Nome (ex: host, LOGIN)"
-                      className="w-1/3 px-2 py-1 bg-background border border-border rounded font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                    />
-                    <input
-                      type={v.isSecret ? 'password' : 'text'}
-                      value={v.value}
-                      onChange={(e) => handleUpdateVariable(v.id, 'value', e.target.value)}
-                      placeholder="Valor"
-                      className="flex-1 px-2 py-1 bg-background border border-border rounded font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteVariable(v.id)}
-                      className="p-1 text-muted-foreground hover:text-danger"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="flex justify-end pt-3 border-t border-border">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-1.5 bg-primary text-primary-foreground font-medium rounded text-xs hover:opacity-90 transition-opacity"
-            >
-              Fechar
-            </button>
-          </div>
-        </div>
+        )}
       </div>
     </Modal>
   );

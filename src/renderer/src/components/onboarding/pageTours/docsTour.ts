@@ -4,14 +4,9 @@ export const DOCS_TOUR_STORAGE_KEY = 'devManager:tour:docs';
 
 export const DOCS_TOUR_STEPS: TourStep[] = [
   {
-    target: 'doc-settings-button',
-    title: 'Configurações de Documentação & IA',
-    desc: 'Abra este painel para configurar pastas locais e fontes Confluence/Jira, e ver o provedor de IA ativo (a edição fica em Configurações → IA & LLM).'
-  },
-  {
-    target: 'reindex-button',
-    title: 'Indexar a Documentação',
-    desc: 'Escaneia os projetos e pastas configuradas para gerar (ou atualizar) o índice de busca semântica.'
+    target: 'docs-mode-switch',
+    title: 'Sete áreas no menu lateral',
+    desc: 'Biblioteca: ver e ler seus documentos. Perguntar: um chat para os seus documentos ou para a base compartilhada (APIs Java + TDN), citando as fontes. Vínculos: qual página do TDN documenta cada código. Cobertura: quanto do código já tem TDN. Gerar do código: mapeia um projeto Java e gera a documentação dos endpoints para revisar. Divergências: onde código e TDN discordam. Fontes & índice: pastas, Confluence, Jira, indexação, sincronizações e a IA ativa.'
   },
   {
     target: 'search-input',

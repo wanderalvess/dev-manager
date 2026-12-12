@@ -1,7 +1,9 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { DockerExecResult } from '../shared/containerCommandSuggestions';
 import { delphiApi } from './delphiApi';
 import { karafStreamApi } from './karafStreamApi';
 import { karafInstallApi } from './karafInstallApi';
+import { localWinthorApi } from './localWinthorApi';
 import { remoteControlApi } from './remoteControlApi';
 import { integrationApi } from './integrationApi';
 import { authLockoutApi } from './authLockoutApi';
@@ -9,8 +11,11 @@ import { knowledgeBaseApi } from './knowledgeBaseApi';
 import { apiScenarioApi } from './apiScenarioApi';
 import { scenarioHistoryApi } from './scenarioHistoryApi';
 import { evidenceApi } from './evidenceApi';
+import { qaMcpApi } from './qaMcpApi';
 import { terminalApi } from './terminalApi';
 import { wshUpdateApi } from './wshUpdateApi';
+import { localWtaApi } from './localWtaApi';
+import { localExtrasApi } from './localExtrasApi';
 import type { DeployQueueProject } from '../shared/deployQueue';
 import type {
   InfrEnvSaveRequest,
@@ -70,6 +75,8 @@ import type {
   BatchRoutineDownloadResult,
   CcwCatalogResponse,
   KarafWtaStatusResult,
+  RoutineDependenciesResult,
+  RoutineDependenciesUpdateResult,
   PathStatusInfo,
   SelectFileOptions,
   SystemAppInfo,
@@ -382,6 +389,7 @@ const electronAPI = {
   ...delphiApi,
   ...karafStreamApi,
   ...karafInstallApi,
+  ...localWinthorApi,
   ...remoteControlApi,
   ...integrationApi,
   ...authLockoutApi,
@@ -389,8 +397,11 @@ const electronAPI = {
   ...apiScenarioApi,
   ...scenarioHistoryApi,
   ...evidenceApi,
+  ...qaMcpApi,
   ...terminalApi,
   ...wshUpdateApi,
+  ...localWtaApi,
+  ...localExtrasApi,
 
   // Perfis de Deploy (Karaf / Docker / Comando Genérico)
   runDeployProfile: (
@@ -480,6 +491,10 @@ const electronAPI = {
   launchRoutine: (fullPath: string, forceDirect?: boolean): Promise<RoutineLaunchResult> =>
     ipcRenderer.invoke('routines:launch', fullPath, forceDirect),
   checkRoutineKarafStatus: (): Promise<KarafWtaStatusResult> => ipcRenderer.invoke('routines:check-karaf-status'),
+  getRoutineDependencies: (routine: string): Promise<RoutineDependenciesResult> =>
+    ipcRenderer.invoke('routines:get-dependencies', routine),
+  updateRoutineDependencies: (routine: string): Promise<RoutineDependenciesUpdateResult> =>
+    ipcRenderer.invoke('routines:update-dependencies', routine),
   launchMappedProgram: (id: string): Promise<boolean> => ipcRenderer.invoke('routines:launch-mapped', id),
   toggleFavoriteRoutine: (id: string): Promise<AppSettings> => ipcRenderer.invoke('routines:toggle-favorite', id),
   downloadCcwRoutine: (req: RoutineDownloadRequest): Promise<RoutineDownloadResult> =>
@@ -763,9 +778,38 @@ const electronAPI = {
     ipcRenderer.invoke('docker:inspect', containerId),
   pruneDockerContainers: (): Promise<{ success: boolean; output: string }> =>
     ipcRenderer.invoke('docker:prune'),
-  getDockerLogs: (containerId: string, lines?: number): Promise<string> =>
-    ipcRenderer.invoke('docker:logs', containerId, lines),
+  getDockerLogs: (containerId: string, lines?: number, since?: string): Promise<string> =>
+    ipcRenderer.invoke('docker:logs', containerId, lines, since),
   removeDockerContainer: (containerId: string): Promise<boolean> => ipcRenderer.invoke('docker:remove', containerId),
+  startDockerLogStream: (containerId: string, tail?: number, since?: string): Promise<{ streamId: string }> =>
+    ipcRenderer.invoke('docker:logs-stream-start', containerId, tail, since),
+  stopDockerLogStream: (streamId: string): Promise<boolean> => ipcRenderer.invoke('docker:logs-stream-stop', streamId),
+  onDockerLogStreamData: (callback: (data: { streamId: string; chunk: string }) => void) => {
+    const subscription = (_: any, data: any) => callback(data);
+    ipcRenderer.on('docker:logs-stream-data', subscription);
+    return () => {
+      ipcRenderer.removeListener('docker:logs-stream-data', subscription);
+    };
+  },
+  onDockerLogStreamEnd: (callback: (data: { streamId: string; code: number | null }) => void) => {
+    const subscription = (_: any, data: any) => callback(data);
+    ipcRenderer.on('docker:logs-stream-end', subscription);
+    return () => {
+      ipcRenderer.removeListener('docker:logs-stream-end', subscription);
+    };
+  },
+  execInDockerContainer: (
+    runId: string,
+    req: { containerId: string; command?: string; shell?: string; suggestionId?: string }
+  ): Promise<DockerExecResult> => ipcRenderer.invoke('docker:exec', runId, req),
+  cancelDockerExec: (runId: string): Promise<boolean> => ipcRenderer.invoke('docker:exec-cancel', runId),
+  onDockerExecOutput: (callback: (data: { runId: string; chunk: string }) => void) => {
+    const subscription = (_: any, data: any) => callback(data);
+    ipcRenderer.on('docker:exec-output', subscription);
+    return () => {
+      ipcRenderer.removeListener('docker:exec-output', subscription);
+    };
+  },
   getDockerContainerStats: (): Promise<DockerContainerStats[]> =>
     ipcRenderer.invoke('docker:get-stats'),
   openDockerContainerTerminal: (containerId: string, shell?: string): Promise<boolean> =>

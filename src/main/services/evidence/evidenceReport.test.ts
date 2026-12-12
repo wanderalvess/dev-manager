@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EvidenceSession } from '../../../shared/evidenceTypes';
-import { buildEvidenceHtml, buildJiraComment } from './evidenceReport';
+import { buildEvidenceHtml, buildJiraComment, prettyApiText } from './evidenceReport';
 
 const makeSession = (overrides: Partial<EvidenceSession> = {}): EvidenceSession => ({
   id: 'WT-1__20260101-100000',
@@ -127,5 +127,127 @@ describe('links da evidência', () => {
     expect(text).toContain('Links:\n* Pull request: [Versão 1.2 rc 1|https://github.com/o/r/pull/7]\n* Vídeo: [https://videos.example.com/a?b=1&c=2]');
     expect(text).not.toContain('javascript:');
     expect(text.indexOf('* Vídeo')).toBeLessThan(text.indexOf('# Abrir tela'));
+  });
+});
+
+describe('evidência de desenvolvimento', () => {
+  const dev = () => makeSession({ kind: 'dev' });
+
+  it('o relatório não traz resultado, status, aprovados nem esperado/obtido', () => {
+    const html = buildEvidenceHtml(dev(), new Map(), 'document');
+    expect(html).toContain('Evidência de desenvolvimento');
+    expect(html).toContain('Passos: <b>2</b>');
+    for (const text of ['Resultado:', 'Aprovado', 'Reprovado', 'Pendente', 'Esperado:', 'Obtido:']) expect(html).not.toContain(text);
+  });
+
+  it('os slides também omitem o resultado', () => {
+    const html = buildEvidenceHtml(dev(), new Map(), 'slides');
+    for (const text of ['Resultado:', 'Aprovado', 'Reprovado', 'Esperado:', 'Obtido:']) expect(html).not.toContain(text);
+  });
+
+  it('o comentário do Jira conta os passos sem resultado', () => {
+    const text = buildJiraComment(dev(), []);
+    expect(text).toContain('2 passos registrados');
+    expect(text).not.toMatch(/Resultado|aprovados|Reprovado|Aprovado/);
+    expect(text).toMatch(/^# Abrir tela$/m);
+  });
+});
+
+describe('reprovados em destaque e dados de teste', () => {
+  it('teste: lista reprovados e pendentes logo abaixo do resumo, com link para o passo', () => {
+    const session = makeSession({
+      steps: [
+        { id: 's1', title: 'Abrir', result: 'passed', createdAt: '2026-01-01T10:00:00.000Z' },
+        { id: 's2', title: 'Salvar <x>', result: 'failed', createdAt: '2026-01-01T10:00:00.000Z' },
+        { id: 's3', title: 'Conferir', result: 'pending', createdAt: '2026-01-01T10:00:00.000Z' }
+      ]
+    });
+    const html = buildEvidenceHtml(session, new Map(), 'document');
+    expect(html).toContain('<b>Reprovados (1)</b>');
+    expect(html).toContain('<a href="#passo-2">2. Salvar &lt;x&gt;</a>');
+    expect(html).toContain('<b>Pendentes (1)</b>');
+    expect(html).toContain('id="passo-3"');
+    expect(html.indexOf('Reprovados (1)')).toBeGreaterThan(html.indexOf('class="summary"'));
+    const slides = buildEvidenceHtml(session, new Map(), 'slides');
+    expect(slides).toContain('Reprovados (1)');
+    expect(slides).not.toContain('href="#passo-');
+  });
+
+  it('sem reprovados nem pendentes não mostra o destaque; dev nunca mostra', () => {
+    const ok = makeSession({ steps: [{ id: 's1', title: 'Abrir', result: 'passed', createdAt: '2026-01-01T10:00:00.000Z' }] });
+    expect(buildEvidenceHtml(ok, new Map(), 'document')).not.toContain('class="attention');
+    expect(buildEvidenceHtml(makeSession({ kind: 'dev' }), new Map(), 'document')).not.toContain('class="attention');
+  });
+
+  it('dados de teste aparecem no relatório de teste, e não no de desenvolvimento', () => {
+    const steps = [{ id: 's1', title: 'Logar', testData: 'user=ana', result: 'pending' as const, createdAt: '2026-01-01T10:00:00.000Z' }];
+    expect(buildEvidenceHtml(makeSession({ steps }), new Map(), 'document')).toContain('<b>Dados de teste:</b> user=ana');
+    expect(buildEvidenceHtml(makeSession({ steps }), new Map(), 'slides')).toContain('<b>Dados de teste:</b> user=ana');
+    expect(buildEvidenceHtml(makeSession({ steps, kind: 'dev' }), new Map(), 'document')).not.toContain('Dados de teste');
+  });
+});
+
+describe('prettyApiText', () => {
+  it('formata o JSON e desaninha o body escapado', () => {
+    const raw = JSON.stringify({ status: 422, body: '{"success":false}', isJson: true });
+    const out = prettyApiText(raw)!;
+    expect(JSON.parse(out)).toEqual({ status: 422, body: { success: false } });
+    expect(out).not.toContain('\\"');
+  });
+
+  it('mantém texto que não é JSON', () => {
+    expect(prettyApiText('GET /x')).toBe('GET /x');
+    expect(prettyApiText(JSON.stringify({ body: 'texto' }))).toContain('"body": "texto"');
+  });
+});
+
+describe('checklist de entrega', () => {
+  const s = makeSession({ kind: 'dev', checklist: [{ id: 'a', label: 'Cenário principal testado', done: true }, { id: 'b', label: 'Regressão <rotinas>', done: false }] });
+  it('aparece no relatório, escapado', () => {
+    const html = buildEvidenceHtml(s, new Map());
+    expect(html).toContain('Checklist de entrega (1/2):');
+    expect(html).toContain('&#9745; Cenário principal testado');
+    expect(html).toContain('&#9744; Regressão &lt;rotinas&gt;');
+  });
+  it('aparece no comentário do Jira com os ícones de certo/errado', () => {
+    const text = buildJiraComment(s, []);
+    expect(text).toContain('Checklist de entrega (1/2):\n* (/) Cenário principal testado\n* (x) Regressão <rotinas>');
+  });
+});
+
+describe('correções vistas gerando os relatórios de ponta a ponta', () => {
+  const typed = makeSession({
+    steps: [
+      {
+        id: 's1',
+        title: 'Gravar',
+        result: 'failed',
+        video: 'video-01.webm',
+        bugKey: 'WT-99',
+        createdAt: '2026-01-01T10:00:00.000Z',
+        blocks: [{ id: 'b1', kind: 'api', phase: 'single', request: 'GET /api/x\nAuthorization: Bearer abcdef123456', response: '{}', createdAt: '2026-01-01T10:00:00.000Z' }]
+      },
+      { id: 's2', title: 'Imprimir', result: 'pending', createdAt: '2026-01-01T10:01:00.000Z' }
+    ]
+  });
+
+  it('requisição digitada à mão não leva o token ao relatório nem ao Jira', () => {
+    expect(buildEvidenceHtml(typed, new Map())).not.toContain('abcdef123456');
+    expect(buildEvidenceHtml(typed, new Map(), 'slides')).not.toContain('abcdef123456');
+    expect(buildJiraComment(typed, [])).not.toContain('abcdef123456');
+  });
+
+  it('passo mostra o vídeo e o bug; o Jira cita o bug', () => {
+    const html = buildEvidenceHtml(typed, new Map());
+    expect(html).toContain('<b>Vídeo:</b> video-01.webm');
+    expect(html).toContain('<b>Bug:</b> WT-99');
+    expect(buildJiraComment(typed, [])).toContain('# Gravar - Reprovado (bug WT-99)');
+  });
+
+  it('caixa de pendentes tem fundo claro e cabeçalho do passo não se separa do print no PDF', () => {
+    const html = buildEvidenceHtml(typed, new Map());
+    expect(html).toContain('.attention.pending{background:#f9fafb');
+    expect(html).toContain('class="step-top"');
+    expect(html).toContain(".step-top{break-inside:avoid");
   });
 });
