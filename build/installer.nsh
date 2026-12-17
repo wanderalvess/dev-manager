@@ -11,42 +11,63 @@
 !define URL_OLLAMA "https://ollama.com/download"
 !define ORACLE_DIR_PADRAO "C:\oracle"
 
+; Título em negrito (Segoe UI) no alto da tela opcional. Todas as telas abaixo usam a mesma grade:
+; título 12u, blocos de texto com altura para o pior caso de quebra de linha em pt-BR (cerca de 55 caracteres
+; por linha, 8u por linha) e nada passa de 128u (a área útil da página do assistente tem ~140u). Texto novo:
+; some as linhas, não confie no que cabe "mais ou menos" - o NSIS corta o que passa da altura do rótulo.
+!macro extrasTitulo _texto
+  ${NSD_CreateLabel} 0 0 100% 12u "${_texto}"
+  Pop $0
+  SendMessage $0 ${WM_SETFONT} $extrasFontTitulo 0
+  SetCtlColors $0 0x0F172A transparent
+!macroend
+
+!macro extrasTexto _y _h _texto
+  ${NSD_CreateLabel} 0 ${_y} 100% ${_h} "${_texto}"
+  Pop $0
+  SetCtlColors $0 0x334155 transparent
+!macroend
+
+!macro extrasNota _y _h _texto
+  ${NSD_CreateLabel} 0 ${_y} 100% ${_h} "${_texto}"
+  Pop $0
+  SetCtlColors $0 0x64748B transparent
+!macroend
+
 !macro customPageAfterChangeDir
   Var extrasDialog
   Var extrasMakeDir
+  Var extrasFontTitulo
 
 ; ---------------------------------------------------------------- Oracle Instant Client
 Function OraclePageCreate
   ${If} ${isUpdated}
     Abort
   ${EndIf}
-  !insertmacro MUI_HEADER_TEXT "Oracle Instant Client (opcional)" "Só para Oracle 11g ou antigo, e para backup com expdp/impdp."
+  !insertmacro MUI_HEADER_TEXT "Oracle Instant Client (opcional)" "Só para Oracle 11g ou anterior e para backup com expdp/impdp."
+  CreateFont $extrasFontTitulo "Segoe UI" 10 700
   nsDialogs::Create 1018
   Pop $extrasDialog
   ${If} $extrasDialog == error
     Abort
   ${EndIf}
 
-  ; A área útil da página do assistente tem ~140u de altura: tudo aqui fica abaixo de 130u.
-  ${NSD_CreateLabel} 0 0 100% 30u "Só precisa disto para Oracle 11g ou anterior (modo Thick) ou para backup com expdp/impdp. Para Oracle 12c ou mais novo o Hub Manager conecta direto (modo Thin): clique em Avançar."
-  Pop $0
+  !insertmacro extrasTitulo "Você provavelmente pode pular esta tela"
+  !insertmacro extrasTexto 15u 18u "Oracle 12c ou mais novo conecta direto (modo Thin). Nesse caso, clique em Avançar."
+  !insertmacro extrasTexto 36u 34u "Para Oracle 11g (modo Thick) ou backup com expdp/impdp, baixe os pacotes x64 Basic e Tools do Instant Client e extraia os dois na mesma pasta, por exemplo C:\oracle."
 
-  ${NSD_CreateLabel} 0 32u 100% 34u "Como instalar: baixe os pacotes x64 Basic e Tools (para servidor 11.2 use a versão 19c) e extraia os dois na mesma pasta, por exemplo C:\oracle. Instale também o Visual C++ Redistributable x64 se o Windows não tiver."
-  Pop $0
-
-  ${NSD_CreateButton} 0 70u 45% 13u "Abrir página de download"
+  ${NSD_CreateButton} 0 74u 48% 14u "Baixar Instant Client"
   Pop $0
   ${NSD_OnClick} $0 OraclePageOpenDownload
 
-  ${NSD_CreateButton} 48% 70u 45% 13u "Abrir Visual C++ Redistributable"
+  ${NSD_CreateButton} 51% 74u 48% 14u "Visual C++ Redistributable"
   Pop $0
   ${NSD_OnClick} $0 OraclePageOpenVcRedist
 
-  ${NSD_CreateCheckbox} 0 88u 100% 10u "Criar a pasta ${ORACLE_DIR_PADRAO} agora (onde extrair os arquivos)"
+  ${NSD_CreateCheckbox} 0 94u 100% 11u "Criar a pasta ${ORACLE_DIR_PADRAO} agora"
   Pop $extrasMakeDir
 
-  ${NSD_CreateLabel} 0 102u 100% 26u "Depois, no app: Banco de Dados > editar a conexão Oracle > ative o Modo Thick e informe a pasta extraída. Detalhes no LEIA-ME.txt."
-  Pop $0
+  !insertmacro extrasNota 109u 18u "Depois, no app: Banco de Dados > editar a conexão Oracle > Modo Thick > informe a pasta."
 
   nsDialogs::Show
 FunctionEnd
@@ -71,25 +92,24 @@ Function LlmPageCreate
   ${If} ${isUpdated}
     Abort
   ${EndIf}
-  !insertmacro MUI_HEADER_TEXT "Assistente de IA (opcional)" "O Hub Manager funciona sem IA. Configure só se quiser usar o chat."
+  !insertmacro MUI_HEADER_TEXT "Assistente de IA (opcional)" "O Hub Manager funciona sem IA. Configure só se quiser o chat."
+  CreateFont $extrasFontTitulo "Segoe UI" 10 700
   nsDialogs::Create 1018
   Pop $extrasDialog
   ${If} $extrasDialog == error
     Abort
   ${EndIf}
 
-  ${NSD_CreateLabel} 0 0 100% 36u "O chat de IA e a busca na documentação usam um modelo de linguagem. Escolha uma opção, ou nenhuma:$\r$\nA) Chave de API: OpenAI, Gemini, Anthropic, OpenRouter, Groq ou DeepSeek. Não instala nada.$\r$\nB) Ollama: modelo local, gratuito, sem enviar dados para fora."
-  Pop $0
+  !insertmacro extrasTitulo "Escolha uma opção, ou nenhuma"
+  !insertmacro extrasTexto 15u 18u "A) Chave de API (OpenAI, Gemini, Anthropic, OpenRouter, Groq ou DeepSeek). Não instala nada."
+  !insertmacro extrasTexto 36u 18u "B) Ollama: modelo local e gratuito, sem enviar dados para fora."
+  !insertmacro extrasTexto 56u 26u "No app: Configurações > IA && LLM. Para o Ollama, instale, rode  ollama pull llama3.2  e escolha Ollama."
 
-  ${NSD_CreateLabel} 0 40u 100% 26u "No app: Configurações > IA & LLM. Para o Ollama, instale (botão abaixo), rode  ollama pull llama3.2  e escolha Ollama."
-  Pop $0
-
-  ${NSD_CreateButton} 0 70u 45% 13u "Abrir página do Ollama"
+  ${NSD_CreateButton} 0 86u 48% 14u "Abrir página do Ollama"
   Pop $0
   ${NSD_OnClick} $0 LlmPageOpenOllama
 
-  ${NSD_CreateLabel} 0 90u 100% 36u "A busca semântica (RAG) baixa o modelo de embeddings sozinha no primeiro uso, com internet; sem acesso, veja o LEIA-ME.txt. Para pular, clique em Avançar."
-  Pop $0
+  !insertmacro extrasNota 106u 22u "A busca semântica baixa o modelo de embeddings no primeiro uso, com internet. Avançar pula esta tela."
 
   nsDialogs::Show
 FunctionEnd
@@ -106,8 +126,8 @@ FunctionEnd
 ; O instalador assistido do electron-builder não tem boas-vindas própria: só aparece a que for definida aqui.
 !macro customWelcomePage
   !insertmacro skipPageIfUpdated
-  !define MUI_WELCOMEPAGE_TITLE "Bem-vindo à instalação do Hub Manager"
-  !define MUI_WELCOMEPAGE_TEXT "Seu dia a dia com WinThor num lugar só: ambiente, Karaf, banco de dados, deploy OSGi e qualidade.$\r$\n$\r$\n•  Atalhos na Área de Trabalho e no Menu Iniciar$\r$\n•  Atualizações automáticas pelo próprio app$\r$\n•  Suas conexões, perfis e configurações são mantidos ao atualizar$\r$\n$\r$\nSe o Hub Manager estiver aberto, feche-o antes de continuar."
+  !define MUI_WELCOMEPAGE_TITLE "Hub Manager"
+  !define MUI_WELCOMEPAGE_TEXT "Seu dia a dia com WinThor num lugar só: ambiente, Karaf, banco de dados, deploy OSGi e qualidade.$\r$\n$\r$\n•  Atalhos na Área de Trabalho e no Iniciar$\r$\n•  Atualização automática pelo app$\r$\n•  Seus dados são mantidos ao atualizar$\r$\n$\r$\nFeche o Hub Manager antes de continuar."
   !insertmacro MUI_PAGE_WELCOME
 !macroend
 
@@ -129,7 +149,7 @@ FunctionEnd
     !define MUI_FINISHPAGE_RUN_FUNCTION "StartApp"
     !define MUI_FINISHPAGE_RUN_TEXT "Abrir o Hub Manager agora"
   !endif
-  !define MUI_FINISHPAGE_TITLE "Hub Manager instalado"
-  !define MUI_FINISHPAGE_TEXT "Na primeira abertura, uma configuração rápida detecta seus caminhos (projetos, Karaf, IDE) e liga só os módulos que você usa.$\r$\n$\r$\nAtalhos criados na Área de Trabalho e no Menu Iniciar."
+  !define MUI_FINISHPAGE_TITLE "Tudo pronto"
+  !define MUI_FINISHPAGE_TEXT "Na primeira abertura, uma configuração rápida detecta seus caminhos e liga só os módulos que você usa.$\r$\n$\r$\nO servidor MCP para Copilot e Claude Code já vem instalado: veja Central de Ajuda > Integração e MCP."
   !insertmacro MUI_PAGE_FINISH
 !macroend

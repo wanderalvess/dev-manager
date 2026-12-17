@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Alterado
+- **Instalador mais moderno e sem texto cortado**: as telas opcionais (Oracle Instant Client e Assistente de IA) foram refeitas com título em destaque e alturas que comportam o texto em pt-BR; boas-vindas e conclusão ficaram mais curtas; o `&` de "IA & LLM" não vira mais sublinhado. A lateral e o cabeçalho ganharam degradê escuro com brilho laranja, a frase de apresentação e a versão do app.
+
 ## [1.103.1] - 2026-12-17
 ### Adicionado
 - **Guia do MCP na Central de Ajuda** (Integração & MCP): como usar no dia a dia, quando o Hub precisa estar aberto (só para traces APM e Percurso do lote) e o que conferir quando nenhuma ferramenta aparece na IDE.
