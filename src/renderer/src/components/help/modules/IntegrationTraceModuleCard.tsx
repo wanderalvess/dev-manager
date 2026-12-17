@@ -54,7 +54,7 @@ export const IntegrationTraceModuleCard: React.FC<ModuleCardProps> = ({ onNaviga
       </span>
       <span>
         <strong>Percurso do lote:</strong> uma vista animada mostra o lote andando até as lojas e parando onde quebrou, com{' '}
-        <em>Replay</em>, <em>Vista 3D</em> e clique em cada loja para ver os erros. Enquanto as lojas ainda baixam, o{' '}
+        <em>Replay</em> e clique em cada loja para ver os erros. Enquanto as lojas ainda baixam, o{' '}
         <em>modo ao vivo</em> reconsulta o PDVSync a cada 15 s até a chegada terminar.
       </span>
       <span>

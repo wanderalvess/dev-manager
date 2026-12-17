@@ -53,9 +53,9 @@ export interface TraceAnimationModel {
 export const MAX_VISIBLE_STORES = 6;
 /**
  * Cena em pixels fixos (não escala com a coluna, para o texto não encolher): cartões dos sistemas com 140 px,
- * centrados em 90, 274 e 458, e as lojas a partir de x = 596. A borda direita do PDVSync (528) é onde os ramos nascem.
+ * centrados em 90, 274 e 458, e as lojas (132 px, ícone e status) a partir de x = 596. A borda direita do PDVSync (528) é onde os ramos nascem.
  */
-export const SCENE = { width: 720, height: 270, nodeY: 135, nodeWidth: 140, endpointX: 596, endpointWidth: 112, branchFromX: 528 } as const;
+export const SCENE = { width: 740, height: 270, nodeY: 135, nodeWidth: 140, endpointX: 596, endpointWidth: 132, branchFromX: 528 } as const;
 
 /** Onde o lote está em cada passo: WinThor, a meio caminho, WSH, a meio caminho e PDVSync (três passos lá dentro). */
 export const STEP_POSITIONS: readonly Point[] = [
