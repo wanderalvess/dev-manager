@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Camera, ChevronDown, ClipboardList, FileText, ListPlus, MousePointerClick, FolderOpen, ImagePlus, NotebookPen, Play, Presentation, Save, Send, SlidersHorizontal, Square, Trash2, Video } from 'lucide-react';
-import { RESULT_LABEL, guessJiraKey, zephyrKeyKind, parseHttpRequestText, summarizeEvidence, type EvidenceJiraIssue, type EvidenceKind, type EvidenceReportLayout, type EvidenceResult, type EvidenceSession } from '../../../shared/evidenceTypes';
+import { ArrowLeft, Camera, ChevronDown, ClipboardList, Database, FileText, Globe, ListPlus, MousePointerClick, FolderOpen, ImagePlus, NotebookPen, Play, Presentation, Save, Send, SlidersHorizontal, Square, Trash2, Video } from 'lucide-react';
+import { RESULT_LABEL, guessJiraKey, zephyrKeyKind, parseHttpRequestText, summarizeEvidence, type EvidenceBlockKind, type EvidenceJiraIssue, type EvidenceKind, type EvidenceReportLayout, type EvidenceResult, type EvidenceSession } from '../../../shared/evidenceTypes';
 import type { ApiSuggestion } from '../components/evidence/StepBlocks';
 import type { EvidenceCaseStep, ZephyrCaseImport, ZephyrCycleImport } from '../../../shared/evidenceCaseSteps';
 import { CaseStepsModal } from '../components/evidence/CaseStepsModal';
@@ -14,13 +14,8 @@ import { PrDescriptionModal } from '../components/evidence/PrDescriptionModal';
 import { ReplaySettingsModal } from '../components/evidence/ReplaySettingsModal';
 import { ReportCustomizeModal } from '../components/evidence/ReportCustomizeModal';
 import { SessionDetails } from '../components/evidence/SessionDetails';
-import { StepCard, type AfterCaptureMode } from '../components/evidence/StepCard';
-
-const AFTER_CAPTURE_OPTIONS: { value: AfterCaptureMode; label: string }[] = [
-  { value: 'ask', label: 'Oferecer API/SQL após cada print' },
-  { value: 'api', label: 'Abrir a prova de API direto' },
-  { value: 'off', label: 'Não oferecer prova extra' }
-];
+import { StepCard } from '../components/evidence/StepCard';
+import { AFTER_CAPTURE_OPTIONS, type AfterCaptureMode } from '../utils/evidenceAfterCapture';
 import { QualityPageShell } from '../components/quality/page/QualityPageShell';
 import { useEvidence } from '../hooks/evidence/useEvidence';
 import { EVIDENCE_VIDEO_QUALITY_OPTIONS, type EvidenceVideoQuality } from '../utils/evidenceCapture';
@@ -325,6 +320,17 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
     };
   }, [isActive]);
 
+  // Prova pedida pela barra ("Prova de API"/"Prova de banco"): vai para o último passo, ou para um passo novo se ainda não há nenhum.
+  const [proofRequest, setProofRequest] = useState<{ kinds: EvidenceBlockKind[]; n: number; stepId: string | null } | null>(null);
+  const requestProof = async (kind: EvidenceBlockKind) => {
+    if (!session) return;
+    const last = session.steps[session.steps.length - 1];
+    if (last) return setProofRequest({ kinds: [kind], n: Date.now(), stepId: last.id });
+    await ev.addNote(stepTitle);
+    setStepTitle('');
+    setProofRequest({ kinds: [kind], n: Date.now(), stepId: null });
+  };
+
   const changeAfterCapture = (mode: AfterCaptureMode) => {
     setAfterCapture(mode);
     void window.electronAPI.saveSettings({ evidenceAfterCapture: mode });
@@ -468,6 +474,12 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                         void ev.addImages(files);
                       }}
                     />
+                    <button type="button" className={BTN_SM} disabled={ev.busy} title="Chama uma API e anexa a resposta ao último passo (ou cria um passo se ainda não houver)" onClick={() => void requestProof('api')}>
+                      <Globe className="w-3.5 h-3.5" /> Prova de API
+                    </button>
+                    <button type="button" className={BTN_SM} disabled={ev.busy} title="Consulta o banco e anexa o resultado ao último passo (ou cria um passo se ainda não houver)" onClick={() => void requestProof('sql')}>
+                      <Database className="w-3.5 h-3.5" /> Prova de banco
+                    </button>
                     {qa && (
                       <button type="button" className={BTN_SM} disabled={ev.busy} title="Cola os passos de um caso de teste (Zephyr ou lista) e cria um passo para cada um, com dados de teste e resultado esperado" onClick={() => setCaseSteps(true)}>
                         <ListPlus className="w-3.5 h-3.5" /> Passos do caso
@@ -508,10 +520,10 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                       </>
                     )}
                     <div className="ml-auto flex items-center gap-2">
-                      <label className="text-xs text-muted-foreground" htmlFor="evidence-after-capture" title="O que o Hub sugere logo depois de tirar um print">
-                        Depois do print
+                      <label className="text-xs text-muted-foreground" htmlFor="evidence-after-capture" title="O que o Hub abre ou sugere logo depois de um print ou vídeo: prova por API, por banco, pelos dois ou só a mídia">
+                        Provar também com
                       </label>
-                      <select id="evidence-after-capture" className={`${INPUT} !h-8 !text-xs w-[230px]`} value={afterCapture} onChange={(e) => changeAfterCapture(e.target.value as AfterCaptureMode)}>
+                      <select id="evidence-after-capture" className={`${INPUT} !h-8 !text-xs w-[260px]`} title={AFTER_CAPTURE_OPTIONS.find((o) => o.value === afterCapture)?.hint} value={afterCapture} onChange={(e) => changeAfterCapture(e.target.value as AfterCaptureMode)}>
                         {AFTER_CAPTURE_OPTIONS.map((o) => (
                           <option key={o.value} value={o.value}>
                             {o.label}
@@ -571,6 +583,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     index={i}
                     sessionId={session.id}
                     afterCapture={afterCapture}
+                    proofRequest={proofRequest && (proofRequest.stepId === step.id || (proofRequest.stepId === null && ev.freshStepId === step.id)) ? proofRequest : undefined}
                     fresh={ev.freshStepId === step.id}
                     suppressPrompt={ev.recordingClicks}
                     suggestion={suggestion}

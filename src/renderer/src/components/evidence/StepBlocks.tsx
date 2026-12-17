@@ -44,6 +44,8 @@ export interface ApiSuggestion {
 /** Pedido para abrir o compositor já no tipo escolhido (n muda a cada pedido, para reabrir mesmo no mesmo tipo). */
 export interface ComposeRequest {
   kind: EvidenceBlockKind;
+  /** Provas a abrir depois desta, uma de cada vez, só quando a anterior for anexada (cancelar encerra a fila). */
+  then?: EvidenceBlockKind[];
   n: number;
 }
 
@@ -204,7 +206,7 @@ const BlockCard: React.FC<{
 };
 
 /** Formulário para registrar uma prova nova: executa pelo app (API/SQL) ou cria em branco para colar do Postman/SQL externo. */
-const Composer: React.FC<{ api: StepBlocksApi; onClose: () => void; initialPhase: EvidencePhase; initialKind: EvidenceBlockKind; suggestion?: ApiSuggestion }> = ({
+const Composer: React.FC<{ api: StepBlocksApi; onClose: (added?: boolean) => void; initialPhase: EvidencePhase; initialKind: EvidenceBlockKind; suggestion?: ApiSuggestion }> = ({
   api,
   onClose,
   initialPhase,
@@ -287,7 +289,7 @@ const Composer: React.FC<{ api: StepBlocksApi; onClose: () => void; initialPhase
 
   const finish = (fields: BlockResult) => {
     void api.addBlock({ kind, phase, title: title || undefined, checks: checks.trim() || undefined, ...fields });
-    onClose();
+    onClose(true);
   };
 
   const execute = async () => {
@@ -421,7 +423,7 @@ const Composer: React.FC<{ api: StepBlocksApi; onClose: () => void; initialPhase
         <button type="button" className={BTN} disabled={busy || !canRegister} onClick={registerOnly}>
           <Plus className="w-3.5 h-3.5" /> {kind === 'text' ? 'Anexar ao passo' : 'Só anexar (vou colar o resultado)'}
         </button>
-        <button type="button" className={BTN} onClick={onClose}>
+        <button type="button" className={BTN} onClick={() => onClose(false)}>
           Cancelar
         </button>
       </div>
@@ -438,13 +440,27 @@ export const StepBlocks: React.FC<{ blocks: EvidenceBlock[] | undefined; api: St
   const [composing, setComposing] = useState(false);
   const [composeKind, setComposeKind] = useState<EvidenceBlockKind>('api');
   const [composeKey, setComposeKey] = useState(0);
+  // Provas que ainda abrem depois da atual (modo "API e banco"): cada anexo abre a próxima, cancelar descarta o resto.
+  const [queue, setQueue] = useState<EvidenceBlockKind[]>([]);
 
   useEffect(() => {
     if (!openRequest) return;
     setComposeKind(openRequest.kind);
     setComposeKey(openRequest.n);
+    setQueue(openRequest.then ?? []);
     setComposing(true);
   }, [openRequest]);
+
+  const closeComposer = (added?: boolean) => {
+    const [next, ...rest] = queue;
+    setQueue(added ? rest : []);
+    if (added && next) {
+      setComposeKind(next);
+      setComposeKey((n) => n + 1);
+      return;
+    }
+    setComposing(false);
+  };
 
   const [rerunId, setRerunId] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -503,7 +519,7 @@ export const StepBlocks: React.FC<{ blocks: EvidenceBlock[] | undefined; api: St
       })}
       {error && <p className="text-xs text-red-600">{error}</p>}
       {composing ? (
-        <Composer key={composeKey} api={api} initialPhase={hasBefore ? 'after' : 'single'} initialKind={composeKind} suggestion={suggestion} onClose={() => setComposing(false)} />
+        <Composer key={composeKey} api={api} initialPhase={hasBefore ? 'after' : 'single'} initialKind={composeKind} suggestion={suggestion} onClose={closeComposer} />
       ) : (
         <div className="flex flex-wrap gap-1.5">
           {(Object.keys(BLOCK_KIND_LABEL) as EvidenceBlockKind[]).map((k) => {

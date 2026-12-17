@@ -8,6 +8,11 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 ### Alterado
 - **Instalador mais moderno e sem texto cortado**: as telas opcionais (Oracle Instant Client e Assistente de IA) foram refeitas com título em destaque e alturas que comportam o texto em pt-BR; boas-vindas e conclusão ficaram mais curtas; o `&` de "IA & LLM" não vira mais sublinhado. Boas-vindas, conclusão e o cabeçalho das telas internas agora usam o tema escuro do app (fundo contínuo com a lateral, título grande em Segoe UI, brilho laranja), com a frase de apresentação e a versão na lateral.
 
+## [1.104.0] - 2026-12-17
+### Adicionado
+- **Evidências: prova com API, banco ou os dois, além de print e vídeo**: a barra da evidência ganhou **Prova de API** e **Prova de banco**, que anexam ao último passo (ou criam um passo, se ainda não houver). Dá para combinar print, vídeo, API e SQL clicando na ordem que quiser.
+- **Evidências: seletor "Provar também com"** (antes "Depois do print"; também em Configurações → Qualidade → Evidências): além de convidar ou não sugerir nada, agora abre direto a prova de API, a consulta ao banco, ou API e banco em sequência, logo depois de um print ou vídeo.
+
 ## [1.103.1] - 2026-12-17
 ### Adicionado
 - **Guia do MCP na Central de Ajuda** (Integração & MCP): como usar no dia a dia, quando o Hub precisa estar aberto (só para traces APM e Percurso do lote) e o que conferir quando nenhuma ferramenta aparece na IDE.
