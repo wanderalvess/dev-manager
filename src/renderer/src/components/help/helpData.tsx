@@ -860,6 +860,47 @@ export function getFaqList({
       )
     },
     {
+      id: 'mcp-guia-uso',
+      question: 'Guia do MCP: como usar no dia a dia e preciso deixar o Hub aberto?',
+      category: 'Integração & MCP',
+      tags: ['mcp', 'guia', 'hub aberto', 'app aberto', 'ferramentas', 'não aparece', 'copilot', 'vscode', 'intellij', 'claude', 'apm', 'stdio'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
+            <span className="font-semibold text-foreground block text-xs text-primary">Preciso deixar o Hub aberto?</span>
+            <p>
+              <strong className="text-foreground">Na maioria das ferramentas, não.</strong> A IDE inicia o servidor sozinha, em segundo plano, quando você abre o chat do assistente (o launcher roda o <code className="font-mono text-primary">Hub Manager.exe</code> só como motor, sem abrir janela) e o encerra junto com a IDE. Ele lê as mesmas configurações do app (<code className="font-mono text-primary">%APPDATA%\dev-manager</code>), então conexões de banco, Jira, caminhos e demais dados precisam ter sido salvos antes pelo Hub.
+            </p>
+            <p>
+              <strong className="text-foreground">Exceção: traces (APM) e Percurso do lote.</strong> As ferramentas <code className="font-mono text-primary">apm_*</code> e as de trace de integração consultam o receptor OpenTelemetry, que vive no app desktop (ou no <code className="font-mono text-primary">npm run server</code>). Com o Hub fechado elas respondem <em>"Nenhum receptor APM do Hub Manager está ativo"</em>: abra o Hub e deixe o receptor ligado para receber os spans.
+            </p>
+          </div>
+
+          <div className="pt-2 border-t border-border/50">
+            <span className="font-semibold text-foreground block text-xs text-primary mb-1">Passo a passo</span>
+            <ol className="list-decimal pl-4 space-y-1">
+              <li>Instale o Hub pelo <strong className="text-foreground">Setup</strong> (versão 1.102.1 ou mais nova). O MCP já vem em <code className="font-mono text-primary">resources\mcp</code>, dentro da pasta do app; a versão portátil não serve.</li>
+              <li>Registre o servidor: no Claude Code, use o comando da pergunta anterior; no VS Code/Copilot e no IntelliJ, aponte o <code className="font-mono text-primary">mcp.json</code> para <code className="font-mono text-primary">cmd /c</code> + o caminho do <code className="font-mono text-primary">dev-manager-mcp.cmd</code>.</li>
+              <li><strong className="text-foreground">Reinicie a IDE</strong> e, no Copilot, abra o chat em modo <strong className="text-foreground">Agent</strong> (no modo Ask/Chat simples as ferramentas não são usadas).</li>
+              <li>Confira se conectou: no Claude Code, <code className="font-mono text-primary">/mcp</code>; no VS Code, o ícone de ferramentas do chat ou <em>MCP: List Servers</em>; no IntelliJ, a lista de ferramentas do chat. Deve aparecer <code className="font-mono text-primary">dev-manager</code> com {MCP_TOOL_COUNT} tools.</li>
+              <li>Peça em linguagem natural, por exemplo: <em>"Compile o projeto X com Maven e confira se os bundles subiram"</em> ou <em>"Mostre os traces com erro dos últimos 15 minutos"</em> (este último com o Hub aberto).</li>
+            </ol>
+          </div>
+
+          <div className="pt-2 border-t border-border/50">
+            <span className="font-semibold text-foreground block text-xs text-primary mb-1">Não aparece nenhuma ferramenta do Hub?</span>
+            <ul className="list-disc pl-4 space-y-1">
+              <li>O caminho do <code className="font-mono text-primary">.cmd</code> no <code className="font-mono text-primary">mcp.json</code> não existe. Teste no Prompt de Comando: <code className="font-mono text-primary">"%LOCALAPPDATA%\Programs\Hub Manager\resources\mcp\dev-manager-mcp.cmd"</code>. Deve ficar parado e mostrar só <em>"Servidor conectado via stdio"</em>; Ctrl+C sai.</li>
+              <li>Caminho antigo (<code className="font-mono text-primary">C:\DevManager\mcp</code> ou <code className="font-mono text-primary">tsx src/mcp/index.ts</code>) de uma instalação anterior: troque pelo caminho novo.</li>
+              <li>No VS Code a chave raiz do JSON é <code className="font-mono text-primary">servers</code>; no Claude Code e no Antigravity é <code className="font-mono text-primary">mcpServers</code>.</li>
+              <li>A IDE não foi reiniciada depois de editar o arquivo, ou o Copilot não está em modo Agent.</li>
+              <li>Hub instalado antes da 1.102.1: não traz o MCP embutido. Atualize pelo Setup.</li>
+            </ul>
+          </div>
+        </div>
+      )
+    },
+    {
       id: 'mcp-intellij-setup',
       question: 'Como configurar e conectar o servidor MCP no IntelliJ IDEA (GitHub Copilot e JetBrains AI)?',
       category: 'Integração & MCP',
