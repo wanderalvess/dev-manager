@@ -4,7 +4,7 @@ import type {
   RoutineBackupEntry
 } from '../../../shared/types';
 
-export type CcwModalTab = 'download' | 'file' | 'catalog' | 'rollback' | 'batch';
+export type CcwModalTab = 'download' | 'azure' | 'file' | 'catalog' | 'rollback' | 'batch';
 
 export const DEFAULT_CCW_APP_PATH = 'C:\\Winthor\\Prod';
 
@@ -61,6 +61,33 @@ export function filterCatalogItems(items: CcwCatalogItem[], search: string): Ccw
       item.moduloDesc.toLowerCase().includes(q) ||
       (item.versaoCorrente && item.versaoCorrente.includes(q))
   );
+}
+
+export type AzureStageTone = 'success' | 'warning' | 'danger' | 'muted';
+
+/** Cor do estágio de uma release: concluído, parcial, rejeitado/cancelado ou ainda sem deploy. */
+export function azureStageTone(status: string): AzureStageTone {
+  switch (status) {
+    case 'succeeded':
+      return 'success';
+    case 'partiallySucceeded':
+      return 'warning';
+    case 'rejected':
+    case 'canceled':
+    case 'failed':
+      return 'danger';
+    default:
+      return 'muted';
+  }
+}
+
+/** Data de liberação de uma build do Azure (ISO) no formato brasileiro; vazio se ausente ou inválida. */
+export function formatAzureBuildDate(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 /** Último segmento de um caminho, aceitando separadores \ e /. */

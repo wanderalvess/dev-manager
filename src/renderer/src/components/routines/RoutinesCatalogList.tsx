@@ -34,6 +34,7 @@ export const RoutinesCatalogList: React.FC<RoutinesCatalogListProps> = ({
       onToggleFavorite={() => onToggleFavorite(routine.id)}
       onLaunch={() => onLaunch(routine)}
       onUpdateCcw={() => onOpenCcwModal(routine.name, 'download')}
+      onUpdateAzure={() => onOpenCcwModal(routine.name, 'azure')}
       onRollback={() => onOpenCcwModal(routine.name, 'rollback')}
       isRunning={runningId === routine.id}
     />

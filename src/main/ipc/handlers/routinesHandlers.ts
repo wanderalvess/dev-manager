@@ -1,5 +1,5 @@
 import { ipcMain } from 'electron';
-import { RoutineDownloadRequest, BatchRoutineDownloadRequest } from '../../../shared/types';
+import { RoutineDownloadRequest, BatchRoutineDownloadRequest, AzureRoutineInstallRequest } from '../../../shared/types';
 import { safeSend } from '../../utils/ipcSend';
 import type { IpcContext } from '../ipcContext';
 
@@ -37,6 +37,14 @@ export function registerRoutinesHandlers(ctx: IpcContext): void {
 
   ipcMain.handle('routines:download-ccw', async (_, req: RoutineDownloadRequest) => {
     return routinesService.downloadAndInstallRoutine(req);
+  });
+
+  ipcMain.handle('routines:azure-list-builds', async (_, routineCodeOrName: string, top?: number) => {
+    return routinesService.listAzureRoutineBuilds(routineCodeOrName, top);
+  });
+
+  ipcMain.handle('routines:azure-install', async (_, req: AzureRoutineInstallRequest) => {
+    return routinesService.installRoutineFromAzure(req);
   });
 
   ipcMain.handle(

@@ -949,6 +949,9 @@ export class ConfigService {
       if (typeof parsed.karafUser === 'string') merged.karafUser = parsed.karafUser;
       if (typeof parsed.karafPass === 'string' && parsed.karafPass) merged.karafPass = parsed.karafPass;
       if (typeof parsed.azureDevOpsToken === 'string' && parsed.azureDevOpsToken) merged.azureDevOpsToken = parsed.azureDevOpsToken;
+      if (typeof parsed.azureRoutinesOrg === 'string') merged.azureRoutinesOrg = parsed.azureRoutinesOrg;
+      if (typeof parsed.azureRoutinesProject === 'string') merged.azureRoutinesProject = parsed.azureRoutinesProject;
+      if (typeof parsed.pdvCompiladosPath === 'string') merged.pdvCompiladosPath = parsed.pdvCompiladosPath;
 
       if (parsed.integrationCredentials && typeof parsed.integrationCredentials === 'object') {
         merged.integrationCredentials = preserveIntegrationCredentials(parsed.integrationCredentials, current.integrationCredentials);

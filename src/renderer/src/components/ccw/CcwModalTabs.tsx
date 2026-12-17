@@ -1,5 +1,5 @@
 import React from 'react';
-import { DownloadCloud, FileUp, Globe, RotateCcw, Layers } from 'lucide-react';
+import { DownloadCloud, Cloud, FileUp, Globe, RotateCcw, Layers } from 'lucide-react';
 import type { CcwModalTab } from '../../utils/ccwModalUtils';
 
 interface CcwModalTabsProps {
@@ -14,6 +14,7 @@ const TABS: {
   activeIconClass: string;
 }[] = [
   { id: 'download', label: 'Download CCW', Icon: DownloadCloud, activeIconClass: 'text-primary' },
+  { id: 'azure', label: 'Azure (versão liberada)', Icon: Cloud, activeIconClass: 'text-info' },
   { id: 'file', label: 'Arquivo Local', Icon: FileUp, activeIconClass: 'text-primary' },
   { id: 'catalog', label: 'Árvore CCW', Icon: Globe, activeIconClass: 'text-primary' },
   { id: 'rollback', label: 'Histórico & Rollback', Icon: RotateCcw, activeIconClass: 'text-warning' },

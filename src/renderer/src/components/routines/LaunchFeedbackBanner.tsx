@@ -4,10 +4,8 @@ import { LaunchFeedback, getLaunchFeedbackTitle } from '../../utils/routinesPage
 
 interface LaunchFeedbackBannerProps {
   feedback: LaunchFeedback;
-  isStartingKaraf: boolean;
   onNavigateToEnv?: () => void;
   onNavigateToSettings?: () => void;
-  onStartKaraf: () => void;
   onLaunchDirect: () => void;
   onClose: () => void;
 }
@@ -15,10 +13,8 @@ interface LaunchFeedbackBannerProps {
 // Banner de feedback de execução de rotina
 export const LaunchFeedbackBanner: React.FC<LaunchFeedbackBannerProps> = ({
   feedback,
-  isStartingKaraf,
   onNavigateToEnv,
   onNavigateToSettings,
-  onStartKaraf,
   onLaunchDirect,
   onClose
 }) => (
@@ -46,18 +42,9 @@ export const LaunchFeedbackBanner: React.FC<LaunchFeedbackBannerProps> = ({
                   className="px-2.5 py-1 bg-warning/20 hover:bg-warning/30 rounded-lg text-2xs font-bold text-warning flex items-center gap-1.5 transition-all cursor-pointer"
                 >
                   <Terminal className="w-3 h-3" />
-                  <span>Ir para Ambiente Dev &amp; Iniciar Karaf (Alt+1)</span>
+                  <span>Ir para Ambiente Dev (Alt+1)</span>
                 </button>
               )}
-              <button
-                type="button"
-                onClick={onStartKaraf}
-                disabled={isStartingKaraf}
-                className="px-2.5 py-1 bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg text-2xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
-              >
-                <Play className="w-3 h-3 fill-current" />
-                <span>{isStartingKaraf ? 'Iniciando Karaf...' : 'Iniciar Karaf Agora'}</span>
-              </button>
               <button
                 type="button"
                 onClick={onLaunchDirect}

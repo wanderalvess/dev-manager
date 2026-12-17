@@ -11,6 +11,8 @@ import type {
   BatchRoutineItemProgress,
   BatchRoutineDownloadResult,
   CcwCatalogResponse,
+  AzureRoutineBuildsResult,
+  AzureRoutineInstallRequest,
   KarafWtaStatusResult,
   RoutineDependenciesResult,
   RoutineDependenciesUpdateResult
@@ -64,6 +66,19 @@ export function createRoutinesApi({ apiFetch, wsManager }: BridgeDeps) {
 
     downloadCcwRoutine: async (req: RoutineDownloadRequest): Promise<RoutineDownloadResult> => {
       return apiFetch('/api/routines/download-ccw', {
+        method: 'POST',
+        body: JSON.stringify(req)
+      });
+    },
+
+    listAzureRoutineBuilds: async (routineCodeOrName: string, top?: number): Promise<AzureRoutineBuildsResult> => {
+      const params = new URLSearchParams({ routine: routineCodeOrName });
+      if (top) params.set('top', String(top));
+      return apiFetch(`/api/routines/azure/builds?${params.toString()}`);
+    },
+
+    installAzureRoutine: async (req: AzureRoutineInstallRequest): Promise<RoutineDownloadResult> => {
+      return apiFetch('/api/routines/azure/install', {
         method: 'POST',
         body: JSON.stringify(req)
       });

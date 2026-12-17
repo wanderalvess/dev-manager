@@ -50,9 +50,7 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({
     karafStatus,
     setKarafStatus,
     isCheckingKaraf,
-    isStartingKaraf,
-    checkKaraf,
-    handleStartEmbeddedKaraf
+    checkKaraf
   } = useKarafStatus();
   const { routines, isLoading, loadRoutines, handleToggleFavorite } = useRoutinesCatalog(checkKaraf);
   const {
@@ -99,10 +97,8 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({
       {shouldShowKarafWarningBanner(karafStatus, winthorStartActive) && (
         <KarafWarningBanner
           karafStatus={karafStatus}
-          isStartingKaraf={isStartingKaraf}
           isCheckingKaraf={isCheckingKaraf}
           onNavigateToEnv={onNavigateToEnv}
-          onStartKaraf={handleStartEmbeddedKaraf}
           onCheckKaraf={checkKaraf}
         />
       )}
@@ -110,10 +106,8 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({
       {launchFeedback && (
         <LaunchFeedbackBanner
           feedback={launchFeedback}
-          isStartingKaraf={isStartingKaraf}
           onNavigateToEnv={onNavigateToEnv}
           onNavigateToSettings={onNavigateToSettings}
-          onStartKaraf={handleStartEmbeddedKaraf}
           onLaunchDirect={() => handleLaunchRoutine(launchFeedback.routine, true)}
           onClose={() => setLaunchFeedback(null)}
         />

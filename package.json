@@ -1,6 +1,6 @@
 {
   "name": "hub-manager",
-  "version": "1.104.2",
+  "version": "1.105.0",
   "type": "module",
   "description": "Central Integrada de Operação, Desenvolvimento e Qualidade",
   "main": "dist-electron/main/index.js",

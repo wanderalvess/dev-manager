@@ -521,7 +521,7 @@ export function getFaqList({
                 Com a sessão autenticada, envia os parâmetros para o serviço local do WinThor Start (<code className="font-mono text-primary">:9195</code>), que abre a rotina já logada no ERP.
               </li>
               <li>
-                <strong className="text-warning">Quando o Karaf não está em execução:</strong> a chamada ao WTA falha por conexão recusada. Sem a sessão do Karaf, a rotina não consegue autenticar e apresenta erro de inicialização.
+                <strong className="text-warning">Quando o WTA não está respondendo:</strong> a chamada ao WTA falha por conexão recusada. Sem o token da sessão, a rotina não consegue autenticar e apresenta erro de inicialização. O WinThor Start só precisa do WTA iniciado e respondendo para gerar esse token.
               </li>
             </ol>
             <p className="pt-1.5 border-t border-border/50">
@@ -558,6 +558,9 @@ export function getFaqList({
               </li>
               <li>
                 <strong className="text-foreground">Suporte a ZIP e EXE:</strong> Caso a CCW retorne um pacote ZIP compactado, o Hub Manager extrai os binários transparentemente sem requerer ferramentas externas.
+              </li>
+              <li>
+                <strong className="text-foreground">Azure DevOps (versão liberada):</strong> A aba <strong>Azure</strong> baixa direto do Azure DevOps. Ela lista as versões liberadas pelo desenvolvedor (a CCW não informa isso): as <em>releases</em> com algum estágio da CCW concluído (Suporte, Corrente, Produção) e as builds do pipeline <code className="font-mono text-primary">PCSIS&lt;código&gt;</code>. Você escolhe uma ou digita a versão da issue. Rotinas comuns vão como <code className="font-mono text-primary">PCSIS&lt;código&gt;.PC</code> para <code className="font-mono text-primary">Prod\MOD-&lt;módulo&gt;</code>; a 2075 é extraída em <code className="font-mono text-primary">MOD-020</code> e a 2030 (PDV, pipeline <code className="font-mono text-primary">PCINF2030MG</code>) na pasta de compilados do WinVarejo. Configure o PAT (escopos Build: Read e, para as releases, Release: Read) em Configurações → Azure; a organização padrão é totvstfs.
               </li>
               <li>
                 <strong className="text-foreground">Instalação Local ou Árvore CCW:</strong> Você também pode instalar arquivos <code className="font-mono text-primary">.exe</code> ou <code className="font-mono text-primary">.zip</code> baixados manualmente ou explorar a árvore oficial com cookie de sessão.
@@ -709,10 +712,10 @@ export function getFaqList({
             <span className="font-semibold text-foreground block pt-1 text-xs text-primary">Arquivos gerados na pasta release/:</span>
             <ul className="list-disc pl-4 space-y-1">
               <li>
-                <strong className="text-foreground">Hub Manager {appInfo?.appVersion || '1.104.2'}.exe (Portátil):</strong> Não precisa instalar. Basta clicar duas vezes e usar. Ideal para rodar de pendrives ou pastas de rede.
+                <strong className="text-foreground">Hub Manager {appInfo?.appVersion || '1.105.0'}.exe (Portátil):</strong> Não precisa instalar. Basta clicar duas vezes e usar. Ideal para rodar de pendrives ou pastas de rede.
               </li>
               <li>
-                <strong className="text-foreground">Hub Manager Setup {appInfo?.appVersion || '1.104.2'}.exe (Instalador):</strong> Instalador assistido (NSIS) que cria atalhos no Desktop e Menu Iniciar.
+                <strong className="text-foreground">Hub Manager Setup {appInfo?.appVersion || '1.105.0'}.exe (Instalador):</strong> Instalador assistido (NSIS) que cria atalhos no Desktop e Menu Iniciar.
               </li>
               <li>
                 <strong className="text-foreground">LEIA-ME.txt, instalar-extras.cmd e mcp\\:</strong> guia do usuário com os links dos downloads opcionais, script que instala o modelo do RAG e o Oracle Instant Client colocados na pasta, e o servidor MCP pronto para uso. Para regenerar só esses arquivos: <code className="font-mono text-primary">npm run release:folder</code>.
@@ -1447,7 +1450,7 @@ export function getFaqList({
             <span className="font-semibold text-foreground block text-xs text-primary">Como acessar e navegar:</span>
             <ul className="list-disc pl-4 space-y-1.5">
               <li>
-                <strong className="text-foreground">Badge no Header:</strong> Clique diretamente na etiqueta de versão (<code className="font-mono text-primary font-bold">v{appInfo?.appVersion || '1.104.2'}</code>) no topo esquerdo do Hub para abrir o modal.
+                <strong className="text-foreground">Badge no Header:</strong> Clique diretamente na etiqueta de versão (<code className="font-mono text-primary font-bold">v{appInfo?.appVersion || '1.105.0'}</code>) no topo esquerdo do Hub para abrir o modal.
               </li>
               <li>
                 <strong className="text-foreground">Navegação entre releases:</strong> No cabeçalho do modal, utilize os botões rápidos <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold">&lt;</kbd> e <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold">&gt;</kbd> (ou os atalhos <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold">Alt + ←</kbd> e <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold">Alt + →</kbd>) para folhear versão a versão.

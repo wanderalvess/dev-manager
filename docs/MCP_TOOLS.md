@@ -1,6 +1,6 @@
 # Documentação das Ferramentas MCP (Model Context Protocol)
 
-O Hub Manager expõe **197 ferramentas (tools)** através de seu servidor MCP embutido. Estas ferramentas permitem que assistentes de Inteligência Artificial (como o próprio Antigravity ou outras IAs conectadas via MCP) leiam contextos, executem automações e gerenciem o ambiente local de desenvolvimento no Windows.
+O Hub Manager expõe **199 ferramentas (tools)** através de seu servidor MCP embutido. Estas ferramentas permitem que assistentes de Inteligência Artificial (como o próprio Antigravity ou outras IAs conectadas via MCP) leiam contextos, executem automações e gerenciem o ambiente local de desenvolvimento no Windows.
 
 Abaixo, as ferramentas estão categorizadas por domínio, para ajudar você a entender o que a IA pode fazer e como você pode pedir (exemplos de prompts).
 
@@ -208,6 +208,8 @@ Rotinas (.EXE/.PC) descobertas no catálogo local, atualização direta da Centr
 *   **`routines_launch` / `routines_launch_mapped`**: Executa uma rotina pelo caminho completo do arquivo (suportando WinThor Start autenticado ou execução direta com `forceDirect`), ou um programa mapeado manualmente pelo id.
 *   **`routines_toggle_favorite`**: Marca ou desmarca uma rotina como favorita.
 *   **`routines_download_ccw_routine`**: Baixa uma rotina oficial diretamente da Central de Controle WinThor (CCW), descompacta caso venha em ZIP, cria backup `.bak` preventivo com timestamp se o arquivo já existir e grava na pasta do módulo em `Prod`.
+*   **`routines_list_azure_builds`**: Lista as versões liberadas de uma rotina no Azure DevOps: as **releases** com algum estágio concluído (estágios da CCW: Suporte, Corrente, Produção; cada uma traz o `buildId`) e as builds concluídas com sucesso do pipeline `PCSIS<código>` (PDV: `PCINF2030MG`). Mostra também o destino da rotina (WinThor ou PDV). É a forma de saber qual versão o desenvolvedor liberou, o que a CCW não informa. Requer o PAT em Configurações → Azure (escopo Build: Read e, para as releases, Release: Read); a organização padrão é `totvstfs`.
+*   **`routines_install_azure_routine`**: Baixa do Azure DevOps a versão informada (`version`, o número da build) e instala: `PCSIS<código>.PC` em `Prod\MOD-<código ÷ 100, 3 dígitos>`; a rotina 2075 é extraída em `Prod\MOD-020` e a 2030 (PDV) na pasta de compilados do WinVarejo. Cria backup `.bak` do que for substituído. Destrutiva: o cliente MCP pede confirmação.
 *   **`routines_install_local_file`**: Instala um executável ou pacote ZIP a partir de um arquivo local na máquina diretamente para o diretório de destino sob `Prod`, com criação preventiva de backup `.bak`.
 *   **`routines_get_ccw_catalog`**: Consulta a árvore completa oficial de módulos e rotinas disponibilizada pela Central de Controle do WinThor (requer cookie de sessão CCW).
 *   **`routines_get_ccw_download_link`**: Gera a URL direta oficial de download da CCW para uma rotina e versão específica do WinThor.
@@ -404,8 +406,8 @@ Mesma lógica da aba **Atualizar WSH** do Hub: baixa o instalador oficial da TOT
 O servidor MCP roda via stdio com o mesmo poder do Cockpit na sua máquina, então ele ajuda o cliente a pedir confirmação antes do que é perigoso:
 
 *   **Anotações de risco**: toda tool declara `readOnlyHint` e `destructiveHint`. Consultas (`*_get_*`, `*_list_*`, `db_explain_plan`...) são leitura; ações que apagam dados, executam comando livre ou mudam configuração (`db_execute_query`, `db_restore_backup`, `db_run_backup`, `db_run_restore_drill`, `db_save_backup_config`, `profile_run`, `env_launch_app`, `karaf_exec_command`, `docker_remove_container`, `delphi_build`, `delphi_run_pipeline`, `settings_save`, `logs_clear_file`...) são marcadas como destrutivas, para o cliente (Claude Code, Copilot...) pedir a sua aprovação.
-*   **Modo somente leitura**: defina `HUB_MCP_MODE=readonly` no ambiente do servidor MCP e só as tools de leitura (101 das 190) são registradas. As demais nem aparecem para o cliente. No Claude Code: `claude mcp add dev-manager --scope user -e HUB_MCP_MODE=readonly -- cmd /c C:\DevManager\mcp\dev-manager-mcp.cmd`. Nos arquivos JSON, use o campo `env`.
-*   **Contagem por risco**: das 197 tools, 107 são de leitura, 57 de escrita e 33 destrutivas. Os números ficam em `src/shared/mcpCatalog.ts`, e um teste falha se divergirem das tools registradas.
+*   **Modo somente leitura**: defina `HUB_MCP_MODE=readonly` no ambiente do servidor MCP e só as tools de leitura (108 das 199) são registradas. As demais nem aparecem para o cliente. No Claude Code: `claude mcp add dev-manager --scope user -e HUB_MCP_MODE=readonly -- cmd /c C:\DevManager\mcp\dev-manager-mcp.cmd`. Nos arquivos JSON, use o campo `env`.
+*   **Contagem por risco**: das 199 tools, 108 são de leitura, 57 de escrita e 34 destrutivas. Os números ficam em `src/shared/mcpCatalog.ts`, e um teste falha se divergirem das tools registradas.
 *   **Produção protegida**: `db_execute_query` recusa qualquer comando que não seja de leitura (`SELECT`, `EXPLAIN`, `SHOW`, `DESCRIBE`) em conexão marcada como **produção** no Database Studio, inclusive quando a conexão é informada inline e aponta para o mesmo destino de uma conexão de produção salva.
 *   **Arquivos de log**: `logs_clear_file` só zera arquivos com extensão de log (`.log`, `.out`, `.err`, `.txt`, `.trace`), e nenhuma tool de log lê a pasta de dados do app (onde ficam o `config.json` e a chave de criptografia).
 

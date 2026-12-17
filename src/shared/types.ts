@@ -462,6 +462,10 @@ export interface RoutineDownloadResult {
   fileSizeBytes?: number;
   extractedFiles?: string[];
   winthorVersion?: string;
+  /** De onde veio a rotina; ausente = CCW ou arquivo local. */
+  source?: 'ccw' | 'azure';
+  /** Versão (número da build) instalada a partir do Azure. */
+  buildNumber?: string;
 }
 
 export interface CcwCatalogItem {
@@ -704,6 +708,12 @@ export interface AppSettings {
   hasAzureDevOpsToken?: boolean;
   /** Pasta onde os artefatos de build do Azure Pipelines são baixados (padrão: Downloads\HubManager-Azure) */
   azureArtifactsDir?: string;
+  /** Organização do Azure DevOps onde ficam os pipelines das rotinas (PCSIS<código>), usada na aba Azure das Rotinas. Padrão: totvstfs */
+  azureRoutinesOrg?: string;
+  /** Projeto do Azure DevOps dos pipelines das rotinas (padrão: Linha-Winthor) */
+  azureRoutinesProject?: string;
+  /** Pasta dos compilados do PDV/WinVarejo, destino da rotina 2030 (padrão: C:\Winvarejo\Compilados) */
+  pdvCompiladosPath?: string;
   /** Fontes externas de qualidade e testes (Zephyr Scale, Zephyr Squad, Jira, Azure Test Plans) */
   qualitySources?: QualitySourceConfig[];
   /** ID da fonte de qualidade ativa */
@@ -3050,6 +3060,7 @@ export * from './feedback';
 export * from './usageReport';
 export * from './aiUsageTypes';
 export * from './azurePipelineTypes';
+export * from './azureRoutineTypes';
 export * from './oracleTracerAnalysis';
 export * from './delphiTypes';
 export * from './gitPublishTypes';

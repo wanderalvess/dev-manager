@@ -1,12 +1,16 @@
 import path from 'path';
+import zlib from 'zlib';
 import type {
   AzureBuildArtifact,
   AzureBuildInfo,
-  AzurePipelineTarget
+  AzurePipelineTarget,
+  AzureReleaseInfo
 } from '../../shared/types';
 
 const AZURE_API_VERSION = '7.1';
 const AZURE_HOST = 'dev.azure.com';
+/** As releases clássicas ficam num host próprio do Azure DevOps (o mesmo PAT vale). */
+const RELEASE_HOST = 'vsrm.dev.azure.com';
 
 /**
  * Org e projeto entram na URL da API; vindos de IPC/MCP não podem carregar `/`, `?` ou `..`
@@ -23,6 +27,29 @@ export function isValidAzureTarget(target: AzurePipelineTarget | undefined | nul
 
 function apiBase(target: AzurePipelineTarget): string {
   return `https://${AZURE_HOST}/${encodeURIComponent(target.org.trim())}/${encodeURIComponent(target.project.trim())}/_apis`;
+}
+
+function releaseApiBase(target: AzurePipelineTarget): string {
+  return `https://${RELEASE_HOST}/${encodeURIComponent(target.org.trim())}/${encodeURIComponent(target.project.trim())}/_apis/release`;
+}
+
+/** Definições de release cujo nome contém o texto (a API não faz busca exata; o chamador confere o nome). */
+export function buildFindReleaseDefinitionsUrl(target: AzurePipelineTarget, searchText: string): string {
+  const params = new URLSearchParams({ searchText, 'api-version': AZURE_API_VERSION });
+  return `${releaseApiBase(target)}/definitions?${params.toString()}`;
+}
+
+/** Releases de uma definição, da mais recente para a mais antiga, com estágios e artefatos. */
+export function buildListReleasesUrl(target: AzurePipelineTarget, definitionId: number, top = 50): string {
+  const safeTop = Math.min(Math.max(Math.trunc(top) || 50, 1), 100);
+  const params = new URLSearchParams({
+    definitionId: String(definitionId),
+    $top: String(safeTop),
+    $expand: 'environments,artifacts',
+    queryOrder: 'descending',
+    'api-version': AZURE_API_VERSION
+  });
+  return `${releaseApiBase(target)}/releases?${params.toString()}`;
 }
 
 /** Aceita `main` ou `refs/heads/main`; a API exige o ref completo. */
@@ -43,6 +70,71 @@ export function buildListBuildsUrl(target: AzurePipelineTarget, branch?: string,
   const ref = normalizeBranchRef(branch);
   if (ref) params.set('branchName', ref);
   return `${apiBase(target)}/build/builds?${params.toString()}`;
+}
+
+/** Busca a definição (pipeline) pelo nome exato; a API aceita `*` como curinga, então o chamador confere o nome. */
+export function buildFindDefinitionsUrl(target: AzurePipelineTarget, name: string): string {
+  const params = new URLSearchParams({ name, 'api-version': AZURE_API_VERSION });
+  return `${apiBase(target)}/build/definitions?${params.toString()}`;
+}
+
+/** Builds concluídas de um pipeline, opcionalmente só as de um número de build (versão) exato. */
+export function buildPipelineBuildsUrl(
+  target: AzurePipelineTarget,
+  definitionId: number,
+  options: { buildNumber?: string; top?: number } = {}
+): string {
+  const safeTop = Math.min(Math.max(Math.trunc(options.top ?? 20) || 20, 1), 50);
+  const params = new URLSearchParams({
+    definitions: String(definitionId),
+    $top: String(safeTop),
+    queryOrder: 'finishTimeDescending',
+    statusFilter: 'completed',
+    'api-version': AZURE_API_VERSION
+  });
+  if (options.buildNumber) params.set('buildNumber', options.buildNumber);
+  return `${apiBase(target)}/build/builds?${params.toString()}`;
+}
+
+export function parseDefinitionsResponse(body: any): { id: number; name: string }[] {
+  const items = Array.isArray(body?.value) ? body.value : [];
+  return items
+    .filter((d: any) => typeof d?.id === 'number' && typeof d?.name === 'string')
+    .map((d: any) => ({ id: d.id, name: d.name }));
+}
+
+export function parseReleasesResponse(body: any): AzureReleaseInfo[] {
+  const items = Array.isArray(body?.value) ? body.value : [];
+  return items
+    .filter((r: any) => typeof r?.id === 'number')
+    .map((r: any) => ({
+      id: r.id,
+      name: String(r.name ?? r.id),
+      createdOn: r.createdOn || undefined,
+      createdBy: r.createdBy?.displayName || undefined,
+      stages: (Array.isArray(r.environments) ? r.environments : [])
+        .filter((e: any) => typeof e?.name === 'string')
+        .sort((a: any, b: any) => (Number(a.rank) || 0) - (Number(b.rank) || 0))
+        .map((e: any) => ({ name: e.name, status: String(e.status || '') })),
+      artifacts: (Array.isArray(r.artifacts) ? r.artifacts : []).map((a: any) => {
+        const ref = a?.definitionReference || {};
+        const buildId = Number(ref.version?.id);
+        return {
+          type: String(a?.type || ''),
+          version: typeof ref.version?.name === 'string' && ref.version.name ? ref.version.name : undefined,
+          buildId: Number.isInteger(buildId) && buildId > 0 ? buildId : undefined,
+          branch: typeof ref.branch?.name === 'string' ? ref.branch.name.replace(/^refs\/heads\//, '') : undefined
+        };
+      })
+    }));
+}
+
+/** Descomprime uma camada GZIP de transporte; o artefato em si continua .zip. Teto contra gzip bomb. */
+export function unwrapGzip(data: Buffer, maxBytes = 1024 * 1024 * 1024): Buffer {
+  if (data.length > 2 && data[0] === 0x1f && data[1] === 0x8b) {
+    return zlib.gunzipSync(data, { maxOutputLength: maxBytes });
+  }
+  return data;
 }
 
 export function buildListArtifactsUrl(target: AzurePipelineTarget, buildId: number): string {

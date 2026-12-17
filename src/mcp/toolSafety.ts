@@ -28,6 +28,7 @@ const DESTRUCTIVE_TOOLS = new Set([
   'routines_restore_backup',
   'routines_delete_backup',
   'routines_install_local_file',
+  'routines_install_azure_routine',
   'settings_save',
   'db_execute_query',
   'db_restore_backup',

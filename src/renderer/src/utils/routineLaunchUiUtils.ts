@@ -14,9 +14,9 @@ export function getKarafWtaBadgeInfo(
 ): KarafWtaBadgeInfo {
   if (isChecking && !karafStatus) {
     return {
-      label: 'Karaf (WTA): Checando...',
+      label: 'WTA: Checando...',
       colorClass: 'bg-muted text-muted-foreground animate-pulse',
-      tooltip: 'Verificando se o servidor Apache Karaf / WTA está online...',
+      tooltip: 'Verificando se o WTA está respondendo...',
       isOffline: false
     };
   }
@@ -26,19 +26,19 @@ export function getKarafWtaBadgeInfo(
 
   if (isOnline) {
     return {
-      label: 'Karaf (WTA): Online',
+      label: 'WTA: Online',
       colorClass: 'bg-success/10 text-success',
-      tooltip: `Servidor Apache Karaf / WTA online em ${wtaUrl}. Sessões autenticadas ativas para o WinThor Start.`,
+      tooltip: `WTA respondendo em ${wtaUrl}. Já consegue gerar o token da sessão para o WinThor Start.`,
       isOffline: false
     };
   }
 
   return {
-    label: 'Karaf (WTA): Parado',
+    label: 'WTA: Parado',
     colorClass: winthorStartActive
       ? 'bg-danger/10 text-danger'
       : 'bg-muted text-muted-foreground',
-    tooltip: `Apache Karaf / WTA não está em execução em ${wtaUrl}. O WinThor Start precisa do Karaf ativo para autenticar a sessão do usuário.`,
+    tooltip: `O WTA não está respondendo em ${wtaUrl}. O WinThor Start só precisa do WTA iniciado e respondendo para gerar o token da sessão do usuário.`,
     isOffline: true
   };
 }
@@ -61,10 +61,10 @@ export function formatLaunchFeedbackDisplay(feedback: {
 }): { title: string; message: string; isKarafOffline: boolean } {
   if (feedback.karafOffline) {
     return {
-      title: `Apache Karaf não está em execução (${feedback.id})`,
+      title: `WTA não está respondendo (${feedback.id})`,
       message:
         feedback.message ||
-        'O Apache Karaf / WTA não está em execução. O WinThor Start requer o Karaf ativo para autenticar o usuário e gerar a sessão da rotina.',
+        'O WTA não está respondendo. O WinThor Start precisa dele iniciado e respondendo para gerar o token da sessão da rotina.',
       isKarafOffline: true
     };
   }
@@ -74,7 +74,7 @@ export function formatLaunchFeedbackDisplay(feedback: {
       title: `Falha de autenticação no WinThor Anywhere (${feedback.id})`,
       message:
         feedback.message ||
-        'O Karaf está online, mas as credenciais do WTA foram recusadas. Verifique login e senha nas Configurações.',
+        'O WTA está respondendo, mas as credenciais foram recusadas. Verifique login e senha nas Configurações.',
       isKarafOffline: false
     };
   }

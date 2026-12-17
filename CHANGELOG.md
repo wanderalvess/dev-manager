@@ -4,6 +4,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.105.0] - 2026-12-17
+### Adicionado
+- **Baixar rotinas direto do Azure DevOps** (Rotinas → **Baixar pelo Azure**, ou o ícone de nuvem em cada rotina): como a CCW é limitada e não informa a versão liberada, a nova aba **Azure (versão liberada)** lista as **releases** da rotina (versão, data, quem publicou, branch e os estágios da CCW: Suporte, Corrente, Produção) e as builds do pipeline `PCSIS<código>`. Escolha uma, ou digite a versão que o desenvolvedor informou na issue (com ou sem `#`), e o Hub baixa e instala em `Prod\MOD-xxx` com backup `.bak` opcional. Vale para as rotinas do WinThor e para o PDV (`2030`, que vai para `C:\Winvarejo\Compilados`). É mais uma opção de download, não substitui a CCW. Usa o PAT de Configurações → Azure (escopos **Build: Read** e, para ver as releases, **Release: Read**); a organização padrão é `totvstfs`. Também disponível por REST e MCP (`routines_list_azure_builds`, `routines_install_azure_routine`).
+
+### Alterado
+- **Abrir rotina só exige o WTA**: as mensagens e os avisos falavam em Karaf parado, mas a rotina abre pelo WinThor Start e só precisa do WTA iniciado e respondendo para gerar o token. O texto agora diz isso e os botões "Iniciar Karaf" saíram desse fluxo.
+
 ## [1.104.2] - 2026-12-17
 ### Corrigido
 - **Build do instalador**: a 1.104.1 não chegou a ser publicada, porque o instalador novo declarava as variáveis de fonte fora das páginas e o build do desinstalador falhava com aviso tratado como erro. As variáveis agora ficam dentro das macros das páginas. Esta versão entrega o instalador com tema escuro descrito na 1.104.1.
