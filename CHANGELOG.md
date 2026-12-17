@@ -4,7 +4,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
-## [Não lançado]
+## [1.103.0] - 2026-12-17
 ### Adicionado
 - **Evidência de API focada no campo testado** (`qa_save_scenario_run_as_evidence`): `fields` faz a prova mostrar só o status e os campos do JSON que você testou, em vez da resposta inteira; `mode: "compare"` junta duas execuções (antes e depois) num passo só, lado a lado, e, sem `fields`, destaca sozinho os campos que mudaram. A resposta completa continua nos `.json` (`saveJson`).
 
