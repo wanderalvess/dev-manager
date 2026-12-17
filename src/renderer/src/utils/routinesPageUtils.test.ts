@@ -58,7 +58,7 @@ describe('routinesPageUtils', () => {
   });
 
   it('gera título do feedback conforme a causa', () => {
-    expect(getLaunchFeedbackTitle({ id: '1', karafOffline: true })).toContain('Apache Karaf');
+    expect(getLaunchFeedbackTitle({ id: '1', karafOffline: true })).toContain('WTA não está respondendo');
     expect(getLaunchFeedbackTitle({ id: '1', authFailed: true })).toContain('Falha de Autenticação');
     expect(getLaunchFeedbackTitle({ id: '1' })).toBe('Falha ao abrir rotina (1)');
   });

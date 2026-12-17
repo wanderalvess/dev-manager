@@ -17,9 +17,13 @@ import {
   BatchRoutineItemProgress,
   BatchRoutineDownloadResult,
   RoutineDependenciesResult,
-  RoutineDependenciesUpdateResult
+  RoutineDependenciesUpdateResult,
+  AzureRoutineBuildsResult,
+  AzureRoutineInstallRequest
 } from '../../shared/types';
 import { RoutineDependenciesService } from './routines/RoutineDependenciesService';
+import { AzureRoutineService } from './routines/AzureRoutineService';
+import { AzurePipelineService } from './AzurePipelineService';
 import { ConfigService } from './ConfigService';
 import { isSafePath, isSafeLocalPath } from '../utils/security';
 import { readExecutableVersion } from '../utils/peVersionUtils';
@@ -82,9 +86,21 @@ export function extractRoutineCode(fileNameOrPath: string): string | null {
 
 export class RoutinesService {
   private configService: ConfigService;
+  private readonly azureRoutines: AzureRoutineService;
 
   constructor(configService: ConfigService) {
     this.configService = configService;
+    this.azureRoutines = new AzureRoutineService(configService, new AzurePipelineService(configService));
+  }
+
+  /** Versões liberadas da rotina no Azure DevOps (builds do pipeline PCSIS<código>). Alternativa à CCW. */
+  public listAzureRoutineBuilds(routineCodeOrName: string, top?: number): Promise<AzureRoutineBuildsResult> {
+    return this.azureRoutines.listBuilds(routineCodeOrName, top);
+  }
+
+  /** Baixa do Azure DevOps a versão informada da rotina e a instala (WinThor ou PDV), com backup .bak. */
+  public installRoutineFromAzure(req: AzureRoutineInstallRequest): Promise<RoutineDownloadResult> {
+    return this.azureRoutines.install(req);
   }
 
   /**
@@ -184,16 +200,16 @@ export class RoutinesService {
       // Só conta como no ar o que o WTA já atende: 404 (a API do WinThor ainda não subiu) e 5xx (iniciando) não
       const status = res?.status ?? 0;
       const isAlive = status > 0 && status < 500 && status !== 404;
-      let message = `Apache Karaf / WTA online em ${wtaUrl}.`;
+      let message = `WTA online em ${wtaUrl}.`;
       if (status === 0) message = `Servidor em ${wtaUrl} não respondeu.`;
-      else if (status === 404) message = `O Karaf responde em ${wtaUrl}, mas a API do WinThor ainda não está no ar (HTTP 404). Se o WTA acabou de subir, espere ou conclua a configuração inicial em /instalador.`;
+      else if (status === 404) message = `O servidor responde em ${wtaUrl}, mas a API do WinThor (WTA) ainda não está no ar (HTTP 404). Se o WTA acabou de subir, espere ou conclua a configuração inicial em /instalador.`;
       else if (status >= 500) message = `O servidor em ${wtaUrl} respondeu HTTP ${status}: provavelmente ainda está iniciando.`;
       return { online: isAlive, wtaUrl, message };
     } catch {
       return {
         online: false,
         wtaUrl,
-        message: `Apache Karaf / WTA inacessível em ${wtaUrl}. O servidor não está em execução.`
+        message: `WTA inacessível em ${wtaUrl}. O WTA não está em execução.`
       };
     }
   }
@@ -284,7 +300,7 @@ export class RoutinesService {
           success: false,
           karafOffline: true,
           error: 'KARAF_OFFLINE',
-          message: `O Apache Karaf (WTA) não está em execução em ${wtaUrl}. O WinThor Start precisa do Karaf ativo para autenticar a sessão do usuário. Inicie o Karaf antes de executar a rotina.`
+          message: `O WTA não está respondendo em ${wtaUrl}. O WinThor Start só precisa do WTA iniciado e respondendo para gerar o token da sessão do usuário. Inicie o WTA antes de executar a rotina.`
         };
       }
 
@@ -306,7 +322,7 @@ export class RoutinesService {
           success: false,
           authFailed: true,
           error: 'SESSION_PARAMS_MISSING',
-          message: `Não foi possível obter os parâmetros de autenticação da rotina ${routineCode} junto ao WTA (${wtaUrl}). Verifique se o Karaf e o serviço WTA estão ativos.`
+          message: `Não foi possível obter os parâmetros de autenticação da rotina ${routineCode} junto ao WTA (${wtaUrl}). Verifique se o WTA está iniciado e respondendo.`
         };
       }
 
@@ -1008,7 +1024,10 @@ export class RoutinesService {
             const parsed = parseBackupFileName(file);
             const versionInfo = readExecutableVersion(fullPath);
 
-            const targetRoutinePath = path.join(dir, normalized.fileName);
+            // O .bak perde a extensão: rotina instalada pelo Azure é .PC, então restaura nela e não em um .EXE inexistente
+            const exePath = path.join(dir, normalized.fileName);
+            const pcPath = path.join(dir, `${normalized.baseName}.PC`);
+            const targetRoutinePath = !fs.existsSync(exePath) && fs.existsSync(pcPath) ? pcPath : exePath;
             backups.push({
               fileName: file,
               fullPath,

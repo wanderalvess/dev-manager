@@ -1,5 +1,5 @@
 import React from 'react';
-import { RefreshCw, Layers, Sparkles, Server, DownloadCloud, Hammer, DatabaseZap } from 'lucide-react';
+import { RefreshCw, Layers, Sparkles, Server, DownloadCloud, Cloud, Hammer, DatabaseZap } from 'lucide-react';
 import { KarafWtaStatusResult } from '../../../../shared/types';
 import { getKarafWtaBadgeInfo } from '../../utils/routineLaunchUiUtils';
 import { CcwInitialTab } from '../../utils/routinesPageUtils';
@@ -103,6 +103,16 @@ export const RoutinesHeader: React.FC<RoutinesHeaderProps> = ({
           >
             <DownloadCloud className="w-4 h-4" />
             <span>Atualizar rotina (CCW)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenCcwModal(undefined, 'azure')}
+            className="h-10 px-3 bg-card hover:bg-muted text-foreground border border-border rounded-[10px] text-sm font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
+            title="Baixar a rotina pelo Azure DevOps (pipeline), informando a versão liberada. Alternativa quando a CCW bloqueia"
+          >
+            <Cloud className="w-4 h-4 text-info" />
+            <span>Baixar pelo Azure</span>
           </button>
 
           <button

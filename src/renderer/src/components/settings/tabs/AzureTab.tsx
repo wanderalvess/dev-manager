@@ -1,5 +1,5 @@
 import React from 'react';
-import { GitBranch, HardDrive, KeyRound, FolderOpen } from 'lucide-react';
+import { GitBranch, HardDrive, KeyRound, FolderOpen, Cloud } from 'lucide-react';
 import { AppSettings } from '../../../../../shared/types';
 
 interface AzureTabProps {
@@ -136,6 +136,50 @@ export const AzureTab: React.FC<AzureTabProps> = ({
               />
               <p className="text-2xs text-muted-foreground">
                 Os .zip baixados pelo botão “Artefatos” do Hub Git são gravados aqui como <code>&lt;build&gt;_&lt;artefato&gt;.zip</code>.
+              </p>
+            </div>
+
+            {/* Rotinas direto do Azure (alternativa à CCW) */}
+            <div className="space-y-2 pt-2 border-t border-border/60">
+              <span className="font-bold text-foreground flex items-center gap-1.5">
+                <Cloud className="w-3.5 h-3.5 text-info" />
+                Rotinas pelo Azure DevOps (alternativa à CCW):
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label htmlFor="azure-routines-org" className="text-2xs font-semibold text-muted-foreground">Rotinas: organização</label>
+                  <input id="azure-routines-org"
+                    type="text"
+                    value={settings.azureRoutinesOrg || ''}
+                    onChange={(e) => setSettings({ ...settings, azureRoutinesOrg: e.target.value })}
+                    className="w-full bg-card border border-input hover:border-info/50 rounded-[10px] px-3 py-2.5 text-foreground font-mono text-sm focus:outline-hidden focus:border-info transition-colors shadow-xs"
+                    placeholder="Padrão: totvstfs (dev.azure.com/<organização>)"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="azure-routines-project" className="text-2xs font-semibold text-muted-foreground">Rotinas: projeto</label>
+                  <input id="azure-routines-project"
+                    type="text"
+                    value={settings.azureRoutinesProject || ''}
+                    onChange={(e) => setSettings({ ...settings, azureRoutinesProject: e.target.value })}
+                    className="w-full bg-card border border-input hover:border-info/50 rounded-[10px] px-3 py-2.5 text-foreground font-mono text-sm focus:outline-hidden focus:border-info transition-colors shadow-xs"
+                    placeholder="Padrão: Linha-Winthor"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="azure-pdv-dir" className="text-2xs font-semibold text-muted-foreground">Pasta dos compilados do PDV (rotina 2030)</label>
+                <input id="azure-pdv-dir"
+                  type="text"
+                  value={settings.pdvCompiladosPath || ''}
+                  onChange={(e) => setSettings({ ...settings, pdvCompiladosPath: e.target.value })}
+                  className="w-full bg-card border border-input hover:border-info/50 rounded-[10px] px-3 py-2.5 text-foreground font-mono text-sm focus:outline-hidden focus:border-info transition-colors shadow-xs"
+                  placeholder="Padrão: C:\Winvarejo\Compilados"
+                />
+              </div>
+              <p className="text-2xs text-muted-foreground">
+                Na aba <strong>Azure</strong> das Rotinas, o Hub lista as <strong>releases</strong> liberadas (estágios da CCW) e as builds do pipeline <code>PCSIS&lt;código&gt;</code> (PDV: <code>PCINF2030MG</code>) e instala a escolhida.
+                Usa o mesmo PAT acima: escopo <code>Build (Read)</code> e, para ver as releases, também <code>Release (Read)</code>. A organização e o projeto só precisam mudar se não forem os padrões.
               </p>
             </div>
           </div>

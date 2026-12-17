@@ -13,7 +13,7 @@ describe('routineLaunchUiUtils', () => {
         false,
         true
       );
-      expect(badge.label).toBe('Karaf (WTA): Online');
+      expect(badge.label).toBe('WTA: Online');
       expect(badge.isOffline).toBe(false);
       expect(badge.colorClass).toContain('text-success');
     });
@@ -24,7 +24,7 @@ describe('routineLaunchUiUtils', () => {
         false,
         true
       );
-      expect(badge.label).toBe('Karaf (WTA): Parado');
+      expect(badge.label).toBe('WTA: Parado');
       expect(badge.isOffline).toBe(true);
       expect(badge.colorClass).toContain('text-danger');
     });
@@ -72,7 +72,7 @@ describe('routineLaunchUiUtils', () => {
         karafOffline: true
       });
       expect(formatted.isKarafOffline).toBe(true);
-      expect(formatted.title).toContain('Apache Karaf não está em execução');
+      expect(formatted.title).toContain('WTA não está respondendo');
     });
 
     it('formata adequadamente para erro genérico', () => {

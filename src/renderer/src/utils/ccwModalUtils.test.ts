@@ -5,7 +5,9 @@ import {
   computeBatchStats,
   getRestoredVersionSuffix,
   filterCatalogItems,
-  getPathBaseName
+  getPathBaseName,
+  formatAzureBuildDate,
+  azureStageTone
 } from './ccwModalUtils';
 
 const makeProgress = (over: Record<string, unknown>) => ({ status: 'pending', ...over }) as any;
@@ -73,3 +75,36 @@ describe('getPathBaseName', () => {
     expect(getPathBaseName('/tmp/a.zip')).toBe('a.zip');
   });
 });
+
+describe('formatAzureBuildDate', () => {
+  it('formata em pt-BR e devolve vazio para ausente ou inválida', () => {
+    expect(formatAzureBuildDate('2026-03-05T14:07:00')).toBe('05/03/2026 14:07');
+    expect(formatAzureBuildDate(undefined)).toBe('');
+    expect(formatAzureBuildDate('ontem')).toBe('');
+  });
+});
+
+describe('azureStageTone', () => {
+  it('colore o estágio da release pelo status', () => {
+    expect(azureStageTone('succeeded')).toBe('success');
+    expect(azureStageTone('partiallySucceeded')).toBe('warning');
+    expect(azureStageTone('rejected')).toBe('danger');
+    expect(azureStageTone('canceled')).toBe('danger');
+    expect(azureStageTone('notStarted')).toBe('muted');
+    expect(azureStageTone('inProgress')).toBe('muted');
+    expect(azureStageTone('')).toBe('muted');
+  });
+});
+
+describe('azureStageTone', () => {
+  it('colore o estágio da release pelo status', () => {
+    expect(azureStageTone('succeeded')).toBe('success');
+    expect(azureStageTone('partiallySucceeded')).toBe('warning');
+    expect(azureStageTone('rejected')).toBe('danger');
+    expect(azureStageTone('canceled')).toBe('danger');
+    expect(azureStageTone('notStarted')).toBe('muted');
+    expect(azureStageTone('inProgress')).toBe('muted');
+    expect(azureStageTone('')).toBe('muted');
+  });
+});
+

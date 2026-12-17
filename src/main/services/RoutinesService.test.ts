@@ -191,13 +191,13 @@ describe('RoutinesService', () => {
         success: false,
         karafOffline: true,
         error: 'KARAF_OFFLINE',
-        message: 'O Apache Karaf (WTA) não está em execução em http://localhost:8889.'
+        message: 'O WTA não está respondendo em http://localhost:8889.'
       });
 
       const result = await service.launchRoutine(exePath);
       expect(result.success).toBe(false);
       expect(result.karafOffline).toBe(true);
-      expect(result.message).toContain('Apache Karaf');
+      expect(result.message).toContain('WTA');
       expect(spawnMock).not.toHaveBeenCalled();
     });
 

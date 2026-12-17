@@ -1,33 +1,29 @@
 import React from 'react';
-import { AlertTriangle, Play, RefreshCw, Settings, Terminal } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Settings, Terminal } from 'lucide-react';
 import { KarafWtaStatusResult } from '../../../../shared/types';
 import { DEFAULT_WTA_URL } from '../../utils/routinesPageUtils';
 
 interface KarafWarningBannerProps {
   karafStatus: KarafWtaStatusResult | null;
-  isStartingKaraf: boolean;
   isCheckingKaraf: boolean;
   onNavigateToEnv?: () => void;
-  onStartKaraf: () => void;
   onCheckKaraf: () => void;
 }
 
-// Alerta preventivo: Apache Karaf não está em execução
+// Alerta preventivo: WTA não está respondendo (o WinThor Start precisa dele só para gerar o token da sessão)
 export const KarafWarningBanner: React.FC<KarafWarningBannerProps> = ({
   karafStatus,
-  isStartingKaraf,
   isCheckingKaraf,
   onNavigateToEnv,
-  onStartKaraf,
   onCheckKaraf
 }) => (
   <div className="shrink-0 bg-warning/10 rounded-xl p-3.5 flex items-start justify-between space-x-2.5 text-[13px] text-foreground">
     <div className="flex items-start space-x-2.5 flex-1">
       <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
       <div className="flex-1">
-        <span className="font-semibold block">Apache Karaf não está em execução (WTA offline)</span>
+        <span className="font-semibold block">WTA não está respondendo</span>
         <span className="text-[13px] text-muted-foreground block mt-0.5 leading-relaxed">
-          O WinThor Start está ativado e depende do servidor Apache Karaf / WTA ({karafStatus?.wtaUrl || DEFAULT_WTA_URL}) em execução para autenticar a sessão do usuário. Se você iniciar uma rotina agora, ela apresentará erro por falta de autenticação.
+          O WinThor Start está ativado e precisa do WTA ({karafStatus?.wtaUrl || DEFAULT_WTA_URL}) iniciado e respondendo só para gerar o token da sessão do usuário. Se você abrir uma rotina agora, ela dará erro de autenticação.
         </span>
         <div className="flex items-center gap-2 mt-2 flex-wrap">
           {onNavigateToEnv && (
@@ -35,7 +31,7 @@ export const KarafWarningBanner: React.FC<KarafWarningBannerProps> = ({
               type="button"
               onClick={onNavigateToEnv}
               className="h-8 px-3 bg-card hover:bg-muted border border-border rounded-lg text-[13px] font-medium text-foreground flex items-center gap-1.5 transition-colors cursor-pointer"
-              title="Abrir o Gestor de Ambiente para iniciar o Karaf e ver logs"
+              title="Abrir o Gestor de Ambiente para iniciar o WTA e ver logs"
             >
               <Terminal className="w-3 h-3" />
               <span>Ir para Ambiente Dev (Alt+1)</span>
@@ -43,20 +39,10 @@ export const KarafWarningBanner: React.FC<KarafWarningBannerProps> = ({
           )}
           <button
             type="button"
-            onClick={onStartKaraf}
-            disabled={isStartingKaraf}
-            className="h-8 px-3 bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg text-[13px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-            title="Disparar inicialização do Apache Karaf embedded em segundo plano"
-          >
-            <Play className="w-3 h-3 fill-current" />
-            <span>{isStartingKaraf ? 'Iniciando Karaf...' : 'Iniciar Karaf'}</span>
-          </button>
-          <button
-            type="button"
             onClick={onCheckKaraf}
             disabled={isCheckingKaraf}
             className="h-8 px-3 bg-card hover:bg-muted border border-border rounded-lg text-[13px] font-medium text-foreground flex items-center gap-1.5 transition-colors cursor-pointer"
-            title="Verificar novamente se a porta 8889 do Karaf já está respondendo"
+            title="Verificar novamente se o WTA já está respondendo na porta 8889"
           >
             <RefreshCw className={`w-3 h-3 ${isCheckingKaraf ? 'animate-spin' : ''}`} />
             <span>Verificar status</span>

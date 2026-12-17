@@ -112,7 +112,7 @@ describe('routineLaunchUtils', () => {
       );
 
       expect(res.isKarafOffline).toBe(true);
-      expect(res.title).toContain('Apache Karaf não está em execução');
+      expect(res.title).toContain('WTA não está respondendo');
       expect(res.message).toContain('http://localhost:8889');
       expect(res.message).toContain('Ambiente Dev');
     });

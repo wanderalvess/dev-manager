@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import type { RoutineDownloadResult } from '../../../shared/types';
 import type { CcwModalTab } from '../utils/ccwModalUtils';
 import { useCcwInstall } from '../hooks/ccw/useCcwInstall';
+import { useAzureRoutineInstall } from '../hooks/ccw/useAzureRoutineInstall';
 import { useCcwCatalog } from '../hooks/ccw/useCcwCatalog';
 import { useCcwRollback } from '../hooks/ccw/useCcwRollback';
 import { useCcwBatch } from '../hooks/ccw/useCcwBatch';
@@ -9,6 +10,7 @@ import { CcwModalHeader } from './ccw/CcwModalHeader';
 import { CcwModalTabs } from './ccw/CcwModalTabs';
 import { CcwFeedbackAlerts } from './ccw/CcwFeedbackAlerts';
 import { CcwDownloadTab } from './ccw/CcwDownloadTab';
+import { CcwAzureTab } from './ccw/CcwAzureTab';
 import { CcwLocalFileTab } from './ccw/CcwLocalFileTab';
 import { CcwCatalogTab } from './ccw/CcwCatalogTab';
 import { CcwRollbackTab } from './ccw/CcwRollbackTab';
@@ -20,7 +22,7 @@ interface CcwRoutineModalProps {
   onClose: () => void;
   onSuccess: () => void;
   initialRoutineName?: string;
-  initialTab?: 'download' | 'file' | 'catalog' | 'rollback' | 'batch';
+  initialTab?: 'download' | 'azure' | 'file' | 'catalog' | 'rollback' | 'batch';
   appPath?: string;
 }
 
@@ -37,11 +39,13 @@ export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const install = useCcwInstall({ onSuccess, setResult, setErrorMsg });
+  const azure = useAzureRoutineInstall({ onSuccess, setResult, setErrorMsg });
   const catalog = useCcwCatalog();
   const rollback = useCcwRollback({ initialRoutineName, onSuccess, setErrorMsg });
   const batch = useCcwBatch(onSuccess);
 
   const { setRoutineInput } = install;
+  const { setRoutineInput: setAzureRoutineInput } = azure;
   const { setRollbackRoutine, setRollbackSuccessMsg, fetchBackups } = rollback;
   const { resetBatchFeedback } = batch;
 
@@ -49,6 +53,7 @@ export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({
     if (isOpen) {
       if (initialRoutineName) {
         setRoutineInput(initialRoutineName);
+        setAzureRoutineInput(initialRoutineName);
         setRollbackRoutine(initialRoutineName);
       }
       if (initialTab) {
@@ -63,7 +68,7 @@ export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({
         fetchBackups(initialRoutineName);
       }
     }
-  }, [isOpen, initialRoutineName, initialTab, fetchBackups, resetBatchFeedback, setRollbackRoutine, setRollbackSuccessMsg, setRoutineInput]);
+  }, [isOpen, initialRoutineName, initialTab, fetchBackups, resetBatchFeedback, setRollbackRoutine, setRollbackSuccessMsg, setRoutineInput, setAzureRoutineInput]);
 
   if (!isOpen) return null;
 
@@ -110,6 +115,23 @@ export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({
             onBackupExistingChange={install.setBackupExisting}
             isSubmitting={install.isSubmitting}
             onSubmit={install.handleDownload}
+          />
+        )}
+
+        {activeTab === 'azure' && (
+          <CcwAzureTab
+            routineInput={azure.routineInput}
+            onRoutineInputChange={azure.setRoutineInput}
+            version={azure.version}
+            onVersionChange={azure.setVersion}
+            onSelectRelease={azure.selectRelease}
+            backupExisting={azure.backupExisting}
+            onBackupExistingChange={azure.setBackupExisting}
+            buildsResult={azure.buildsResult}
+            isLoadingBuilds={azure.isLoadingBuilds}
+            isInstalling={azure.isInstalling}
+            onSearch={azure.searchBuilds}
+            onSubmit={azure.install}
           />
         )}
 

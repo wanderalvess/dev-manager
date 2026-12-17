@@ -18,9 +18,9 @@ const mcpRepoRoot = path.resolve(__mcpDirname, '../..');
 const appVersion = (() => {
   if (typeof __DEV_MANAGER_VERSION__ === 'string') return __DEV_MANAGER_VERSION__;
   try {
-    return JSON.parse(fs.readFileSync(path.join(mcpRepoRoot, 'package.json'), 'utf-8')).version || '1.104.2';
+    return JSON.parse(fs.readFileSync(path.join(mcpRepoRoot, 'package.json'), 'utf-8')).version || '1.105.0';
   } catch {
-    return '1.104.2';
+    return '1.105.0';
   }
 })();
 import { ConfigService } from '../main/services/ConfigService';
@@ -1540,6 +1540,44 @@ server.registerTool(
     if (!result.success) {
       return fail(result.message || 'Falha ao baixar/atualizar rotina da Central de Controle.');
     }
+    return ok(result);
+  }
+);
+
+server.registerTool(
+  'routines_list_azure_builds',
+  {
+    title: 'Listar versões liberadas de uma rotina no Azure DevOps',
+    description:
+      'Lista as versões liberadas de uma rotina no Azure DevOps — a que o desenvolvedor liberou, que a CCW não informa: as releases com algum estágio concluído (estágios da CCW: Suporte, Corrente, Produção; cada uma traz o buildId) e as builds concluídas com sucesso do pipeline PCSIS<código> (PDV: PCINF2030MG). Mostra também o destino da rotina (WinThor ou PDV). Requer o PAT do Azure no Hub (escopos Build: Read e, para as releases, Release: Read; organização padrão: totvstfs).',
+    inputSchema: {
+      routineCodeOrName: z.string().min(1).describe('Código (ex: "132", "2030") ou nome (ex: "PCSIS132") da rotina.'),
+      top: z.number().int().min(1).max(50).optional().describe('Quantas versões listar (padrão 20).')
+    }
+  },
+  async ({ routineCodeOrName, top }) => {
+    const result = await routinesService.listAzureRoutineBuilds(routineCodeOrName, top);
+    if (!result.success) return fail(result.message || 'Falha ao listar versões no Azure DevOps.');
+    return ok(result);
+  }
+);
+
+server.registerTool(
+  'routines_install_azure_routine',
+  {
+    title: 'Baixar e instalar rotina do Azure DevOps',
+    description:
+      'Baixa do Azure DevOps a versão informada da rotina e instala: PCSIS<código>.PC em Prod\\MOD-<módulo>; a 2075 é extraída em Prod\\MOD-020 e a 2030 (PDV) na pasta de compilados do WinVarejo. Cria backup (.bak) do que for substituído. Use antes routines_list_azure_builds para conferir a versão.',
+    inputSchema: {
+      routineCodeOrName: z.string().min(1).describe('Código (ex: "132", "2030") ou nome (ex: "PCSIS132") da rotina.'),
+      version: z.string().min(1).describe('Versão liberada, exatamente como o número da build (ex.: a informada na issue).'),
+      buildId: z.number().int().positive().optional().describe('Build de origem de uma release (campo buildId de routines_list_azure_builds). Opcional: sem ele, a build é localizada pelo pipeline da rotina.'),
+      backupExisting: z.boolean().optional().describe('Se true (padrão), cria cópia (.bak) do que for substituído.')
+    }
+  },
+  async ({ routineCodeOrName, version, buildId, backupExisting }) => {
+    const result = await routinesService.installRoutineFromAzure({ routineCodeOrName, version, buildId, backupExisting: backupExisting !== false });
+    if (!result.success) return fail(result.message || 'Falha ao instalar a rotina do Azure DevOps.');
     return ok(result);
   }
 );

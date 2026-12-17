@@ -180,8 +180,8 @@ export function formatRoutineLaunchErrorMessage(
 ): { title: string; message: string; isKarafOffline: boolean } {
   if (result.karafOffline) {
     return {
-      title: `Apache Karaf não está em execução (Rotina ${routineIdentifier})`,
-      message: `Não foi possível autenticar a rotina: o servidor Apache Karaf / WTA (${wtaUrl}) não está em execução ou não respondeu na porta 8889. O WinThor Start precisa do Karaf ativo para autenticar a sessão do usuário. Inicie o Karaf no Ambiente Dev antes de executar a rotina.`,
+      title: `WTA não está respondendo (Rotina ${routineIdentifier})`,
+      message: `Não foi possível autenticar a rotina: o WTA (${wtaUrl}) não respondeu. O WinThor Start só precisa do WTA iniciado e respondendo para gerar o token da sessão do usuário. Inicie o WTA (no Ambiente Dev) e tente de novo.`,
       isKarafOffline: true
     };
   }
@@ -189,7 +189,7 @@ export function formatRoutineLaunchErrorMessage(
   if (result.authFailed) {
     return {
       title: `Falha de autenticação no WinThor Anywhere (Rotina ${routineIdentifier})`,
-      message: `O Apache Karaf está ativo em ${wtaUrl}, mas a autenticação da sessão foi recusada. Verifique se o usuário e senha do WTA nas Configurações estão corretos.`,
+      message: `O WTA está respondendo em ${wtaUrl}, mas a autenticação da sessão foi recusada. Verifique se o usuário e senha do WTA nas Configurações estão corretos.`,
       isKarafOffline: false
     };
   }

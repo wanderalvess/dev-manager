@@ -63,6 +63,8 @@ import type {
   GitTaskItem,
   AzurePipelineTarget,
   AzureListBuildsOptions,
+  AzureRoutineBuildsResult,
+  AzureRoutineInstallRequest,
   AzureListBuildsResult,
   AzureListArtifactsResult,
   AzureArtifactDownloadResult,
@@ -503,6 +505,10 @@ const electronAPI = {
   toggleFavoriteRoutine: (id: string): Promise<AppSettings> => ipcRenderer.invoke('routines:toggle-favorite', id),
   downloadCcwRoutine: (req: RoutineDownloadRequest): Promise<RoutineDownloadResult> =>
     ipcRenderer.invoke('routines:download-ccw', req),
+  listAzureRoutineBuilds: (routineCodeOrName: string, top?: number): Promise<AzureRoutineBuildsResult> =>
+    ipcRenderer.invoke('routines:azure-list-builds', routineCodeOrName, top),
+  installAzureRoutine: (req: AzureRoutineInstallRequest): Promise<RoutineDownloadResult> =>
+    ipcRenderer.invoke('routines:azure-install', req),
   installLocalRoutineFile: (
     filePath: string,
     routineCodeOrName?: string,

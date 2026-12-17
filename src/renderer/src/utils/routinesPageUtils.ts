@@ -2,7 +2,7 @@ import { KarafWtaStatusResult, MappedProgram, RoutineItem } from '../../../share
 
 export const DEFAULT_WTA_URL = 'http://localhost:8889';
 
-export type CcwInitialTab = 'download' | 'file' | 'catalog' | 'rollback' | 'batch';
+export type CcwInitialTab = 'download' | 'azure' | 'file' | 'catalog' | 'rollback' | 'batch';
 
 export interface LaunchFeedback {
   id: string;
@@ -61,7 +61,7 @@ export function getRoutineExtension(name: string): string {
 
 export function getLaunchFeedbackTitle(feedback: Pick<LaunchFeedback, 'id' | 'karafOffline' | 'authFailed'>): string {
   if (feedback.karafOffline) {
-    return `Erro de Autenticação: Apache Karaf não está em execução (${feedback.id})`;
+    return `Erro de Autenticação: WTA não está respondendo (${feedback.id})`;
   }
   if (feedback.authFailed) {
     return `Falha de Autenticação no WTA (${feedback.id})`;
@@ -76,6 +76,6 @@ export function buildKarafOfflineStatus(
   return {
     online: false,
     wtaUrl: prev?.wtaUrl || DEFAULT_WTA_URL,
-    message: message || 'Apache Karaf / WTA não está em execução.'
+    message: message || 'O WTA não está respondendo.'
   };
 }

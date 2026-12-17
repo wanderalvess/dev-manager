@@ -1,5 +1,5 @@
 import React from 'react';
-import { Star, Play, RefreshCw, RotateCcw, DownloadCloud } from 'lucide-react';
+import { Star, Play, RefreshCw, RotateCcw, DownloadCloud, Cloud } from 'lucide-react';
 import { RoutineItem } from '../../../../shared/types';
 import { getRoutineExtension } from '../../utils/routinesPageUtils';
 
@@ -8,6 +8,7 @@ interface RoutineCardProps {
   onToggleFavorite: () => void;
   onLaunch: () => void;
   onUpdateCcw?: () => void;
+  onUpdateAzure?: () => void;
   onRollback?: () => void;
   isRunning: boolean;
 }
@@ -17,6 +18,7 @@ export const RoutineCard: React.FC<RoutineCardProps> = ({
   onToggleFavorite,
   onLaunch,
   onUpdateCcw,
+  onUpdateAzure,
   onRollback,
   isRunning
 }) => {
@@ -87,6 +89,16 @@ export const RoutineCard: React.FC<RoutineCardProps> = ({
                 title="Baixar/atualizar esta rotina da Central de Controle (CCW)" aria-label="Baixar/atualizar esta rotina da Central de Controle (CCW)"
               >
                 <DownloadCloud className="w-3.5 h-3.5" />
+              </button>
+            )}
+            {onUpdateAzure && (
+              <button
+                type="button"
+                onClick={onUpdateAzure}
+                className="p-1 rounded text-muted-foreground hover:text-info hover:bg-info/10 transition-colors cursor-pointer"
+                title="Baixar/atualizar esta rotina pelo Azure DevOps (versão liberada)" aria-label="Baixar/atualizar esta rotina pelo Azure DevOps (versão liberada)"
+              >
+                <Cloud className="w-3.5 h-3.5" />
               </button>
             )}
             <button

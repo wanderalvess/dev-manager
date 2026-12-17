@@ -703,6 +703,27 @@ app.post('/api/routines/download-ccw', async (req, res) => {
   res.json(result);
 });
 
+app.get('/api/routines/azure/builds', async (req, res) => {
+  const routine = typeof req.query.routine === 'string' ? req.query.routine : '';
+  const top = Number(req.query.top) || undefined;
+  res.json(await routinesService.listAzureRoutineBuilds(routine, top));
+});
+
+app.post('/api/routines/azure/install', async (req, res) => {
+  const { routineCodeOrName, version, backupExisting, buildId } = req.body || {};
+  if (typeof routineCodeOrName !== 'string' || typeof version !== 'string') {
+    return res.status(400).json({ success: false, error: 'Código da rotina e versão são obrigatórios.' });
+  }
+  res.json(
+    await routinesService.installRoutineFromAzure({
+      routineCodeOrName,
+      version,
+      backupExisting: backupExisting !== false,
+      buildId: Number.isInteger(buildId) ? buildId : undefined
+    })
+  );
+});
+
 app.post('/api/routines/install-local', async (req, res) => {
   const { filePath, routineCodeOrName, targetModule, backupExisting } = req.body;
   if (!filePath || typeof filePath !== 'string' || !isSafeLocalPath(filePath)) {

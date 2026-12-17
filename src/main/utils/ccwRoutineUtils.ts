@@ -103,12 +103,17 @@ export interface ExtractedZipEntry {
   isDirectory: boolean;
 }
 
+/** Teto do que `extractZipBuffer` infla por zip (2 GiB); acima disso a entrada é descartada. */
+export const MAX_ZIP_INFLATED_BYTES = 2 * 1024 * 1024 * 1024;
+
 /**
  * Parser de arquivos ZIP puro em TypeScript/Node.js, sem dependências externas.
  * Extrai entradas compactadas com Deflate (método 8) ou Stored (método 0) lendo o Central Directory.
  */
 export function extractZipBuffer(buffer: Buffer): ExtractedZipEntry[] {
   const entries: ExtractedZipEntry[] = [];
+  // Soma do que já foi inflado: um zip que expande demais é cortado na inflação, não depois de ocupar a memória
+  let inflatedTotal = 0;
   if (!buffer || buffer.length < 22) {
     return entries;
   }
@@ -183,13 +188,19 @@ export function extractZipBuffer(buffer: Buffer): ExtractedZipEntry[] {
     const compressedSlice = buffer.subarray(dataOffset, dataOffset + compressedSize);
     let fileData: Buffer;
 
+    const remaining = MAX_ZIP_INFLATED_BYTES - inflatedTotal;
+    if (remaining <= 0) {
+      console.warn(`[extractZipBuffer] Limite de ${MAX_ZIP_INFLATED_BYTES} bytes extraídos atingido; ignorando ${entryFileName}`);
+      continue;
+    }
+
     if (compressionMethod === 0) {
       // Stored (sem compressão)
       fileData = Buffer.from(compressedSlice);
     } else if (compressionMethod === 8) {
       // Deflate
       try {
-        fileData = zlib.inflateRawSync(compressedSlice);
+        fileData = zlib.inflateRawSync(compressedSlice, { maxOutputLength: remaining });
       } catch (err) {
         console.warn(`[extractZipBuffer] Falha ao inflar ${entryFileName}:`, err);
         continue;
@@ -199,6 +210,7 @@ export function extractZipBuffer(buffer: Buffer): ExtractedZipEntry[] {
       continue;
     }
 
+    inflatedTotal += fileData.length;
     entries.push({
       fileName: entryFileName,
       data: fileData,

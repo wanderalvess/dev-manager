@@ -1,9 +1,17 @@
 import path from 'path';
+import zlib from 'zlib';
 import { describe, expect, it } from 'vitest';
 import {
   buildArtifactFileName,
   buildArtifactZipUrl,
+  buildFindDefinitionsUrl,
+  buildFindReleaseDefinitionsUrl,
   buildListBuildsUrl,
+  buildListReleasesUrl,
+  buildPipelineBuildsUrl,
+  parseDefinitionsResponse,
+  parseReleasesResponse,
+  unwrapGzip,
   isValidAzureTarget,
   normalizeBranchRef,
   parseArtifactsResponse,
@@ -110,3 +118,163 @@ describe('arquivo e destino', () => {
     expect(resolveArtifactsDir(' /tmp/a ', '/home/u')).toBe(path.resolve('/tmp/a'));
   });
 });
+
+describe('pipeline de rotina (PCSIS<código>)', () => {
+  it('busca a definição pelo nome, codificado', () => {
+    const url = new URL(buildFindDefinitionsUrl(target, 'PCSIS132'));
+    expect(url.pathname).toBe('/minha-org/Projeto%20WinThor/_apis/build/definitions');
+    expect(url.searchParams.get('name')).toBe('PCSIS132');
+  });
+
+  it('lista builds concluídas de um pipeline, com a versão exata quando informada', () => {
+    const url = new URL(buildPipelineBuildsUrl(target, 7, { buildNumber: '30.1.2.45', top: 10 }));
+    expect(url.searchParams.get('definitions')).toBe('7');
+    expect(url.searchParams.get('buildNumber')).toBe('30.1.2.45');
+    expect(url.searchParams.get('statusFilter')).toBe('completed');
+    expect(url.searchParams.get('$top')).toBe('10');
+    expect(new URL(buildPipelineBuildsUrl(target, 7)).searchParams.has('buildNumber')).toBe(false);
+  });
+
+  it('limita o $top a 50', () => {
+    expect(new URL(buildPipelineBuildsUrl(target, 7, { top: 999 })).searchParams.get('$top')).toBe('50');
+  });
+
+  it('parseDefinitionsResponse ignora itens sem id ou nome', () => {
+    expect(parseDefinitionsResponse({ value: [{ id: 3, name: 'PCSIS132' }, { name: 'x' }, { id: 4 }] })).toEqual([{ id: 3, name: 'PCSIS132' }]);
+    expect(parseDefinitionsResponse(null)).toEqual([]);
+  });
+});
+
+describe('unwrapGzip', () => {
+  it('remove a camada GZIP e deixa o resto como está', () => {
+    const zipLike = Buffer.from('PK\x03\x04conteudo', 'latin1');
+    expect(unwrapGzip(zlib.gzipSync(zipLike)).equals(zipLike)).toBe(true);
+    expect(unwrapGzip(zipLike)).toBe(zipLike);
+  });
+  it('recusa saída acima do teto', () => {
+    expect(() => unwrapGzip(zlib.gzipSync(Buffer.alloc(1000)), 100)).toThrow();
+  });
+});
+
+describe('releases clássicas (host vsrm)', () => {
+  it('busca a definição de release no host vsrm, com o texto codificado', () => {
+    const url = new URL(buildFindReleaseDefinitionsUrl(target, 'PCSIS2130'));
+    expect(url.origin).toBe('https://vsrm.dev.azure.com');
+    expect(url.pathname).toBe('/minha-org/Projeto%20WinThor/_apis/release/definitions');
+    expect(url.searchParams.get('searchText')).toBe('PCSIS2130');
+    expect(url.searchParams.get('api-version')).toBe('7.1');
+  });
+
+  it('lista as releases da definição com estágios e artefatos, limitando o $top', () => {
+    const url = new URL(buildListReleasesUrl(target, 7, 500));
+    expect(url.origin).toBe('https://vsrm.dev.azure.com');
+    expect(url.pathname).toBe('/minha-org/Projeto%20WinThor/_apis/release/releases');
+    expect(url.searchParams.get('definitionId')).toBe('7');
+    expect(url.searchParams.get('$top')).toBe('100');
+    expect(url.searchParams.get('$expand')).toBe('environments,artifacts');
+    expect(url.searchParams.get('queryOrder')).toBe('descending');
+  });
+
+  it('reduz a resposta ao que o Hub usa: estágios na ordem do rank e a versão/branch da build', () => {
+    const releases = parseReleasesResponse({
+      value: [
+        {
+          id: 154,
+          name: 'Release-154',
+          createdOn: '2026-12-11T17:27:43Z',
+          createdBy: { displayName: 'RC' },
+          environments: [
+            { name: 'CCW - Produção', rank: 3, status: 'notStarted' },
+            { name: 'CCW Suporte', rank: 1, status: 'succeeded' },
+            { name: 'CCW - Corrente', rank: 2, status: 'inProgress' }
+          ],
+          artifacts: [
+            {
+              type: 'Build',
+              definitionReference: {
+                version: { id: '7183923', name: '38.0.0.80' },
+                branch: { name: 'refs/heads/support/38.0' }
+              }
+            }
+          ]
+        },
+        { name: 'sem id' }
+      ]
+    });
+    expect(releases).toHaveLength(1);
+    expect(releases[0]).toMatchObject({ id: 154, name: 'Release-154', createdBy: 'RC' });
+    expect(releases[0].stages.map((s) => s.name)).toEqual(['CCW Suporte', 'CCW - Corrente', 'CCW - Produção']);
+    expect(releases[0].artifacts[0]).toEqual({ type: 'Build', version: '38.0.0.80', buildId: 7183923, branch: 'support/38.0' });
+  });
+
+  it('tolera release sem estágios, sem artefatos e build id inválido', () => {
+    const [release] = parseReleasesResponse({
+      value: [{ id: 1, artifacts: [{ type: 'Build', definitionReference: { version: { id: 'x', name: '' } } }] }]
+    });
+    expect(release.stages).toEqual([]);
+    expect(release.artifacts[0]).toMatchObject({ version: undefined, buildId: undefined });
+    expect(parseReleasesResponse(null)).toEqual([]);
+  });
+});
+
+describe('releases clássicas (host vsrm)', () => {
+  it('busca a definição de release no host vsrm, com o texto codificado', () => {
+    const url = new URL(buildFindReleaseDefinitionsUrl(target, 'PCSIS2130'));
+    expect(url.origin).toBe('https://vsrm.dev.azure.com');
+    expect(url.pathname).toBe('/minha-org/Projeto%20WinThor/_apis/release/definitions');
+    expect(url.searchParams.get('searchText')).toBe('PCSIS2130');
+    expect(url.searchParams.get('api-version')).toBe('7.1');
+  });
+
+  it('lista as releases da definição com estágios e artefatos, limitando o $top', () => {
+    const url = new URL(buildListReleasesUrl(target, 7, 500));
+    expect(url.origin).toBe('https://vsrm.dev.azure.com');
+    expect(url.pathname).toBe('/minha-org/Projeto%20WinThor/_apis/release/releases');
+    expect(url.searchParams.get('definitionId')).toBe('7');
+    expect(url.searchParams.get('$top')).toBe('100');
+    expect(url.searchParams.get('$expand')).toBe('environments,artifacts');
+    expect(url.searchParams.get('queryOrder')).toBe('descending');
+  });
+
+  it('reduz a resposta ao que o Hub usa: estágios na ordem do rank e a versão/branch da build', () => {
+    const releases = parseReleasesResponse({
+      value: [
+        {
+          id: 154,
+          name: 'Release-154',
+          createdOn: '2026-12-11T17:27:43Z',
+          createdBy: { displayName: 'RC' },
+          environments: [
+            { name: 'CCW - Produção', rank: 3, status: 'notStarted' },
+            { name: 'CCW Suporte', rank: 1, status: 'succeeded' },
+            { name: 'CCW - Corrente', rank: 2, status: 'inProgress' }
+          ],
+          artifacts: [
+            {
+              type: 'Build',
+              definitionReference: {
+                version: { id: '7183923', name: '38.0.0.80' },
+                branch: { name: 'refs/heads/support/38.0' }
+              }
+            }
+          ]
+        },
+        { name: 'sem id' }
+      ]
+    });
+    expect(releases).toHaveLength(1);
+    expect(releases[0]).toMatchObject({ id: 154, name: 'Release-154', createdBy: 'RC' });
+    expect(releases[0].stages.map((s) => s.name)).toEqual(['CCW Suporte', 'CCW - Corrente', 'CCW - Produção']);
+    expect(releases[0].artifacts[0]).toEqual({ type: 'Build', version: '38.0.0.80', buildId: 7183923, branch: 'support/38.0' });
+  });
+
+  it('tolera release sem estágios, sem artefatos e build id inválido', () => {
+    const [release] = parseReleasesResponse({
+      value: [{ id: 1, artifacts: [{ type: 'Build', definitionReference: { version: { id: 'x', name: '' } } }] }]
+    });
+    expect(release.stages).toEqual([]);
+    expect(release.artifacts[0]).toMatchObject({ version: undefined, buildId: undefined });
+    expect(parseReleasesResponse(null)).toEqual([]);
+  });
+});
+
