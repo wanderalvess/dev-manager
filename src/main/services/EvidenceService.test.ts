@@ -342,6 +342,34 @@ describe('EvidenceService', () => {
     expect(r.error).toContain('já foram enviados (relatorio_WT-1.pdf)');
   });
 
+  it('Jira recusa o cliente (XSRF): tenta outro User-Agent e segue com ele no comentário', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fetchImpl
+      .mockResolvedValueOnce({ ok: false, status: 403, text: async () => 'XSRF check failed' })
+      .mockResolvedValueOnce({ ok: true, status: 200 })
+      .mockResolvedValueOnce({ ok: true, status: 200 });
+    const svc = make();
+    const s = svc.createSession({ task: 'WT-1', kind: 'qa' });
+    const r = await svc.publishToJira(s.id, 'WT-1', { includeVideos: false });
+    expect(r).toMatchObject({ success: true, attached: ['relatorio_WT-1.pdf'] });
+    const uas = fetchImpl.mock.calls.map((c) => c[1].headers['User-Agent']);
+    expect(uas).toEqual([undefined, 'curl/8.4.0', 'curl/8.4.0']);
+    expect(fetchImpl.mock.calls[2][1].headers['X-Atlassian-Token']).toBe('no-check');
+    expect(JSON.stringify(errSpy.mock.calls)).not.toContain('S3CRET');
+    errSpy.mockRestore();
+  });
+
+  it('recusa por permissão (403 sem XSRF): não troca de User-Agent', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fetchImpl.mockResolvedValueOnce(jiraError(403, { errorMessages: ['No permission'] }));
+    const svc = make();
+    const s = svc.createSession({ task: 'WT-1', kind: 'qa' });
+    const r = await svc.publishToJira(s.id, 'WT-1', { includeVideos: false });
+    expect(r).toMatchObject({ success: false, failedStep: 'attach' });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    errSpy.mockRestore();
+  });
+
   it('PDF que não gera: não culpa o Jira, não publica nada e oferece só o comentário', async () => {
     const svc = new EvidenceService({
       rootDir: root,

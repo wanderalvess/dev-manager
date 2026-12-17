@@ -10,13 +10,49 @@ import type { EvidenceServiceDeps } from './dependencies';
 import type { EvidenceReportService } from './reportService';
 import type { EvidenceSessionStore } from './sessionStore';
 
-async function jiraDetail(res: { text?: () => Promise<string> }): Promise<string> {
+/**
+ * User-Agents tentados em ordem. O do navegador (Electron) passa pelo Cloudflare, mas o Jira recusa upload multipart
+ * com "XSRF check failed"; um UA de cliente de API passa no Jira, mas alguns Cloudflare o bloqueiam. Por isso se
+ * tenta cada um e se fica com o primeiro que funciona. `undefined` = o padrão do Electron.
+ */
+const JIRA_USER_AGENTS: ReadonlyArray<string | undefined> = [undefined, 'curl/8.4.0', 'Apache-HttpClient/4.5.14 (Java/17.0.9)'];
+/** A recusa veio da proteção XSRF do Jira ou do bloqueio do Cloudflare: vale tentar outro User-Agent. */
+const isClientBlock = (status: number, detail: string): boolean => (status === 403 || status === 404) && /xsrf|cloudflare|attention required|blocked/i.test(detail);
+
+/** Cabeçalhos que ajudam a diagnosticar recusas (403/401) sem expor credenciais. */
+const JIRA_DIAG_HEADERS = ['content-type', 'server', 'www-authenticate', 'x-seraph-loginreason', 'x-authentication-denied-reason', 'x-ausername', 'x-arequestid', 'x-request-id', 'via'];
+
+/**
+ * Lê o corpo de uma resposta de erro do Jira, registra tudo no log do app (status, endereço, cabeçalhos úteis e o
+ * corpo cru) e devolve a mensagem curta para a tela. O cabeçalho Authorization nunca é registrado.
+ */
+async function jiraDetail(
+  res: { status?: number; statusText?: string; headers?: { get?: (name: string) => string | null }; text?: () => Promise<string> },
+  ctx?: { step: string; url: string; userAgent?: string }
+): Promise<string> {
+  let raw = '';
   try {
-    const body = JSON.parse((await res.text?.()) ?? '') as { errorMessages?: string[]; errors?: Record<string, string>; message?: string };
+    raw = (await res.text?.()) ?? '';
+  } catch {
+    raw = '';
+  }
+  const headers: Record<string, string> = {};
+  for (const name of JIRA_DIAG_HEADERS) {
+    const v = res.headers?.get?.(name);
+    if (v) headers[name] = v;
+  }
+  console.error(
+    `[EvidenceService] Jira recusou a etapa "${ctx?.step ?? '?'}": HTTP ${res.status ?? '?'} ${res.statusText ?? ''} em ${ctx?.url ?? '?'} (User-Agent: ${ctx?.userAgent ?? '?'})`,
+    { headers, body: raw.slice(0, 2000) || '(corpo vazio)' }
+  );
+  try {
+    const body = JSON.parse(raw) as { errorMessages?: string[]; errors?: Record<string, string>; message?: string };
     const first = body.errorMessages?.[0] ?? Object.values(body.errors ?? {})[0] ?? body.message ?? '';
     return String(first).replace(/\s+/g, ' ').trim().slice(0, 160);
   } catch {
-    return '';
+    // Não é JSON (ex.: página HTML de um proxy/WAF): usa o <title> ou o início do texto.
+    const title = /<title[^>]*>([^<]*)<\/title>/i.exec(raw)?.[1] ?? '';
+    return (title || raw.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, 160);
   }
 }
 
@@ -113,24 +149,46 @@ export class EvidenceJiraService {
         }
       }
 
-      const headers = { Authorization: buildJiraAuthorization(source.authToken), 'X-Atlassian-Token': 'no-check' };
+      const auth = buildJiraAuthorization(source.authToken);
+      let uaIndex = 0;
+      /** Envia o pedido; se o Jira (XSRF) ou o Cloudflare recusarem o cliente, repete com o próximo User-Agent. */
+      const send = async (step: 'attach' | 'comment', url: string, build: () => RequestInit, file?: string): Promise<void> => {
+        for (;;) {
+          const ua = JIRA_USER_AGENTS[uaIndex];
+          const init = build();
+          init.headers = { ...(init.headers as Record<string, string>), Authorization: auth, 'X-Atlassian-Token': 'no-check', ...(ua ? { 'User-Agent': ua } : {}) };
+          const res = await this.deps.fetchImpl(url, init);
+          if (res.ok) return;
+          const detail = await jiraDetail(res, { step, url, userAgent: ua ?? '(padrão do Electron)' });
+          if (isClientBlock(res.status, detail) && uaIndex < JIRA_USER_AGENTS.length - 1) {
+            uaIndex++;
+            continue;
+          }
+          throw new JiraStepError(step, res.status, detail, file, url);
+        }
+      };
+
       for (const file of files) {
-        const form = new FormData();
         const name = path.basename(file);
-        form.append('file', new Blob([new Uint8Array(fs.readFileSync(file))]), name);
-        const url = `${baseUrl}/rest/api/2/issue/${issueKey}/attachments`;
-        const res = await this.deps.fetchImpl(url, { method: 'POST', headers, body: form });
-        if (!res.ok) throw new JiraStepError('attach', res.status, await jiraDetail(res), name, url);
+        const data = fs.readFileSync(file);
+        await send(
+          'attach',
+          `${baseUrl}/rest/api/2/issue/${issueKey}/attachments`,
+          () => {
+            const form = new FormData();
+            form.append('file', new Blob([new Uint8Array(data)]), name);
+            return { method: 'POST', body: form };
+          },
+          name
+        );
         attached.push(name);
       }
 
-      const commentUrl = `${baseUrl}/rest/api/2/issue/${issueKey}/comment`;
-      const res = await this.deps.fetchImpl(commentUrl, {
+      await send('comment', `${baseUrl}/rest/api/2/issue/${issueKey}/comment`, () => ({
         method: 'POST',
-        headers: { Authorization: headers.Authorization, 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ body: buildJiraComment(session, attached) })
-      });
-      if (!res.ok) throw new JiraStepError('comment', res.status, await jiraDetail(res), undefined, commentUrl);
+      }));
       return { success: true, issueKey, attached, skipped };
     } catch (err) {
       if (err instanceof JiraStepError) return { success: false, error: err.describe(attached), failedStep: err.step, attached };
