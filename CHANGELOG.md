@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.104.0] - 2026-12-17
+### Adicionado
+- **Evidências: prova com API, banco ou os dois, além de print e vídeo**: a barra da evidência ganhou **Prova de API** e **Prova de banco**, que anexam ao último passo (ou criam um passo, se ainda não houver). Dá para combinar print, vídeo, API e SQL clicando na ordem que quiser.
+- **Evidências: seletor "Provar também com"** (antes "Depois do print"; também em Configurações → Qualidade → Evidências): além de convidar ou não sugerir nada, agora abre direto a prova de API, a consulta ao banco, ou API e banco em sequência, logo depois de um print ou vídeo.
+
 ## [1.103.1] - 2026-12-17
 ### Adicionado
 - **Guia do MCP na Central de Ajuda** (Integração & MCP): como usar no dia a dia, quando o Hub precisa estar aberto (só para traces APM e Percurso do lote) e o que conferir quando nenhuma ferramenta aparece na IDE.

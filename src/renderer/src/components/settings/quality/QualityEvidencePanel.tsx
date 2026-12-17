@@ -1,6 +1,7 @@
 import React from 'react';
 import { Camera } from 'lucide-react';
 import type { AppSettings } from '../../../../../shared/types';
+import { AFTER_CAPTURE_OPTIONS } from '../../../utils/evidenceAfterCapture';
 
 interface QualityEvidencePanelProps {
   settings: AppSettings;
@@ -9,11 +10,7 @@ interface QualityEvidencePanelProps {
 
 type AfterCapture = NonNullable<AppSettings['evidenceAfterCapture']>;
 
-const OPTIONS: { value: AfterCapture; label: string; hint: string }[] = [
-  { value: 'ask', label: 'Perguntar se quero provar com API/SQL', hint: 'O passo novo abre com um convite: chamar uma API, consultar o banco, colar texto ou seguir só com o print.' },
-  { value: 'api', label: 'Abrir direto a prova de API', hint: 'O passo novo abre com a chamada de API pronta para executar, já preenchida com a última requisição da evidência.' },
-  { value: 'off', label: 'Não sugerir nada', hint: 'O passo novo só aparece expandido; as provas são adicionadas manualmente.' }
-];
+const OPTIONS = AFTER_CAPTURE_OPTIONS;
 
 /** Comportamento da tela de Evidências logo depois de um print. */
 export const QualityEvidencePanel: React.FC<QualityEvidencePanelProps> = ({ settings, setSettings }) => {
@@ -30,7 +27,7 @@ export const QualityEvidencePanel: React.FC<QualityEvidencePanelProps> = ({ sett
       </div>
       <div className="space-y-1.5 text-xs">
         <label htmlFor="evidence-after-capture" className="text-xs font-semibold text-foreground">
-          Depois de tirar um print:
+          Depois de um print ou vídeo, provar também com:
         </label>
         <select
           id="evidence-after-capture"
