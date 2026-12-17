@@ -70,6 +70,8 @@ import { ApiScenarioService } from '../main/services/ApiScenarioService';
 import { AuthLockoutTestService } from '../main/services/AuthLockoutTestService';
 import { HttpCollectionService } from '../main/services/HttpCollectionService';
 import { UsageMetricsService } from '../main/services/UsageMetricsService';
+import { FeedbackService } from '../main/services/FeedbackService';
+import { UsageReportService } from '../main/services/UsageReportService';
 import { mcpUsageInfo } from './usageTracking';
 import { registerHttpClientTools } from './tools/httpClientTools';
 import { registerKnowledgeBaseTools } from './tools/knowledgeBaseTools';
@@ -91,6 +93,8 @@ trustSystemCertificates();
 const configService = new ConfigService();
 const usageMetricsService = new UsageMetricsService(configService);
 usageMetricsService.attachProcessHooks();
+const feedbackService = new FeedbackService(configService, usageMetricsService);
+const usageReportService = new UsageReportService(configService, usageMetricsService, { appVersion });
 const karafService = new KarafService(configService);
 const databaseService = new DatabaseService(configService);
 const backupService = new BackupService(configService, databaseService);
@@ -1822,6 +1826,28 @@ server.registerTool(
       'Falhas não contam e a economia nunca é negativa. Esta consulta não conta como uso.'
   },
   async () => ok(usageMetricsService.getImpact())
+);
+
+server.registerTool(
+  'usage_get_report',
+  {
+    title: 'Relatório de uso que seria enviado',
+    description:
+      'Mostra o relatório de uso (schema versionado, últimos 30 dias) exatamente como seria enviado ao Portal Tech ou gravado no arquivo JSON: ' +
+      'contadores e durações por módulo e ação, minutos economizados e chamadas MCP por risco. Só leitura: não envia nada e não conta como uso.'
+  },
+  async () => ok(usageReportService.getReport())
+);
+
+server.registerTool(
+  'usage_list_feedback',
+  {
+    title: 'Feedback dado no app',
+    description:
+      'Lista o feedback que a pessoa deu dentro do Hub Manager (nota de 1 a 5, módulo e comentário), do mais novo para o mais antigo. ' +
+      'Só leitura: o nome aparece apenas nos comentários que a pessoa autorizou como depoimento. Esta consulta não conta como uso.'
+  },
+  async () => ok(feedbackService.list())
 );
 
 // --- 7. Configurações ---

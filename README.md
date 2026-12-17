@@ -356,9 +356,9 @@ Para desenvolvedores que utilizam assistentes de codificação como **Claude Cod
 ### 10. 🤖 Servidor MCP — Automação via Assistentes de IA
 * **Model Context Protocol (MCP) via stdio:**
   * Expõe as mesmas automações do Hub (Ambiente, Perfis, Karaf, Git & Azure, Rotinas, Configurações) como *tools* que um cliente MCP — como o Claude Code ou GitHub Copilot — pode chamar diretamente, sem passar pela interface gráfica.
-* **195 Tools Organizadas por Domínio:**
+* **197 Tools Organizadas por Domínio:**
   * Para detalhes e exemplos de como usar cada ferramenta, **[acesse o Catálogo Completo de Ferramentas MCP](docs/MCP_TOOLS.md)**.
-  * O catálogo inclui ferramentas como: `system_*`, `env_*`, `profile_*`, `karaf_*` (gerência de bundles, diagnóstico de dependências OSGi, telemetria Heap/Metaspace JVM com alertas OOM, disparo de GC, gestão de repositórios/features Maven e Log Analyzer), `docker_*`, `git_*` (inspeção de diff, criação de branch por tarefas Azure DevOps/Jira e links de PR), `routines_*` (execução com WinThor Start, download CCW, rollback de `.bak`, versão PE Header e atualização em lote), `rag_*`, `settings_*`, `db_*` (Oracle/PostgreSQL/MySQL, backup/restore/restore drill, Statement Tracer com captura e interpolação de binds), `logs_*` (leitura pontual e limpeza de arquivos), `apm_*` (traces OTLP, waterfall analítico e top endpoints/queries lentas), `routine801_*`, `deploy_*`, `llm_*`, `network_*`, `integration_*` (pré-voo das camadas WinThor, WSH, CH e PDV e rastreio de lote até o PDV), `wsh_*` (versão do jar do WSH num container, preparar e trocar o jar por uma versão nova com backup e voltar), `qa_*` (validador regressivo, teste de bloqueio de login do WinThor, validação de API e exportação de evidências) e `usage_*` (resumo local de uso).
+  * O catálogo inclui ferramentas como: `system_*`, `env_*`, `profile_*`, `karaf_*` (gerência de bundles, diagnóstico de dependências OSGi, telemetria Heap/Metaspace JVM com alertas OOM, disparo de GC, gestão de repositórios/features Maven e Log Analyzer), `docker_*`, `git_*` (inspeção de diff, criação de branch por tarefas Azure DevOps/Jira e links de PR), `routines_*` (execução com WinThor Start, download CCW, rollback de `.bak`, versão PE Header e atualização em lote), `rag_*`, `settings_*`, `db_*` (Oracle/PostgreSQL/MySQL, backup/restore/restore drill, Statement Tracer com captura e interpolação de binds), `logs_*` (leitura pontual e limpeza de arquivos), `apm_*` (traces OTLP, waterfall analítico e top endpoints/queries lentas), `routine801_*`, `deploy_*`, `llm_*`, `network_*`, `integration_*` (pré-voo das camadas WinThor, WSH, CH e PDV e rastreio de lote até o PDV), `wsh_*` (versão do jar do WSH num container, preparar e trocar o jar por uma versão nova com backup e voltar), `qa_*` (validador regressivo, teste de bloqueio de login do WinThor, validação de API e exportação de evidências) e `usage_*` (resumo local de uso, tempo economizado, relatório que seria enviado e feedback dado no app).
 * **Terceiro Consumidor da Mesma Camada de Serviços:**
   * Reaproveita exatamente as mesmas classes de serviço e validações de segurança (`isValidIdentifier`, `isSafeLocalPath`, `isSafeKarafCommand`) já usadas pelo IPC do Electron e pela API REST (`src/server`) — nenhuma lógica de negócio duplicada.
 * **Protocolo Aberto — Funciona em Qualquer Cliente MCP:**
@@ -419,7 +419,7 @@ Para gerar só essa pasta, sem empacotar o app: `npm run build:mcp`.
 
 ## 📊 Métricas de Adoção e Impacto
 
-> **Status:** planejado, épico [#11](https://github.com/wanderalvess/dev-manager/issues/11).
+> **Status:** em andamento (contagem local, tempo economizado, papel, feedback e envio ao Portal já estão no app), épico [#11](https://github.com/wanderalvess/dev-manager/issues/11).
 
 O Hub Manager vai medir quantas pessoas usam o app (Dev e QA) e quanto tempo cada automação economiza em relação ao processo manual.
 
@@ -428,9 +428,12 @@ O Hub Manager vai medir quantas pessoas usam o app (Dev e QA) e quanto tempo cad
 * **Como os dados saem da máquina,** sempre depois de configurado e com opção de desligar:
   1. **API do Portal Tech V&D:** envio automático uma vez por dia, com fila e reenvio quando o Portal não estiver acessível.
   2. **JSON compartilhado:** exportação manual ou pasta de rede, importado no Portal por um admin.
+  Os dois levam o mesmo relatório (schema versionado em [docs/usage-report-schema.md](docs/usage-report-schema.md)), ficam desligados até serem configurados em **Configurações → Uso & privacidade → Enviar métricas à equipe** e têm o botão **Ver o que será enviado**.
 * **Onde ver:**
   * equipe: página do Hub Manager no Portal Tech V&D (admin);
   * individual: **Configurações → Meu uso**, com o resumo de uso e o **Meu impacto**.
+* **Papel (Dev, QA ou ambos):** perguntado uma única vez e trocável em **Configurações → Aparência → Seu papel**. Só destaca e reordena os módulos no menu (QA sobe o grupo Qualidade; Dev destaca Ambiente, Karaf, Banco e Git); ninguém perde acesso a nada. O papel também entra no resumo de uso, para separar Dev e QA.
+* **Feedback e depoimentos:** botão **Enviar feedback** no cabeçalho, com nota de 1 a 5, módulo e comentário. Fica só na máquina; o envio a um webhook (os mesmos de Banco & Backup, escolhido em **Configurações → Uso & privacidade → Feedback**) só acontece se a pessoa marcar na hora. O nome só é guardado e enviado quando ela autoriza o comentário como depoimento, e dá para ver e apagar tudo o que foi enviado. O pedido leve aparece só na tela de início, depois de bastante uso e no máximo uma vez a cada 14 dias.
 * **Tempo economizado:** *usos com sucesso × o tempo que você levava à mão − o tempo real no app*. Falhas não contam e o resultado nunca é negativo. Você informa os minutos de cada automação; enquanto isso vale um tempo padrão, tratado como **estimativa**. A tela separa a economia **confirmada** da **estimada** e exporta CSV.
 
 A decisão completa, a tabela de onde pegar cada número e os comandos para medir o desenvolvimento com IA estão em [docs/decisions/0001-medir-adocao-e-impacto.md](docs/decisions/0001-medir-adocao-e-impacto.md).
@@ -463,6 +466,14 @@ A pasta de cada release traz o instalador, a versão portátil, o servidor MCP p
 | **LLM para o Assistente IA** | Chat com IA e respostas sobre a documentação indexada | Chave de API própria (OpenAI, Gemini, Anthropic, OpenRouter, Groq, DeepSeek) ou modelo local | [Ollama](https://ollama.com/download) (`ollama pull llama3.2`) — configure em **Configurações → IA & LLM (BYOK)** |
 
 **Instalação manual dos extras:** coloque o `.tar.gz` do modelo e/ou os `.zip` do Instant Client na pasta do release e rode `instalar-extras.cmd`. Ele extrai o modelo em `%APPDATA%\dev-manager\models` (resultado: `models\fast-all-MiniLM-L6-v2\model.onnx`) e o Instant Client em `C:\oracle`. Depois, informe a pasta do Instant Client em **Banco de Dados → conexão Oracle → Modo Thick / Suporte a Oracle 11g (Instant Client)** e, para backup, o caminho do `expdp.exe`/`impdp.exe` em **Configurações → Banco & Backup**.
+
+**Guia rápido para QA:**
+
+1. **Download:** pegue o `Hub Manager Setup <versão>.exe` na pasta do release mais recente e execute (Windows 10 ou 11, 64-bit; a versão portátil também serve).
+2. **Pré-requisitos, só conforme o uso:** o app abre sem nada instalado. Oracle 12c+ conecta direto; Oracle 11g ou anterior pede o Instant Client (tabela acima). O TAUT precisa do projeto de testes na máquina e os Test Runners, das ferramentas de cada suíte.
+3. **Primeira abertura:** escolha **QA** na pergunta do papel (dá para trocar em **Configurações → Aparência → Seu papel**). O papel só destaca e sobe os módulos de Qualidade no menu; nada é bloqueado.
+4. **Primeira configuração:** cadastre a conexão Oracle da homologação (Validador Regressivo) e, em **Configurações → Qualidade**, o projeto TAUT. A checklist de Configurações mostra o que falta.
+5. O ✨ no topo de Regressivo, Runners e TAUT reabre o tour de cada tela.
 
 **Servidor MCP sem o repositório:** veja [Uso a partir do release](#uso-a-partir-do-release-sem-o-repositório) na seção do Servidor MCP.
 

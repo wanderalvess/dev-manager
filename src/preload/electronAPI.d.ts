@@ -40,6 +40,10 @@ import type {
   AiUsageReport,
   UsageSummary,
   UsageSummaryQuery,
+  FeedbackState,
+  UsageReportStatus,
+  UsageReportResult,
+  FeedbackSubmitResult,
   KarafDeployRequest,
   KarafDeployHistoryEntry,
   EnvironmentLog,
@@ -362,6 +366,16 @@ export interface ElectronAPI {
   getUsageDays: () => Promise<UsageDays>;
   getAiUsage: (period?: AiUsagePeriod) => Promise<AiUsageReport>;
   clearUsageMetrics: () => Promise<void>;
+  getUsageReportStatus: () => Promise<UsageReportStatus>;
+  getUsageReportExport: () => Promise<{ filename: string; content: string }>;
+  sendUsageReportNow: () => Promise<UsageReportResult>;
+  writeUsageReportShared: () => Promise<UsageReportResult>;
+  getFeedbackState: () => Promise<FeedbackState>;
+  submitFeedback: (input: unknown) => Promise<FeedbackSubmitResult>;
+  removeFeedback: (id: string) => Promise<boolean>;
+  clearFeedback: () => Promise<void>;
+  shouldAskFeedback: () => Promise<boolean>;
+  dismissFeedbackPrompt: () => Promise<void>;
   importSettings: (jsonString: string) => Promise<{ success: boolean; error?: string; settings?: AppSettings; warnings?: string[] }>;
 
   // IA & Provedores LLM (BYOK - Bring Your Own Key)

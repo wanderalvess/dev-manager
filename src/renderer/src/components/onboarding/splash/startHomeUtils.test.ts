@@ -77,6 +77,12 @@ describe('weekShortcuts', () => {
     expect(r.suggested).toBe(true);
     expect(r.items.map((i) => i.tab)).toEqual(['env', 'database', 'git']);
   });
+
+  it('para QA, sem uso, sugere a Qualidade primeiro; com uso, o papel não muda nada', () => {
+    expect(weekShortcuts(null, [], 4, 'qa').items.map((i) => i.tab)).toEqual(['quality', 'http-client', 'database', 'git']);
+    const used = weekShortcuts(summary([{ module: 'deploy', runs: 2 }]), [], 4, 'qa');
+    expect(used.items.map((i) => i.tab)).toEqual(['deploy']);
+  });
 });
 
 describe('heroSummary', () => {

@@ -1,4 +1,5 @@
 import { getEnabledModuleIds, isAppModuleId, isModuleEnabled, normalizeDisabledModules } from '../../../shared/appModules';
+import { isFocusModule, type UserRole } from '../../../shared/userRole';
 import type { NavThemeGroup } from '../components/header/headerNavConfig';
 import type { TourStep } from '../components/onboarding/tourSteps';
 
@@ -39,4 +40,24 @@ export function toggleModule(disabledModules: readonly string[], id: string, ena
   const enabledIds = getEnabledModuleIds(disabledModules);
   if (!isAppModuleId(id) || !enabledIds.includes(id) || enabledIds.length === 1) return [...disabledModules];
   return normalizeDisabledModules([...disabledModules, id]);
+}
+
+/**
+ * Destaca e sobe os módulos do papel escolhido (issue #15). Só reordena e marca: nenhum módulo some, e a
+ * ordem relativa do resto é mantida. Sem papel, ou com "ambos", devolve os grupos como vieram.
+ */
+export function applyRoleToNavGroups(groups: NavThemeGroup[], role: UserRole | undefined): NavThemeGroup[] {
+  if (!role || role === 'both') return groups;
+  const marked = groups.map((group) => ({
+    ...group,
+    items: group.items.map((item) => (isFocusModule(role, item.id) ? { ...item, recommended: true } : item))
+  }));
+  const byFocusFirst = <T,>(list: T[], isFocus: (x: T) => boolean): T[] => [
+    ...list.filter(isFocus),
+    ...list.filter((x) => !isFocus(x))
+  ];
+  return byFocusFirst(
+    marked.map((group) => ({ ...group, items: byFocusFirst(group.items, (item) => !!item.recommended) })),
+    (group) => group.items.some((item) => item.recommended)
+  );
 }

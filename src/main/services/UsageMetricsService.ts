@@ -23,6 +23,7 @@ import {
   summarizeUsage
 } from '../utils/usageMetricsUtils';
 import { sanitizeBaselineOverrides, type UsageBaselineOverrides } from '../../shared/usageBaselines';
+import { normalizeUserRole, type UserRole } from '../../shared/userRole';
 import { computeImpact } from '../../shared/usageImpact';
 import { withFileLock } from '../utils/fileLock';
 import { getAppDataDir } from './ConfigService';
@@ -33,7 +34,7 @@ const DEFAULT_FLUSH_DELAY_MS = 1500;
 
 /** O que o service precisa das configurações (o `ConfigService` real cumpre isto). */
 export interface UsageSettingsSource {
-  getSettings(): Pick<AppSettings, 'usageMetricsEnabled' | 'usageBaselines'>;
+  getSettings(): Pick<AppSettings, 'usageMetricsEnabled' | 'usageBaselines' | 'userRole'>;
 }
 
 export interface UsageMetricsOptions {
@@ -153,7 +154,9 @@ export class UsageMetricsService {
 
   public getSummary(query: UsageSummaryQuery = {}): UsageSummary {
     this.flush();
-    return summarizeUsage(this.getStore(), query, this.isEnabled());
+    const summary = summarizeUsage(this.getStore(), query, this.isEnabled());
+    const role = this.getRole();
+    return role ? { ...summary, role } : summary;
   }
 
   /** Contadores por dia (todos os dias guardados). A interface calcula a economia com isso. */
@@ -197,6 +200,14 @@ export class UsageMetricsService {
   }
 
   // ----- internos -----
+
+  private getRole(): UserRole | undefined {
+    try {
+      return normalizeUserRole(this.settings.getSettings().userRole);
+    } catch {
+      return undefined;
+    }
+  }
 
   private getBaselines(): UsageBaselineOverrides {
     try {

@@ -5,6 +5,7 @@ import type { UsageDays, UsageSummary } from '../../../../../shared/usageMetrics
 import { emptyJiraToday, type JiraTodayReport } from '../../../../../shared/jiraToday';
 import { computeImpact } from '../../../../../shared/usageImpact';
 import { sanitizeBaselineOverrides } from '../../../../../shared/usageBaselines';
+import { normalizeUserRole, type UserRole } from '../../../../../shared/userRole';
 import { isValidCity, resolveStartCity, type WeatherReport } from '../../../../../shared/weather';
 import { weekStart } from './startScreenUtils';
 
@@ -48,6 +49,7 @@ export function useStartScreenData(active: boolean) {
   const [projects, setProjects] = useState<GitProjectInfo[] | null>(null);
   const [repoCounts, setRepoCounts] = useState<Record<string, number> | null>(null);
   const [disabledModules, setDisabledModules] = useState<string[]>([]);
+  const [userRole, setUserRole] = useState<UserRole | undefined>(undefined);
   const [appInfo, setAppInfo] = useState<SystemAppInfo | null>(null);
   const [metrics, setMetrics] = useState<SystemMetrics | null>(null);
   const [week, setWeek] = useState<StartScreenWeek | null>(null);
@@ -91,6 +93,7 @@ export function useStartScreenData(active: boolean) {
         const startCity = resolveStartCity(s.startCity);
         setCity(startCity);
         setDisabledModules(s.disabledModules ?? []);
+        setUserRole(normalizeUserRole(s.userRole));
         if (startCity) void loadWeather(startCity);
         if (s.usageMetricsEnabled === false) {
           setUsageOff(true);
@@ -152,7 +155,7 @@ export function useStartScreenData(active: boolean) {
       .catch(() => applyJira(null));
   };
 
-  return { appInfo, metrics, week, usageOff, jira, jiraExpected, reloadJira, projects, repoCounts, disabledModules, envs, city, weather, weatherLoading, saveCity };
+  return { appInfo, metrics, week, usageOff, jira, jiraExpected, reloadJira, projects, repoCounts, disabledModules, userRole, envs, city, weather, weatherLoading, saveCity };
 }
 
 export type StartScreenData = ReturnType<typeof useStartScreenData>;

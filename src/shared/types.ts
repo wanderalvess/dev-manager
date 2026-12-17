@@ -1,4 +1,6 @@
 import type { UsageBaselineOverrides } from './usageBaselines';
+import type { UserRole } from './userRole';
+import type { UsageReportSettings } from './usageReport';
 import type { OracleStatementMetrics } from './oracleTracerAnalysis';
 import type { IntegrationFlowDefinition, IntegrationLayerConfig } from './integrationTypes';
 import type { KnowledgeBaseSettings } from './knowledgeBaseTypes';
@@ -682,6 +684,14 @@ export interface AppSettings {
   activeLlmProviderId?: string;
   /** Contagem local de uso (só contadores e durações, nada de conteúdo). Ligada por padrão; `false` desliga. */
   usageMetricsEnabled?: boolean;
+  /** Papel de uso (Dev, QA ou ambos): só muda destaque e ordem dos módulos e vai nas métricas de uso. Vazio = ainda não perguntado. */
+  userRole?: UserRole;
+  /** Webhook (um dos de `backupWebhooks`) que pode receber o feedback quando a pessoa marca o envio. Vazio = nenhum. */
+  feedbackWebhookId?: string;
+  /** Envio das métricas de uso ao Portal Tech e/ou a uma pasta compartilhada (issue #14). Desligado por padrão. */
+  usageReport?: UsageReportSettings;
+  /** Só leitura: o servidor devolve se há chave do Portal salva (a chave em si nunca volta). */
+  hasUsageReportKey?: boolean;
   /** Cidade do clima da tela de início; ausente = a padrão (DEFAULT_START_CITY); vazia = clima desligado (nada é consultado) */
   startCity?: string;
   /** Aba aberta ao clicar em Entrar no Hub; vazia = a última aba usada */
@@ -3035,6 +3045,9 @@ export interface TautEnvSyncResult {
 
 export * from './httpClientTypes';
 export * from './usageMetricsTypes';
+export * from './userRole';
+export * from './feedback';
+export * from './usageReport';
 export * from './aiUsageTypes';
 export * from './azurePipelineTypes';
 export * from './oracleTracerAnalysis';

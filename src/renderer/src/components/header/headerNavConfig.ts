@@ -31,6 +31,8 @@ export interface NavSubItem {
   icon: LucideIcon;
   description: string;
   shortcut?: string;
+  /** Destaque do papel escolhido (Dev/QA): só visual, o módulo continua acessível a todos. */
+  recommended?: boolean;
 }
 
 export interface NavThemeGroup {

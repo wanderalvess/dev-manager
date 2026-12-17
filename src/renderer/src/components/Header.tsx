@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { RefreshCw, Settings, HelpCircle, Terminal, Home } from 'lucide-react';
+import { RefreshCw, Settings, HelpCircle, Terminal, Home, MessageSquareText } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { AppLogo } from './AppLogo';
 import { NetworkIpInfo, SystemMetrics } from '../../../shared/types';
@@ -8,6 +8,7 @@ import type { NavThemeGroup } from './header/headerNavConfig';
 import { StatusPopover } from './header/StatusPopover';
 import { QuickSearchButton } from './header/QuickSearchButton';
 import { IconButton } from './ui/IconButton';
+import { requestFeedbackModal } from './feedback/feedbackBus';
 import { useKarafConsole } from '../hooks/karafConsole/KarafConsoleContext';
 
 interface HeaderProps {
@@ -182,6 +183,8 @@ export const Header: React.FC<HeaderProps> = ({
             icon={<Home className="w-4 h-4" />}
           />
         )}
+
+        <IconButton onClick={requestFeedbackModal} label="Enviar feedback sobre o Hub Manager" icon={<MessageSquareText className="w-4 h-4" />} />
 
         <ThemeToggle />
 

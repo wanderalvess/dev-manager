@@ -1,6 +1,7 @@
 // Tela de início: contas e textos dos cartões do Jira e da semana, sem React.
 import { isoDay, mondayOf, type JiraTodayReport } from '../../../../../shared/jiraToday';
 import type { UsageDays, UsageSummary } from '../../../../../shared/usageMetricsTypes';
+import type { UserRole } from '../../../../../shared/userRole';
 import { USAGE_MODULE_LABELS } from '../../../../../shared/usageActions';
 import type { InfrEnvironment } from '../../../../../shared/infrWinthorVersion';
 import { envState } from './startScreenUtils';
@@ -99,6 +100,8 @@ const USAGE_MODULE_TO_TAB: Readonly<Record<string, string>> = {
 
 /** Sem uso contado ainda, os atalhos sugerem o básico do dia a dia. */
 const DEFAULT_SHORTCUTS = ['environment', 'database', 'deploy', 'git'];
+/** Quem é QA começa pela Qualidade (issue #15); só muda a sugestão, os módulos mais usados continuam mandando. */
+const QA_DEFAULT_SHORTCUTS = ['qa', 'api-studio', 'database', 'git'];
 
 export interface StartShortcut {
   tab: string;
@@ -111,7 +114,12 @@ export interface StartShortcut {
  * Atalhos da tela de início quando o Jira não está ligado: os módulos mais usados na semana, cada um abrindo a sua aba.
  * Sem uso contado, sugere os módulos do dia a dia. Módulos desligados ficam de fora.
  */
-export function weekShortcuts(summary: UsageSummary | null, disabledModules: readonly string[], limit = 4): { items: StartShortcut[]; suggested: boolean } {
+export function weekShortcuts(
+  summary: UsageSummary | null,
+  disabledModules: readonly string[],
+  limit = 4,
+  role?: UserRole
+): { items: StartShortcut[]; suggested: boolean } {
   const toItem = (module: string, runs: number): StartShortcut | null => {
     const tab = USAGE_MODULE_TO_TAB[module];
     if (!tab || disabledModules.includes(tab)) return null;
@@ -124,7 +132,7 @@ export function weekShortcuts(summary: UsageSummary | null, disabledModules: rea
     .filter((i): i is StartShortcut => !!i)
     .slice(0, limit);
   if (used.length > 0) return { items: used, suggested: false };
-  return { items: DEFAULT_SHORTCUTS.map((m) => toItem(m, 0)).filter((i): i is StartShortcut => !!i), suggested: true };
+  return { items: (role === 'qa' ? QA_DEFAULT_SHORTCUTS : DEFAULT_SHORTCUTS).map((m) => toItem(m, 0)).filter((i): i is StartShortcut => !!i), suggested: true };
 }
 
 /** Linha embaixo da saudação: o que importa agora, em uma frase. Vazia quando ainda não há nada para dizer. */

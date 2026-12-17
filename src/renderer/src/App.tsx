@@ -13,6 +13,7 @@ import { useAppShellNotifications } from './hooks/app/useAppShellNotifications';
 import { useGlobalShortcuts } from './hooks/app/useGlobalShortcuts';
 import { useRestMode } from './hooks/app/useRestMode';
 import { useModuleVisibility } from './hooks/app/useModuleVisibility';
+import { useUserRolePrompt } from './hooks/app/useUserRolePrompt';
 import { useSplashEntry } from './hooks/app/useSplashEntry';
 
 export const App: React.FC = () => {
@@ -30,6 +31,17 @@ export const App: React.FC = () => {
   // Toda navegação passa por `navigate`, que barra páginas de módulos desligados em Configurações → Módulos.
   const modules = useModuleVisibility(activeTab, setActiveTab, visitedTabs, data.settingsVersion);
   const { navigate } = modules;
+  // Pergunta única do papel: só abre quando nada mais está na frente (abertura, onboarding, tour, convites).
+  const rolePrompt = useUserRolePrompt(
+    modules.isLoaded &&
+      !onboarding.isSplashOpen &&
+      !onboarding.isNewUser &&
+      !onboarding.isWelcomeOpen &&
+      !onboarding.isTourOpen &&
+      !onboarding.isPageToursPromptOpen,
+    data.settingsVersion,
+    data.handleSettingsSaved
+  );
   const splashEntry = useSplashEntry(onboarding.handleSplashEnter, navigate);
 
   // Atalhos Alt+N: manter em sincronia com Header, QuickLauncherModal e a tabela da Ajuda
@@ -120,6 +132,8 @@ export const App: React.FC = () => {
         onCloseTour={onboarding.handleCloseTour}
         onClosePageToursPrompt={() => onboarding.setIsPageToursPromptOpen(false)}
         onCloseWhatsNew={() => onboarding.setIsWhatsNewOpen(false)}
+        isRolePromptOpen={rolePrompt.isRolePromptOpen}
+        onSelectRole={rolePrompt.selectRole}
       />
     </div>
     </KarafConsoleProvider>

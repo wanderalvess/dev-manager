@@ -47,7 +47,7 @@ export const StartShortcutsCard: React.FC<{ data: StartScreenData; onOpenTab: (t
   onOpenTab,
   className = ''
 }) => {
-  const { items, suggested } = weekShortcuts(data.week?.summary ?? null, data.disabledModules);
+  const { items, suggested } = weekShortcuts(data.week?.summary ?? null, data.disabledModules, 4, data.userRole);
   const repos = data.disabledModules.includes('git') ? [] : resumeRepos(data.projects, data.repoCounts);
   return (
     <article aria-label="Retomar e atalhos" className={`${START_CARD} ${className}`}>
