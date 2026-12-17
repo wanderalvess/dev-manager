@@ -202,6 +202,11 @@ async function start() {
   const args = process.argv.slice(2);
   const cmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
+  // O MCP entra no instalador: bundle em dist-mcp/ (vai para o app.asar, onde resolve os nativos do app) e o
+  // launcher em resources/mcp/ (extraResources).
+  const { buildMcpBundle } = require('./build-mcp.cjs');
+  await buildMcpBundle(path.join(__dirname, '..', 'dist-mcp', 'dev-manager-mcp.mjs'));
+
   console.log('[Build] Executando electron-builder...');
 
   const child = spawn(cmd, ['electron-builder', ...args], {

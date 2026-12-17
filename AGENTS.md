@@ -183,6 +183,11 @@ para uma versão que embuta `dompurify` ≥3.4.16.
   em modo `ELECTRON_RUN_AS_NODE`, para o usuário não precisar de Node nem do repositório — por
   isso não desligue o fuse `RunAsNode` do Electron. Código do MCP não pode depender de arquivos
   do repositório em runtime (a versão, por exemplo, é injetada via `__DEV_MANAGER_VERSION__`).
+  O instalador também embute o MCP: o `build:electron` gera `dist-mcp/dev-manager-mcp.mjs` (só o bundle, `buildMcpBundle`)
+  que entra no `app.asar` — lá o `import()` dos nativos acha `oracledb`/`fastembed`/`onnxruntime-node` do próprio app, sem
+  duplicar os ~57 MB de `node_modules` — e o launcher [dev-manager-mcp-instalado.cmd](scripts/release-templates/dev-manager-mcp-instalado.cmd)
+  vai por `extraResources` para `resources/mcp/` (acha o `Hub Manager.exe` duas pastas acima). Validado com `npm run pack`:
+  `initialize` + `tools/list` pelo launcher instalado respondem. O `release/mcp/` avulso continua sendo gerado.
   Links de downloads opcionais (modelo do RAG, Instant Client, Ollama) aparecem no template do
   LEIA-ME, no README e em `OPTIONAL_DOWNLOADS` da HelpPage; mude os três juntos.
 - Docker (`Dockerfile`, `docker-compose.yml`, `DOCKER.md`) empacota o `server/index.ts`

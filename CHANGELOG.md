@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Adicionado
+- **MCP dentro do instalador**: o Setup agora instala o servidor MCP em `resources\mcp\dev-manager-mcp.cmd` (padrão: `%LOCALAPPDATA%\Programs\Hub Manager\resources\mcp`), sem copiar pasta nenhuma, sem Node.js e quase sem peso extra (cerca de 2 MB): o servidor roda dentro do próprio `app.asar` com o `Hub Manager.exe` e usa os módulos nativos do app. Para o Copilot/VS Code, o Claude Code e o Antigravity basta apontar para esse `.cmd` (comandos na Central de Ajuda). A versão portátil continua sem MCP em pasta fixa.
+
 ## [1.102.0] - 2026-12-17
 ### Adicionado
 - **Percurso do lote em 2D** (Integração): a Vista 3D saiu (era só uma inclinação do desenho plano) e o percurso foi redesenhado com fundo pontilhado, cartões dos sistemas com ícone e faixa de status, trilhos com fluxo animado nos trechos ok, lote com halo e rastro, e lojas com ícone e status.

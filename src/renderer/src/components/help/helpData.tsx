@@ -30,7 +30,8 @@ import { MCP_TOOL_COUNT } from '../../../../shared/mcpCatalog';
 
 export type { HelpCategory } from './helpSections';
 
-export const MCP_ADD_COMMAND = 'claude mcp add dev-manager --scope user -- cmd /c C:\\DevManager\\mcp\\dev-manager-mcp.cmd';
+// O Setup já instala o MCP em <pasta do app>\resources\mcp (caminho padrão do instalador por usuário). Prompt de Comando: %LOCALAPPDATA% expande no cmd.
+export const MCP_ADD_COMMAND = 'claude mcp add dev-manager --scope user -- cmd /c "%LOCALAPPDATA%\\Programs\\Hub Manager\\resources\\mcp\\dev-manager-mcp.cmd"';
 
 // Mesmos links do LEIA-ME.txt gerado no release (scripts/release-templates/LEIA-ME.txt) e do README.
 export const OPTIONAL_DOWNLOADS = {
@@ -819,7 +820,7 @@ export function getFaqList({
             <div className="pt-2 border-t border-border/50">
               <span className="font-semibold text-foreground block text-xs text-primary">Com o app instalado (pasta do release):</span>
               <p className="mb-2">
-                A pasta do release traz o servidor pronto em <code className="font-mono text-primary font-semibold">mcp\\</code>, sem precisar do código-fonte nem de Node.js: o launcher usa o próprio <code className="font-mono text-primary">Hub Manager.exe</code> instalado pelo Setup. Copie a pasta para um local fixo (ex.: <code className="font-mono text-primary">C:\\DevManager\\mcp</code>) e registre no Claude Code:
+                O Setup já instala o servidor pronto em <code className="font-mono text-primary font-semibold">resources\mcp</code>, dentro da pasta do app (por padrão <code className="font-mono text-primary">%LOCALAPPDATA%\Programs\Hub Manager</code>), sem precisar do código-fonte nem de Node.js: o launcher usa o próprio <code className="font-mono text-primary">Hub Manager.exe</code>. Registre no Claude Code (Prompt de Comando):
               </p>
               <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-muted font-mono text-2xs text-primary border border-border/60 mb-2">
                 <code className="break-all">{MCP_ADD_COMMAND}</code>
@@ -832,7 +833,7 @@ export function getFaqList({
                 </button>
               </div>
               <p className="mb-2">
-                No VS Code/Copilot e no Antigravity, use <code className="font-mono text-primary">"command": "cmd"</code> com <code className="font-mono text-primary">"args": ["/c", "C:\\\\DevManager\\\\mcp\\\\dev-manager-mcp.cmd"]</code>. Se instalou o app fora da pasta padrão, defina a variável <code className="font-mono text-primary">DEV_MANAGER_EXE</code> com o caminho do executável no campo <code className="font-mono text-primary">env</code>. O <code className="font-mono text-primary">LEIA-ME.txt</code> do release traz os exemplos completos. A versão portátil não serve de runtime: sem o Setup, é preciso ter Node.js 20+ no PATH.
+                No VS Code/Copilot e no Antigravity, use <code className="font-mono text-primary">"command": "cmd"</code> com <code className="font-mono text-primary">"args": ["/c", "C:\\\\Users\\\\SEU_USUARIO\\\\AppData\\\\Local\\\\Programs\\\\Hub Manager\\\\resources\\\\mcp\\\\dev-manager-mcp.cmd"]</code>. Instalou em outra pasta? Use o caminho dela: o launcher acha o executável ao lado. O <code className="font-mono text-primary">LEIA-ME.txt</code> do release traz os exemplos completos. A versão portátil não traz o MCP em pasta fixa: use o Setup.
               </p>
             </div>
 
