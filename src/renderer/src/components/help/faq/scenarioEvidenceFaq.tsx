@@ -34,6 +34,12 @@ export function getScenarioEvidenceFaq(): FaqItem[] {
             execução que quer arquivar. A sessão salva aparece em {strong('Evidências')} e na pasta padrão {code('evidencias')}, com os passos
             das regras e a prova da requisição/resposta (segredos mascarados).
           </p>
+          <p>
+            {strong('Mudou só um campo?')} Em vez de despejar a resposta inteira, passe {code('fields')} (ex.:{' '}
+            {code('data.itens[0].lote')}) para a prova mostrar só o status e esses campos. Com duas execuções (antes e depois), use{' '}
+            {code('mode: "compare"')}: sai um passo só com {strong('Antes')} e {strong('Depois')} lado a lado, e, sem {code('fields')}, o Hub
+            mostra sozinho os campos que mudaram. A resposta completa continua nos {code('.json')} (com {code('saveJson')}).
+          </p>
         </div>
       )
     },

@@ -43,6 +43,7 @@ Passo 4 — Executar cada cenário pela Validação de API (qa_run_api_scenario)
 
 Passo 5 — Evidência:
 - qa_save_scenario_run_as_evidence com todas as execuções, mode "single", kind "dev", issueKey, saveJson true e summaryColumns com o que importa (ex.: {"label":"Pedido","path":"<campo do número do pedido>"}, {"label":"NUMLOTE","path":"rule:NUMLOTE"}). O último passo da evidência é a tabela-resumo.
+- Quando a mudança mexe em UM campo e o que vale é mostrar antes e depois (duas execuções do mesmo cenário), use mode "compare" (exatamente 2 execuções, a primeira é o antes): sai um passo só, lado a lado, só com o campo que mudou. Para fixar os campos da prova em qualquer modo, passe fields (ex.: ["data.itens[0].lote"]); a resposta inteira continua nos .json (saveJson).
 - Responda com: a tabela final (# | parâmetro | resultado | pedido | conferência | veredito), a pasta e o relatório HTML gerados, o que ficou pendente no banco (dados de teste, pedidos órfãos) e o texto pronto para colar na issue (sem publicar).`;
 
 const planejarJira = (a: { issueKey: string; projectPath?: string }) => `Leia a issue ${a.issueKey} e monte o que é preciso para testá-la e gerar evidência pelo hub-manager. Não execute nada que altere ambiente nesta etapa.
