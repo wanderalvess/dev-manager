@@ -183,35 +183,59 @@ function drawWordmark(ctx, x, y, size, stacked) {
   else ctx.fillText('Manager', x + ctx.measureText('Hub ').width, y);
 }
 
+/** Fundo escuro com um brilho laranja suave num canto, para dar profundidade sem imagem pesada. */
+function paintInstallerBackground(ctx, w, h, glowX, glowY, glowR) {
+  // Fundo chapado na cor do MUI_BGCOLOR do build/installer.nsh: a imagem encosta numa área dessa cor, sem emenda.
+  ctx.fillStyle = INSTALLER_BG;
+  ctx.fillRect(0, 0, w, h);
+  const glow = ctx.createRadialGradient(glowX, glowY, 0, glowX, glowY, glowR);
+  glow.addColorStop(0, 'rgba(255,106,0,0.34)');
+  glow.addColorStop(1, 'rgba(255,106,0,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, h);
+}
+
 async function renderInstallerImages(logo) {
   const { createCanvas } = require('@napi-rs/canvas');
+  const version = require('../package.json').version;
 
   const sideW = 164;
   const sideH = 314;
   const side = createCanvas(sideW, sideH);
   const sctx = side.getContext('2d');
-  sctx.fillStyle = INSTALLER_BG;
-  sctx.fillRect(0, 0, sideW, sideH);
-  drawIsoLines(sctx, 140, sideW / 2, 190, 26, 6);
+  paintInstallerBackground(sctx, sideW, sideH, 0, sideH + 20, 150);
+  drawIsoLines(sctx, 140, sideW / 2, 232, 20, 4);
   sctx.fillStyle = INSTALLER_ACCENT;
   sctx.beginPath();
-  sctx.arc(sideW / 2, 190, 2.5, 0, Math.PI * 2);
+  sctx.arc(sideW / 2, 232, 2.5, 0, Math.PI * 2);
   sctx.fill();
-  sctx.drawImage(logo, 18, 24, 44, 44);
-  drawWordmark(sctx, 18, 104, 24, true);
+  sctx.drawImage(logo, 20, 26, 48, 48);
+  drawWordmark(sctx, 20, 112, 26, true);
+  sctx.fillStyle = INSTALLER_ACCENT;
+  sctx.fillRect(20, 152, 24, 3);
+  sctx.font = `500 10px ${INSTALLER_FONT}`;
+  sctx.fillStyle = '#CBD5E1';
+  ['Ambiente, Karaf, banco,', 'deploy e qualidade', 'num lugar só.'].forEach((line, i) => sctx.fillText(line, 20, 176 + i * 15));
   sctx.font = `600 8px ${INSTALLER_FONT}`;
   sctx.fillStyle = '#94A3B8';
-  sctx.fillText('ECOSSISTEMA WINTHOR', 18, sideH - 18);
+  sctx.fillText('ECOSSISTEMA WINTHOR', 20, sideH - 34);
+  sctx.font = `700 9px ${INSTALLER_FONT}`;
+  sctx.fillStyle = INSTALLER_ACCENT;
+  sctx.fillText(`v${version}`, 20, sideH - 18);
 
   const headW = 150;
   const headH = 57;
   const head = createCanvas(headW, headH);
   const hctx = head.getContext('2d');
-  hctx.fillStyle = INSTALLER_BG;
-  hctx.fillRect(0, 0, headW, headH);
+  paintInstallerBackground(hctx, headW, headH, headW, 0, 100);
   drawIsoLines(hctx, 70, 100, 12, 14, 4);
   hctx.drawImage(logo, 12, 14, 29, 29);
   drawWordmark(hctx, 48, 34, 14, false);
+  const rule = hctx.createLinearGradient(0, 0, headW, 0);
+  rule.addColorStop(0, 'rgba(255,106,0,0)');
+  rule.addColorStop(1, INSTALLER_ACCENT);
+  hctx.fillStyle = rule;
+  hctx.fillRect(0, headH - 2, headW, 2);
 
   const rgba = (canvas, w, h) => Buffer.from(canvas.getContext('2d').getImageData(0, 0, w, h).data);
   return {
