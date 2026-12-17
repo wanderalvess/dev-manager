@@ -643,8 +643,8 @@ export interface AppSettings {
   localWtaInstall?: import('./localWtaInstall').LocalWtaSavedAnswers;
   /** Respostas da última instalação do WSH pelo assistente local (sem a senha) */
   localWshInstall?: import('./localWshInstall').LocalWshSavedAnswers;
-  /** Evidências: o que fazer logo depois de um print. 'ask' mostra o convite de prova (API/SQL/texto), 'api' abre direto a prova de API, 'off' não sugere nada. Padrão: 'ask' */
-  evidenceAfterCapture?: 'ask' | 'api' | 'off';
+  /** Evidências: o que fazer logo depois de um print. 'ask' mostra o convite de prova (API/SQL/texto), 'api' / 'sql' abrem direto essa prova, 'both' abre a de API e depois a de SQL, 'off' não sugere nada. Padrão: 'ask' */
+  evidenceAfterCapture?: 'ask' | 'api' | 'sql' | 'both' | 'off';
   /** Pastas locais dedicadas de documentação indexadas pelo RAG */
   docFolders?: DocFolderConfig[];
   /** Se verdadeiro, também vasculha e indexa os projetos Git da pasta de projetos. Padrão: false */

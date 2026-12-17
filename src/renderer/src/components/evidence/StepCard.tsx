@@ -6,6 +6,7 @@ import { StepBlocks, type ApiSuggestion, type ComposeRequest, type StepBlocksApi
 import { StepImage, type StepImageProps } from './StepImage';
 import { StepVideo } from './StepVideo';
 import type { EvidenceStepPatch } from '../../../../preload/evidenceApi';
+import { autoProofKinds, type AfterCaptureMode } from '../../utils/evidenceAfterCapture';
 
 const INPUT = 'h-10 px-3 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full';
 const TEXTAREA = 'px-3 py-2 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full resize-y';
@@ -68,8 +69,7 @@ const AfterCapturePrompt: React.FC<{ hasShot: boolean; hasVideo: boolean; hasLas
   </div>
 );
 
-/** O que fazer logo depois de um print: perguntar (convite), abrir direto a prova de API, ou não sugerir nada. */
-export type AfterCaptureMode = 'ask' | 'api' | 'off';
+export type { AfterCaptureMode };
 
 export interface StepCardProps {
   afterCapture: AfterCaptureMode;
@@ -99,18 +99,21 @@ export interface StepCardProps {
   onRemoveScreenshot: () => void;
   onRemoveVideo: () => void;
   onSetActions: (actions: EvidenceAction[]) => void;
+  /** Pedido da barra da tela ("Prova de API", "Prova de banco"): abre o passo e o compositor na prova escolhida. */
+  proofRequest?: { kinds: EvidenceBlockKind[]; n: number };
 }
 
-export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onDuplicate, onOpenBug, onAttachDevProof, onMove, isFirst, isLast, qa, onRemoveScreenshot, onRemoveVideo, onSetActions }) => {
+export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onDuplicate, onOpenBug, onAttachDevProof, onMove, isFirst, isLast, qa, onRemoveScreenshot, onRemoveVideo, onSetActions, proofRequest }) => {
   const [open, setOpen] = useState(fresh);
   const [request, setRequest] = useState<ComposeRequest | null>(null);
   const blocks = step.blocks ?? [];
   const actions = step.actions ?? [];
   const eligible = fresh && !suppressPrompt && blocks.length === 0;
-  const showPrompt = eligible && afterCapture === 'ask';
+  const showPrompt = eligible && afterCapture === 'ask' && !proofRequest;
 
-  const pick = (kind: EvidenceBlockKind) => {
-    setRequest({ kind, n: Date.now() });
+  // Mais de uma prova (API e banco): a primeira abre agora e o StepBlocks abre as seguintes conforme cada uma é anexada.
+  const pick = (kind: EvidenceBlockKind, then: EvidenceBlockKind[] = []) => {
+    setRequest({ kind, then, n: Date.now() });
     onDismissFresh();
   };
 
@@ -124,9 +127,18 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
   }, [suppressPrompt, fresh]);
 
   useEffect(() => {
-    if (eligible && afterCapture === 'api') pick('api');
+    const [first, ...rest] = autoProofKinds(afterCapture);
+    if (eligible && first && !proofRequest) pick(first, rest);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eligible, afterCapture]);
+
+  useEffect(() => {
+    const [first, ...rest] = proofRequest?.kinds ?? [];
+    if (!first) return;
+    setOpen(true);
+    pick(first, rest);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [proofRequest?.n]);
 
   return (
     <li className={`border border-border rounded-[14px] bg-card shadow-xs border-l-4 ${qa ? STEP_BORDER[step.result] : 'border-l-border'} ${fresh ? 'ring-2 ring-primary/30' : ''}`}>
