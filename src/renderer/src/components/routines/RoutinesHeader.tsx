@@ -57,6 +57,14 @@ export const RoutinesHeader: React.FC<RoutinesHeaderProps> = ({
               <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground" data-tour="catalogo-rotinas">
                 Rotinas
               </h1>
+              <button
+                type="button"
+                onClick={onOpenTour}
+                className="h-7 w-7 -ml-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition flex items-center justify-center shrink-0 cursor-pointer"
+                title="Rever o tour guiado desta página" aria-label="Rever o tour guiado desta página"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+              </button>
               <span className="text-[13px] bg-muted text-muted-foreground px-2.5 py-0.5 rounded-full font-medium">
                 {routinesCount} {routinesCount === 1 ? 'rotina' : 'rotinas'}
               </span>
@@ -99,17 +107,17 @@ export const RoutinesHeader: React.FC<RoutinesHeaderProps> = ({
             type="button"
             onClick={() => onOpenCcwModal(undefined, 'download')}
             className="h-10 px-4 bg-primary text-primary-foreground hover:bg-primary/90 rounded-[10px] text-sm font-medium transition-colors flex items-center gap-2 cursor-pointer"
-            title="Baixar ou atualizar rotinas diretamente da Central de Controle ou de arquivo local"
+            title="Baixar ou atualizar uma rotina pela Central de Controle (CCW) ou de um arquivo já baixado"
           >
             <DownloadCloud className="w-4 h-4" />
-            <span>Atualizar rotina (CCW)</span>
+            <span>Baixar pela CCW</span>
           </button>
 
           <button
             type="button"
             onClick={() => onOpenCcwModal(undefined, 'azure')}
             className="h-10 px-3 bg-card hover:bg-muted text-foreground border border-border rounded-[10px] text-sm font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
-            title="Baixar a rotina pelo Azure DevOps (pipeline), informando a versão liberada. Alternativa quando a CCW bloqueia"
+            title="Baixar a versão liberada da rotina pelo Azure DevOps (releases e builds). Alternativa quando a CCW bloqueia"
           >
             <Cloud className="w-4 h-4 text-info" />
             <span>Baixar pelo Azure</span>
@@ -150,21 +158,13 @@ export const RoutinesHeader: React.FC<RoutinesHeaderProps> = ({
             type="button"
             onClick={onRefresh}
             disabled={isLoading}
-            className="h-10 px-3 bg-card hover:bg-muted border border-border rounded-[10px] text-sm font-medium text-foreground transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="h-10 px-3 bg-card hover:bg-muted border border-border rounded-[10px] text-sm font-medium text-foreground transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             title="Reescanear diretório de rotinas e revalidar status dos serviços"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-primary' : 'text-muted-foreground'}`} />
             <span>Atualizar catálogo</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onOpenTour}
-            className="h-10 w-10 rounded-[10px] text-muted-foreground hover:text-foreground hover:bg-muted transition flex items-center justify-center shrink-0 cursor-pointer"
-            title="Rever o tour guiado desta página" aria-label="Rever o tour guiado desta página"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-          </button>
         </div>
       </div>
 

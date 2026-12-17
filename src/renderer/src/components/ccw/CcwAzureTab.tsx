@@ -166,7 +166,7 @@ export const CcwAzureTab: React.FC<CcwAzureTabProps> = ({
       {buildsResult?.success && (builds.length > 0 || releases.length === 0) && (
         <div className="space-y-1.5">
           <span className="text-xs font-bold text-foreground">
-            {releases.length > 0 ? 'Builds do pipeline' : 'Versões liberadas de'} {buildsResult.pipelineName} ({builds.length})
+            Builds do pipeline {buildsResult.pipelineName} ({builds.length})
           </span>
           {builds.length === 0 ? (
             <p className="text-2xs text-muted-foreground">{buildsResult.message || 'Nenhuma build concluída com sucesso.'}</p>

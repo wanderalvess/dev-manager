@@ -2,6 +2,11 @@ import { KarafWtaStatusResult, MappedProgram, RoutineItem } from '../../../share
 
 export const DEFAULT_WTA_URL = 'http://localhost:8889';
 
+/** Rotina que existe no Azure DevOps: PCSIS<código> ou o PDV (PCINF2030), com ou sem extensão. */
+export function isAzureRoutineName(name: string): boolean {
+  return /^(pcsis\d{1,5}|pcinf2030(mg)?)(\.[a-z0-9]+)?$/i.test((name || '').trim());
+}
+
 export type CcwInitialTab = 'download' | 'azure' | 'file' | 'catalog' | 'rollback' | 'batch';
 
 export interface LaunchFeedback {

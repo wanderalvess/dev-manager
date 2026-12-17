@@ -91,7 +91,7 @@ export class RoutineDependenciesService {
       }
       return { success: true, routine, items, notFound };
     } catch (err) {
-      return { success: false, routine, items, notFound, message: `WTA inacessível: ${(err as Error)?.message || 'erro de conexão'}.` };
+      return { success: false, routine, items, notFound, message: `WTA inacessível: ${(err as Error)?.message || 'erro de conexão'}. Inicie o WTA (no Ambiente Dev) e clique em Reconsultar.` };
     }
   }
 

@@ -1,13 +1,24 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { BatchRoutineItemProgress, BatchRoutineDownloadResult } from '../../../../shared/types';
+import { DEFAULT_CCW_WINTHOR_VERSION } from '../../../../shared/ccwRoutineCommon';
 import { parseBatchCodes, upsertBatchProgress } from '../../utils/ccwModalUtils';
 
 /** Estado, listener de progresso e ação da aba "Atualização em Lote". */
-export function useCcwBatch(onSuccess: () => void) {
+export function useCcwBatch(onSuccess: () => void, moduleOptions: string[] = []) {
   const [batchTargetType, setBatchTargetType] = useState<'favorites' | 'module' | 'custom'>('favorites');
-  const [batchModuleFolder, setBatchModuleFolder] = useState<string>('MOD-001');
+  // Começa na primeira pasta de módulo que existe no catálogo
+  const [batchModuleFolder, setBatchModuleFolder] = useState<string>(moduleOptions[0] || '');
   const [batchCustomCodes, setBatchCustomCodes] = useState<string>('');
-  const [batchWinthorVersion, setBatchWinthorVersion] = useState<string>('37.00');
+  const [batchWinthorVersion, setBatchWinthorVersion] = useState<string>(DEFAULT_CCW_WINTHOR_VERSION);
+
+  useEffect(() => {
+    window.electronAPI
+      ?.getSettings?.()
+      .then((s) => {
+        if (s?.ccwWinthorVersion) setBatchWinthorVersion((prev) => (prev === DEFAULT_CCW_WINTHOR_VERSION ? s.ccwWinthorVersion! : prev));
+      })
+      .catch(() => undefined);
+  }, []);
   const [batchBackupExisting, setBatchBackupExisting] = useState<boolean>(true);
   const [isBatchRunning, setIsBatchRunning] = useState<boolean>(false);
   const [batchProgressList, setBatchProgressList] = useState<BatchRoutineItemProgress[]>([]);
@@ -27,7 +38,7 @@ export function useCcwBatch(onSuccess: () => void) {
     try {
       const res = await window.electronAPI.downloadRoutinesBatch({
         targetType: batchTargetType,
-        winthorVersion: batchWinthorVersion.trim() || '37.00',
+        winthorVersion: batchWinthorVersion.trim() || DEFAULT_CCW_WINTHOR_VERSION,
         moduleFolder: batchTargetType === 'module' ? batchModuleFolder : undefined,
         routineCodes: codes,
         backupExisting: batchBackupExisting

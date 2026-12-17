@@ -5,6 +5,8 @@ import { MappedProgram } from '../../../../shared/types';
 interface MappedProgramsPanelProps {
   mappedPrograms: MappedProgram[];
   runningMappedId: string | null;
+  /** Por que o último atalho não abriu. */
+  launchError?: string | null;
   isAddingProgram: boolean;
   onAdd: () => void;
   onRename: (id: string, name: string) => void;
@@ -16,6 +18,7 @@ interface MappedProgramsPanelProps {
 export const MappedProgramsPanel: React.FC<MappedProgramsPanelProps> = ({
   mappedPrograms,
   runningMappedId,
+  launchError,
   isAddingProgram,
   onAdd,
   onRename,
@@ -40,13 +43,18 @@ export const MappedProgramsPanel: React.FC<MappedProgramsPanelProps> = ({
         type="button"
         onClick={onAdd}
         disabled={isAddingProgram}
-        className="h-9 px-3 bg-card hover:bg-muted text-foreground border border-border rounded-[10px] text-sm font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
+        className="h-9 px-3 bg-card hover:bg-muted text-foreground border border-border rounded-[10px] text-sm font-medium transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         title="Selecionar um executável para mapear"
       >
         <Plus className="w-3.5 h-3.5" />
         <span>Adicionar atalho</span>
       </button>
     </div>
+    {launchError && (
+      <div role="alert" className="rounded-lg bg-danger/10 px-3 py-2 text-xs text-danger">
+        {launchError}
+      </div>
+    )}
 
     {mappedPrograms.length === 0 ? (
       <p className="text-[13px] text-muted-foreground py-3 text-center bg-muted/50 rounded-[10px]">

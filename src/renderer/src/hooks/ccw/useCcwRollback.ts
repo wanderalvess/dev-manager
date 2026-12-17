@@ -19,25 +19,27 @@ export function useCcwRollback({ initialRoutineName, onSuccess, setErrorMsg }: U
   const [confirmingDeletePath, setConfirmingDeletePath] = useState<string | null>(null);
   const [rollbackSuccessMsg, setRollbackSuccessMsg] = useState<string | null>(null);
 
-  const fetchBackups = useCallback(async (routineNameOrCode: string) => {
+  // keepSuccessMsg: depois de restaurar, a lista é recarregada sem apagar o aviso de sucesso
+  const fetchBackups = useCallback(async (routineNameOrCode: string, keepSuccessMsg = false) => {
     if (!routineNameOrCode.trim() || !window.electronAPI?.listRoutineBackups) {
       setBackups([]);
       return;
     }
     setIsLoadingBackups(true);
-    setRollbackSuccessMsg(null);
+    if (!keepSuccessMsg) setRollbackSuccessMsg(null);
     setConfirmingRestorePath(null);
     setConfirmingDeletePath(null);
     try {
       const items = await window.electronAPI.listRoutineBackups(routineNameOrCode.trim());
       setBackups(items || []);
     } catch (err: any) {
-      console.warn('Erro ao listar backups:', err);
+      // Falha na consulta não é "nenhum backup": mostra o motivo
       setBackups([]);
+      setErrorMsg(`Não foi possível listar os backups: ${err?.message || 'erro desconhecido'}.`);
     } finally {
       setIsLoadingBackups(false);
     }
-  }, []);
+  }, [setErrorMsg]);
 
   const handleRestoreBackup = async (entry: RoutineBackupEntry) => {
     if (!window.electronAPI?.restoreRoutineBackup) return;
@@ -63,7 +65,7 @@ export function useCcwRollback({ initialRoutineName, onSuccess, setErrorMsg }: U
         const verStr = getRestoredVersionSuffix(res.restoredVersion);
         setRollbackSuccessMsg(`Versão restaurada com sucesso${verStr}! Cópia pré-rollback salva como segurança.`);
         onSuccess();
-        await fetchBackups(rollbackRoutine);
+        await fetchBackups(rollbackRoutine, true);
       } else {
         setErrorMsg(res.message || 'Falha ao restaurar versão do backup.');
       }
@@ -92,7 +94,7 @@ export function useCcwRollback({ initialRoutineName, onSuccess, setErrorMsg }: U
       if (res.success) {
         await fetchBackups(rollbackRoutine);
       } else {
-        setErrorMsg(res.error || 'Falha ao excluir backup.');
+        setErrorMsg(res.message || res.error || 'Falha ao excluir backup.');
       }
     } catch (err: any) {
       setErrorMsg(err?.message || 'Erro ao excluir backup.');

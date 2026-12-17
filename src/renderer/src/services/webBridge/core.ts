@@ -125,7 +125,9 @@ export function createBridgeDeps(): BridgeDeps {
       // As rotas devolvem `{ error }` com a causa real; "Internal Server Error" sozinho não diz nada ao usuário
       const serverMessage = await res
         .json()
-        .then((body: { error?: unknown }) => (typeof body?.error === 'string' ? body.error : ''))
+        .then((body: { error?: unknown; message?: unknown }) =>
+          typeof body?.error === 'string' ? body.error : typeof body?.message === 'string' ? body.message : ''
+        )
         .catch(() => '');
       throw new Error(serverMessage || `HTTP ${res.status}: ${res.statusText} (${url})`);
     }

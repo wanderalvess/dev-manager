@@ -63,7 +63,8 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({
     handleRenameMappedProgram,
     handleRenameMappedProgramBlur,
     handleRemoveMappedProgram,
-    handleLaunchMappedProgram
+    handleLaunchMappedProgram,
+    mappedLaunchError
   } = useMappedPrograms(settingsVersion, loadRoutines);
   const { runningId, launchFeedback, setLaunchFeedback, handleLaunchRoutine } = useRoutineLaunch(setKarafStatus);
 
@@ -94,7 +95,7 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({
         onOpenTour={tour.open}
       />
 
-      {shouldShowKarafWarningBanner(karafStatus, winthorStartActive) && (
+      {shouldShowKarafWarningBanner(karafStatus, winthorStartActive) && !launchFeedback?.karafOffline && (
         <KarafWarningBanner
           karafStatus={karafStatus}
           isCheckingKaraf={isCheckingKaraf}
@@ -118,6 +119,7 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({
       <MappedProgramsPanel
         mappedPrograms={mappedPrograms}
         runningMappedId={runningMappedId}
+        launchError={mappedLaunchError}
         isAddingProgram={isAddingProgram}
         onAdd={handleAddMappedProgram}
         onRename={handleRenameMappedProgram}
@@ -138,14 +140,18 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({
         onOpenCcwModal={handleOpenCcwModal}
       />
 
-      <CcwRoutineModal
-        isOpen={isCcwModalOpen}
-        onClose={() => setIsCcwModalOpen(false)}
-        onSuccess={loadRoutines}
-        initialRoutineName={ccwInitialRoutine}
-        initialTab={ccwInitialTab}
-        appPath={appPath}
-      />
+      {/* Montado só quando aberto: cada abertura começa limpa (sem a rotina, o erro ou a lista da vez anterior) */}
+      {isCcwModalOpen && (
+        <CcwRoutineModal
+          isOpen
+          onClose={() => setIsCcwModalOpen(false)}
+          onSuccess={loadRoutines}
+          initialRoutineName={ccwInitialRoutine}
+          initialTab={ccwInitialTab}
+          appPath={appPath}
+          moduleOptions={modules.filter((m) => m !== 'TODOS')}
+        />
+      )}
 
       <RoutineDependenciesModal
         open={isRoutine814Open}

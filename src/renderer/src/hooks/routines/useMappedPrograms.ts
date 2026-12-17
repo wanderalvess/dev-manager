@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { MappedProgram, AppSettings } from '../../../../shared/types';
+import { requestConfirm } from '../../components/ui/confirmService';
 import { buildMappedProgramFromPath, renameMappedProgram } from '../../utils/routinesPageUtils';
 
 export function useMappedPrograms(settingsVersion?: number, loadRoutines?: () => Promise<void>) {
   const [mappedPrograms, setMappedPrograms] = useState<MappedProgram[]>([]);
   const [runningMappedId, setRunningMappedId] = useState<string | null>(null);
   const [isAddingProgram, setIsAddingProgram] = useState(false);
+  const [mappedLaunchError, setMappedLaunchError] = useState<string | null>(null);
   const [appPath, setAppPath] = useState<string>('');
   const [winthorStartActive, setWinthorStartActive] = useState<boolean>(true);
 
@@ -57,16 +59,29 @@ export function useMappedPrograms(settingsVersion?: number, loadRoutines?: () =>
     persistMappedPrograms(mappedPrograms);
   };
 
-  const handleRemoveMappedProgram = (id: string) => {
+  const handleRemoveMappedProgram = async (id: string) => {
+    const program = mappedPrograms.find((p) => p.id === id);
+    const confirmed = await requestConfirm({
+      title: `Remover o atalho "${program?.name || 'programa'}"?`,
+      message: 'Só o atalho sai desta lista; o programa continua no computador.',
+      confirmLabel: 'Remover',
+      tone: 'warning'
+    });
+    if (!confirmed) return;
     persistMappedPrograms(mappedPrograms.filter((p) => p.id !== id));
   };
 
   const handleLaunchMappedProgram = async (id: string) => {
     setRunningMappedId(id);
+    setMappedLaunchError(null);
+    const name = mappedPrograms.find((p) => p.id === id)?.name || 'o programa';
     try {
       if (window.electronAPI) {
-        await window.electronAPI.launchMappedProgram(id);
+        const ok = await window.electronAPI.launchMappedProgram(id);
+        if (!ok) setMappedLaunchError(`Não foi possível abrir ${name}: o arquivo não existe mais ou o Windows recusou. Confira o caminho do atalho.`);
       }
+    } catch (err: any) {
+      setMappedLaunchError(`Não foi possível abrir ${name}: ${err?.message || 'erro desconhecido'}.`);
     } finally {
       setTimeout(() => setRunningMappedId(null), 1500);
     }
@@ -82,6 +97,7 @@ export function useMappedPrograms(settingsVersion?: number, loadRoutines?: () =>
     handleRenameMappedProgram,
     handleRenameMappedProgramBlur,
     handleRemoveMappedProgram,
-    handleLaunchMappedProgram
+    handleLaunchMappedProgram,
+    mappedLaunchError
   };
 }

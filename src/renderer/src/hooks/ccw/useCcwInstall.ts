@@ -37,8 +37,17 @@ export function useCcwInstall({ onSuccess, setResult, setErrorMsg }: UseCcwInsta
     }
   }, []);
 
+  // Valores das Configurações (versão padrão e endereço da CCW); o modal só é montado aberto
+  const [ccwBaseUrl, setCcwBaseUrl] = useState<string | undefined>(undefined);
   useEffect(() => {
     fetchCycles();
+    window.electronAPI
+      ?.getSettings?.()
+      .then((s) => {
+        if (s?.ccwWinthorVersion) setWinthorVersion((prev) => (prev === DEFAULT_CCW_WINTHOR_VERSION ? s.ccwWinthorVersion! : prev));
+        setCcwBaseUrl(s?.ccwBaseUrl?.trim() || undefined);
+      })
+      .catch(() => undefined);
   }, [fetchCycles]);
   const [targetModule, setTargetModule] = useState<string>('');
   const [backupExisting, setBackupExisting] = useState<boolean>(true);
@@ -54,7 +63,7 @@ export function useCcwInstall({ onSuccess, setResult, setErrorMsg }: UseCcwInsta
 
   const normalized = normalizeRoutineTarget(routineInput);
   const estimatedDownloadUrl = normalized.baseName
-    ? buildCcwDownloadUrl(undefined, normalized.baseName, winthorVersion)
+    ? buildCcwDownloadUrl(ccwBaseUrl, normalized.baseName, winthorVersion)
     : '';
 
   const handleDownload = async (e: React.FormEvent) => {

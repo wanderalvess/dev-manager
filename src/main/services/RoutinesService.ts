@@ -693,15 +693,19 @@ export class RoutinesService {
         clearTimeout(timer);
       }
 
-      if (!res.ok && res.status === 404 && !req.customDownloadUrl) {
+      // A rota com dependências pede login (cookie da CCW) e responde 401/403 sem ele; a rota antiga é aberta,
+      // mas entrega só o pacote da rotina, sem as dependências. Também vale quando a rota nova não acha (404).
+      let viaLegacyWithoutAuth = false;
+      if (!res.ok && [401, 403, 404].includes(res.status) && !req.customDownloadUrl) {
         const fallbackUrl = buildCcwDownloadUrl(settings.ccwBaseUrl, normalized.baseName, winthorVersion, 'legacy');
-        console.log(`[RoutinesService] Rota com dependência retornou 404. Tentando rota direta legada: ${fallbackUrl}`);
+        console.log(`[RoutinesService] Rota com dependência retornou ${res.status}. Tentando rota direta legada: ${fallbackUrl}`);
         const fallbackRes = await fetch(fallbackUrl, {
           method: 'GET',
           headers,
           signal: AbortSignal.timeout(60000)
         }).catch(() => null);
         if (fallbackRes && fallbackRes.ok) {
+          viaLegacyWithoutAuth = res.status === 401 || res.status === 403;
           res = fallbackRes;
         }
       }
@@ -724,7 +728,7 @@ export class RoutinesService {
             routineName: normalized.baseName,
             routineCode: normalized.code || undefined,
             winthorVersion,
-            message: `Acesso negado pela Central de Controle ao tentar baixar a rotina ${normalized.baseName} (HTTP ${res.status}).`
+            message: `Acesso negado pela Central de Controle ao tentar baixar a rotina ${normalized.baseName} (HTTP ${res.status}). Configure o cookie da CCW (suukie=...) em Configurações → Diretórios → CCW; sem ele, nem a rota antiga entregou a rotina.`
           };
         }
         return {
@@ -750,7 +754,12 @@ export class RoutinesService {
         };
       }
 
-      return this.installRoutineBuffer(buffer, normalized, basePath, req.targetModule, req.backupExisting, winthorVersion);
+      const installed = this.installRoutineBuffer(buffer, normalized, basePath, req.targetModule, req.backupExisting, winthorVersion);
+      if (installed.success && viaLegacyWithoutAuth) {
+        installed.message = `${installed.message} Veio pela rota antiga da CCW, só a rotina, sem as dependências: a rota com dependências pede o cookie da CCW (Configurações → Diretórios → CCW).`;
+        installed.withoutDependencies = true;
+      }
+      return installed;
     } catch (err: any) {
       console.error('[RoutinesService] Erro ao baixar rotina da CCW:', err);
       return {
