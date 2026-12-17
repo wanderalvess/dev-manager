@@ -4,8 +4,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
-## [Não lançado]
+## [1.102.0] - 2026-12-17
+### Adicionado
+- **Percurso do lote em 2D** (Integração): a Vista 3D saiu (era só uma inclinação do desenho plano) e o percurso foi redesenhado com fundo pontilhado, cartões dos sistemas com ícone e faixa de status, trilhos com fluxo animado nos trechos ok, lote com halo e rastro, e lojas com ícone e status.
+- **Papel Dev/QA no início**: o menu destaca o que importa para cada papel, com tours de QA e guia de instalação.
+- **Feedback e depoimentos dentro do app**: nota de 1 a 5, módulo e comentário guardados só na máquina; envio opcional a um webhook já cadastrado; o nome só vai com autorização de depoimento; dá para ver e apagar o que foi enviado.
+- **Métricas de uso enviadas ao Portal Tech ou em JSON compartilhado**: relatório único e versionado (`docs/usage-report-schema.md`), enviado por API (chave criptografada, envio diário, reenvio com espera crescente) ou exportado/gravado em pasta compartilhada. Fica desligado até configurar e mostra o JSON antes de enviar.
+
 ### Corrigido
+- **Evidências no Jira**: quando o Jira responde `XSRF check failed` ou o Cloudflare recusa o cliente, o envio de anexo e comentário tenta outros User-Agents e fica com o que passar; a recusa agora é registrada por completo (sem o `Authorization`) e a mensagem mostra o título da página quando a resposta não é JSON.
 - **Build atrás de proxy com inspeção SSL**: `npm run build:electron` falhava em `packaging` com `self-signed certificate in certificate chain`. O build agora confia também nos certificados raiz do Windows (no script e, com Node 22.15+, no `electron-builder` via `--use-system-ca`), sem desligar a validação TLS. `SYSTEM_CA=0` desliga.
 
 ## [1.101.1] - 2026-12-11
