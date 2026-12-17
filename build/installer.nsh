@@ -10,8 +10,8 @@
 ; o fundo é o mesmo das imagens geradas por scripts/generate-icons.cjs (INSTALLER_BG), para não aparecer emenda.
 !define MUI_BGCOLOR "020817"
 !define MUI_TEXTCOLOR "F1F5F9"
-Var hubFontTitulo
-Var hubFontTexto
+; As variáveis de fonte ficam dentro das macros das páginas: o electron-builder compila este arquivo também
+; para o desinstalador, sem essas páginas, e trata o aviso de variável sem uso como erro.
 
 !define URL_ORACLE_IC "https://www.oracle.com/database/technologies/instant-client/winx64-64-downloads.html"
 !define URL_VCREDIST "https://aka.ms/vs/17/release/vc_redist.x64.exe"
@@ -135,14 +135,16 @@ FunctionEnd
   !insertmacro skipPageIfUpdated
   !define MUI_WELCOMEPAGE_TITLE "Hub Manager"
   !define MUI_WELCOMEPAGE_TEXT "Seu dia a dia com WinThor num lugar só: ambiente, Karaf, banco de dados, deploy OSGi e qualidade.$\r$\n$\r$\n•  Atalhos na Área de Trabalho e no Iniciar$\r$\n•  Atualização automática pelo app$\r$\n•  Seus dados são mantidos ao atualizar$\r$\n$\r$\nFeche o Hub Manager antes de continuar."
+  Var hubWelcomeFontTitulo
+  Var hubWelcomeFontTexto
   !define MUI_PAGE_CUSTOMFUNCTION_SHOW HubWelcomeShow
   !insertmacro MUI_PAGE_WELCOME
   ; Título grande e texto em Segoe UI (o padrão do MUI é 12pt/8pt na fonte de diálogo).
   Function HubWelcomeShow
-    CreateFont $hubFontTitulo "Segoe UI" 20 700
-    SendMessage $mui.WelcomePage.Title ${WM_SETFONT} $hubFontTitulo 0
-    CreateFont $hubFontTexto "Segoe UI" 10 400
-    SendMessage $mui.WelcomePage.Text ${WM_SETFONT} $hubFontTexto 0
+    CreateFont $hubWelcomeFontTitulo "Segoe UI" 20 700
+    SendMessage $mui.WelcomePage.Title ${WM_SETFONT} $hubWelcomeFontTitulo 0
+    CreateFont $hubWelcomeFontTexto "Segoe UI" 10 400
+    SendMessage $mui.WelcomePage.Text ${WM_SETFONT} $hubWelcomeFontTexto 0
   FunctionEnd
 !macroend
 
@@ -166,17 +168,19 @@ FunctionEnd
   !endif
   !define MUI_FINISHPAGE_TITLE "Tudo pronto"
   !define MUI_FINISHPAGE_TEXT "A primeira abertura detecta seus caminhos e módulos. O MCP para Copilot e Claude Code já vem instalado."
+  Var hubFinishFontTitulo
+  Var hubFinishFontTexto
   !define MUI_PAGE_CUSTOMFUNCTION_SHOW HubFinishShow
   !insertmacro MUI_PAGE_FINISH
   Function HubFinishShow
-    CreateFont $hubFontTitulo "Segoe UI" 20 700
-    SendMessage $mui.FinishPage.Title ${WM_SETFONT} $hubFontTitulo 0
-    CreateFont $hubFontTexto "Segoe UI" 10 400
-    SendMessage $mui.FinishPage.Text ${WM_SETFONT} $hubFontTexto 0
+    CreateFont $hubFinishFontTitulo "Segoe UI" 20 700
+    SendMessage $mui.FinishPage.Title ${WM_SETFONT} $hubFinishFontTitulo 0
+    CreateFont $hubFinishFontTexto "Segoe UI" 10 400
+    SendMessage $mui.FinishPage.Text ${WM_SETFONT} $hubFinishFontTexto 0
     !ifndef HIDE_RUN_AFTER_FINISH
       ; Caixa de seleção com tema visual ignora a cor do texto (ficaria preto no fundo escuro): tira o tema dela.
       System::Call 'uxtheme::SetWindowTheme(p $mui.FinishPage.Run, w " ", w " ")'
-      SendMessage $mui.FinishPage.Run ${WM_SETFONT} $hubFontTexto 0
+      SendMessage $mui.FinishPage.Run ${WM_SETFONT} $hubFinishFontTexto 0
     !endif
   FunctionEnd
 !macroend
