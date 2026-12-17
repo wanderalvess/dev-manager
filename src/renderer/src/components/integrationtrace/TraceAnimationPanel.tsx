@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Box, ChevronUp, FastForward, RotateCcw, Square } from 'lucide-react';
+import { ChevronUp, FastForward, RotateCcw } from 'lucide-react';
 import type { IntegrationTraceResult } from '../../../../shared/integrationTypes';
 import { buildAnimationModel } from '../../utils/traceAnimationModel';
 import { OUTBOUND_SCENE, type SceneProfile } from '../../utils/traceSceneProfiles';
@@ -9,7 +9,6 @@ import { TraceAnimationScene } from './TraceAnimationScene';
 import { TraceLegend } from './TraceStatusGlyph';
 import { TracePathStrip } from './TracePathStrip';
 
-const VIEW_3D_KEY = 'devManager.integrationTrace.view3d';
 const EXPANDED_KEY = 'devManager.integrationTrace.pathExpanded';
 
 function readFlag(key: string): boolean {
@@ -28,8 +27,8 @@ function saveFlag(key: string, value: boolean): void {
   }
 }
 
-// Inclinação leve: o trilho vira um tabuleiro visto de cima, sem biblioteca 3D
-const TILT_3D = 'rotateX(38deg) rotateZ(-14deg) scale(0.94)';
+// Fundo de pontos: dá ao desenho cara de quadro de fluxo sem competir com os cartões
+const CANVAS = 'rounded-lg border border-border/60 bg-muted/20 bg-[radial-gradient(var(--color-border)_1px,transparent_1px)] bg-[size:18px_18px]';
 
 const BUTTON = 'h-8 px-2.5 bg-muted hover:bg-muted/80 text-foreground border border-border text-xs font-medium rounded-lg transition-colors flex items-center gap-1.5';
 
@@ -49,17 +48,12 @@ interface TraceAnimationPanelProps {
 export const TraceAnimationPanel: React.FC<TraceAnimationPanelProps> = ({ trace, live, liveActive = false, profile = OUTBOUND_SCENE, collapsible = false }) => {
   const model = useMemo(() => buildAnimationModel(trace, profile), [trace, profile]);
   const { frame, playing, replay, skip, reducedMotion } = useTraceReplay(model, trace.id);
-  const [view3d, setView3d] = useState(() => readFlag(VIEW_3D_KEY));
   const [expandedPref, setExpandedPref] = useState(() => readFlag(EXPANDED_KEY));
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const expanded = !collapsible || expandedPref;
 
   if (!model.canonical) return null;
 
-  const toggle3d = () => {
-    setView3d(!view3d);
-    saveFlag(VIEW_3D_KEY, !view3d);
-  };
   const setExpanded = (next: boolean) => {
     setExpandedPref(next);
     saveFlag(EXPANDED_KEY, next);
@@ -97,9 +91,6 @@ export const TraceAnimationPanel: React.FC<TraceAnimationPanelProps> = ({ trace,
               <RotateCcw className="w-3.5 h-3.5" /> Replay
             </button>
           )}
-          <button type="button" onClick={toggle3d} aria-pressed={view3d} className={`${BUTTON} ${view3d ? 'border-primary text-primary' : ''}`}>
-            {view3d ? <Square className="w-3.5 h-3.5" /> : <Box className="w-3.5 h-3.5" />} {view3d ? 'Vista 2D' : 'Vista 3D'}
-          </button>
           {collapsible && (
             <button type="button" onClick={() => setExpanded(false)} aria-expanded={true} className={BUTTON}>
               Recolher <ChevronUp className="w-3.5 h-3.5" />
@@ -111,11 +102,8 @@ export const TraceAnimationPanel: React.FC<TraceAnimationPanelProps> = ({ trace,
       <TraceLegend />
 
       {/* Tamanho fixo para o texto não encolher; em coluna estreita, rola na horizontal */}
-      <div className="overflow-x-auto overflow-y-hidden rounded-lg" style={{ perspective: '1100px' }}>
-        <div
-          className={`min-w-fit rounded-lg border border-border/60 bg-muted/20 py-2 transition-transform duration-700 ease-out ${view3d ? 'shadow-xl' : ''}`}
-          style={{ transform: view3d ? TILT_3D : 'none', transformOrigin: '50% 55%' }}
-        >
+      <div className="overflow-x-auto overflow-y-hidden rounded-lg">
+        <div className={`min-w-fit py-2 ${CANVAS}`}>
           <TraceAnimationScene
             model={model}
             frame={frame}
