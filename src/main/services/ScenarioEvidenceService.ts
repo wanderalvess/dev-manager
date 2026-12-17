@@ -1,11 +1,12 @@
-import { buildScenarioSummaryTable, type ScenarioSummaryColumn } from '../../shared/scenarioSummaryTable';
+import type { ScenarioSummaryColumn } from '../../shared/scenarioSummaryTable';
 import fs from 'fs';
 import path from 'path';
 import type { ConfigService } from './ConfigService';
 import type { EvidenceService } from './EvidenceService';
 import type { ScenarioHistoryService } from './ScenarioHistoryService';
 import type { ScenarioRunRecord } from '../../shared/scenarioHistoryTypes';
-import { createApiEvidenceRedactor } from './scenarioEvidenceRedaction';
+import { normalizeFieldPaths } from './scenarioEvidenceFields';
+import { addCompareStep, addSummaryStep, buildApiProof, writeRunJsonFiles } from './scenarioEvidenceProof';
 export interface ScenarioEvidenceMetadata {
   issueKey?: string;
   kind?: 'dev' | 'qa';
@@ -17,6 +18,11 @@ export interface ScenarioEvidenceMetadata {
   summary?: boolean;
   /** Colunas extras da tabela-resumo (campo do JSON da resposta ou `rule:<trecho do rótulo>`). */
   summaryColumns?: ScenarioSummaryColumn[];
+  /**
+   * Campos do JSON da resposta que são a prova ("data.itens[0].lote"). Com eles, o bloco de cada execução mostra só o status
+   * e esses campos; a resposta completa fica nos .json (saveJson).
+   */
+  fields?: string[];
 }
 
 export interface ScenarioEvidenceResult {
@@ -57,25 +63,30 @@ export class ScenarioEvidenceService {
 
     const record = await this.resolveRecord(lookup);
     const index = await this.readIndex();
-    const existingId = index[record.id];
+    const fields = normalizeFieldPaths(metadata?.fields);
+    // Com campos em foco a evidência é outra: pedir de novo com `fields` diferentes não devolve a sessão antiga.
+    const key = fields.length ? `${record.id}#${fields.join(',')}` : record.id;
+    const existingId = index[key];
     if (existingId) {
       const exists = this.evidenceService.list().some((item) => item.id === existingId);
       if (exists) return this.existingResult(existingId, record.id);
-      delete index[record.id];
+      delete index[key];
       await this.writeIndex(index);
     }
 
-    return this.createFromRecords([record], index, `${record.id}`, {
+    return this.createFromRecords([record], index, key, {
       title: record.api!.scenarioName,
       metadata,
-      prefixSteps: false
+      prefixSteps: false,
+      fields,
+      compare: false
     });
   }
 
   /** Várias execuções em uma única sessão de Evidências (um passo/prova por execução). */
   async saveRunsAsCombinedEvidence(
     executionIds: string[],
-    metadata?: ScenarioEvidenceMetadata & { title?: string }
+    metadata?: ScenarioEvidenceMetadata & { title?: string; compare?: boolean }
   ): Promise<ScenarioEvidenceResult> {
     const queued = this.queue.then(() => this.saveCombinedQueued(executionIds, metadata));
     this.queue = queued.then(() => undefined, () => undefined);
@@ -84,7 +95,7 @@ export class ScenarioEvidenceService {
 
   private async saveCombinedQueued(
     executionIds: string[],
-    metadata?: ScenarioEvidenceMetadata & { title?: string }
+    metadata?: ScenarioEvidenceMetadata & { title?: string; compare?: boolean }
   ): Promise<ScenarioEvidenceResult> {
     const lookups = (executionIds ?? []).map((id) => (typeof id === 'string' ? id.trim() : '')).filter(Boolean);
     if (!lookups.length) throw new Error('Informe ao menos um ID de execução da Validação de API.');
@@ -93,8 +104,15 @@ export class ScenarioEvidenceService {
       const record = await this.resolveRecord(lookup);
       if (!records.some((item) => item.id === record.id)) records.push(record);
     }
+    const compare = metadata?.compare === true;
+    if (compare && records.length !== 2) {
+      throw new Error('O modo compare precisa de exatamente 2 execuções: a primeira é o antes e a segunda é o depois.');
+    }
+    const fields = normalizeFieldPaths(metadata?.fields);
     const index = await this.readIndex();
-    const key = `combined:${records.map((item) => item.id).sort().join('+')}`;
+    // No compare a ordem importa (antes/depois) e os campos mudam a prova: entram na chave.
+    const ids = compare ? records.map((item) => item.id) : records.map((item) => item.id).sort();
+    const key = `${compare ? 'compare' : 'combined'}:${ids.join('+')}${fields.length ? `#${fields.join(',')}` : ''}`;
     const existingId = index[key];
     if (existingId) {
       if (this.evidenceService.list().some((item) => item.id === existingId)) {
@@ -103,17 +121,19 @@ export class ScenarioEvidenceService {
       delete index[key];
       await this.writeIndex(index);
     }
-    const title = metadata?.title?.trim() || (records.length === 1
-      ? records[0].api!.scenarioName
-      : `Validação de API (${records.length} execuções)`);
-    return this.createFromRecords(records, index, key, { title, metadata, prefixSteps: records.length > 1 });
+    const title = metadata?.title?.trim() || (compare
+      ? 'Validação de API (antes x depois)'
+      : records.length === 1
+        ? records[0].api!.scenarioName
+        : `Validação de API (${records.length} execuções)`);
+    return this.createFromRecords(records, index, key, { title, metadata, prefixSteps: records.length > 1, fields, compare });
   }
 
   private async createFromRecords(
     records: ScenarioRunRecord[],
     index: Record<string, string>,
     indexKey: string,
-    options: { title: string; metadata?: ScenarioEvidenceMetadata; prefixSteps: boolean }
+    options: { title: string; metadata?: ScenarioEvidenceMetadata; prefixSteps: boolean; fields: string[]; compare: boolean }
   ): Promise<ScenarioEvidenceResult> {
     const { metadata } = options;
     let sessionId: string | undefined;
@@ -127,11 +147,12 @@ export class ScenarioEvidenceService {
       });
       sessionId = session.id;
       const jsonFiles: string[] = [];
+      if (options.compare) session = addCompareStep(this.evidenceService, session.id, records[0], records[1], options.fields);
       for (const record of records) {
-        session = this.addRun(session.id, record, options.prefixSteps);
-        if (metadata?.saveJson) jsonFiles.push(...(await this.writeJsonFiles(session.id, record, jsonFiles.length / 2 + 1)));
+        if (!options.compare) session = this.addRun(session.id, record, options.prefixSteps, options.fields);
+        if (metadata?.saveJson) jsonFiles.push(...(await writeRunJsonFiles(this.evidenceService.getSessionDir(session.id), record, jsonFiles.length / 2 + 1)));
       }
-      if (records.length > 1 && metadata?.summary !== false) session = this.addSummary(session.id, records, metadata?.summaryColumns);
+      if (!options.compare && records.length > 1 && metadata?.summary !== false) session = addSummaryStep(this.evidenceService, session.id, records, metadata?.summaryColumns);
       const report = await this.evidenceService.generateReport(session.id, false);
       session = this.evidenceService.get(session.id);
       const evidencePath = this.evidenceService.getSessionDir(session.id);
@@ -156,55 +177,10 @@ export class ScenarioEvidenceService {
     }
   }
 
-  /** Grava `<n>-<cenário>-entrada.json` e `-saida.json` (dados já mascarados) na pasta da evidência. */
-  private async writeJsonFiles(sessionId: string, record: ScenarioRunRecord, n: number): Promise<string[]> {
-    const api = record.api!;
-    const redactor = createApiEvidenceRedactor(api);
-    const slug = api.scenarioName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'api';
-    const dir = this.evidenceService.getSessionDir(sessionId);
-    const files = [
-      [`${n}-${slug}-entrada.json`, redactor.sanitizeRequest(api.request)],
-      [`${n}-${slug}-saida.json`, redactor.sanitizeResponse(api.response) ?? null]
-    ] as const;
-    try {
-      for (const [name, data] of files) await fs.promises.writeFile(path.join(dir, name), JSON.stringify(data, null, 2), 'utf-8');
-    } catch (error) {
-      throw new Error(`Não foi possível gravar os arquivos .json: ${this.errorMessage(error)}`);
-    }
-    return files.map(([name]) => path.join(dir, name));
-  }
-
-  /** Último passo da evidência única: a tabela com um cenário por linha, para quem revisa ver o resultado sem abrir cada passo. */
-  private addSummary(sessionId: string, records: ScenarioRunRecord[], columns?: ScenarioSummaryColumn[]): ReturnType<EvidenceService['get']> {
-    // Cada execução passa pelo seu próprio mascaramento antes de virar linha da tabela.
-    const runs = records.map((record) => {
-      const api = record.api!;
-      const redactor = createApiEvidenceRedactor(api);
-      return {
-        ...api,
-        scenarioName: redactor.sanitizeText(api.scenarioName),
-        response: redactor.sanitizeResponse(api.response),
-        rules: api.rules.map((rule) => ({ ...rule, label: redactor.sanitizeText(rule.label), actual: redactor.sanitizeText(rule.actual) }))
-      };
-    });
-    const table = buildScenarioSummaryTable(runs, columns ?? []);
-    const passed = runs.filter((run) => run.success).length;
-    let session = this.evidenceService.addStep(sessionId, null, 'Resumo dos cenários', { expected: 'Todos os cenários conforme o esperado.' });
-    const step = session.steps[session.steps.length - 1];
-    session = this.evidenceService.updateStep(sessionId, step.id, {
-      actual: `${passed} de ${runs.length} cenários passaram.`,
-      result: passed === runs.length ? 'passed' : 'failed'
-    });
-    this.evidenceService.addBlock(sessionId, step.id, { kind: 'text', phase: 'single', title: 'Tabela de resultados', response: table });
-    return this.evidenceService.get(sessionId);
-  }
-
   /** Adiciona os passos e a prova de uma execução à sessão. */
-  private addRun(sessionId: string, record: ScenarioRunRecord, prefixSteps: boolean): ReturnType<EvidenceService['get']> {
-    const api = record.api!;
-    const redactor = createApiEvidenceRedactor(api);
-    const safeRequest = redactor.sanitizeRequest(api.request);
-    const safeResponse = redactor.sanitizeResponse(api.response);
+  private addRun(sessionId: string, record: ScenarioRunRecord, prefixSteps: boolean, fields: string[]): ReturnType<EvidenceService['get']> {
+    const proof = buildApiProof(record, fields);
+    const { api, redactor, safeResponse } = proof;
     const prefix = prefixSteps ? `${redactor.sanitizeText(api.scenarioName)} — ` : '';
     const firstIndex = this.evidenceService.get(sessionId).steps.length;
     let session = this.evidenceService.get(sessionId);
@@ -228,7 +204,7 @@ export class ScenarioEvidenceService {
       const actualParts: string[] = [];
       if (safeResponse) {
         actualParts.push(`HTTP ${safeResponse.status}`);
-        if (safeResponse.body) actualParts.push(safeResponse.body);
+        if (safeResponse.body) actualParts.push(proof.focused ? proof.response! : safeResponse.body);
       }
       for (const error of [api.error, api.response?.error]) {
         if (!error) continue;
@@ -247,9 +223,9 @@ export class ScenarioEvidenceService {
       kind: 'api',
       phase: 'single',
       title: prefixSteps ? `Execução da API — ${redactor.sanitizeText(api.scenarioName)}` : 'Execução da API',
-      request: JSON.stringify(safeRequest, null, 2),
-      response: safeResponse ? JSON.stringify(safeResponse, null, 2) : undefined,
-      meta: `HTTP ${api.response?.status ?? 0} · ${api.response?.durationMs ?? record.durationMs} ms · requestId ${api.requestId} · historyRunId ${record.id}`
+      request: proof.request,
+      response: proof.response,
+      meta: proof.meta
     });
     return this.evidenceService.get(sessionId);
   }

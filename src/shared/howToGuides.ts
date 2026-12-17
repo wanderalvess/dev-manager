@@ -117,7 +117,7 @@ export function buildHowTo(topic: HowToTopic, f: HowToFacts): HowToAnswer {
       'Deploy: deploy_run_profile, ou só karaf_verify_bundle se você já atualizou o bundle.',
       'Pré-requisitos de dados conferidos com SELECT; nada é criado ou alterado sem sua confirmação.',
       'Cada cenário roda por qa_run_api_scenario (não por http_send_request, que não entra no histórico), com regra db para a conferência no banco.',
-      `Evidência: qa_save_scenario_run_as_evidence com mode single, kind dev, saveJson e summaryColumns. Fica em ${f.evidenceDir}\\<ISSUE>\\<data>, com o relatório HTML e os JSON.`,
+      `Evidência: qa_save_scenario_run_as_evidence com mode single, kind dev, saveJson e summaryColumns (ou mode compare, com fields, para mostrar só o campo alterado antes e depois). Fica em ${f.evidenceDir}\\<ISSUE>\\<data>, com o relatório HTML e os JSON.`,
       'Você recebe a tabela final e o texto para colar na issue. Publicar no Jira só se pedir.'
     ],
     comoPedir: [
