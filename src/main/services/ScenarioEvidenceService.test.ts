@@ -203,7 +203,7 @@ describe('ScenarioEvidenceService', () => {
     const reportHtml = fs.readFileSync(result.reportPath, 'utf-8');
     const block = firstBlock(result.session.steps[0]);
     const requestProof = JSON.parse(block.request ?? '{}'), responseProof = JSON.parse(block.response ?? '{}');
-    const proofRequestBody = JSON.parse(requestProof.body), proofResponseBody = JSON.parse(responseProof.body);
+    const proofRequestBody = JSON.parse(requestProof.body), proofResponseBody = responseProof.body;
 
     for (const secret of [requestApiKey, requestClientSecret, querySecret, urlUser, urlPassword, responseHeaderSecret, responseBodySecret, responseQuerySecret]) {
       expect(storedEvidence).not.toContain(secret);

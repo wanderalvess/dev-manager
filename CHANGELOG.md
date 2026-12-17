@@ -4,6 +4,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Adicionado
+- **Evidência de API focada no campo testado** (`qa_save_scenario_run_as_evidence`): `fields` faz a prova mostrar só o status e os campos do JSON que você testou, em vez da resposta inteira; `mode: "compare"` junta duas execuções (antes e depois) num passo só, lado a lado, e, sem `fields`, destaca sozinho os campos que mudaram. A resposta completa continua nos `.json` (`saveJson`).
+
+### Corrigido
+- **`\n` por toda parte na prova de API no Hub**: o corpo da resposta era gravado como texto JSON escapado; agora é gravado como JSON legível, também nos `.json` anexados.
+
 ## [1.102.0] - 2026-12-17
 ### Adicionado
 - **Percurso do lote em 2D** (Integração): a Vista 3D saiu (era só uma inclinação do desenho plano) e o percurso foi redesenhado com fundo pontilhado, cartões dos sistemas com ícone e faixa de status, trilhos com fluxo animado nos trechos ok, lote com halo e rastro, e lojas com ícone e status.

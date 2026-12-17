@@ -89,6 +89,25 @@ describe('registerScenarioEvidenceTools', () => {
     expect(ok).toHaveBeenCalledWith({ mode: 'single', evidences: [combined] });
   });
 
+  it('mode compare chama a evidência única como antes x depois e repassa fields', async () => {
+    const combined = { historyRunId: 'run-1,run-2', session: { id: 's' }, evidencePath: 'e', reportPath: 'r', alreadySaved: false };
+    const saveRunsAsCombinedEvidence = vi.fn().mockResolvedValue(combined);
+    const service = { saveRunAsEvidence: vi.fn(), saveRunsAsCombinedEvidence } as unknown as Pick<ScenarioEvidenceService, 'saveRunAsEvidence' | 'saveRunsAsCombinedEvidence'>;
+    const ok = vi.fn((data: unknown) => ({ data }));
+    const fail = vi.fn((message: string) => ({ error: message }));
+    const { server, handlers, configs } = fakeServer();
+    registerScenarioEvidenceTools(server, { scenarioEvidenceService: service, ok, fail });
+    const schema = z.object(configs.get('qa_save_scenario_run_as_evidence')!.inputSchema as z.ZodRawShape);
+    expect(schema.safeParse({ executionIds: ['a', 'b'], mode: 'compare', fields: ['data.lote'] }).success).toBe(true);
+
+    await handlers.get('qa_save_scenario_run_as_evidence')!({ executionIds: ['run-1', 'run-2'], mode: 'compare', fields: ['data.lote'] });
+    expect(saveRunsAsCombinedEvidence).toHaveBeenCalledWith(['run-1', 'run-2'], expect.objectContaining({ compare: true, fields: ['data.lote'] }));
+    expect(ok).toHaveBeenCalledWith({ mode: 'compare', evidences: [combined] });
+
+    await handlers.get('qa_save_scenario_run_as_evidence')!({ executionIds: ['run-1', 'run-2', 'run-3'], mode: 'compare' });
+    expect(fail).toHaveBeenCalledWith(expect.stringContaining('exatamente 2'));
+  });
+
   it('saves one evidence per run when mode is separate', async () => {
     const saveRunAsEvidence = vi.fn().mockImplementation(async (id: string) => ({ historyRunId: id }));
     const service = { saveRunAsEvidence, saveRunsAsCombinedEvidence: vi.fn() } as unknown as Pick<ScenarioEvidenceService, 'saveRunAsEvidence' | 'saveRunsAsCombinedEvidence'>;
