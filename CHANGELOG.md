@@ -4,7 +4,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
-## [Não lançado]
+## [1.104.1] - 2026-12-17
 ### Alterado
 - **Instalador mais moderno e sem texto cortado**: as telas opcionais (Oracle Instant Client e Assistente de IA) foram refeitas com título em destaque e alturas que comportam o texto em pt-BR; boas-vindas e conclusão ficaram mais curtas; o `&` de "IA & LLM" não vira mais sublinhado. Boas-vindas, conclusão e o cabeçalho das telas internas agora usam o tema escuro do app (fundo contínuo com a lateral, título grande em Segoe UI, brilho laranja), com a frase de apresentação e a versão na lateral.
 
