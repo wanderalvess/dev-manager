@@ -417,11 +417,14 @@ describe('planPackageExtraction: nomes que o Windows normaliza', () => {
 });
 
 describe('isSafePdvDir', () => {
-  it('aceita pasta absoluta comum e recusa relativa e pastas do sistema', () => {
-    expect(isSafePdvDir('C:\\Winvarejo\\Compilados')).toBe(true);
+  it('aceita pasta absoluta comum e recusa caminho relativo', () => {
     expect(isSafePdvDir(path.join(os.tmpdir(), 'pdv'))).toBe(true);
     expect(isSafePdvDir('Compilados')).toBe(false);
-    expect(isSafePdvDir('..\\Compilados')).toBe(false);
+    expect(isSafePdvDir(path.join('..', 'Compilados'))).toBe(false);
+  });
+  // Caminhos com letra de unidade só são absolutos no Windows (o CI roda em Linux)
+  it.runIf(process.platform === 'win32')('no Windows aceita C:\\Winvarejo e recusa as pastas do sistema', () => {
+    expect(isSafePdvDir('C:\\Winvarejo\\Compilados')).toBe(true);
     expect(isSafePdvDir('C:\\Windows\\System32')).toBe(false);
     expect(isSafePdvDir('c:\\windows')).toBe(false);
   });
