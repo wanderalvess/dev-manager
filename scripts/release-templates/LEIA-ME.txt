@@ -98,18 +98,16 @@ Dentro do app: Central de Ajuda (Alt+9).
   assistentes de IA. Catálogo das ferramentas:
   https://github.com/wanderalvess/dev-manager/blob/main/docs/MCP_TOOLS.md
 
-  Pré-requisito: o Hub Manager instalado pelo Setup (o launcher usa o próprio
-  executável como runtime, sem precisar de Node.js). Sem o Setup, é preciso
-  ter o Node.js 20 ou mais novo no PATH (https://nodejs.org). A versão
-  portátil não serve de runtime, porque é extraída numa pasta temporária a
-  cada execução.
+  O Setup já instala o servidor MCP dentro da pasta do app, em
+  resources\mcp\dev-manager-mcp.cmd (padrão do instalador por usuário:
+  %LOCALAPPDATA%\Programs\Hub Manager\resources\mcp). O launcher usa o
+  próprio Hub Manager.exe como runtime, sem Node.js. A versão portátil é
+  extraída numa pasta temporária a cada execução e não serve: use o Setup.
 
-  1) Copie a pasta "mcp" para um local fixo, por exemplo:
-       C:\DevManager\mcp
-  2) Registre no seu assistente (ajuste o caminho se usou outra pasta):
+  1) Registre no seu assistente (ajuste o caminho se instalou em outra pasta):
 
      Claude Code (Prompt de Comando):
-       claude mcp add dev-manager --scope user -- cmd /c C:\DevManager\mcp\dev-manager-mcp.cmd
+       claude mcp add dev-manager --scope user -- cmd /c "%LOCALAPPDATA%\Programs\Hub Manager\resources\mcp\dev-manager-mcp.cmd"
 
      Claude Code / Antigravity (arquivo JSON - .mcp.json ou
      %USERPROFILE%\.gemini\config\mcp_config.json):
@@ -118,7 +116,7 @@ Dentro do app: Central de Ajuda (Alt+9).
            "dev-manager": {
              "type": "stdio",
              "command": "cmd",
-             "args": ["/c", "C:\\DevManager\\mcp\\dev-manager-mcp.cmd"]
+             "args": ["/c", "C:\\Users\\SEU_USUARIO\\AppData\\Local\\Programs\\Hub Manager\\resources\\mcp\\dev-manager-mcp.cmd"]
            }
          }
        }
@@ -129,21 +127,21 @@ Dentro do app: Central de Ajuda (Alt+9).
            "dev-manager": {
              "type": "stdio",
              "command": "cmd",
-             "args": ["/c", "C:\\DevManager\\mcp\\dev-manager-mcp.cmd"]
+             "args": ["/c", "C:\\Users\\SEU_USUARIO\\AppData\\Local\\Programs\\Hub Manager\\resources\\mcp\\dev-manager-mcp.cmd"]
            }
          }
        }
 
-  3) Reinicie o assistente e confira se o servidor "dev-manager" conectou
+  2) Reinicie o assistente e confira se o servidor "dev-manager" conectou
      (no Claude Code: /mcp).
 
   Observações:
-  - Instalou o Hub Manager em outra pasta? Adicione ao registro do servidor
-    a variável de ambiente HUB_MANAGER_EXE com o caminho completo do
-    "Hub Manager.exe" (campo "env" nos arquivos JSON).
+  - A pasta "mcp" deste release (quando existir ao lado do Setup) é a versão
+    avulsa, com os módulos nativos junto; só serve a quem não instalou pelo
+    Setup e tem Node.js 20+. Quem instalou pelo Setup usa o caminho acima.
   - O MCP usa as mesmas configurações do app (%APPDATA%\dev-manager).
   - As ferramentas apm_* (traces) só respondem com o app aberto.
-  - A cada nova versão, substitua a pasta mcp pela do novo release.
+  - A cada nova versão o Setup atualiza o MCP junto com o app.
 
 
 -------------------------------------------------------------------------------

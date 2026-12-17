@@ -6,6 +6,7 @@ node_modules/
 # Compilação e Artefatos (Build Outputs)
 dist/
 dist-electron/
+dist-mcp/
 release/
 build/*
 !build/installer.nsh

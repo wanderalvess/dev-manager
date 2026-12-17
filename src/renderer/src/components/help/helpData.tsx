@@ -30,7 +30,8 @@ import { MCP_TOOL_COUNT } from '../../../../shared/mcpCatalog';
 
 export type { HelpCategory } from './helpSections';
 
-export const MCP_ADD_COMMAND = 'claude mcp add dev-manager --scope user -- cmd /c C:\\DevManager\\mcp\\dev-manager-mcp.cmd';
+// O Setup já instala o MCP em <pasta do app>\resources\mcp (caminho padrão do instalador por usuário). Prompt de Comando: %LOCALAPPDATA% expande no cmd.
+export const MCP_ADD_COMMAND = 'claude mcp add dev-manager --scope user -- cmd /c "%LOCALAPPDATA%\\Programs\\Hub Manager\\resources\\mcp\\dev-manager-mcp.cmd"';
 
 // Mesmos links do LEIA-ME.txt gerado no release (scripts/release-templates/LEIA-ME.txt) e do README.
 export const OPTIONAL_DOWNLOADS = {
@@ -708,10 +709,10 @@ export function getFaqList({
             <span className="font-semibold text-foreground block pt-1 text-xs text-primary">Arquivos gerados na pasta release/:</span>
             <ul className="list-disc pl-4 space-y-1">
               <li>
-                <strong className="text-foreground">Hub Manager {appInfo?.appVersion || '1.103.0'}.exe (Portátil):</strong> Não precisa instalar. Basta clicar duas vezes e usar. Ideal para rodar de pendrives ou pastas de rede.
+                <strong className="text-foreground">Hub Manager {appInfo?.appVersion || '1.103.1'}.exe (Portátil):</strong> Não precisa instalar. Basta clicar duas vezes e usar. Ideal para rodar de pendrives ou pastas de rede.
               </li>
               <li>
-                <strong className="text-foreground">Hub Manager Setup {appInfo?.appVersion || '1.103.0'}.exe (Instalador):</strong> Instalador assistido (NSIS) que cria atalhos no Desktop e Menu Iniciar.
+                <strong className="text-foreground">Hub Manager Setup {appInfo?.appVersion || '1.103.1'}.exe (Instalador):</strong> Instalador assistido (NSIS) que cria atalhos no Desktop e Menu Iniciar.
               </li>
               <li>
                 <strong className="text-foreground">LEIA-ME.txt, instalar-extras.cmd e mcp\\:</strong> guia do usuário com os links dos downloads opcionais, script que instala o modelo do RAG e o Oracle Instant Client colocados na pasta, e o servidor MCP pronto para uso. Para regenerar só esses arquivos: <code className="font-mono text-primary">npm run release:folder</code>.
@@ -819,7 +820,7 @@ export function getFaqList({
             <div className="pt-2 border-t border-border/50">
               <span className="font-semibold text-foreground block text-xs text-primary">Com o app instalado (pasta do release):</span>
               <p className="mb-2">
-                A pasta do release traz o servidor pronto em <code className="font-mono text-primary font-semibold">mcp\\</code>, sem precisar do código-fonte nem de Node.js: o launcher usa o próprio <code className="font-mono text-primary">Hub Manager.exe</code> instalado pelo Setup. Copie a pasta para um local fixo (ex.: <code className="font-mono text-primary">C:\\DevManager\\mcp</code>) e registre no Claude Code:
+                O Setup já instala o servidor pronto em <code className="font-mono text-primary font-semibold">resources\mcp</code>, dentro da pasta do app (por padrão <code className="font-mono text-primary">%LOCALAPPDATA%\Programs\Hub Manager</code>), sem precisar do código-fonte nem de Node.js: o launcher usa o próprio <code className="font-mono text-primary">Hub Manager.exe</code>. Registre no Claude Code (Prompt de Comando):
               </p>
               <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-muted font-mono text-2xs text-primary border border-border/60 mb-2">
                 <code className="break-all">{MCP_ADD_COMMAND}</code>
@@ -832,7 +833,7 @@ export function getFaqList({
                 </button>
               </div>
               <p className="mb-2">
-                No VS Code/Copilot e no Antigravity, use <code className="font-mono text-primary">"command": "cmd"</code> com <code className="font-mono text-primary">"args": ["/c", "C:\\\\DevManager\\\\mcp\\\\dev-manager-mcp.cmd"]</code>. Se instalou o app fora da pasta padrão, defina a variável <code className="font-mono text-primary">DEV_MANAGER_EXE</code> com o caminho do executável no campo <code className="font-mono text-primary">env</code>. O <code className="font-mono text-primary">LEIA-ME.txt</code> do release traz os exemplos completos. A versão portátil não serve de runtime: sem o Setup, é preciso ter Node.js 20+ no PATH.
+                No VS Code/Copilot e no Antigravity, use <code className="font-mono text-primary">"command": "cmd"</code> com <code className="font-mono text-primary">"args": ["/c", "C:\\\\Users\\\\SEU_USUARIO\\\\AppData\\\\Local\\\\Programs\\\\Hub Manager\\\\resources\\\\mcp\\\\dev-manager-mcp.cmd"]</code>. Instalou em outra pasta? Use o caminho dela: o launcher acha o executável ao lado. O <code className="font-mono text-primary">LEIA-ME.txt</code> do release traz os exemplos completos. A versão portátil não traz o MCP em pasta fixa: use o Setup.
               </p>
             </div>
 
@@ -854,6 +855,47 @@ export function getFaqList({
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )
+    },
+    {
+      id: 'mcp-guia-uso',
+      question: 'Guia do MCP: como usar no dia a dia e preciso deixar o Hub aberto?',
+      category: 'Integração & MCP',
+      tags: ['mcp', 'guia', 'hub aberto', 'app aberto', 'ferramentas', 'não aparece', 'copilot', 'vscode', 'intellij', 'claude', 'apm', 'stdio'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
+            <span className="font-semibold text-foreground block text-xs text-primary">Preciso deixar o Hub aberto?</span>
+            <p>
+              <strong className="text-foreground">Na maioria das ferramentas, não.</strong> A IDE inicia o servidor sozinha, em segundo plano, quando você abre o chat do assistente (o launcher roda o <code className="font-mono text-primary">Hub Manager.exe</code> só como motor, sem abrir janela) e o encerra junto com a IDE. Ele lê as mesmas configurações do app (<code className="font-mono text-primary">%APPDATA%\dev-manager</code>), então conexões de banco, Jira, caminhos e demais dados precisam ter sido salvos antes pelo Hub.
+            </p>
+            <p>
+              <strong className="text-foreground">Exceção: traces (APM) e Percurso do lote.</strong> As ferramentas <code className="font-mono text-primary">apm_*</code> e as de trace de integração consultam o receptor OpenTelemetry, que vive no app desktop (ou no <code className="font-mono text-primary">npm run server</code>). Com o Hub fechado elas respondem <em>"Nenhum receptor APM do Hub Manager está ativo"</em>: abra o Hub e deixe o receptor ligado para receber os spans.
+            </p>
+          </div>
+
+          <div className="pt-2 border-t border-border/50">
+            <span className="font-semibold text-foreground block text-xs text-primary mb-1">Passo a passo</span>
+            <ol className="list-decimal pl-4 space-y-1">
+              <li>Instale o Hub pelo <strong className="text-foreground">Setup</strong> (versão 1.103.1 ou mais nova). O MCP já vem em <code className="font-mono text-primary">resources\mcp</code>, dentro da pasta do app; a versão portátil não serve.</li>
+              <li>Registre o servidor: no Claude Code, use o comando da pergunta anterior; no VS Code/Copilot e no IntelliJ, aponte o <code className="font-mono text-primary">mcp.json</code> para <code className="font-mono text-primary">cmd /c</code> + o caminho do <code className="font-mono text-primary">dev-manager-mcp.cmd</code>.</li>
+              <li><strong className="text-foreground">Reinicie a IDE</strong> e, no Copilot, abra o chat em modo <strong className="text-foreground">Agent</strong> (no modo Ask/Chat simples as ferramentas não são usadas).</li>
+              <li>Confira se conectou: no Claude Code, <code className="font-mono text-primary">/mcp</code>; no VS Code, o ícone de ferramentas do chat ou <em>MCP: List Servers</em>; no IntelliJ, a lista de ferramentas do chat. Deve aparecer <code className="font-mono text-primary">dev-manager</code> com {MCP_TOOL_COUNT} tools.</li>
+              <li>Peça em linguagem natural, por exemplo: <em>"Compile o projeto X com Maven e confira se os bundles subiram"</em> ou <em>"Mostre os traces com erro dos últimos 15 minutos"</em> (este último com o Hub aberto).</li>
+            </ol>
+          </div>
+
+          <div className="pt-2 border-t border-border/50">
+            <span className="font-semibold text-foreground block text-xs text-primary mb-1">Não aparece nenhuma ferramenta do Hub?</span>
+            <ul className="list-disc pl-4 space-y-1">
+              <li>O caminho do <code className="font-mono text-primary">.cmd</code> no <code className="font-mono text-primary">mcp.json</code> não existe. Teste no Prompt de Comando: <code className="font-mono text-primary">"%LOCALAPPDATA%\Programs\Hub Manager\resources\mcp\dev-manager-mcp.cmd"</code>. Deve ficar parado e mostrar só <em>"Servidor conectado via stdio"</em>; Ctrl+C sai.</li>
+              <li>Caminho antigo (<code className="font-mono text-primary">C:\DevManager\mcp</code> ou <code className="font-mono text-primary">tsx src/mcp/index.ts</code>) de uma instalação anterior: troque pelo caminho novo.</li>
+              <li>No VS Code a chave raiz do JSON é <code className="font-mono text-primary">servers</code>; no Claude Code e no Antigravity é <code className="font-mono text-primary">mcpServers</code>.</li>
+              <li>A IDE não foi reiniciada depois de editar o arquivo, ou o Copilot não está em modo Agent.</li>
+              <li>Hub instalado antes da 1.103.1: não traz o MCP embutido. Atualize pelo Setup.</li>
+            </ul>
           </div>
         </div>
       )
@@ -1405,7 +1447,7 @@ export function getFaqList({
             <span className="font-semibold text-foreground block text-xs text-primary">Como acessar e navegar:</span>
             <ul className="list-disc pl-4 space-y-1.5">
               <li>
-                <strong className="text-foreground">Badge no Header:</strong> Clique diretamente na etiqueta de versão (<code className="font-mono text-primary font-bold">v{appInfo?.appVersion || '1.103.0'}</code>) no topo esquerdo do Hub para abrir o modal.
+                <strong className="text-foreground">Badge no Header:</strong> Clique diretamente na etiqueta de versão (<code className="font-mono text-primary font-bold">v{appInfo?.appVersion || '1.103.1'}</code>) no topo esquerdo do Hub para abrir o modal.
               </li>
               <li>
                 <strong className="text-foreground">Navegação entre releases:</strong> No cabeçalho do modal, utilize os botões rápidos <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold">&lt;</kbd> e <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold">&gt;</kbd> (ou os atalhos <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold">Alt + ←</kbd> e <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold">Alt + →</kbd>) para folhear versão a versão.

@@ -374,17 +374,18 @@ Para desenvolvedores que utilizam assistentes de codificação como **Claude Cod
   Inicia o servidor MCP via stdio (`tsx src/mcp/index.ts`) — mesmo mecanismo do script `server` (REST/Docker), agora falando o protocolo MCP.
 
 #### Uso a partir do release (sem o repositório)
-O `npm run build:electron` gera `release/mcp/`: um bundle único do servidor (`dev-manager-mcp.mjs`), só os módulos nativos que não cabem no bundle (`oracledb`, `fastembed`/`onnxruntime-node`) e o launcher `dev-manager-mcp.cmd`. O launcher usa o próprio `Hub Manager.exe` instalado pelo Setup como runtime (Electron em modo Node, via `ELECTRON_RUN_AS_NODE`), então o usuário não precisa de Node.js nem do código-fonte. Sem o app instalado, cai para o Node.js 20+ do PATH. A versão portátil não serve de runtime, porque é extraída numa pasta temporária a cada execução.
+O Setup já instala o MCP dentro do app, em `resources\mcp\dev-manager-mcp.cmd` (padrão: `%LOCALAPPDATA%\Programs\Hub Manager\resources\mcp`). O bundle do servidor (`dev-manager-mcp.mjs`, gerado por `npm run build:electron` em `dist-mcp/`) vai dentro do `app.asar`, onde acha `oracledb`, `fastembed` e `onnxruntime-node` do próprio app; o launcher roda esse bundle com o `Hub Manager.exe` (Electron em modo Node, via `ELECTRON_RUN_AS_NODE`), então não precisa de Node.js nem do código-fonte. A versão portátil não serve, porque é extraída numa pasta temporária a cada execução.
 
-1. Copie a pasta `mcp` para um local fixo (ex.: `C:\DevManager\mcp`).
-2. Registre no assistente:
+1. Registre no assistente (Prompt de Comando):
    ```bash
-   claude mcp add dev-manager --scope user -- cmd /c C:\DevManager\mcp\dev-manager-mcp.cmd
+   claude mcp add dev-manager --scope user -- cmd /c "%LOCALAPPDATA%\Programs\Hub Manager\resources\mcp\dev-manager-mcp.cmd"
    ```
-   Em arquivos JSON (`.mcp.json`, `mcp.json` do VS Code ou `mcp_config.json` do Antigravity), use `"command": "cmd"` e `"args": ["/c", "C:\\DevManager\\mcp\\dev-manager-mcp.cmd"]` (no VS Code a chave raiz é `servers`, nos demais `mcpServers`).
-3. Instalou o app fora da pasta padrão (`%LOCALAPPDATA%\Programs\Hub Manager`)? Defina a variável `HUB_MANAGER_EXE` com o caminho do `Hub Manager.exe` no campo `env` do registro.
+   Em arquivos JSON (`.mcp.json`, `mcp.json` do VS Code ou `mcp_config.json` do Antigravity), use `"command": "cmd"` e `"args": ["/c", "C:\\Users\\SEU_USUARIO\\AppData\\Local\\Programs\\Hub Manager\\resources\\mcp\\dev-manager-mcp.cmd"]` (no VS Code a chave raiz é `servers`, nos demais `mcpServers`).
+2. Instalou em outra pasta? Use o caminho dela: o launcher acha o `Hub Manager.exe` duas pastas acima.
 
-Para gerar só essa pasta, sem empacotar o app: `npm run build:mcp`.
+`npm run build:electron` também gera `release/mcp/`, uma versão avulsa (bundle + módulos nativos copiados + launcher que cai para o Node.js 20+ do PATH) para quem não instala pelo Setup.
+
+Para gerar só a pasta avulsa, sem empacotar o app: `npm run build:mcp`.
 
 > ⚠️ **Nota de segurança:** o servidor MCP tem o mesmo poder que o próprio Hub — iniciar/parar serviços Windows, matar processos, rodar builds Maven e comandos Karaf. Ele roda localmente via stdio (sem porta de rede exposta) e é pensado para uso pelo mesmo desenvolvedor que já opera essas ações pela interface. Transporte remoto/HTTP não faz parte desta versão.
 

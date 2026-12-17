@@ -8,12 +8,17 @@
   "files": [
     "dist/**/*",
     "dist-electron/**/*",
+    "dist-mcp/**/*",
     "node_modules/**/*",
     "!node_modules/esbuild/**/*",
     "!node_modules/@esbuild/**/*",
     "package.json",
     "CHANGELOG.md",
     "docs/MCP_TOOLS.md"
+  ],
+  // Launcher do MCP em <app>/resources/mcp/; o bundle .mjs fica no app.asar (dist-mcp/).
+  "extraResources": [
+    { "from": "scripts/release-templates/dev-manager-mcp-instalado.cmd", "to": "mcp/dev-manager-mcp.cmd" }
   ],
   "asarUnpack": [
     "node_modules/onnxruntime-node/**/*",

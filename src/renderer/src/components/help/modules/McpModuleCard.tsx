@@ -44,8 +44,8 @@ export const McpModuleCard: React.FC<McpModuleCardProps> = ({ handleOpenMcpDocs,
     </ModuleBullets>
 
     <p>
-      Com o app instalado, copie a pasta <code className="font-mono text-primary">mcp</code> do release para{' '}
-      <code className="font-mono text-primary">C:\DevManager\mcp</code> e registre no Claude Code com o comando abaixo. Não precisa
+      O Setup já instala o servidor em{' '}
+      <code className="font-mono text-primary">resources\mcp</code> dentro da pasta do app; registre no Claude Code com o comando abaixo. Não precisa
       de Node.js nem do código-fonte.
     </p>
 

@@ -7,7 +7,9 @@
  *   dev-manager-mcp.cmd   launcher: usa o Hub Manager.exe instalado como runtime Node
  *   node_modules/         só os módulos nativos que não podem ir para o bundle
  *
+ *
  * Uso: node scripts/build-mcp.cjs [pastaDeSaida]
+ *      node scripts/build-mcp.cjs --embedded   só o bundle em dist-mcp/ (entra no app.asar do instalador)
  */
 const fs = require('fs');
 const path = require('path');
@@ -81,7 +83,8 @@ function writeCrlf(file, content) {
   fs.writeFileSync(file, content.replace(/\r?\n/g, '\r\n'), 'utf-8');
 }
 
-async function buildMcp(outDir = path.join(repoRoot, 'release', 'mcp')) {
+/** Só o bundle ESM (sem node_modules nem launcher): é o que o instalador embute dentro do app.asar. */
+async function buildMcpBundle(outFile) {
   let esbuild;
   try {
     esbuild = require('esbuild');
@@ -95,14 +98,12 @@ async function buildMcp(outDir = path.join(repoRoot, 'release', 'mcp')) {
     }
   }
   const version = readJson(path.join(repoRoot, 'package.json')).version;
-
-  fs.rmSync(outDir, { recursive: true, force: true });
-  fs.mkdirSync(outDir, { recursive: true });
+  fs.mkdirSync(path.dirname(outFile), { recursive: true });
 
   console.log(`[MCP] Gerando bundle do servidor MCP v${version}...`);
   await esbuild.build({
     entryPoints: [path.join(repoRoot, 'src', 'mcp', 'index.ts')],
-    outfile: path.join(outDir, 'dev-manager-mcp.mjs'),
+    outfile: outFile,
     bundle: true,
     platform: 'node',
     target: 'node20',
@@ -117,6 +118,13 @@ async function buildMcp(outDir = path.join(repoRoot, 'release', 'mcp')) {
     legalComments: 'none',
     logLevel: 'warning'
   });
+  return outFile;
+}
+
+async function buildMcp(outDir = path.join(repoRoot, 'release', 'mcp')) {
+  fs.rmSync(outDir, { recursive: true, force: true });
+  fs.mkdirSync(outDir, { recursive: true });
+  await buildMcpBundle(path.join(outDir, 'dev-manager-mcp.mjs'));
 
   console.log('[MCP] Copiando módulos nativos (oracledb, fastembed/onnxruntime)...');
   const outNodeModules = path.join(outDir, 'node_modules');
@@ -133,10 +141,14 @@ async function buildMcp(outDir = path.join(repoRoot, 'release', 'mcp')) {
   return outDir;
 }
 
-module.exports = { buildMcp };
+module.exports = { buildMcp, buildMcpBundle };
 
 if (require.main === module) {
-  buildMcp(process.argv[2] ? path.resolve(process.argv[2]) : undefined).catch((err) => {
+  const embedded = process.argv[2] === '--embedded';
+  const run = embedded
+    ? buildMcpBundle(path.join(repoRoot, 'dist-mcp', 'dev-manager-mcp.mjs'))
+    : buildMcp(process.argv[2] ? path.resolve(process.argv[2]) : undefined);
+  run.catch((err) => {
     console.error('[MCP] Falha ao gerar o servidor MCP:', err);
     process.exit(1);
   });

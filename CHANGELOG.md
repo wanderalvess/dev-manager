@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.103.1] - 2026-12-17
+### Adicionado
+- **Guia do MCP na Central de Ajuda** (Integração & MCP): como usar no dia a dia, quando o Hub precisa estar aberto (só para traces APM e Percurso do lote) e o que conferir quando nenhuma ferramenta aparece na IDE.
+- **MCP dentro do instalador**: o Setup agora instala o servidor MCP em `resources\mcp\dev-manager-mcp.cmd` (padrão: `%LOCALAPPDATA%\Programs\Hub Manager\resources\mcp`), sem copiar pasta nenhuma, sem Node.js e quase sem peso extra (cerca de 2 MB): o servidor roda dentro do próprio `app.asar` com o `Hub Manager.exe` e usa os módulos nativos do app. Para o Copilot/VS Code, o Claude Code e o Antigravity basta apontar para esse `.cmd` (comandos na Central de Ajuda). A versão portátil continua sem MCP em pasta fixa.
+
 ## [1.103.0] - 2026-12-17
 ### Adicionado
 - **Evidência de API focada no campo testado** (`qa_save_scenario_run_as_evidence`): `fields` faz a prova mostrar só o status e os campos do JSON que você testou, em vez da resposta inteira; `mode: "compare"` junta duas execuções (antes e depois) num passo só, lado a lado, e, sem `fields`, destaca sozinho os campos que mudaram. A resposta completa continua nos `.json` (`saveJson`).
