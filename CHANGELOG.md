@@ -6,7 +6,7 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 
 ## [Não lançado]
 ### Alterado
-- **Instalador mais moderno e sem texto cortado**: as telas opcionais (Oracle Instant Client e Assistente de IA) foram refeitas com título em destaque e alturas que comportam o texto em pt-BR; boas-vindas e conclusão ficaram mais curtas; o `&` de "IA & LLM" não vira mais sublinhado. A lateral e o cabeçalho ganharam degradê escuro com brilho laranja, a frase de apresentação e a versão do app.
+- **Instalador mais moderno e sem texto cortado**: as telas opcionais (Oracle Instant Client e Assistente de IA) foram refeitas com título em destaque e alturas que comportam o texto em pt-BR; boas-vindas e conclusão ficaram mais curtas; o `&` de "IA & LLM" não vira mais sublinhado. Boas-vindas, conclusão e o cabeçalho das telas internas agora usam o tema escuro do app (fundo contínuo com a lateral, título grande em Segoe UI, brilho laranja), com a frase de apresentação e a versão na lateral.
 
 ## [1.103.1] - 2026-12-17
 ### Adicionado

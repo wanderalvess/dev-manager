@@ -6,6 +6,13 @@
 !include "nsDialogs.nsh"
 !include "LogicLib.nsh"
 
+; Tema escuro do app (Cockpit Âmbar) nas telas de boas-vindas/conclusão e no cabeçalho das telas internas:
+; o fundo é o mesmo das imagens geradas por scripts/generate-icons.cjs (INSTALLER_BG), para não aparecer emenda.
+!define MUI_BGCOLOR "020817"
+!define MUI_TEXTCOLOR "F1F5F9"
+Var hubFontTitulo
+Var hubFontTexto
+
 !define URL_ORACLE_IC "https://www.oracle.com/database/technologies/instant-client/winx64-64-downloads.html"
 !define URL_VCREDIST "https://aka.ms/vs/17/release/vc_redist.x64.exe"
 !define URL_OLLAMA "https://ollama.com/download"
@@ -128,7 +135,15 @@ FunctionEnd
   !insertmacro skipPageIfUpdated
   !define MUI_WELCOMEPAGE_TITLE "Hub Manager"
   !define MUI_WELCOMEPAGE_TEXT "Seu dia a dia com WinThor num lugar só: ambiente, Karaf, banco de dados, deploy OSGi e qualidade.$\r$\n$\r$\n•  Atalhos na Área de Trabalho e no Iniciar$\r$\n•  Atualização automática pelo app$\r$\n•  Seus dados são mantidos ao atualizar$\r$\n$\r$\nFeche o Hub Manager antes de continuar."
+  !define MUI_PAGE_CUSTOMFUNCTION_SHOW HubWelcomeShow
   !insertmacro MUI_PAGE_WELCOME
+  ; Título grande e texto em Segoe UI (o padrão do MUI é 12pt/8pt na fonte de diálogo).
+  Function HubWelcomeShow
+    CreateFont $hubFontTitulo "Segoe UI" 20 700
+    SendMessage $mui.WelcomePage.Title ${WM_SETFONT} $hubFontTitulo 0
+    CreateFont $hubFontTexto "Segoe UI" 10 400
+    SendMessage $mui.WelcomePage.Text ${WM_SETFONT} $hubFontTexto 0
+  FunctionEnd
 !macroend
 
 ; ---------------------------------------------------------------- Conclusão
@@ -150,6 +165,18 @@ FunctionEnd
     !define MUI_FINISHPAGE_RUN_TEXT "Abrir o Hub Manager agora"
   !endif
   !define MUI_FINISHPAGE_TITLE "Tudo pronto"
-  !define MUI_FINISHPAGE_TEXT "Na primeira abertura, uma configuração rápida detecta seus caminhos e liga só os módulos que você usa.$\r$\n$\r$\nO servidor MCP para Copilot e Claude Code já vem instalado: veja Central de Ajuda > Integração e MCP."
+  !define MUI_FINISHPAGE_TEXT "A primeira abertura detecta seus caminhos e módulos. O MCP para Copilot e Claude Code já vem instalado."
+  !define MUI_PAGE_CUSTOMFUNCTION_SHOW HubFinishShow
   !insertmacro MUI_PAGE_FINISH
+  Function HubFinishShow
+    CreateFont $hubFontTitulo "Segoe UI" 20 700
+    SendMessage $mui.FinishPage.Title ${WM_SETFONT} $hubFontTitulo 0
+    CreateFont $hubFontTexto "Segoe UI" 10 400
+    SendMessage $mui.FinishPage.Text ${WM_SETFONT} $hubFontTexto 0
+    !ifndef HIDE_RUN_AFTER_FINISH
+      ; Caixa de seleção com tema visual ignora a cor do texto (ficaria preto no fundo escuro): tira o tema dela.
+      System::Call 'uxtheme::SetWindowTheme(p $mui.FinishPage.Run, w " ", w " ")'
+      SendMessage $mui.FinishPage.Run ${WM_SETFONT} $hubFontTexto 0
+    !endif
+  FunctionEnd
 !macroend

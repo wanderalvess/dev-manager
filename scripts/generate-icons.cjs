@@ -183,12 +183,10 @@ function drawWordmark(ctx, x, y, size, stacked) {
   else ctx.fillText('Manager', x + ctx.measureText('Hub ').width, y);
 }
 
-/** Fundo em degradê vertical com um brilho laranja suave num canto, para dar profundidade sem imagem pesada. */
+/** Fundo escuro com um brilho laranja suave num canto, para dar profundidade sem imagem pesada. */
 function paintInstallerBackground(ctx, w, h, glowX, glowY, glowR) {
-  const bg = ctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, INSTALLER_BG);
-  bg.addColorStop(1, '#0B1426');
-  ctx.fillStyle = bg;
+  // Fundo chapado na cor do MUI_BGCOLOR do build/installer.nsh: a imagem encosta numa área dessa cor, sem emenda.
+  ctx.fillStyle = INSTALLER_BG;
   ctx.fillRect(0, 0, w, h);
   const glow = ctx.createRadialGradient(glowX, glowY, 0, glowX, glowY, glowR);
   glow.addColorStop(0, 'rgba(255,106,0,0.34)');
@@ -205,7 +203,7 @@ async function renderInstallerImages(logo) {
   const sideH = 314;
   const side = createCanvas(sideW, sideH);
   const sctx = side.getContext('2d');
-  paintInstallerBackground(sctx, sideW, sideH, 30, sideH + 10, 190);
+  paintInstallerBackground(sctx, sideW, sideH, 0, sideH + 20, 150);
   drawIsoLines(sctx, 140, sideW / 2, 232, 20, 4);
   sctx.fillStyle = INSTALLER_ACCENT;
   sctx.beginPath();
@@ -229,13 +227,13 @@ async function renderInstallerImages(logo) {
   const headH = 57;
   const head = createCanvas(headW, headH);
   const hctx = head.getContext('2d');
-  paintInstallerBackground(hctx, headW, headH, headW, 0, 110);
+  paintInstallerBackground(hctx, headW, headH, headW, 0, 100);
   drawIsoLines(hctx, 70, 100, 12, 14, 4);
   hctx.drawImage(logo, 12, 14, 29, 29);
   drawWordmark(hctx, 48, 34, 14, false);
   const rule = hctx.createLinearGradient(0, 0, headW, 0);
-  rule.addColorStop(0, INSTALLER_ACCENT);
-  rule.addColorStop(1, 'rgba(255,106,0,0)');
+  rule.addColorStop(0, 'rgba(255,106,0,0)');
+  rule.addColorStop(1, INSTALLER_ACCENT);
   hctx.fillStyle = rule;
   hctx.fillRect(0, headH - 2, headW, 2);
 
