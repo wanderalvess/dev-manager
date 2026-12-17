@@ -41,8 +41,8 @@ export const KarafWarningBanner: React.FC<KarafWarningBannerProps> = ({
             type="button"
             onClick={onCheckKaraf}
             disabled={isCheckingKaraf}
-            className="h-8 px-3 bg-card hover:bg-muted border border-border rounded-lg text-[13px] font-medium text-foreground flex items-center gap-1.5 transition-colors cursor-pointer"
-            title="Verificar novamente se o WTA já está respondendo na porta 8889"
+            className="h-8 px-3 bg-card hover:bg-muted border border-border rounded-lg text-[13px] font-medium text-foreground flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            title={`Verificar novamente se o WTA já está respondendo em ${karafStatus?.wtaUrl || DEFAULT_WTA_URL}`}
           >
             <RefreshCw className={`w-3 h-3 ${isCheckingKaraf ? 'animate-spin' : ''}`} />
             <span>Verificar status</span>

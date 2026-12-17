@@ -1,6 +1,5 @@
 import React from 'react';
 import { FileUp, FolderOpen, ShieldCheck, Loader2 } from 'lucide-react';
-import { DEFAULT_CCW_APP_PATH } from '../../utils/ccwModalUtils';
 
 interface CcwLocalFileTabProps {
   appPath: string;
@@ -14,6 +13,8 @@ interface CcwLocalFileTabProps {
   onLocalBackupChange: (v: boolean) => void;
   isSubmitting: boolean;
   onSubmit: (e: React.FormEvent) => void;
+  /** Sem a pasta das rotinas configurada não há onde instalar. */
+  canInstall: boolean;
 }
 
 export const CcwLocalFileTab: React.FC<CcwLocalFileTabProps> = ({
@@ -27,7 +28,8 @@ export const CcwLocalFileTab: React.FC<CcwLocalFileTabProps> = ({
   localBackup,
   onLocalBackupChange,
   isSubmitting,
-  onSubmit
+  onSubmit,
+  canInstall
 }) => (
   <form onSubmit={onSubmit} className="space-y-4">
     <div className="space-y-2">
@@ -101,11 +103,11 @@ export const CcwLocalFileTab: React.FC<CcwLocalFileTabProps> = ({
 
     <div className="pt-3 border-t border-border/80 flex items-center justify-between gap-3">
       <span className="text-2xs text-muted-foreground font-mono">
-        Destino: {appPath || DEFAULT_CCW_APP_PATH}
+        {appPath ? `Destino: ${appPath}` : 'Configure a pasta das rotinas em Configurações → Diretórios para instalar.'}
       </span>
       <button
         type="submit"
-        disabled={isSubmitting || !localFilePath.trim()}
+        disabled={isSubmitting || !localFilePath.trim() || !canInstall}
         className="px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50"
       >
         {isSubmitting ? (

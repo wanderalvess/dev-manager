@@ -1,6 +1,5 @@
 import React from 'react';
 import { DownloadCloud, ShieldCheck, Loader2, RefreshCw } from 'lucide-react';
-import { DEFAULT_CCW_APP_PATH } from '../../utils/ccwModalUtils';
 import { DEFAULT_CCW_WINTHOR_CYCLES } from '../../../../shared/ccwRoutineCommon';
 
 interface CcwDownloadTabProps {
@@ -22,6 +21,8 @@ interface CcwDownloadTabProps {
   onBackupExistingChange: (v: boolean) => void;
   isSubmitting: boolean;
   onSubmit: (e: React.FormEvent) => void;
+  /** Sem a pasta das rotinas configurada não há onde instalar. */
+  canInstall: boolean;
 }
 
 export const CcwDownloadTab: React.FC<CcwDownloadTabProps> = ({
@@ -42,7 +43,8 @@ export const CcwDownloadTab: React.FC<CcwDownloadTabProps> = ({
   backupExisting,
   onBackupExistingChange,
   isSubmitting,
-  onSubmit
+  onSubmit,
+  canInstall
 }) => {
   const effectiveCycles = cycles && cycles.length > 0
     ? cycles
@@ -101,7 +103,7 @@ export const CcwDownloadTab: React.FC<CcwDownloadTabProps> = ({
             <datalist id="ccw-cycles-options">
               {effectiveCycles.map((c) => (
                 <option key={c} value={c}>
-                  {c === '37.00' ? `${c} (Padrão WinThor)` : c === '38.00' ? `${c} (Mais recente)` : c}
+                  {c === '37.00' ? `${c} (Padrão WinThor)` : c}
                 </option>
               ))}
             </datalist>
@@ -162,11 +164,11 @@ export const CcwDownloadTab: React.FC<CcwDownloadTabProps> = ({
 
       <div className="pt-3 border-t border-border/80 flex items-center justify-between gap-3">
         <span className="text-2xs text-muted-foreground font-mono">
-          Destino: {appPath || DEFAULT_CCW_APP_PATH}
+          {appPath ? `Destino: ${appPath}` : 'Configure a pasta das rotinas em Configurações → Diretórios para instalar.'}
         </span>
         <button
           type="submit"
-          disabled={isSubmitting || !routineInput.trim()}
+          disabled={isSubmitting || !routineInput.trim() || !canInstall}
           className="px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50"
         >
           {isSubmitting ? (

@@ -464,6 +464,8 @@ export interface RoutineDownloadResult {
   winthorVersion?: string;
   /** De onde veio a rotina; ausente = CCW ou arquivo local. */
   source?: 'ccw' | 'azure';
+  /** Baixada pela rota antiga da CCW (sem cookie): veio só a rotina, sem as dependências. */
+  withoutDependencies?: boolean;
   /** Versão (número da build) instalada a partir do Azure. */
   buildNumber?: string;
 }

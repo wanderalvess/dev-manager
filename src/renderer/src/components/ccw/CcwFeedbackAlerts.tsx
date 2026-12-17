@@ -10,9 +10,14 @@ interface CcwFeedbackAlertsProps {
 export const CcwFeedbackAlerts: React.FC<CcwFeedbackAlertsProps> = ({ result, errorMsg }) => (
   <>
     {result && (
-      <div className="p-3 rounded-xl bg-success/10 text-success text-xs space-y-1.5 animate-in fade-in duration-150">
-        <div className="flex items-center gap-2 font-bold text-success">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
+      <div
+        className={`p-3 rounded-xl text-xs space-y-1.5 animate-in fade-in duration-150 ${
+          result.withoutDependencies ? 'bg-warning/10 text-warning' : 'bg-success/10 text-success'
+        }`}
+      >
+        {/* Sem as dependências a rotina pode não abrir: amarelo, não verde */}
+        <div className="flex items-center gap-2 font-bold">
+          {result.withoutDependencies ? <AlertCircle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
           <span>{result.message}</span>
         </div>
         {result.installedPath && (

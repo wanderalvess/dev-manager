@@ -4,6 +4,19 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.105.1] - 2026-12-17
+### Corrigido
+- **Baixar pela CCW sem o cookie**: a rota da CCW com dependências pede login e respondia "Acesso negado". Agora o Hub cai na rota antiga, que é aberta, e instala a rotina, avisando em amarelo que vieram só a rotina, sem as dependências. Para baixar com dependências, configure o cookie da CCW em Configurações → Diretórios → CCW.
+- **Rollback**: depois de restaurar um backup, a mensagem de sucesso sumia na hora e parecia que nada tinha acontecido. Agora fica na tela. Falha ao listar backups não aparece mais como "nenhum backup encontrado", e o motivo de uma falha ao excluir chega inteiro.
+- **Atalhos (Programas mapeados)**: executar um atalho cujo arquivo não existe mais mostra o motivo, em vez de piscar e não fazer nada. Remover um atalho pede confirmação.
+- **Modal de download**: cada abertura começa limpa (abrir pelo cabeçalho não traz mais a rotina, o erro ou a lista da vez anterior). Sem a pasta das rotinas configurada, o modal avisa e não deixa instalar, em vez de mostrar um destino que não existe. A versão padrão e o endereço da CCW das Configurações passam a valer no modal.
+- **Atualização em lote**: o módulo é escolhido entre as pastas que existem no catálogo (antes, MOD-001 a MOD-030 fixos). Com a lista vazia o botão fica desabilitado, e um lote que não atualizou nada aparece em amarelo, não em verde.
+- **Rotina 814**: com o WTA parado, a mensagem diz para iniciar o WTA e reconsultar, em vez de só "fetch failed".
+- **Build Delphi**: "Redetectar" com sucesso limpa o erro antigo.
+
+### Alterado
+- **Tela de Rotinas mais clara**: com o WTA parado, ao executar aparece um aviso só (antes, dois iguais). Os botões viraram "Baixar pela CCW" e "Baixar pelo Azure", e o modal se chama "Baixar e atualizar rotinas". O ícone do Azure só aparece nas rotinas que o Azure tem (`PCSIS<código>` e PDV). O botão do tour foi para o lado do título, e botões desabilitados ficam com cara de desabilitados.
+
 ## [1.105.0] - 2026-12-17
 ### Adicionado
 - **Baixar rotinas direto do Azure DevOps** (Rotinas → **Baixar pelo Azure**, ou o ícone de nuvem em cada rotina): como a CCW é limitada e não informa a versão liberada, a nova aba **Azure (versão liberada)** lista as **releases** da rotina (versão, data, quem publicou, branch e os estágios da CCW: Suporte, Corrente, Produção) e as builds do pipeline `PCSIS<código>`. Escolha uma, ou digite a versão que o desenvolvedor informou na issue (com ou sem `#`), e o Hub baixa e instala em `Prod\MOD-xxx` com backup `.bak` opcional. Vale para as rotinas do WinThor e para o PDV (`2030`, que vai para `C:\Winvarejo\Compilados`). É mais uma opção de download, não substitui a CCW. Usa o PAT de Configurações → Azure (escopos **Build: Read** e, para ver as releases, **Release: Read**); a organização padrão é `totvstfs`. Também disponível por REST e MCP (`routines_list_azure_builds`, `routines_install_azure_routine`).

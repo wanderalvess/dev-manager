@@ -34,6 +34,14 @@ export const RoutineDependenciesModal: React.FC<RoutineDependenciesModalProps> =
     setLoading(true);
     try {
       setDeps(await window.electronAPI.getRoutineDependencies(routineCode));
+    } catch (err) {
+      setDeps({
+        success: false,
+        routine: routineCode,
+        items: [],
+        notFound: [],
+        message: `Não foi possível consultar as dependências: ${(err as Error)?.message || 'erro desconhecido'}.`
+      });
     } finally {
       setLoading(false);
     }

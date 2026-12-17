@@ -52,7 +52,10 @@ export function useDelphiBuild(open: boolean) {
   }, []);
 
   const reload = useCallback(
-    () => reloadAll().catch((err) => setError(err instanceof Error ? err.message : String(err))),
+    () =>
+      reloadAll()
+        .then(() => setError(null))
+        .catch((err) => setError(err instanceof Error ? err.message : String(err))),
     [reloadAll]
   );
 

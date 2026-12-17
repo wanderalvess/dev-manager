@@ -36,6 +36,6 @@ export const ROUTINES_TOUR_STEPS: TourStep[] = [
   {
     target: 'executar-rotina',
     title: 'Executar Rotina',
-    desc: 'Inicia o executável dessa rotina diretamente no Windows com um clique.'
+    desc: 'Abre a rotina com um clique. Com o WinThor Start ativado, ela abre por ele, que só precisa do WTA respondendo.'
   }
 ];

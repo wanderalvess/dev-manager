@@ -24,6 +24,8 @@ interface CcwRoutineModalProps {
   initialRoutineName?: string;
   initialTab?: 'download' | 'azure' | 'file' | 'catalog' | 'rollback' | 'batch';
   appPath?: string;
+  /** Pastas de módulo que existem no catálogo (para a atualização em lote por módulo). */
+  moduleOptions?: string[];
 }
 
 export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({
@@ -32,7 +34,8 @@ export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({
   onSuccess,
   initialRoutineName = '',
   initialTab = 'download',
-  appPath = ''
+  appPath = '',
+  moduleOptions = []
 }) => {
   const [activeTab, setActiveTab] = useState<CcwModalTab>(initialTab);
   const [result, setResult] = useState<RoutineDownloadResult | null>(null);
@@ -42,7 +45,7 @@ export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({
   const azure = useAzureRoutineInstall({ onSuccess, setResult, setErrorMsg });
   const catalog = useCcwCatalog();
   const rollback = useCcwRollback({ initialRoutineName, onSuccess, setErrorMsg });
-  const batch = useCcwBatch(onSuccess);
+  const batch = useCcwBatch(onSuccess, moduleOptions);
 
   const { setRoutineInput } = install;
   const { setRoutineInput: setAzureRoutineInput } = azure;
@@ -79,16 +82,21 @@ export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({
     if (tab === 'rollback' && rollback.rollbackRoutine) fetchBackups(rollback.rollbackRoutine);
   };
 
+  // Fechar no meio do lote perderia o progresso na tela (o modal monta de novo ao reabrir)
+  const handleClose = () => {
+    if (!batch.isBatchRunning) onClose();
+  };
+
   return (
     <Modal
       open
-      onClose={onClose}
+      onClose={handleClose}
       bare
       panelClassName="cockpit-panel border border-border/80 w-full max-w-2xl rounded-xl shadow-xl flex flex-col max-h-[90vh] overflow-hidden"
       closeOnBackdrop={false}
       closeOnEscape={false}
     >
-      <CcwModalHeader appPath={appPath} onClose={onClose} />
+      <CcwModalHeader appPath={appPath} onClose={handleClose} closeBlocked={batch.isBatchRunning} />
       <CcwModalTabs activeTab={activeTab} onSelect={selectTab} />
 
       {/* Conteúdo rolável */}
@@ -115,6 +123,7 @@ export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({
             onBackupExistingChange={install.setBackupExisting}
             isSubmitting={install.isSubmitting}
             onSubmit={install.handleDownload}
+            canInstall={!!appPath}
           />
         )}
 
@@ -148,6 +157,7 @@ export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({
             onLocalBackupChange={install.setLocalBackup}
             isSubmitting={install.isSubmitting}
             onSubmit={install.handleInstallLocal}
+            canInstall={!!appPath}
           />
         )}
 
@@ -164,7 +174,7 @@ export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({
             onLoadCatalog={catalog.handleLoadCatalog}
             onPickRoutine={(rotina) => {
               setRoutineInput(rotina);
-              setActiveTab('download');
+              selectTab('download');
             }}
           />
         )}
@@ -194,6 +204,7 @@ export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({
             onTargetTypeChange={batch.setBatchTargetType}
             moduleFolder={batch.batchModuleFolder}
             onModuleFolderChange={batch.setBatchModuleFolder}
+            moduleOptions={moduleOptions}
             customCodes={batch.batchCustomCodes}
             onCustomCodesChange={batch.setBatchCustomCodes}
             winthorVersion={batch.batchWinthorVersion}

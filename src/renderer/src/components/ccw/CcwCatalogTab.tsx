@@ -55,7 +55,7 @@ export const CcwCatalogTab: React.FC<CcwCatalogTabProps> = ({
           type="button"
           onClick={onLoadCatalog}
           disabled={isLoadingCatalog}
-          className="px-2.5 py-1 bg-card hover:bg-muted border border-border rounded-lg text-xs font-bold text-foreground flex items-center gap-1 transition-all cursor-pointer"
+          className="px-2.5 py-1 bg-card hover:bg-muted border border-border rounded-lg text-xs font-bold text-foreground flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <RefreshCw className={`w-3 h-3 ${isLoadingCatalog ? 'animate-spin text-primary' : ''}`} />
           <span>Carregar Árvore</span>

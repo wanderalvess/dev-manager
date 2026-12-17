@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RoutineItem } from '../../../shared/types';
 import {
+  isAzureRoutineName,
   buildKarafOfflineStatus,
   buildMappedProgramFromPath,
   buildModuleOptions,
@@ -72,3 +73,13 @@ describe('routinesPageUtils', () => {
     expect(buildKarafOfflineStatus(null).wtaUrl).toBe('http://localhost:8889');
   });
 });
+
+describe('isAzureRoutineName', () => {
+  it('reconhece rotina do WinThor e o PDV, com ou sem extensão', () => {
+    for (const n of ['PCSIS132.EXE', 'pcsis2130', 'PCSIS132.PC', 'PCINF2030', 'PCINF2030MG.exe']) expect(isAzureRoutineName(n)).toBe(true);
+  });
+  it('recusa o que o Azure não tem (outros prefixos e nomes livres)', () => {
+    for (const n of ['PCINFTAB.EXE', 'PC1406.EXE', 'PCSIS123456.EXE', 'meu-atalho.bat', '']) expect(isAzureRoutineName(n)).toBe(false);
+  });
+});
+

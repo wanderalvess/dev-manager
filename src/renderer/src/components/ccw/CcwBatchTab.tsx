@@ -9,6 +9,8 @@ interface CcwBatchTabProps {
   onTargetTypeChange: (v: 'favorites' | 'module' | 'custom') => void;
   moduleFolder: string;
   onModuleFolderChange: (v: string) => void;
+  /** Pastas de módulo que existem no catálogo. */
+  moduleOptions: string[];
   customCodes: string;
   onCustomCodesChange: (v: string) => void;
   winthorVersion: string;
@@ -27,6 +29,7 @@ export const CcwBatchTab: React.FC<CcwBatchTabProps> = ({
   onTargetTypeChange,
   moduleFolder,
   onModuleFolderChange,
+  moduleOptions,
   customCodes,
   onCustomCodesChange,
   winthorVersion,
@@ -38,7 +41,13 @@ export const CcwBatchTab: React.FC<CcwBatchTabProps> = ({
   error,
   summary,
   progressList
-}) => (
+}) => {
+  const total = summary ? (summary.totalRoutines ?? summary.total ?? 0) : 0;
+  // Escopo vazio (nenhuma favorita, módulo sem rotinas) não é sucesso: nada foi atualizado
+  const summaryOk = !!summary?.success && total > 0;
+  const nothingToRun =
+    (targetType === 'custom' && !customCodes.trim()) || (targetType === 'module' && !moduleFolder);
+  return (
   <div className="space-y-4">
     <div className="space-y-1">
       <span className="text-xs font-bold text-foreground block">
@@ -60,14 +69,12 @@ export const CcwBatchTab: React.FC<CcwBatchTabProps> = ({
           onChange={(e) => onModuleFolderChange(e.target.value)}
           className="w-full bg-card border border-border rounded-xl px-3 py-1.5 text-xs text-foreground font-mono cursor-pointer shadow-2xs"
         >
-          {Array.from({ length: 30 }, (_, i) => {
-            const modNum = String(i + 1).padStart(3, '0');
-            return (
-              <option key={modNum} value={`MOD-${modNum}`}>
-                MOD-{modNum} (Módulo {i + 1})
-              </option>
-            );
-          })}
+          {moduleOptions.length === 0 && <option value="">Nenhuma pasta de módulo no catálogo</option>}
+          {moduleOptions.map((mod) => (
+            <option key={mod} value={mod}>
+              {mod}
+            </option>
+          ))}
         </select>
       </div>
     )}
@@ -118,7 +125,7 @@ export const CcwBatchTab: React.FC<CcwBatchTabProps> = ({
     <button
       type="button"
       onClick={onStart}
-      disabled={isRunning}
+      disabled={isRunning || nothingToRun}
       className="w-full py-2.5 px-4 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs shadow-primary/25 disabled:opacity-50"
     >
       {isRunning ? (
@@ -134,8 +141,8 @@ export const CcwBatchTab: React.FC<CcwBatchTabProps> = ({
       )}
     </button>
 
-    {/* Feedback de Erro do Batch */}
-    {error && (
+    {/* Feedback de Erro do Batch (sem resumo; com resumo, a mensagem já aparece nele) */}
+    {error && !summary && (
       <div className="p-3 rounded-xl bg-destructive/10 text-destructive text-xs flex items-center gap-2">
         <AlertCircle className="w-4 h-4 shrink-0" />
         <span>{error}</span>
@@ -146,13 +153,13 @@ export const CcwBatchTab: React.FC<CcwBatchTabProps> = ({
     {summary && (
       <div
         className={`p-3.5 rounded-xl border text-xs space-y-1.5 animate-in fade-in duration-150 ${
-          summary.success
+          summaryOk
             ? 'bg-success/10 border-success/30 text-success'
             : 'bg-warning/10 border-warning/30 text-warning'
         }`}
       >
         <div className="flex items-center gap-2 font-bold">
-          {summary.success ? (
+          {summaryOk ? (
             <CheckCircle2 className="w-4 h-4 shrink-0" />
           ) : (
             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -171,4 +178,5 @@ export const CcwBatchTab: React.FC<CcwBatchTabProps> = ({
 
     {progressList.length > 0 && <CcwBatchProgress progressList={progressList} />}
   </div>
-);
+  );
+};

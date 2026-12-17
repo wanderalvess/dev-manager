@@ -1,7 +1,7 @@
 import React from 'react';
 import { Star, Layers, FolderOpen, Settings } from 'lucide-react';
 import { RoutineItem } from '../../../../shared/types';
-import { CcwInitialTab } from '../../utils/routinesPageUtils';
+import { CcwInitialTab, isAzureRoutineName } from '../../utils/routinesPageUtils';
 import { RoutineCard } from './RoutineCard';
 
 interface RoutinesCatalogListProps {
@@ -34,7 +34,7 @@ export const RoutinesCatalogList: React.FC<RoutinesCatalogListProps> = ({
       onToggleFavorite={() => onToggleFavorite(routine.id)}
       onLaunch={() => onLaunch(routine)}
       onUpdateCcw={() => onOpenCcwModal(routine.name, 'download')}
-      onUpdateAzure={() => onOpenCcwModal(routine.name, 'azure')}
+      onUpdateAzure={isAzureRoutineName(routine.name) ? () => onOpenCcwModal(routine.name, 'azure') : undefined}
       onRollback={() => onOpenCcwModal(routine.name, 'rollback')}
       isRunning={runningId === routine.id}
     />
