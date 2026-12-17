@@ -3,7 +3,8 @@
  */
 // Padrão seguro: o certificado TLS é validado e os downloads (Electron, binários do electron-builder) vêm dos
 // hosts oficiais. Atrás de proxy corporativo com SSL inspection (certificado autoassinado), rode com
-// CORP_PROXY_INSECURE=1: isso desliga a validação de TLS e usa o mirror npmmirror.com. Em qualquer modo,
+// CORP_PROXY_INSECURE=1: isso desliga a validação de TLS e usa o mirror npmmirror.com. Antes disso, o build já tenta
+// confiar nas CAs do Windows (ver useSystemCa), o que resolve a maioria dos casos sem desligar nada. Em qualquer modo,
 // ELECTRON_MIRROR e ELECTRON_BUILDER_BINARIES_MIRROR, se definidos, têm prioridade.
 if ((process.env.CORP_PROXY_INSECURE || '').trim() === '1') {
   process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
@@ -15,11 +16,41 @@ if ((process.env.CORP_PROXY_INSECURE || '').trim() === '1') {
   );
 }
 
+/** Node com `--use-system-ca` (22.15+ / 23.8+): confia nas CAs do Windows, onde a TI instala a raiz do proxy de inspeção SSL. */
+function nodeSupportsSystemCa(version = process.versions.node) {
+  const [major, minor] = version.split('.').map(Number);
+  return major >= 24 || (major === 23 && minor >= 8) || (major === 22 && minor >= 15);
+}
+
+/**
+ * Atrás de proxy com inspeção SSL o download do Electron/NSIS falha com "self-signed certificate in certificate chain".
+ * Em vez de desligar a validação, o build passa a confiar também nas CAs do sistema (as públicas continuam valendo).
+ * SYSTEM_CA=0 desliga; NODE_EXTRA_CA_CERTS continua funcionando para quem preferir apontar o .pem da CA.
+ */
+const useSystemCa = (process.env.SYSTEM_CA || '').trim() !== '0' && (process.env.CORP_PROXY_INSECURE || '').trim() !== '1';
+
+function trustSystemCaInThisProcess() {
+  if (!useSystemCa) return;
+  try {
+    const tls = require('tls');
+    if (typeof tls.getCACertificates !== 'function' || typeof tls.setDefaultCACertificates !== 'function') return;
+    const merged = [...new Set([...tls.getCACertificates('default'), ...tls.getCACertificates('system')])];
+    tls.setDefaultCACertificates(merged);
+    console.log('[Build] Confiando também nos certificados raiz do sistema (proxy com inspeção SSL).');
+  } catch (err) {
+    console.warn('[Build] Não foi possível ler os certificados do sistema:', err.message);
+  }
+}
+trustSystemCaInThisProcess();
+
 /** Variáveis herdadas pelos processos filhos, sem as não definidas (evita virarem a string "undefined"). */
 function buildChildEnv() {
   const env = { ...process.env };
   for (const key of ['NODE_TLS_REJECT_UNAUTHORIZED', 'ELECTRON_MIRROR', 'ELECTRON_BUILDER_BINARIES_MIRROR']) {
     if (env[key] === undefined) delete env[key];
+  }
+  if (useSystemCa && nodeSupportsSystemCa() && !(env.NODE_OPTIONS || '').includes('--use-system-ca')) {
+    env.NODE_OPTIONS = [env.NODE_OPTIONS, '--use-system-ca'].filter(Boolean).join(' ');
   }
   return env;
 }

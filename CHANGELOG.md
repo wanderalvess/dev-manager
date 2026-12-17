@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Corrigido
+- **Build atrás de proxy com inspeção SSL**: `npm run build:electron` falhava em `packaging` com `self-signed certificate in certificate chain`. O build agora confia também nos certificados raiz do Windows (no script e, com Node 22.15+, no `electron-builder` via `--use-system-ca`), sem desligar a validação TLS. `SYSTEM_CA=0` desliga.
+
 ## [1.101.1] - 2026-12-11
 ### Corrigido
 - **CI**: o lint (`no-irregular-whitespace`) falhava no `verify` do 1.101.0 por um caractere BOM escrito de verdade em `localWshInstall.ts` e no teste; agora é o escape `\uFEFF`. Sem mudança de comportamento.
