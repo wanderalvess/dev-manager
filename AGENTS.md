@@ -9,7 +9,8 @@ rotinas, busca RAG local sobre docs (Confluence/Jira) e chat LLM (BYOK). Tudo is
 exposto a assistentes de IA via um servidor MCP embutido.
 
 Leia [README.md](README.md) para a lista completa de features e [CHANGELOG.md](CHANGELOG.md)
-para o histórico. Este arquivo cobre **arquitetura e decisões**, não features. Decisões de
+para o histórico. O fluxo de contribuição (ambiente, branches, commits, PR, CI) está em
+[CONTRIBUTING.md](CONTRIBUTING.md) e o passo a passo de versão e release, em [docs/RELEASE.md](docs/RELEASE.md). Este arquivo cobre **arquitetura e decisões**, não features. Decisões de
 produto ficam registradas uma por arquivo em [docs/decisions/](docs/decisions/README.md).
 
 ## Arquitetura: três transportes, uma única camada de serviços
@@ -312,6 +313,9 @@ recente de [CHANGELOG.md](CHANGELOG.md). Portanto, **manter o CHANGELOG, o `pack
 o catálogo de tools e os fallbacks sincronizados é obrigatório a cada fechamento de
 versão ou entrega de funcionalidade relevante.**
 
+PRs de funcionalidade só escrevem em `## [Não lançado]`; a versão sobe num PR `release/X.Y.Z` (ou no próprio PR
+de um fix urgente). Comandos e plano B em [docs/RELEASE.md](docs/RELEASE.md).
+
 Checklist automático a cada ciclo de versão / release:
 
 1. **`package.json` e `package-lock.json`**:
@@ -326,7 +330,7 @@ Checklist automático a cada ciclo de versão / release:
    - Se tools MCP foram criadas ou alteradas, atualizar a contagem total no texto (ex: `123 ferramentas`)
      e incluir a tool com título, descrição resumida e exemplo prático de prompt entre aspas (`> "..."`).
 4. **Fallbacks de Versão no Código**:
-   - Alinhar os fallbacks fixos `'X.Y.Z'` na Central de Ajuda ([src/renderer/src/pages/HelpPage.tsx](src/renderer/src/pages/HelpPage.tsx))
+   - Alinhar os fallbacks fixos `'X.Y.Z'` na Central de Ajuda ([helpData.tsx](src/renderer/src/components/help/helpData.tsx))
      e no servidor MCP ([src/mcp/index.ts](src/mcp/index.ts)) com o novo número de versão.
 5. **Tags Git e Commits**:
    - Manter a tag correspondente (`vX.Y.Z`) criada no commit que introduz a versão, garantindo
