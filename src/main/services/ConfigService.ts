@@ -9,6 +9,7 @@ import {
   sanitizeIntegrationLayers
 } from './config/integrationSecrets';
 import { normalizeDisabledModules } from '../../shared/appModules';
+import { toggleFavoriteId } from '../utils/routineCatalogUtils';
 import {
   decryptIntegrationCredentials,
   encryptIntegrationCredentials,
@@ -742,13 +743,8 @@ export class ConfigService {
 
   public toggleFavoriteRoutine(routineId: string): AppSettings {
     const current = this.getSettings();
-    const favs = new Set(current.favoriteRoutines || []);
-    if (favs.has(routineId)) {
-      favs.delete(routineId);
-    } else {
-      favs.add(routineId);
-    }
-    return this.saveSettings({ favoriteRoutines: Array.from(favs) });
+    // PCSIS132.EXE e PCSIS132.PC são a mesma rotina: favoritos antigos foram gravados com .EXE
+    return this.saveSettings({ favoriteRoutines: toggleFavoriteId(current.favoriteRoutines || [], routineId) });
   }
 
   /**

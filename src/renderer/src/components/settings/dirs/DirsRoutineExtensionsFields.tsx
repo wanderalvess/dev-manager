@@ -30,14 +30,14 @@ export const DirsRoutineExtensionsFields: React.FC<DirsRoutineExtensionsFieldsPr
     <SettingsField
       label="Extensões que contam como rotina"
       htmlFor="routine-extensions"
-      hint="Separadas por vírgula. Arquivos com essas extensões aparecem no Catálogo de Rotinas."
+      hint="Separadas por vírgula. Arquivos com essas extensões aparecem no Catálogo de Rotinas. Vazio usa .EXE e .PC (o pacote que a CCW e o Azure entregam, aberto pelo menu do WinThor)."
     >
       <input
         id="routine-extensions"
         value={formatRoutineExtensions(settings.routineFileExtensions)}
         onChange={(e) => onExtensionsChange(parseRoutineExtensions(e.target.value))}
         className={SETTINGS_INPUT_CLASS}
-        placeholder=".EXE, .BAT"
+        placeholder=".EXE, .PC"
       />
     </SettingsField>
 

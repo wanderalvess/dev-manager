@@ -65,13 +65,24 @@ describe('RoutinesService', () => {
       expect(service.listRoutines()).toEqual([]);
     });
 
-    it('escaneia apenas as extensões padrão (.EXE) quando nada configurado', () => {
+    it('escaneia as extensões padrão (.EXE e o pacote .PC) quando nada configurado', () => {
       fs.writeFileSync(path.join(appDir, 'ROTINA1.EXE'), 'x');
       fs.writeFileSync(path.join(appDir, 'ROTINA2.PC'), 'x');
+      fs.writeFileSync(path.join(appDir, 'ROTINA3.BAT'), 'x');
       configService.saveSettings({ appPath: appDir });
 
       const routines = service.listRoutines();
-      expect(routines.map((r) => r.name)).toEqual(['ROTINA1.EXE']);
+      expect(routines.map((r) => r.name)).toEqual(['ROTINA1.EXE', 'ROTINA2.PC']);
+    });
+
+    it('.PC e .EXE da mesma rotina na mesma pasta aparecem como um cartão só, o do .PC', () => {
+      fs.writeFileSync(path.join(appDir, 'PCSIS132.EXE'), 'x');
+      fs.writeFileSync(path.join(appDir, 'PCSIS132.PC'), 'x');
+      configService.saveSettings({ appPath: appDir, favoriteRoutines: ['PCSIS132.EXE'] });
+
+      const routines = service.listRoutines();
+      expect(routines.map((r) => r.name)).toEqual(['PCSIS132.PC']);
+      expect(routines[0].isFavorite).toBe(true);
     });
 
     it('respeita extensões customizadas configuradas', () => {
@@ -149,6 +160,29 @@ describe('RoutinesService', () => {
       expect(result.success).toBe(true);
       expect(result.fallbackDirect).toBe(true);
       expectProcessSpawned(exePath);
+    });
+
+    it('abrir direto um .PC usa o .EXE ao lado (o .PC é o pacote, não executa)', async () => {
+      const pcFile = path.join(appDir, 'PCSIS132.PC');
+      const exePath = path.join(appDir, 'PCSIS132.EXE');
+      fs.writeFileSync(pcFile, 'x');
+      fs.writeFileSync(exePath, 'x');
+      configService.saveSettings({ appPath: appDir, winthorStartEnabled: false });
+
+      const result = await service.launchRoutine(pcFile);
+      expect(result.success).toBe(true);
+      expectProcessSpawned(exePath);
+    });
+
+    it('abrir direto um .PC sem .EXE ao lado explica que só o menu do WinThor abre', async () => {
+      const pcFile = path.join(appDir, 'PCSIS132.PC');
+      fs.writeFileSync(pcFile, 'x');
+      configService.saveSettings({ appPath: appDir, winthorStartEnabled: false });
+
+      const result = await service.launchRoutine(pcFile);
+      expect(result).toMatchObject({ success: false, error: 'PACKAGE_NEEDS_WINTHOR_START' });
+      expect(result.message).toContain('WinThor Start');
+      expect(spawnMock).not.toHaveBeenCalled();
     });
 
     it('usa o launcher configurado para extensões mapeadas', async () => {
