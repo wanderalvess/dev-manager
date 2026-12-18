@@ -5,6 +5,7 @@ import { MarkdownCodeBlock } from './MarkdownCodeBlock';
 import { MarkdownHeading } from './MarkdownHeading';
 import { MarkdownInline } from './MarkdownInline';
 import { MarkdownList } from './MarkdownList';
+import { MarkdownMermaid } from './MarkdownMermaid';
 import { MarkdownTable } from './MarkdownTable';
 
 interface MarkdownBlocksProps {
@@ -19,6 +20,17 @@ export const MarkdownBlocks: React.FC<MarkdownBlocksProps> = ({ blocks, searchTe
     {blocks.map((block) => {
       switch (block.kind) {
         case 'code':
+          if (block.language === 'mermaid') {
+            return (
+              <MarkdownMermaid
+                key={block.key}
+                code={block.code}
+                lineCount={block.lineCount}
+                isCopied={copiedCodeIndex === block.codeIndex}
+                onCopy={() => onCopyCode(block.code, block.codeIndex)}
+              />
+            );
+          }
           return (
             <MarkdownCodeBlock
               key={block.key}
