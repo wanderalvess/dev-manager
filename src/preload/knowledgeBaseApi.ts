@@ -5,6 +5,7 @@ import type {
   KbChatResponse,
   KbCodeScan,
   KbDivergenceReport,
+  KbOpenWikiInfo,
   KbPublishCodeResult,
   KbRelatedLinks,
   KbSearchRequest,
@@ -29,6 +30,7 @@ export const knowledgeBaseApi = {
     ipcRenderer.invoke('kb:set-related-links', code, tdnIds),
   kbScanCode: (projectPath: string, module?: string): Promise<KbCodeScan> => ipcRenderer.invoke('kb:scan-code', projectPath, module),
   kbScanCodeFolder: (folderPath: string, module?: string): Promise<KbCodeScan> => ipcRenderer.invoke('kb:scan-code-folder', folderPath, module),
+  kbDetectOpenWiki: (projectPath: string): Promise<KbOpenWikiInfo | null> => ipcRenderer.invoke('kb:detect-openwiki', projectPath),
   kbPublishCode: (scanId: string, ids: string[], overrides?: Record<string, string>): Promise<KbPublishCodeResult> =>
     ipcRenderer.invoke('kb:publish-code', scanId, ids, overrides),
   kbImport: (version?: string): Promise<KbImportSummary> => ipcRenderer.invoke('kb:import', version),

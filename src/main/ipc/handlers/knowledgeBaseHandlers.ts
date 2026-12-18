@@ -22,6 +22,7 @@ export function registerKnowledgeBaseHandlers(ctx: IpcContext): void {
   );
   ipcMain.handle('kb:scan-code', (_, projectPath: string, module?: string) => knowledgeBaseService.scanCode(projectPath, module));
   ipcMain.handle('kb:scan-code-folder', (_, folderPath: string, module?: string) => knowledgeBaseService.scanCodeFolder(folderPath, module));
+  ipcMain.handle('kb:detect-openwiki', (_, projectPath: string) => knowledgeBaseService.detectOpenWiki(projectPath));
   ipcMain.handle('kb:publish-code', (_, scanId: string, ids: string[], overrides?: Record<string, string>) =>
     knowledgeBaseService.publishCode(scanId, ids, overrides));
   ipcMain.handle('kb:sync-embeddings', () =>

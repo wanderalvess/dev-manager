@@ -10,6 +10,7 @@ import type {
   KbChatRequest,
   KbChatResponse,
   KbCodeScan,
+  KbOpenWikiInfo,
   KbDivergenceReport,
   KbPublishCodeResult,
   KbRelatedLinks,
@@ -17,6 +18,7 @@ import type {
   KbSearchResponse
 } from '../../../shared/knowledgeBaseTypes';
 import { CodeDocsGenerator } from './CodeDocsGenerator';
+import { findOpenWiki } from './openWikiFolder';
 import { runCopilot, type SpawnFn } from './copilotCli';
 import { KnowledgeBaseClient, type KbAskParams } from './KnowledgeBaseClient';
 import { KnowledgeBaseEmbedder, type EmbedderProgress } from './KnowledgeBaseEmbedder';
@@ -173,6 +175,13 @@ export class KnowledgeBaseService {
   /** Lê uma pasta de documentos Markdown prontos (ex.: gerados pelas skills) para revisar e publicar como o mapeamento. */
   scanCodeFolder(folderPath: string, module?: string): KbCodeScan {
     return this.codeDocs.scanFolder(folderPath, module, this.promptHubRoot(false));
+  }
+
+  /** Pasta `openwiki/` do projeto (gerada pela esteira de CI), ou `null` se ele não tem. */
+  detectOpenWiki(projectPath: string): KbOpenWikiInfo | null {
+    if (typeof projectPath !== 'string' || !projectPath.trim()) return null;
+    if (!isSafeLocalPath(projectPath)) throw new Error('Caminho do projeto inválido ou remoto não permitido.');
+    return findOpenWiki(projectPath);
   }
 
   /** Grava na pasta do prompt-hub os documentos escolhidos de uma varredura; a importação é um passo à parte. */

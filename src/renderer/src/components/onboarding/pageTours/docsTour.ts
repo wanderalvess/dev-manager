@@ -6,7 +6,7 @@ export const DOCS_TOUR_STEPS: TourStep[] = [
   {
     target: 'docs-mode-switch',
     title: 'Sete áreas no menu lateral',
-    desc: 'Biblioteca: ver e ler seus documentos. Perguntar: um chat para os seus documentos ou para a base compartilhada (APIs Java + TDN), citando as fontes. Vínculos: qual página do TDN documenta cada código. Cobertura: quanto do código já tem TDN. Gerar do código: mapeia um projeto Java e gera a documentação dos endpoints para revisar. Divergências: onde código e TDN discordam. Fontes & índice: pastas, Confluence, Jira, indexação, sincronizações e a IA ativa.'
+    desc: 'Biblioteca: ver e ler seus documentos. Perguntar: um chat para os seus documentos ou para a base compartilhada (APIs Java + TDN), citando as fontes. Vínculos: qual página do TDN documenta cada código. Cobertura: quanto do código já tem TDN. Gerar do código: usa a documentação do OpenWiki que a esteira gera no repositório ou, sem ela, mapeia um projeto Java, sempre com revisão antes de publicar. Divergências: onde código e TDN discordam. Fontes & índice: pastas, Confluence, Jira, indexação, sincronizações e a IA ativa.'
   },
   {
     target: 'search-input',
