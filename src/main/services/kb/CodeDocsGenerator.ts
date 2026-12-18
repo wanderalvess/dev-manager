@@ -16,7 +16,7 @@ import {
 } from '../../../shared/javaApiMapper';
 import { deriveTitle, parseFrontmatter } from '../../../shared/knowledgeBaseDocs';
 import { isInsideDir, isSafeLocalPath } from '../../utils/security';
-import { isOpenWikiNonDoc } from '../../../shared/openWiki';
+import { isOpenWikiNonDoc, openWikiEntryRank } from '../../../shared/openWiki';
 import { isOpenWikiFolder } from './openWikiFolder';
 
 const IGNORED_DIRS = new Set(['.git', 'node_modules', 'target', 'build', 'out', '.idea', '.gradle', 'test']);
@@ -197,7 +197,10 @@ export class CodeDocsGenerator {
     walk(root);
 
     const docs: KbGeneratedDoc[] = [];
-    for (const file of found.sort()) {
+    // Ordem natural (pagina-2 antes de pagina-10), como no explorador de arquivos; no OpenWiki as páginas de entrada vêm antes.
+    const entryRank = (file: string): number => (openWiki ? openWikiEntryRank(path.relative(root, file).split(path.sep).join('/')) : 0);
+    const ordered = found.sort((a, b) => entryRank(a) - entryRank(b) || a.localeCompare(b, 'pt-BR', { numeric: true, sensitivity: 'base' }));
+    for (const file of ordered) {
       const content = read(file);
       if (!content || !content.trim()) continue;
       const rel = path.relative(root, file).split(path.sep).join('/');

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, FolderOpen, Loader2, Play } from 'lucide-react';
 import type { GitProjectInfo, LlmProviderConfig } from '../../../../shared/types';
 import type { KbCodeScan, KbGeneratedDoc, KbOpenWikiInfo, KbPublishCodeResult } from '../../../../shared/knowledgeBaseTypes';
-import { countByDocStatus, defaultSelection, DOC_STATUS_LABEL } from '../../utils/codeDocsView';
+import { countByDocStatus, defaultSelection, describeStatusCounts, DOC_STATUS_LABEL, folderName } from '../../utils/codeDocsView';
 import { friendlyKbError } from '../../utils/knowledgeBaseView';
 import { CodeDocsSkillsHint } from './CodeDocsSkillsHint';
 import { DocsReviewPane } from './DocsReviewPane';
@@ -12,7 +12,7 @@ import type { DocsSection } from './DocsSidebar';
 const errorText = (e: unknown): string => friendlyKbError(e instanceof Error ? e.message : String(e));
 const OTHER = '__other__';
 
-const STEPS = ['Escolher projeto', 'Mapear', 'Revisar', 'Publicar'];
+const STEPS = ['Escolher projeto', 'Ler ou mapear', 'Revisar', 'Publicar'];
 
 const STATUS_TONE: Record<KbGeneratedDoc['status'], string> = {
   new: 'bg-success/10 text-success',
@@ -153,7 +153,7 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
   const field = 'h-9 rounded-lg border border-border bg-card px-3 text-xs text-foreground outline-none focus:border-primary';
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-3">
+    <div className="@container flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto pr-1">
       <div className="shrink-0">
         <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground">Gerar do código</h1>
         <p className="text-xs text-muted-foreground">
@@ -187,10 +187,17 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
           </select>
         </label>
         {choice === OTHER && (
-          <button type="button" onClick={() => void pickFolder()} className="h-9 inline-flex items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground cursor-pointer">
-            <FolderOpen className="w-3.5 h-3.5" /> {customPath ? customPath : 'Escolher pasta'}
+          <button type="button" onClick={() => void pickFolder()} title={customPath || undefined} aria-label={customPath ? `Pasta do projeto: ${customPath}` : 'Escolher pasta'} className="h-9 max-w-[360px] inline-flex items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground cursor-pointer">
+            <FolderOpen className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{customPath ? folderName(customPath) : 'Escolher pasta'}</span>
           </button>
         )}
+      </div>
+
+      {openWiki && scan?.source !== 'openwiki' && (
+        <OpenWikiBanner info={openWiki} busy={busy === 'folder'} disabled={busy !== null} onUse={() => void runFolder(openWiki.path)} />
+      )}
+
+      <div className="shrink-0 flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-2xs text-muted-foreground">
           Módulo (opcional)
           <input aria-label="Módulo" value={module} onChange={(e) => setModule(e.target.value)} placeholder="nome da pasta do projeto" className={`${field} w-56`} />
@@ -202,10 +209,6 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
           {busy === 'folder' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FolderOpen className="w-3.5 h-3.5" />} Importar pasta de documentos…
         </button>
       </div>
-
-      {openWiki && (
-        <OpenWikiBanner info={openWiki} busy={busy === 'folder'} disabled={busy !== null} onUse={() => void runFolder(openWiki.path)} />
-      )}
 
       {!openWiki && !activeLlmProvider?.enabled && <CodeDocsSkillsHint projectPath={projectPath} reason="no-ai" onNavigateToSettings={onNavigateToSettings} />}
 
@@ -235,11 +238,11 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
       )}
 
       {scan && scan.docs.length > 0 && (
-        <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-4">
-          <section aria-label={scan.kind === 'folder' ? 'Documentos encontrados' : 'Endpoints encontrados'} className="lg:w-[420px] shrink-0 min-h-0 flex flex-col gap-2">
+        <div className="flex-1 min-h-[480px] flex flex-col @3xl:flex-row gap-4">
+          <section aria-label={scan.kind === 'folder' ? 'Documentos encontrados' : 'Endpoints encontrados'} className="@3xl:w-[300px] @5xl:w-[380px] shrink-0 min-h-0 max-h-[360px] @3xl:max-h-none flex flex-col gap-2">
             <div className="text-2xs text-muted-foreground">
               {scan.kind === 'folder' ? `${scan.docs.length} documento(s) ${scan.source === 'openwiki' ? 'do OpenWiki' : 'na pasta'}` : `${scan.docs.length} endpoint(s) em ${scan.controllers} controller(s)`} · módulo <span className="font-mono text-foreground">{scan.module}</span>
-              {` · ${counts.new} novo(s), ${counts.changed} alteram, ${counts.same} iguais`}
+              {` · ${describeStatusCounts(counts)}`}
               {scan.truncated && ' · varredura cortada no limite de arquivos'}
             </div>
             <div className="flex items-center gap-3 text-2xs">

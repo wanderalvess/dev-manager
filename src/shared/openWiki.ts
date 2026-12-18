@@ -20,6 +20,14 @@ export function isOpenWikiNonDoc(relPath: string): boolean {
   return !relPath.includes('/') && NOT_DOCS.has(relPath.toLowerCase());
 }
 
+/** Páginas de entrada primeiro na revisão: `index.md` (0), `quickstart.md` (1), o resto (2). */
+export function openWikiEntryRank(relPath: string): number {
+  const name = relPath.toLowerCase();
+  if (name === OPENWIKI_INDEX) return 0;
+  if (name === 'quickstart.md') return 1;
+  return 2;
+}
+
 /** A pasta se chama `openwiki` (sem diferenciar maiúsculas)? */
 export function isOpenWikiDirName(name: string): boolean {
   return name.toLowerCase() === OPENWIKI_DIR;

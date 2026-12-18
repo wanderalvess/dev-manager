@@ -127,8 +127,14 @@ describe('CodeDocsGenerator', () => {
     const scan = new CodeDocsGenerator().scanFolder(wiki, undefined, hub);
     expect(scan.source).toBe('openwiki');
     expect(scan.module).toBe('api-preco');
-    expect(scan.docs.map((d) => d.sourceFile)).toEqual(['dominio/log.md', 'dominio/preco.md', 'index.md', 'quickstart.md']);
+    expect(scan.docs.map((d) => d.sourceFile)).toEqual(['index.md', 'quickstart.md', 'dominio/log.md', 'dominio/preco.md']);
     expect(scan.docs.find((d) => d.sourceFile === 'dominio/preco.md')?.relPath).toBe(`${CODE_DOCS_DIR}/api-preco/dominio/preco.md`);
+  });
+
+  it('ordena os documentos da pasta em ordem natural (2 antes de 10)', () => {
+    const dir = path.join(tmp, 'docs-numerados');
+    for (const n of [10, 2, 1]) write(path.join(dir, `pagina-${n}.md`), `# Página ${n}`);
+    expect(new CodeDocsGenerator().scanFolder(dir, 'mod', hub).docs.map((d) => d.sourceFile)).toEqual(['pagina-1.md', 'pagina-2.md', 'pagina-10.md']);
   });
 
   it('pasta chamada openwiki sem index.md é tratada como pasta comum', () => {

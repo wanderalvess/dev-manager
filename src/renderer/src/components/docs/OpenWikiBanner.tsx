@@ -17,7 +17,7 @@ export const OpenWikiBanner: React.FC<OpenWikiBannerProps> = ({ info, busy, disa
     <div className="min-w-[220px] flex-1 text-xs text-foreground">
       <strong>Este projeto já tem documentação gerada pela esteira (OpenWiki).</strong>{' '}
       <span className="text-muted-foreground">
-        {describeOpenWiki(info)} em <code className="font-mono">{info.path}</code>. Use-a em vez de mapear o código: você revisa e publica do mesmo jeito.
+        <span title={info.path}>{describeOpenWiki(info)} na pasta <code className="font-mono">openwiki/</code></span>. Use-a em vez de mapear o código: você revisa e publica do mesmo jeito.
       </span>
     </div>
     <button type="button" onClick={onUse} disabled={disabled} className="h-9 inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-4 text-xs font-semibold disabled:opacity-50 cursor-pointer">

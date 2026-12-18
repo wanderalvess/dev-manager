@@ -32,7 +32,7 @@ export const DocsReviewPane: React.FC<DocsReviewPaneProps> = ({
   const blocks = useMemo(() => parseMarkdownBlocks(stripFrontmatter(shownContent)), [shownContent]);
 
   return (
-    <article aria-label="Revisão" className="flex-1 min-w-0 min-h-0 flex flex-col rounded-[14px] border border-border bg-card">
+    <article aria-label="Revisão" className="flex-1 min-w-0 min-h-[440px] @3xl:min-h-0 flex flex-col rounded-[14px] border border-border bg-card">
       {preview && (
         <>
           <header className="px-4 py-3 border-b border-border shrink-0">
