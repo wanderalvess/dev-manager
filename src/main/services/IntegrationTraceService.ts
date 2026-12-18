@@ -1,3 +1,4 @@
+import { isPiiMaskingOn, maskPersonalFormats } from '../../shared/personalDataMasker';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -153,7 +154,7 @@ export class IntegrationTraceService {
       this.createBatchDeps()
     );
     try {
-      await this.history().save(trace);
+      await this.history().save(isPiiMaskingOn(this.configService.getSettings(), 'storage') ? maskPersonalFormats(trace) : trace);
     } catch (error) {
       trace.notes = [...(trace.notes ?? []), `O rastreio não pôde ser salvo no histórico: ${(error as Error).message}`];
     }

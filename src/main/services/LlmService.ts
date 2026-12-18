@@ -1,3 +1,4 @@
+import { isPiiMaskingOn, maskPersonalData } from '../../shared/personalDataMasker';
 import {
   COPILOT_CLI_USAGE_WARNING,
   LlmProviderConfig,
@@ -172,7 +173,11 @@ export class LlmService {
   /**
    * Executa uma chamada síncrona de chat ao provedor ativo ou especificado.
    */
-  public async chat(request: LlmChatRequest): Promise<LlmChatResponse> {
+  public async chat(rawRequest: LlmChatRequest): Promise<LlmChatResponse> {
+    // LGPD: dado pessoal de cliente (CPF, CNPJ, e-mail, telefone, campos de pessoa em JSON) não vai ao provedor.
+    const request = isPiiMaskingOn(this.configService.getSettings(), 'ai')
+      ? { ...rawRequest, messages: rawRequest.messages.map((m) => ({ ...m, content: maskPersonalData(m.content) })) }
+      : rawRequest;
     const provider = request.providerId
       ? (this.configService.getSettings().llmProviders || []).find((p) => p.id === request.providerId)
       : this.getActiveProvider();

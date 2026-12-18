@@ -542,7 +542,22 @@ export interface SelectFileOptions {
   filters?: { name: string; extensions: string[] }[];
 }
 
+/** Destinos do mascaramento de dados pessoais. Ausente ou `true` = mascara. */
+export interface PiiMaskingSettings {
+  /** O que vai ao provedor de IA (chat, Assistente, diagnóstico HTTP). */
+  ai?: boolean;
+  /** O que as tools MCP devolvem ao agente (consulta ao banco, Statement Tracer, payloads, HTTP). */
+  mcp?: boolean;
+  /** O que fica gravado: histórico de cenários, rastreio de integração e evidências. */
+  storage?: boolean;
+}
+
 export interface AppSettings {
+  /**
+   * Mascaramento de dados pessoais (CPF, CNPJ, e-mail, telefone, campos de pessoa), por destino. Cada um é
+   * ligado por padrão; `false` desliga (ex.: o QA que precisa ver o antes e o depois).
+   */
+  piiMasking?: PiiMaskingSettings;
   appPath?: string;
   karafPath: string;
   /** Ambiente de execução do Apache Karaf ('local' | 'wsl'). Padrão: 'local' */
