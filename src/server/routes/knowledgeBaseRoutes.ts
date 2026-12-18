@@ -60,6 +60,13 @@ export function createKnowledgeBaseRouter(
     })
   );
   router.post(
+    '/detect-openwiki',
+    safe((req, res) => {
+      const { projectPath } = req.body ?? {};
+      res.json(service.detectOpenWiki(projectPath));
+    })
+  );
+  router.post(
     '/publish-code',
     safe((req, res) => {
       const { scanId, ids, overrides } = req.body ?? {};

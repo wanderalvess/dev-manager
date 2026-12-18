@@ -9,7 +9,7 @@ const ITEMS: Array<{ id: DocsSection; label: string; hint: string; icon: LucideI
   { id: 'ask', label: 'Perguntar', hint: 'Chat com a base compartilhada', icon: MessageSquare },
   { id: 'links', label: 'Vínculos', hint: 'Qual página do TDN documenta cada código', icon: Link2 },
   { id: 'coverage', label: 'Cobertura', hint: 'Quanto do código tem TDN e onde diverge', icon: BarChart3 },
-  { id: 'generate', label: 'Gerar do código', hint: 'Mapear um projeto e gerar documentação para revisar', icon: Code2 },
+  { id: 'generate', label: 'Gerar do código', hint: 'Usar o OpenWiki do repositório ou mapear o projeto, e revisar antes de publicar', icon: Code2 },
   { id: 'divergences', label: 'Divergências', hint: 'Código × TDN', icon: GitCompare },
   { id: 'sources', label: 'Fontes & índice', hint: 'Pastas, Confluence, Jira, vetorização', icon: Database }
 ];

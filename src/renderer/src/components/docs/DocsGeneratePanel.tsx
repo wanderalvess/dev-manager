@@ -1,18 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, FolderOpen, Loader2, Play, Upload } from 'lucide-react';
+import { AlertTriangle, FolderOpen, Loader2, Play } from 'lucide-react';
 import type { GitProjectInfo, LlmProviderConfig } from '../../../../shared/types';
-import type { KbCodeScan, KbGeneratedDoc, KbPublishCodeResult } from '../../../../shared/knowledgeBaseTypes';
-import { MarkdownBlocks } from '../markdown/MarkdownBlocks';
-import { parseMarkdownBlocks } from '../../utils/markdownReaderParser';
-import { countByDocStatus, defaultSelection, DOC_STATUS_LABEL, stripFrontmatter } from '../../utils/codeDocsView';
-import { buildSkillPrompt, CODE_DOCS_SKILLS, SKILLS_NEXT_STEP } from '../../utils/codeDocsSkills';
+import type { KbCodeScan, KbGeneratedDoc, KbOpenWikiInfo, KbPublishCodeResult } from '../../../../shared/knowledgeBaseTypes';
+import { countByDocStatus, defaultSelection, describeStatusCounts, DOC_STATUS_LABEL, folderName } from '../../utils/codeDocsView';
 import { friendlyKbError } from '../../utils/knowledgeBaseView';
+import { CodeDocsSkillsHint } from './CodeDocsSkillsHint';
+import { DocsReviewPane } from './DocsReviewPane';
+import { OpenWikiBanner } from './OpenWikiBanner';
 import type { DocsSection } from './DocsSidebar';
 
 const errorText = (e: unknown): string => friendlyKbError(e instanceof Error ? e.message : String(e));
 const OTHER = '__other__';
 
-const STEPS = ['Escolher projeto', 'Mapear', 'Revisar', 'Publicar'];
+const STEPS = ['Escolher projeto', 'Ler ou mapear', 'Revisar', 'Publicar'];
 
 const STATUS_TONE: Record<KbGeneratedDoc['status'], string> = {
   new: 'bg-success/10 text-success',
@@ -21,62 +21,16 @@ const STATUS_TONE: Record<KbGeneratedDoc['status'], string> = {
   unknown: 'bg-muted text-muted-foreground'
 };
 
-/** Gerar do código: mapeia os controllers Spring de um projeto e gera um rascunho de documento por endpoint para revisar e publicar. */
+/**
+ * Gerar do código: usa a pasta `openwiki/` que a esteira de CI gera no repositório; sem ela, mapeia os controllers Spring
+ * (um rascunho por endpoint) ou importa uma pasta de Markdown pronto. Tudo passa pela revisão antes de publicar.
+ */
 interface DocsGeneratePanelProps {
   onGo: (section: DocsSection) => void;
   onNavigateToSettings?: () => void;
   /** Provedor de IA ativo do Hub; sem ele, o painel sugere as skills do Claude para gerar a documentação. */
   activeLlmProvider?: LlmProviderConfig;
 }
-
-/** Sugestão das skills que geram a documentação do código fora do Hub (sem IA conectada, ou quando o mapeamento achou nada). */
-const SkillsHint: React.FC<{ projectPath: string; reason: 'no-ai' | 'no-endpoints'; onNavigateToSettings?: () => void }> = ({ projectPath, reason, onNavigateToSettings }) => {
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const copy = (id: string, text: string) => {
-    void navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
-  };
-  return (
-    <aside aria-label="Skills para gerar a documentação do código" className="shrink-0 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 space-y-2.5">
-      <div className="text-xs text-foreground">
-        {reason === 'no-ai' ? (
-          <>
-            <strong>Nenhuma IA conectada.</strong> O mapeamento abaixo funciona sem IA, mas para uma documentação mais completa (fluxo de negócio, regras nos serviços e tabelas) peça ao Claude com uma destas skills:
-          </>
-        ) : (
-          <>
-            <strong>Nenhum endpoint Spring encontrado.</strong> Se o projeto usa outra tecnologia ou outro estilo, uma destas skills do Claude gera a documentação:
-          </>
-        )}
-      </div>
-      <div className="grid gap-2 md:grid-cols-2">
-        {CODE_DOCS_SKILLS.map((skill) => {
-          const prompt = buildSkillPrompt(skill, projectPath);
-          return (
-            <div key={skill.id} className="rounded-lg border border-border bg-card px-3 py-2.5 space-y-1.5">
-              <div className="text-xs font-bold text-foreground">{skill.title} · <span className="font-mono text-primary">{skill.id}</span></div>
-              <div className="text-2xs text-muted-foreground">{skill.covers}</div>
-              <div className="rounded-md bg-muted/50 px-2 py-1.5 text-2xs font-mono text-foreground break-words">{prompt}</div>
-              <button type="button" onClick={() => copy(skill.id, prompt)} className="text-2xs font-semibold text-primary hover:underline cursor-pointer">
-                {copiedId === skill.id ? 'Copiado!' : 'Copiar pedido'}
-              </button>
-            </div>
-          );
-        })}
-      </div>
-      <p className="text-2xs text-muted-foreground">
-        {SKILLS_NEXT_STEP}
-        {reason === 'no-ai' && onNavigateToSettings && (
-          <>
-            {' '}Ou conecte um provedor em{' '}
-            <button type="button" onClick={onNavigateToSettings} className="font-semibold text-primary hover:underline cursor-pointer">Configurações → IA &amp; LLM</button>.
-          </>
-        )}
-      </p>
-    </aside>
-  );
-};
 
 export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNavigateToSettings, activeLlmProvider }) => {
   const [projects, setProjects] = useState<GitProjectInfo[]>([]);
@@ -90,18 +44,28 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
   const [error, setError] = useState<string | null>(null);
   const [published, setPublished] = useState<KbPublishCodeResult | null>(null);
   const [imported, setImported] = useState<string | null>(null);
-  const [copied, setCopied] = useState<number | null>(null);
   const [edited, setEdited] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState(false);
+  const [openWiki, setOpenWiki] = useState<KbOpenWikiInfo | null>(null);
 
   useEffect(() => {
     window.electronAPI.listProjects?.().then(setProjects).catch(() => setProjects([]));
   }, []);
 
   const projectPath = choice === OTHER ? customPath : choice;
+
+  // A esteira de CI gera a pasta openwiki/ na raiz do repositório; quando ela existe, é a fonte da documentação.
+  useEffect(() => {
+    setOpenWiki(null);
+    if (!projectPath) return;
+    let alive = true;
+    window.electronAPI.kbDetectOpenWiki?.(projectPath)
+      .then((info) => { if (alive) setOpenWiki(info); })
+      .catch(() => { if (alive) setOpenWiki(null); });
+    return () => { alive = false; };
+  }, [projectPath]);
+
   const preview = scan?.docs.find((d) => d.id === previewId) ?? null;
-  const shownContent = preview ? (edited[preview.id] ?? preview.content) : '';
-  const blocks = useMemo(() => parseMarkdownBlocks(stripFrontmatter(shownContent)), [shownContent]);
   const counts = useMemo(() => countByDocStatus(scan?.docs ?? []), [scan]);
   const step = published ? 4 : scan ? 3 : (busy === 'scan' || busy === 'folder') ? 2 : projectPath ? 1 : 0;
 
@@ -135,7 +99,10 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
 
   const runImportFolder = async () => {
     const dir = await window.electronAPI.selectDirectory();
-    if (!dir) return;
+    if (dir) await runFolder(dir);
+  };
+
+  const runFolder = async (dir: string) => {
     setBusy('folder');
     setError(null);
     setPublished(null);
@@ -186,11 +153,11 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
   const field = 'h-9 rounded-lg border border-border bg-card px-3 text-xs text-foreground outline-none focus:border-primary';
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-3">
+    <div className="@container flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto pr-1">
       <div className="shrink-0">
         <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground">Gerar do código</h1>
         <p className="text-xs text-muted-foreground">
-          Mapeia os controllers Spring de um projeto Java e gera um documento por endpoint, ou importa uma pasta de Markdown pronto (ex.: saída das skills). Nada é publicado sem você revisar e aprovar.
+          Usa a documentação que a esteira de CI gera na pasta <code className="font-mono">openwiki/</code> do repositório. Sem ela, mapeia os controllers Spring de um projeto Java ou importa uma pasta de Markdown pronto (ex.: saída das skills). Nada é publicado sem você revisar e aprovar.
         </p>
       </div>
 
@@ -220,15 +187,22 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
           </select>
         </label>
         {choice === OTHER && (
-          <button type="button" onClick={() => void pickFolder()} className="h-9 inline-flex items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground cursor-pointer">
-            <FolderOpen className="w-3.5 h-3.5" /> {customPath ? customPath : 'Escolher pasta'}
+          <button type="button" onClick={() => void pickFolder()} title={customPath || undefined} aria-label={customPath ? `Pasta do projeto: ${customPath}` : 'Escolher pasta'} className="h-9 max-w-[360px] inline-flex items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground cursor-pointer">
+            <FolderOpen className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{customPath ? folderName(customPath) : 'Escolher pasta'}</span>
           </button>
         )}
+      </div>
+
+      {openWiki && scan?.source !== 'openwiki' && (
+        <OpenWikiBanner info={openWiki} busy={busy === 'folder'} disabled={busy !== null} onUse={() => void runFolder(openWiki.path)} />
+      )}
+
+      <div className="shrink-0 flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-2xs text-muted-foreground">
           Módulo (opcional)
           <input aria-label="Módulo" value={module} onChange={(e) => setModule(e.target.value)} placeholder="nome da pasta do projeto" className={`${field} w-56`} />
         </label>
-        <button type="button" onClick={() => void runScan()} disabled={!projectPath || busy !== null} className="h-9 inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-4 text-xs font-semibold disabled:opacity-50 cursor-pointer">
+        <button type="button" onClick={() => void runScan()} disabled={!projectPath || busy !== null} className={`h-9 inline-flex items-center gap-1.5 rounded-lg px-4 text-xs font-semibold disabled:opacity-50 cursor-pointer ${openWiki ? 'border border-border text-foreground' : 'bg-primary text-primary-foreground'}`}>
           {busy === 'scan' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />} Mapear projeto
         </button>
         <button type="button" onClick={() => void runImportFolder()} disabled={busy !== null} title="Importa Markdown já pronto, como a saída das skills map-java-project e map-delphi-project" className="h-9 inline-flex items-center gap-1.5 rounded-lg border border-border px-4 text-xs font-semibold text-foreground disabled:opacity-50 cursor-pointer">
@@ -236,7 +210,7 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
         </button>
       </div>
 
-      {!activeLlmProvider?.enabled && <SkillsHint projectPath={projectPath} reason="no-ai" onNavigateToSettings={onNavigateToSettings} />}
+      {!openWiki && !activeLlmProvider?.enabled && <CodeDocsSkillsHint projectPath={projectPath} reason="no-ai" onNavigateToSettings={onNavigateToSettings} />}
 
       {error && (
         <div className="shrink-0 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-xs text-destructive flex items-start gap-2">
@@ -259,16 +233,16 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
               <>Nenhum endpoint encontrado em {scan.javaFiles} arquivo(s) Java. O mapeamento lê classes com <code className="font-mono">@RestController</code> ou <code className="font-mono">@Controller</code> e anotações <code className="font-mono">@GetMapping</code>, <code className="font-mono">@PostMapping</code> etc.</>
             )}
           </div>
-          {activeLlmProvider?.enabled && scan.kind === 'project' && <SkillsHint projectPath={projectPath} reason="no-endpoints" />}
+          {activeLlmProvider?.enabled && scan.kind === 'project' && <CodeDocsSkillsHint projectPath={projectPath} reason="no-endpoints" />}
         </>
       )}
 
       {scan && scan.docs.length > 0 && (
-        <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-4">
-          <section aria-label={scan.kind === 'folder' ? 'Documentos encontrados' : 'Endpoints encontrados'} className="lg:w-[420px] shrink-0 min-h-0 flex flex-col gap-2">
+        <div className="flex-1 min-h-[480px] flex flex-col @3xl:flex-row gap-4">
+          <section aria-label={scan.kind === 'folder' ? 'Documentos encontrados' : 'Endpoints encontrados'} className="@3xl:w-[300px] @5xl:w-[380px] shrink-0 min-h-0 max-h-[360px] @3xl:max-h-none flex flex-col gap-2">
             <div className="text-2xs text-muted-foreground">
-              {scan.kind === 'folder' ? `${scan.docs.length} documento(s) na pasta` : `${scan.docs.length} endpoint(s) em ${scan.controllers} controller(s)`} · módulo <span className="font-mono text-foreground">{scan.module}</span>
-              {` · ${counts.new} novo(s), ${counts.changed} alteram, ${counts.same} iguais`}
+              {scan.kind === 'folder' ? `${scan.docs.length} documento(s) ${scan.source === 'openwiki' ? 'do OpenWiki' : 'na pasta'}` : `${scan.docs.length} endpoint(s) em ${scan.controllers} controller(s)`} · módulo <span className="font-mono text-foreground">{scan.module}</span>
+              {` · ${describeStatusCounts(counts)}`}
               {scan.truncated && ' · varredura cortada no limite de arquivos'}
             </div>
             <div className="flex items-center gap-3 text-2xs">
@@ -298,88 +272,22 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
             </div>
           </section>
 
-          <article aria-label="Revisão" className="flex-1 min-w-0 min-h-0 flex flex-col rounded-[14px] border border-border bg-card">
-            {preview && (
-              <>
-                <header className="px-4 py-3 border-b border-border shrink-0">
-                  {preview.url ? (
-                    <>
-                      <div className="text-sm font-bold font-mono text-foreground">{preview.method} {preview.url}</div>
-                      <div className="text-2xs text-muted-foreground">{preview.controller} · {preview.sourceFile}</div>
-                    </>
-                  ) : (
-                    <>
-                      <div className="text-sm font-bold text-foreground">{preview.title}</div>
-                      <div className="text-2xs text-muted-foreground font-mono">{preview.sourceFile}</div>
-                    </>
-                  )}
-                  <div className="mt-2 flex items-center gap-3 text-2xs">
-                    <button type="button" onClick={() => setEditing((v) => !v)} className="font-semibold text-primary hover:underline cursor-pointer">
-                      {editing ? 'Ver formatado' : 'Editar texto'}
-                    </button>
-                    {preview.id in edited && (
-                      <>
-                        <span className="font-semibold text-warning">editado</span>
-                        <button
-                          type="button"
-                          onClick={() => setEdited(({ [preview.id]: _drop, ...rest }) => rest)}
-                          className="font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
-                        >
-                          Restaurar rascunho
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </header>
-                <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 text-[13px]">
-                  {editing ? (
-                    <textarea
-                      aria-label="Texto do documento"
-                      value={shownContent}
-                      onChange={(e) => setEdited((cur) => ({ ...cur, [preview.id]: e.target.value }))}
-                      className="w-full h-full min-h-[320px] resize-none rounded-lg border border-border bg-background p-3 font-mono text-xs text-foreground outline-none focus:border-primary"
-                    />
-                  ) : (
-                  <MarkdownBlocks
-                    blocks={blocks}
-                    searchTerm=""
-                    copiedCodeIndex={copied}
-                    onCopyCode={(code, i) => {
-                      void navigator.clipboard.writeText(code);
-                      setCopied(i);
-                      setTimeout(() => setCopied(null), 2000);
-                    }}
-                  />
-                  )}
-                </div>
-              </>
-            )}
-            <footer className="shrink-0 border-t border-border px-4 py-3 flex flex-wrap items-center gap-3">
-              {!published ? (
-                <>
-                  <span className="text-xs text-muted-foreground flex-1 min-w-[200px]">{selected.length} de {scan.docs.length} selecionado(s). Vai para <code className="font-mono">docs/Documentação do Código/{scan.module}/</code> na pasta do prompt-hub.</span>
-                  <button type="button" onClick={() => void publish()} disabled={selected.length === 0 || busy !== null} className="inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-4 py-2 text-xs font-semibold disabled:opacity-50 cursor-pointer">
-                    {busy === 'publish' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />} Publicar {selected.length} na pasta
-                  </button>
-                </>
-              ) : (
-                <>
-                  <span className="text-xs text-foreground flex-1 min-w-[220px] flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
-                    {published.written} arquivo(s) gravado(s) em <code className="font-mono">{published.root}</code>. {imported ?? 'Importe para o servidor receber os documentos.'}
-                  </span>
-                  {!imported && (
-                    <button type="button" onClick={() => void importNow()} disabled={busy !== null} className="inline-flex items-center gap-1.5 rounded-lg bg-primary text-primary-foreground px-4 py-2 text-xs font-semibold disabled:opacity-50 cursor-pointer">
-                      {busy === 'import' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />} Importar agora
-                    </button>
-                  )}
-                  {imported && (
-                    <button type="button" onClick={() => onGo('links')} className="text-xs font-semibold text-primary hover:underline cursor-pointer">Ligar ao TDN em Vínculos →</button>
-                  )}
-                </>
-              )}
-            </footer>
-          </article>
+          <DocsReviewPane
+            scan={scan}
+            preview={preview}
+            edited={edited}
+            onEdit={(id, text) => setEdited((cur) => ({ ...cur, [id]: text }))}
+            onRestore={(id) => setEdited(({ [id]: _drop, ...rest }) => rest)}
+            editing={editing}
+            onToggleEditing={() => setEditing((v) => !v)}
+            selectedCount={selected.length}
+            published={published}
+            imported={imported}
+            busy={busy}
+            onPublish={() => void publish()}
+            onImportNow={() => void importNow()}
+            onGoLinks={() => onGo('links')}
+          />
         </div>
       )}
     </div>

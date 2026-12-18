@@ -4,6 +4,7 @@ import type {
   KbChatResponse,
   KbCodeScan,
   KbDivergenceReport,
+  KbOpenWikiInfo,
   KbPublishCodeResult,
   KbRelatedLinks,
   KbSearchRequest,
@@ -37,6 +38,7 @@ export function createKnowledgeBaseApi({ apiFetch, wsManager }: BridgeDeps) {
       post<KbRelatedLinks>('/api/knowledge-base/related-links', { code, tdnIds }),
     kbScanCode: (projectPath: string, module?: string) => post<KbCodeScan>('/api/knowledge-base/scan-code', { projectPath, module }),
     kbScanCodeFolder: (folderPath: string, module?: string) => post<KbCodeScan>('/api/knowledge-base/scan-code-folder', { folderPath, module }),
+    kbDetectOpenWiki: (projectPath: string) => post<KbOpenWikiInfo | null>('/api/knowledge-base/detect-openwiki', { projectPath }),
     kbPublishCode: (scanId: string, ids: string[], overrides?: Record<string, string>) =>
       post<KbPublishCodeResult>('/api/knowledge-base/publish-code', { scanId, ids, overrides }),
     kbImport: (version?: string) => post<KbImportSummary>('/api/knowledge-base/import', { version }),

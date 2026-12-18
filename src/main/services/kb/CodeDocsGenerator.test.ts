@@ -115,6 +115,37 @@ describe('CodeDocsGenerator', () => {
     expect(gen.scanFolder(skillOut, 'meu-mod', hub).docs.every((d) => d.status === 'same')).toBe(true);
   });
 
+  it('lê a pasta openwiki/ da esteira: módulo é o repositório, sem log.md, INSTRUCTIONS.md e metadados', () => {
+    const wiki = path.join(tmp, 'Api-Preco', 'openwiki');
+    write(path.join(wiki, 'index.md'), '---\nokf_version: "0.3"\n---\n# Api Preço\n');
+    write(path.join(wiki, 'quickstart.md'), '# Comece aqui\n');
+    write(path.join(wiki, 'dominio', 'preco.md'), '---\ntitle: Regras de preço\n---\ntexto');
+    write(path.join(wiki, 'log.md'), '# Log\n- run 1');
+    write(path.join(wiki, 'INSTRUCTIONS.md'), '# Instruções do time');
+    write(path.join(wiki, '.claims', 'c.md'), 'claim');
+    write(path.join(wiki, 'dominio', 'log.md'), '# Log do domínio\n');
+    const scan = new CodeDocsGenerator().scanFolder(wiki, undefined, hub);
+    expect(scan.source).toBe('openwiki');
+    expect(scan.module).toBe('api-preco');
+    expect(scan.docs.map((d) => d.sourceFile)).toEqual(['index.md', 'quickstart.md', 'dominio/log.md', 'dominio/preco.md']);
+    expect(scan.docs.find((d) => d.sourceFile === 'dominio/preco.md')?.relPath).toBe(`${CODE_DOCS_DIR}/api-preco/dominio/preco.md`);
+  });
+
+  it('ordena os documentos da pasta em ordem natural (2 antes de 10)', () => {
+    const dir = path.join(tmp, 'docs-numerados');
+    for (const n of [10, 2, 1]) write(path.join(dir, `pagina-${n}.md`), `# Página ${n}`);
+    expect(new CodeDocsGenerator().scanFolder(dir, 'mod', hub).docs.map((d) => d.sourceFile)).toEqual(['pagina-1.md', 'pagina-2.md', 'pagina-10.md']);
+  });
+
+  it('pasta chamada openwiki sem index.md é tratada como pasta comum', () => {
+    const dir = path.join(tmp, 'repo', 'openwiki');
+    write(path.join(dir, 'log.md'), '# Log');
+    const scan = new CodeDocsGenerator().scanFolder(dir, undefined, hub);
+    expect(scan.source).toBeUndefined();
+    expect(scan.module).toBe('openwiki');
+    expect(scan.docs).toHaveLength(1);
+  });
+
   it('recusa pasta inexistente e módulo inválido na importação de pasta', () => {
     const gen = new CodeDocsGenerator();
     expect(() => gen.scanFolder(path.join(tmp, 'nada'), undefined, hub)).toThrow(/não encontrada/);
