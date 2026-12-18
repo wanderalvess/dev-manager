@@ -232,6 +232,18 @@ export interface KbCodeScan {
   /** A varredura parou no limite de arquivos. */
   truncated: boolean;
   docs: KbGeneratedDoc[];
+  /** `openwiki`: a pasta lida é a `openwiki/` que a esteira de CI gera na raiz do repositório. */
+  source?: 'openwiki';
+}
+
+/** Pasta `openwiki/` achada num projeto (documentação gerada pela esteira de CI da Engenharia). */
+export interface KbOpenWikiInfo {
+  /** Caminho absoluto da pasta `openwiki/`. */
+  path: string;
+  /** Páginas de documentação (`.md`), sem contar `log.md` e `INSTRUCTIONS.md`. */
+  pages: number;
+  /** Data (ISO) dos arquivos da pasta: a do `.last-update.json` ou, sem ele, a do `index.md`. */
+  updatedAt: string | null;
 }
 
 export interface KbPublishCodeResult {

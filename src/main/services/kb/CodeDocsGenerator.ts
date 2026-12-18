@@ -16,6 +16,8 @@ import {
 } from '../../../shared/javaApiMapper';
 import { deriveTitle, parseFrontmatter } from '../../../shared/knowledgeBaseDocs';
 import { isInsideDir, isSafeLocalPath } from '../../utils/security';
+import { isOpenWikiNonDoc } from '../../../shared/openWiki';
+import { isOpenWikiFolder } from './openWikiFolder';
 
 const IGNORED_DIRS = new Set(['.git', 'node_modules', 'target', 'build', 'out', '.idea', '.gradle', 'test']);
 const MAX_JAVA_FILES = 4000;
@@ -173,7 +175,9 @@ export class CodeDocsGenerator {
     if (!isSafeLocalPath(folderPath)) throw new Error('Caminho da pasta inválido ou remoto não permitido.');
     const root = path.resolve(folderPath);
     if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) throw new Error('Pasta não encontrada.');
-    const mod = (module ?? '').trim() || defaultModuleName(root);
+    // Na pasta do OpenWiki o módulo é o repositório (a pasta acima), senão todos os repositórios cairiam em "openwiki".
+    const openWiki = isOpenWikiFolder(root);
+    const mod = (module ?? '').trim() || defaultModuleName(openWiki ? path.dirname(root) : root);
     if (!MODULE_RE.test(mod)) throw new Error('Nome do módulo inválido: use letras, números, ponto, hífen ou sublinhado.');
 
     const found: string[] = [];
@@ -197,6 +201,7 @@ export class CodeDocsGenerator {
       const content = read(file);
       if (!content || !content.trim()) continue;
       const rel = path.relative(root, file).split(path.sep).join('/');
+      if (openWiki && isOpenWikiNonDoc(rel)) continue;
       const relPath = `${CODE_DOCS_DIR}/${mod}/${rel}`;
       const { data, body } = parseFrontmatter(content);
       const title = (typeof data.title === 'string' && data.title) || deriveTitle(body, path.basename(file));
@@ -216,7 +221,17 @@ export class CodeDocsGenerator {
     const scanId = randomUUID();
     this.scans.set(scanId, { root, docs });
     while (this.scans.size > KEEP_SCANS) this.scans.delete(this.scans.keys().next().value as string);
-    return { scanId, kind: 'folder', projectPath: root, module: mod, controllers: 0, javaFiles: found.length, truncated, docs };
+    return {
+      scanId,
+      kind: 'folder',
+      projectPath: root,
+      module: mod,
+      controllers: 0,
+      javaFiles: found.length,
+      truncated,
+      docs,
+      ...(openWiki ? { source: 'openwiki' as const } : {})
+    };
   }
 
   private statusOf(promptHubRoot: string, relPath: string, content: string): KbGeneratedDoc['status'] {
