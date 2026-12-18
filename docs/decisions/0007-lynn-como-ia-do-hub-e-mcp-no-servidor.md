@@ -28,7 +28,7 @@ Falta:
 
 - [ ] Teste de conexão com uma chave real, na rede da TOTVS.
 - [ ] Comparar `gpt-4o-mini` com `gpt-4.1-mini` nas perguntas sobre os produtos.
-- [ ] Contar o uso do assistente por provedor (#12).
+- [x] Contar o uso do assistente por provedor (#12): tokens por provedor, modelo e origem em Configurações → Uso & privacidade → Uso de IA (tokens).
 - [ ] Confirmar com a equipe da LYNN a retenção e o cache das mensagens: os modelos rodam na OpenAI, no Azure OpenAI e no Google Vertex AI.
 
 ### Parte 2 — MCP do Hub no servidor (pendente)

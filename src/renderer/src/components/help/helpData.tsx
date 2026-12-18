@@ -1857,7 +1857,7 @@ export function getFaqList({
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-1.5 shadow-xs">
             <span className="font-semibold text-foreground block text-xs text-primary">Onde ver, desligar e apagar:</span>
             <ul className="list-disc pl-4 space-y-1">
-              <li>Abra <strong className="text-foreground">Configurações → Meu uso</strong> para ver as execuções por módulo, por semana e as ações mais usadas.</li>
+              <li>Abra <strong className="text-foreground">Configurações → Uso & privacidade</strong> e desça até o painel <strong className="text-foreground">Meu uso</strong> para ver as execuções por módulo, por semana e as ações mais usadas.</li>
               <li>O interruptor <strong className="text-foreground">Contagem de uso</strong> liga e desliga o registro; como as demais configurações, vale ao clicar em <strong className="text-foreground">Salvar</strong>.</li>
               <li><strong className="text-foreground">Apagar histórico</strong> remove todas as contagens desta máquina (o identificador aleatório é mantido).</li>
               <li>Uso pela interface, pela API REST e pelo MCP é somado no mesmo módulo. Peça a uma IA: <em>"Quantas vezes usei o pipeline nos últimos 30 dias?"</em> (tool <code className="font-mono text-primary">usage_get_summary</code>).</li>
@@ -1878,7 +1878,7 @@ export function getFaqList({
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-1.5 shadow-xs">
             <ul className="list-disc pl-4 space-y-1">
-              <li>Em <strong className="text-foreground">Configurações → Meu uso → Uso de IA (tokens)</strong>: totais de 7 dias, 30 dias ou tudo, por provedor, modelo e origem. O cartão de cada motor em <strong className="text-foreground">Configurações → IA &amp; LLM</strong> mostra o resumo dos últimos 30 dias.</li>
+              <li>Em <strong className="text-foreground">Configurações → Uso & privacidade → Uso de IA (tokens)</strong>: totais de 7 dias, 30 dias ou tudo, por provedor, modelo e origem. O cartão de cada motor em <strong className="text-foreground">Configurações → IA &amp; LLM</strong> mostra o resumo dos últimos 30 dias.</li>
               <li>Em <strong className="text-foreground">Sliders (editar motor) → Teto de uso</strong> defina tokens por dia e por mês. Vazio = sem teto. Aos 80% o Hub avisa; ao atingir, bloqueia as chamadas a esse motor com uma mensagem dizendo qual teto estourou e como ajustar.</li>
               <li>Os campos de preço por milhão de tokens são opcionais e digitados por você (o Hub não traz tabela de preços); só com eles aparece o custo estimado.</li>
               <li>Com a <strong className="text-foreground">Contagem de uso</strong> desligada nada é registrado e o teto não é aplicado.</li>
@@ -1898,7 +1898,7 @@ export function getFaqList({
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Em <strong className="text-foreground">Configurações → Meu uso → Meu impacto</strong> o Hub Manager calcula:{' '}
+            Em <strong className="text-foreground">Configurações → Uso & privacidade → Meu impacto</strong> o Hub Manager calcula:{' '}
             <strong className="text-foreground">usos com sucesso × o tempo que você levava à mão − o tempo real no app</strong>. Falhas não contam e o resultado nunca é negativo. O cálculo é feito por dia e por automação; um uso lento no mesmo dia compensa parte da economia dos rápidos, então o número tende a ficar abaixo do real, nunca acima.
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-1.5 shadow-xs">
@@ -1906,6 +1906,10 @@ export function getFaqList({
             <ul className="list-disc pl-4 space-y-1">
               <li>O app não sabe quanto tempo <em>você</em> levava à mão. Enquanto você não informar, usa um <strong className="text-foreground">tempo padrão</strong>, que é só uma estimativa inicial.</li>
               <li>Na tabela, informe os minutos de cada automação. A economia calculada com o que você informou aparece como <strong className="text-foreground">confirmada</strong>; a calculada com o padrão, como <strong className="text-foreground">estimada</strong>.</li>
+              <li>
+                Na <strong className="text-foreground">tela de início</strong>, o Hub pergunta uma vez por visita quanto tempo você levava à mão na automação mais usada que ainda está no padrão.{' '}
+                <strong className="text-foreground">Salvar</strong> grava na hora; <strong className="text-foreground">Agora não</strong> não pergunta mais sobre aquela automação (o valor continua editável na tabela).
+              </li>
               <li>Zerar o tempo de uma automação zera a economia dela. O botão de restaurar volta ao padrão.</li>
               <li>A mudança vale ao clicar em <strong className="text-foreground">Salvar</strong>; a tela mostra o efeito na hora.</li>
             </ul>
