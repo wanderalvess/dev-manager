@@ -70,7 +70,7 @@ describe('http_send_request MCP auth', () => {
       authMode: 'settings-wta'
     });
 
-    expect(getSettings).toHaveBeenCalledOnce();
+    expect(getSettings).toHaveBeenCalled();
     const sent = executeRequest.mock.calls[0][0];
     expect(sent.request.auth).toEqual({ type: 'bearer', token: 'settings-token' });
     expect(sent.request.headers).toContainEqual(

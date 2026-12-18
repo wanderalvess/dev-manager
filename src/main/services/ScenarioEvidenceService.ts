@@ -1,5 +1,7 @@
 import type { ScenarioSummaryColumn } from '../../shared/scenarioSummaryTable';
 import fs from 'fs';
+import { isPiiMaskingOn } from '../../shared/personalDataMasker';
+import { configureEvidencePersonalMasking } from './scenarioEvidenceRedaction';
 import path from 'path';
 import type { ConfigService } from './ConfigService';
 import type { EvidenceService } from './EvidenceService';
@@ -42,10 +44,12 @@ export class ScenarioEvidenceService {
   private queue: Promise<void> = Promise.resolve();
 
   constructor(
-    private readonly configService: Pick<ConfigService, 'getConfigFilePath'>,
+    private readonly configService: Pick<ConfigService, 'getConfigFilePath'> & Partial<Pick<ConfigService, 'getSettings'>>,
     private readonly history: HistoryReader,
     private readonly evidenceService: EvidenceService
-  ) {}
+  ) {
+    configureEvidencePersonalMasking(() => isPiiMaskingOn(this.configService.getSettings?.(), 'storage'));
+  }
 
   saveRunAsEvidence(executionId: string, metadata?: ScenarioEvidenceMetadata): Promise<ScenarioEvidenceResult> {
     const queued = this.queue.then(() => this.saveQueued(executionId, metadata));

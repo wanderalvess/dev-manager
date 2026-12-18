@@ -1,5 +1,6 @@
 import { maskSecrets } from '../../shared/authLockoutAnalysis';
 import type { ApiScenarioRunResult } from '../../shared/apiScenarioTypes';
+import { maskPersonalText } from '../../shared/personalDataMasker';
 
 type ApiRequest = ApiScenarioRunResult['request'];
 type ApiResponse = NonNullable<ApiScenarioRunResult['response']>;
@@ -150,8 +151,17 @@ function sanitizeHeaders(
     [key, isSensitiveName(key) ? '***' : sanitizeText(value)]));
 }
 
+let personalMaskingOn: () => boolean = () => true;
+
+/** Quem monta a evidência diz se CPF, e-mail e telefone saem dela (Configurações → Uso & privacidade). Padrão: saem. */
+export function configureEvidencePersonalMasking(isOn: () => boolean): void {
+  personalMaskingOn = isOn;
+}
+
 export function createApiEvidenceRedactor(api: ApiEvidenceSource): ApiEvidenceRedactor {
-  const sanitizeText = createTextRedactor(collectSecrets(api));
+  // Evidência vai para Jira e relatório: além de segredo, saem CPF, CNPJ, e-mail e telefone (LGPD). Nome de pessoa fica: a prova de QA compara campos.
+  const redactSecrets = createTextRedactor(collectSecrets(api));
+  const sanitizeText = (value: string) => (personalMaskingOn() ? maskPersonalText(redactSecrets(value)) : redactSecrets(value));
   const sanitizeBody = (body: string) => {
     try {
       return JSON.stringify(sanitizeJson(JSON.parse(body), sanitizeText), null, 2);

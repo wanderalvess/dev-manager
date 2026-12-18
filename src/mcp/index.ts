@@ -52,6 +52,7 @@ import { TestRunnerService } from '../main/services/TestRunnerService';
 import { TautAutomationService } from '../main/services/TautAutomationService';
 import { HttpClientService } from '../main/services/HttpClientService';
 import { IntegrationTraceService } from '../main/services/IntegrationTraceService';
+import { isPiiMaskingOn, maskPersonalData, maskTracerResult } from '../shared/personalDataMasker';
 import { registerIntegrationTools } from './tools/integrationTools';
 import { registerWshTools } from './tools/wshTools';
 import { WshUpdateService } from '../main/services/wsh/WshUpdateService';
@@ -133,6 +134,19 @@ const integrationTraceService = new IntegrationTraceService(
 // --- Helpers de resposta MCP ---
 function ok(data: unknown) {
   return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
+}
+
+/** Dados pessoais mascarados (LGPD) em tudo que sai de uma tool que lê dado de cliente. Desliga em Configurações → Uso & privacidade. */
+function maskPii<T>(data: T): T {
+  return isPiiMaskingOn(configService.getSettings(), 'mcp') ? maskPersonalData(data) : data;
+}
+
+function okMasked(data: unknown) {
+  return ok(maskPii(data));
+}
+
+function okTracer(data: unknown) {
+  return ok(isPiiMaskingOn(configService.getSettings(), 'mcp') ? maskTracerResult(data) : data);
 }
 
 function fail(message: string) {
@@ -2003,7 +2017,7 @@ server.registerTool(
       );
     }
     const result = await databaseService.executeQuery(targetConfig, sql, maxRows ?? 200);
-    return ok(result);
+    return okMasked(result);
   }
 );
 
@@ -2024,7 +2038,7 @@ server.registerTool(
       return fail('Nenhuma conexão configurada ou encontrada. Informe connectionId ou config.');
     }
     const result = await databaseService.explainPlan(targetConfig, sql);
-    return ok(result);
+    return okTracer(result);
   }
 );
 
@@ -2047,7 +2061,7 @@ server.registerTool(
     }
     const explainResult = await databaseService.explainPlan(targetConfig, sql);
     const analysis = analyzeExplainPlan(explainResult.planLines, targetConfig.type, sql);
-    return ok({
+    return okTracer({
       dbType: targetConfig.type,
       plan: explainResult,
       analysis
@@ -2118,7 +2132,7 @@ server.registerTool(
       return fail('Nenhuma conexão configurada ou encontrada. Informe connectionId ou config.');
     }
     const result = await databaseService.getOracleActiveSessions(targetConfig, { schemaFilter, textFilter, limit });
-    return ok(result);
+    return okTracer(result);
   }
 );
 
@@ -2142,7 +2156,7 @@ server.registerTool(
       return fail('Nenhuma conexão configurada ou encontrada. Informe connectionId ou config.');
     }
     const result = await databaseService.getOracleRecentStatements(targetConfig, { schemaFilter, textFilter, limit });
-    return ok(result);
+    return okTracer(result);
   }
 );
 
@@ -2165,7 +2179,7 @@ server.registerTool(
       return fail('Nenhuma conexão configurada ou encontrada. Informe connectionId ou config.');
     }
     const result = await databaseService.getOracleStatementBinds(targetConfig, sqlId, sqlText);
-    return ok(result);
+    return okTracer(result);
   }
 );
 
@@ -2604,7 +2618,7 @@ server.registerTool(
 registerDelphiTools(server, { delphiBuildService, ok, fail });
 
 // --- Rastreio de Integração ponta a ponta: WinThor → WSH → CH → PDV ---
-registerIntegrationTools(server, { integrationTraceService, ok, fail });
+registerIntegrationTools(server, { integrationTraceService, ok: okMasked, fail });
 
 // --- Base de Conhecimento compartilhada (Agile Space): busca, contexto, divergências e importação ---
 registerKnowledgeBaseTools(server, { knowledgeBaseService: new KnowledgeBaseService(configService, llmService), ok, fail });
@@ -2619,7 +2633,7 @@ registerAuthLockoutTools(server, { authLockoutTestService: new AuthLockoutTestSe
 const apiScenarioService = new ApiScenarioService(configService, databaseService);
 registerApiScenarioTools(server, { apiScenarioService, ok, fail });
 const scenarioHistoryService = new ScenarioHistoryService(configService);
-registerScenarioHistoryTools(server, { scenarioHistoryService, ok, fail });
+registerScenarioHistoryTools(server, { scenarioHistoryService, ok: okMasked, fail });
 const evidenceRootDir = path.join(path.dirname(configService.getConfigFilePath()), 'evidencias');
 const evidenceService = new EvidenceService({
   rootDir: evidenceRootDir,
@@ -3155,7 +3169,7 @@ server.registerTool(
         return fail(result.error || 'Falha ao buscar payloads na tabela PCINTEGRACAOCORE.');
       }
 
-      return ok({
+      return okMasked({
         totalFound: result.totalFound,
         items: result.items.map((item) => ({
           id: item.id,
@@ -3167,7 +3181,7 @@ server.registerTool(
           chaveNfe: item.chaveNfe,
           vlTotal: item.vlTotal,
           data: item.data,
-          rawJsonExcerpt: item.rawJson.slice(0, 1000),
+          rawJsonExcerpt: String(maskPii(item.rawJson)).slice(0, 1000),
           rawJson: item.rawJson
         }))
       });
@@ -3207,7 +3221,7 @@ server.registerTool(
         return fail(result.error || 'Falha ao buscar payload na API externa.');
       }
 
-      return ok({
+      return okMasked({
         statusCode: result.statusCode,
         durationMs: result.durationMs,
         data: result.data,
@@ -3456,7 +3470,7 @@ registerHttpClientTools(server, httpClientService, httpCollectionService, config
 registerTracerAnalysisTools(server, {
   oracleTracerCaptureService,
   resolveConnection: (connectionId) => resolveDbConfig(connectionId),
-  ok,
+  ok: okTracer,
   fail
 });
 

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { HttpClientService } from '../../main/services/HttpClientService';
 import { HttpCollectionService } from '../../main/services/HttpCollectionService';
 import type { ConfigService } from '../../main/services/ConfigService';
+import { isPiiMaskingOn, maskPersonalData } from '../../shared/personalDataMasker';
 import { HttpMethod, HttpRequestItem } from '../../shared/httpClientTypes';
 import { resolveHttpClientAuth, sanitizeHttpClientResponse } from './httpClientMcpUtils';
 
@@ -71,7 +72,9 @@ export function registerHttpClientTools(
           activeToken: auth.token
         });
 
-        return ok(sanitizeHttpClientResponse(result, auth.secrets));
+        const safe = sanitizeHttpClientResponse(result, auth.secrets);
+        if (isPiiMaskingOn(configService.getSettings(), 'mcp')) safe.body = maskPersonalData(safe.body);
+        return ok(safe);
       } catch (err: any) {
         return fail(`Erro ao executar requisição HTTP: ${err?.message || err}`);
       }

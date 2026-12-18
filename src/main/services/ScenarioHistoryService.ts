@@ -9,6 +9,7 @@ import {
   type ScenarioRunListItem,
   type ScenarioRunRecord
 } from '../../shared/scenarioHistoryTypes';
+import { isPiiMaskingOn, maskPersonalFormats } from '../../shared/personalDataMasker';
 import type { ConfigService } from './ConfigService';
 import { ScenarioHistoryStore } from './scenarioHistory/scenarioHistoryStore';
 
@@ -16,7 +17,12 @@ const newRunId = () => `r-${Date.now().toString(36)}-${randomBytes(3).toString('
 
 /** Histórico da Validação de Cenários (Bloqueio de Login e Validação de API), compartilhado pelos três transportes. */
 export class ScenarioHistoryService {
-  constructor(private readonly configService: Pick<ConfigService, 'getConfigFilePath'>) {}
+  constructor(private readonly configService: Pick<ConfigService, 'getConfigFilePath'> & Partial<Pick<ConfigService, 'getSettings'>>) {}
+
+  /** LGPD: o histórico em disco não guarda dado pessoal (ver personalDataMasker). */
+  private forDisk<T>(value: T): T {
+    return isPiiMaskingOn(this.configService.getSettings?.(), 'storage') ? maskPersonalFormats(value) : value;
+  }
 
   private store(): ScenarioHistoryStore {
     return new ScenarioHistoryStore(path.join(path.dirname(this.configService.getConfigFilePath()), 'scenario-runs'));
@@ -53,7 +59,7 @@ export class ScenarioHistoryService {
 
   private async trySave(record: ScenarioRunRecord): Promise<string | undefined> {
     try {
-      await this.store().save(record);
+      await this.store().save(this.forDisk(record));
       return record.id;
     } catch (err: any) {
       console.warn('[ScenarioHistory] execução não entrou no histórico:', err?.message ?? err);
