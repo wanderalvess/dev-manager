@@ -6,6 +6,7 @@ import crypto from 'crypto';
 import { execFile, spawn } from 'child_process';
 import { DatabaseConnectionConfig, BackupResult, BackupFileInfo, BackupHelp } from '../../shared/types';
 import { isSafeLocalPath, isValidIdentifier } from '../utils/security';
+import { isReadOnlyConnection } from '../../shared/connectionGuard';
 import type { ConfigService } from './ConfigService';
 import type { DatabaseService } from './DatabaseService';
 import { buildOracleConnectEnv } from '../../shared/oracleCliConnect';
@@ -297,7 +298,7 @@ export class BackupService {
   constructor(
     private configService?: ConfigService,
     /** Usado para listar os DIRECTORY do Oracle quando o backup falha por causa deles. */
-    private databaseService?: Pick<DatabaseService, 'executeQuery'>
+    private databaseService?: Pick<DatabaseService, 'executeQuery'> & Partial<Pick<DatabaseService, 'audit'>>
   ) {}
 
   /**
@@ -610,6 +611,29 @@ export class BackupService {
     options?: BackupOptions
   ): Promise<BackupResult> {
     config = this.resolveConnectionConfig(config);
+    const startedAt = Date.now();
+    const blocked = isReadOnlyConnection(config, this.configService?.getSettings().databaseConnections);
+    const result: BackupResult = blocked
+      ? {
+          success: false,
+          message: `A conexão ${config.name} está marcada como somente leitura: restaurar backup nela não é permitido.`
+        }
+      : await this.runRestore(config, filePath, options);
+    // Auditoria guarda só o nome do arquivo, não o caminho (pode revelar pasta do cliente ou do usuário).
+    void this.databaseService?.audit?.record(config, 'restore', {
+      success: result.success,
+      blocked,
+      durationMs: Date.now() - startedAt,
+      error: result.success ? undefined : `${path.basename(filePath)}: ${result.message ?? ''}`
+    });
+    return result;
+  }
+
+  private async runRestore(
+    config: DatabaseConnectionConfig,
+    filePath: string,
+    options?: BackupOptions
+  ): Promise<BackupResult> {
     if (!isSafeLocalPath(filePath) || !fs.existsSync(filePath)) {
       return { success: false, message: 'Arquivo de backup não encontrado.' };
     }

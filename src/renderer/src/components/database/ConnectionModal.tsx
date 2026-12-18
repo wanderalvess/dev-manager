@@ -229,6 +229,21 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
                 </span>
               </span>
             </label>
+            <label className="flex items-start space-x-2 cursor-pointer text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={!!editingConn.readOnly}
+                onChange={(e) => setEditingConn({ ...editingConn, readOnly: e.target.checked })}
+                className="mt-0.5 rounded text-primary focus:ring-0 cursor-pointer"
+              />
+              <span>
+                <span className="font-semibold text-foreground">Somente leitura (banco de cliente)</span>
+                <span className="block text-2xs">
+                  O Hub recusa INSERT, UPDATE, DELETE, DDL, PL/SQL e restauração nesta conexão, pela tela, pela API e pelo MCP.
+                  Para garantia total, use também um usuário de banco só com SELECT.
+                </span>
+              </span>
+            </label>
           </div>
 
           {/* Feedback de Teste de Conexão */}

@@ -1,5 +1,6 @@
 import type { DatabaseConnectionConfig, QueryResult } from '../../../shared/types';
 import { normalizeSqlForExecution } from '../../../shared/sqlStatementUtils';
+import { readOnlyRefusal } from '../../../shared/connectionGuard';
 import type { DatabaseContext } from './databaseContext';
 import { testPostgres, executePostgres } from './databasePostgres';
 import { testMysql, executeMysql } from './databaseMysql';
@@ -64,6 +65,12 @@ export async function executeQuery(
       isQuery: false,
       error: 'O comando SQL não pode estar vazio.'
     };
+  }
+
+  // Trava central: vale para tela, REST, MCP e mutações do grid, que passam todos por aqui.
+  const refusal = readOnlyRefusal(config, ctx.configService?.getSettings().databaseConnections, cleanSql);
+  if (refusal) {
+    return { success: false, columns: [], rows: [], rowCount: 0, executionTimeMs: 0, isQuery: false, error: refusal, blocked: true };
   }
 
   try {

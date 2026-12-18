@@ -183,7 +183,7 @@ usageReportService.start();
 // Depois da autenticação (requisição barrada não conta) e antes das rotas.
 app.use(createUsageTrackingMiddleware(usageMetricsService));
 const karafService = new KarafService(configService);
-const databaseService = new DatabaseService(configService);
+const databaseService = new DatabaseService(configService, { auditOrigin: 'servidor' });
 const oracleTracerCaptureService = new OracleTracerCaptureService(databaseService);
 const backupService = new BackupService(configService, databaseService);
 // Mesma trava do app desktop: se os dois estiverem abertos, só um agenda os backups.

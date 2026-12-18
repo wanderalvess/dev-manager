@@ -135,7 +135,9 @@ const READ_ONLY_VERBS = /^(EXPLAIN|SHOW|DESCRIBE|DESC)\b/i;
 
 /**
  * Verdadeiro quando TODOS os comandos do texto só leem dados. Usado para barrar escrita em conexão de produção
- * por onde o usuário não passa (MCP, API REST). Na dúvida, devolve falso.
+ * pelo MCP e em conexão somente leitura por qualquer caminho (ver connectionGuard). Na dúvida, devolve falso.
+ * Só olha o tipo do comando: um SELECT que chama função PL/SQL com efeito colateral passa. A garantia total é um
+ * usuário de banco só com SELECT.
  */
 export function isReadOnlySql(sql: string): boolean {
   const statements = splitSqlStatements(sql);

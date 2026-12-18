@@ -7,6 +7,8 @@ export interface SqlTransactionControls {
   mode: TxMode;
   state: DbSessionState | null;
   isProduction: boolean;
+  /** Conexão somente leitura: o Hub recusa comandos que alteram dados. */
+  isReadOnly?: boolean;
   onChangeMode: (mode: TxMode) => void;
   onCommit: () => void;
   onRollback: () => void;
@@ -24,6 +26,7 @@ export const SqlTransactionBar: React.FC<SqlTransactionBarProps> = ({
   mode,
   state,
   isProduction,
+  isReadOnly,
   isExecuting,
   onChangeMode,
   onCommit,
@@ -59,6 +62,15 @@ export const SqlTransactionBar: React.FC<SqlTransactionBarProps> = ({
       {isProduction && (
         <span className="px-1.5 py-0.5 rounded text-2xs font-bold bg-danger/10 text-danger" title="Conexão marcada como produção">
           PRODUÇÃO
+        </span>
+      )}
+
+      {isReadOnly && (
+        <span
+          className="px-1.5 py-0.5 rounded text-2xs font-bold bg-info/10 text-info"
+          title="Conexão somente leitura: o Hub só executa consultas nela"
+        >
+          SOMENTE LEITURA
         </span>
       )}
 
