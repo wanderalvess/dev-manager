@@ -27,6 +27,7 @@ import { AzurePipelineService } from './AzurePipelineService';
 import { ConfigService } from './ConfigService';
 import { isSafePath, isSafeLocalPath } from '../utils/security';
 import { readExecutableVersion } from '../utils/peVersionUtils';
+import { DEFAULT_ROUTINE_EXTENSIONS, isRoutinePackage, mergeRoutinePackages, routineFileKey } from '../utils/routineCatalogUtils';
 import {
   formatBytes,
   formatBackupDate,
@@ -50,7 +51,6 @@ import {
   launchProcessSafely
 } from '../utils/routineLaunchUtils';
 
-const DEFAULT_ROUTINE_EXTENSIONS = ['.EXE'];
 
 /**
  * Extrai o código numérico da rotina a partir do nome do executável.
@@ -486,7 +486,8 @@ export class RoutinesService {
     };
 
     scanDirectory(prodDir, 'Raiz');
-    return routines.sort((a, b) => {
+    // .PC e .EXE da mesma rotina viram um cartão só (o do .PC, que é o que o menu do WinThor abre)
+    return mergeRoutinePackages(routines, favorites).sort((a, b) => {
       if (a.isFavorite && !b.isFavorite) return -1;
       if (!a.isFavorite && b.isFavorite) return 1;
       return a.name.localeCompare(b.name);
@@ -584,13 +585,27 @@ export class RoutinesService {
         console.info(`[RoutinesService] Winthor Start indisponível para rotina ${routineCode}. Executando fallback para execução direta.`);
       }
 
-      launchProcessSafely(normalizedPath, [], dir);
+      // O .PC é o pacote da rotina: só o menu do WinThor o descompacta (no spool) e abre. Direto, só o .EXE ao lado
+      let directPath = normalizedPath;
+      if (isRoutinePackage(normalizedPath)) {
+        const sibling = fs.readdirSync(dir).find((f) => path.extname(f).toUpperCase() === '.EXE' && routineFileKey(f) === routineFileKey(path.basename(normalizedPath)));
+        if (!sibling) {
+          return {
+            success: false,
+            error: 'PACKAGE_NEEDS_WINTHOR_START',
+            message: `${path.basename(normalizedPath)} é o pacote da rotina: só o menu do WinThor o descompacta e abre. Ative o WinThor Start (Configurações) e deixe o WTA respondendo para abrir pelo Hub.`
+          };
+        }
+        directPath = path.join(dir, sibling);
+      }
+
+      launchProcessSafely(directPath, [], dir);
       return {
         success: true,
         fallbackDirect: true,
         message: forceDirect
-          ? `Rotina ${path.basename(normalizedPath)} executada diretamente (forçada sem autenticação).`
-          : `Rotina ${path.basename(normalizedPath)} executada via inicialização direta.`
+          ? `Rotina ${path.basename(directPath)} executada diretamente (forçada sem autenticação).`
+          : `Rotina ${path.basename(directPath)} executada via inicialização direta.`
       };
     } catch (err: any) {
       console.error('Erro ao iniciar rotina:', err);
@@ -1182,13 +1197,13 @@ export class RoutinesService {
     let targets: string[] = [];
 
     if (request.targetType === 'favorites') {
-      targets = (settings.favoriteRoutines || []).map((id) => id.replace(/\.exe$/i, ''));
+      targets = Array.from(new Set((settings.favoriteRoutines || []).map(routineFileKey)));
     } else if (request.targetType === 'module') {
       const moduleName = request.module || request.moduleFolder;
       const allRoutines = this.listRoutines();
       targets = allRoutines
         .filter((r) => !moduleName || r.module === moduleName)
-        .map((r) => r.name.replace(/\.exe$/i, ''));
+        .map((r) => routineFileKey(r.name));
     } else if (request.targetType === 'custom') {
       const customList = request.routineCodesOrNames || request.routineCodes || [];
       targets = customList.map((s) => s.trim()).filter(Boolean);

@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.105.2] - 2026-12-17
+### Alterado
+- **Catálogo de Rotinas lista o pacote `.PC`**: a CCW e o Azure entregam a rotina como `PCSIS<código>.PC`, um pacote que o menu do WinThor descompacta numa pasta de spool ao abrir. Como o `.EXE` só aparece depois da primeira abertura, a rotina recém-instalada não aparecia no catálogo. Agora o padrão das extensões é `.EXE` e `.PC` (quem configurou outra lista continua com a sua), e o cartão do pacote mostra "Pacote" e abre pelo WinThor Start.
+- **Um cartão por rotina**: se a mesma pasta tem `PCSIS132.EXE` e `PCSIS132.PC`, aparece só o do `.PC`. Favoritas gravadas com `.EXE` continuam favoritas, e desmarcar pelo cartão do `.PC` tira as duas. A atualização em lote não baixa a mesma rotina duas vezes.
+
+### Corrigido
+- **Abrir direto um `.PC`**: sem o WinThor Start (ou em "Tentar abrir direto"), o Hub abre o `.EXE` ao lado; se não houver, explica que só o menu do WinThor abre o pacote, em vez de tentar executar o zip.
+
 ## [1.105.1] - 2026-12-17
 ### Corrigido
 - **Baixar pela CCW sem o cookie**: a rota da CCW com dependências pede login e respondia "Acesso negado". Agora o Hub cai na rota antiga, que é aberta, e instala a rotina, avisando em amarelo que vieram só a rotina, sem as dependências. Para baixar com dependências, configure o cookie da CCW em Configurações → Diretórios → CCW.

@@ -52,7 +52,10 @@ export const RoutineCard: React.FC<RoutineCardProps> = ({
               {routine.module}
             </span>
             {extension && (
-              <span className="text-2xs font-mono font-bold px-1 py-0.5 rounded bg-info/10 text-info shrink-0">
+              <span
+                className="text-2xs font-mono font-bold px-1 py-0.5 rounded bg-info/10 text-info shrink-0"
+                title={extension === 'PC' ? 'Pacote da rotina: o menu do WinThor descompacta e abre (pelo WinThor Start)' : undefined}
+              >
                 {extension}
               </span>
             )}
@@ -129,8 +132,11 @@ export const RoutineCard: React.FC<RoutineCardProps> = ({
             <span className="truncate opacity-80" title={routine.fullPath}>
               {routine.sizeMb}
             </span>
-            <span className="text-xs text-muted-foreground/60">
-              Binário Local
+            <span
+              className="text-xs text-muted-foreground/60 shrink-0"
+              title={extension === 'PC' ? 'Pacote da rotina: o menu do WinThor descompacta e abre (pelo WinThor Start)' : undefined}
+            >
+              {extension === 'PC' ? 'Pacote' : 'Binário Local'}
             </span>
           </div>
         </div>
