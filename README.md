@@ -510,6 +510,9 @@ A pasta de cada release traz o instalador, a versão portátil, o servidor MCP p
    ```
    > O Vite inicializará o servidor de desenvolvimento e o Electron abrirá a janela com hot-reload ativo.
 
+> 🤝 **Vai contribuir?** Leia o [CONTRIBUTING.md](CONTRIBUTING.md) (padrões, branches, commits, PR e CI) e o
+> [docs/RELEASE.md](docs/RELEASE.md) (versão e release).
+
 ---
 
 ## 🐳 Como Executar no Docker (Painel Web)
