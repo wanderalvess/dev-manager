@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import zlib from 'zlib';
 import path from 'path';
+import fs from 'fs';
+import os from 'os';
 import {
   normalizeRoutineTarget,
   buildCcwDownloadUrl,
@@ -10,7 +12,8 @@ import {
   isZipBuffer,
   createBackupFilePath,
   extractZipBuffer,
-  processRoutineDownloadBuffer
+  processRoutineDownloadBuffer,
+  resolveTargetRoutineDirectory
 } from './ccwRoutineUtils';
 
 describe('ccwRoutineUtils', () => {
@@ -242,5 +245,19 @@ describe('ccwRoutineUtils', () => {
       expect(extracted[0].fileName).toBe('PCSIS529.EXE');
       expect(extracted[0].data.toString()).toBe(rawText);
     });
+  });
+});
+
+describe('resolveTargetRoutineDirectory com pacote .PC', () => {
+  it('acha a rotina que só existe como .PC em outra pasta de módulo', () => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'prod-'));
+    try {
+      fs.mkdirSync(path.join(base, 'MOD-005'));
+      fs.writeFileSync(path.join(base, 'MOD-005', 'PCSIS132.PC'), 'PK');
+      const res = resolveTargetRoutineDirectory(base, 'PCSIS132.EXE', '132');
+      expect(res).toMatchObject({ targetDir: path.join(base, 'MOD-005'), isExisting: true, existingFilePath: path.join(base, 'MOD-005', 'PCSIS132.PC') });
+    } finally {
+      fs.rmSync(base, { recursive: true, force: true });
+    }
   });
 });

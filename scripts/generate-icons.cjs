@@ -197,7 +197,6 @@ function paintInstallerBackground(ctx, w, h, glowX, glowY, glowR) {
 
 async function renderInstallerImages(logo) {
   const { createCanvas } = require('@napi-rs/canvas');
-  const version = require('../package.json').version;
 
   const sideW = 164;
   const sideH = 314;
@@ -218,10 +217,8 @@ async function renderInstallerImages(logo) {
   ['Ambiente, Karaf, banco,', 'deploy e qualidade', 'num lugar só.'].forEach((line, i) => sctx.fillText(line, 20, 176 + i * 15));
   sctx.font = `600 8px ${INSTALLER_FONT}`;
   sctx.fillStyle = '#94A3B8';
+  // Sem versão na imagem: o BMP é versionado e fica em cache, então a versão gravada nele envelhecia a cada release.
   sctx.fillText('ECOSSISTEMA WINTHOR', 20, sideH - 34);
-  sctx.font = `700 9px ${INSTALLER_FONT}`;
-  sctx.fillStyle = INSTALLER_ACCENT;
-  sctx.fillText(`v${version}`, 20, sideH - 18);
 
   const headW = 150;
   const headH = 57;

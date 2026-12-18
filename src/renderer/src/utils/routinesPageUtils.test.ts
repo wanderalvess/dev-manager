@@ -5,6 +5,7 @@ import {
   buildKarafOfflineStatus,
   buildMappedProgramFromPath,
   buildModuleOptions,
+  canLaunchDirect,
   filterRoutines,
   getLaunchFeedbackTitle,
   getRoutineExtension,
@@ -17,6 +18,14 @@ const mk = (id: string, name: string, module: string, isFavorite = false): Routi
   ({ id, name, module, isFavorite, fullPath: `C:\\${name}`, sizeMb: '1 MB' }) as unknown as RoutineItem;
 
 const items = [mk('1', '501.exe', 'VENDAS', true), mk('2', '502.exe', 'ESTOQUE'), mk('3', '503.exe', 'VENDAS')];
+
+describe('canLaunchDirect', () => {
+  it('esconde "abrir direto" só para pacote .PC sem .EXE ao lado', () => {
+    expect(canLaunchDirect({ error: 'PACKAGE_NEEDS_WINTHOR_START' })).toBe(false);
+    expect(canLaunchDirect({ error: 'WINTHOR_START_TIMEOUT' })).toBe(true);
+    expect(canLaunchDirect({})).toBe(true);
+  });
+});
 
 describe('routinesPageUtils', () => {
   it('lista módulos únicos com TODOS primeiro', () => {

@@ -45,7 +45,7 @@ function routineCodeFor(code: string): AzureRoutineCode {
  * nome do pipeline (PCINF2030, PCINF2030MG). Outros nomes (PCINFTAB, PC1406) não têm pipeline no Azure.
  */
 export function parseAzureRoutineCode(input: string): AzureRoutineCode | null {
-  if (/^PCINF2030(MG)?$/i.test((input || '').trim())) return routineCodeFor(PDV_ROUTINE_CODE);
+  if (/^PCINF2030(MG)?(\.[A-Za-z0-9]+)?$/i.test((input || '').trim())) return routineCodeFor(PDV_ROUTINE_CODE);
   const normalized = normalizeRoutineTarget(input);
   const raw = normalized.code;
   if (!raw || !/^\d{1,5}$/.test(raw)) return null;

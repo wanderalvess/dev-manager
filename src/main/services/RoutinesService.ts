@@ -27,7 +27,7 @@ import { AzurePipelineService } from './AzurePipelineService';
 import { ConfigService } from './ConfigService';
 import { isSafePath, isSafeLocalPath } from '../utils/security';
 import { readExecutableVersion } from '../utils/peVersionUtils';
-import { DEFAULT_ROUTINE_EXTENSIONS, isRoutinePackage, mergeRoutinePackages, routineFileKey } from '../utils/routineCatalogUtils';
+import { DEFAULT_ROUTINE_EXTENSIONS, isRoutinePackage, isZipFile, mergeRoutinePackages, routineFileKey } from '../utils/routineCatalogUtils';
 import {
   formatBytes,
   formatBackupDate,
@@ -593,7 +593,7 @@ export class RoutinesService {
           return {
             success: false,
             error: 'PACKAGE_NEEDS_WINTHOR_START',
-            message: `${path.basename(normalizedPath)} é o pacote da rotina: só o menu do WinThor o descompacta e abre. Ative o WinThor Start (Configurações) e deixe o WTA respondendo para abrir pelo Hub.`
+            message: `${path.basename(normalizedPath)} é o pacote da rotina: só o menu do WinThor o descompacta e abre, e não há .EXE ao lado para abrir direto. Deixe o WinThor Start ativo (Configurações) e o WTA e o serviço WinThor Start respondendo para abrir pelo Hub.`
           };
         }
         directPath = path.join(dir, sibling);
@@ -1048,10 +1048,8 @@ export class RoutinesService {
             const parsed = parseBackupFileName(file);
             const versionInfo = readExecutableVersion(fullPath);
 
-            // O .bak perde a extensão: rotina instalada pelo Azure é .PC, então restaura nela e não em um .EXE inexistente
-            const exePath = path.join(dir, normalized.fileName);
-            const pcPath = path.join(dir, `${normalized.baseName}.PC`);
-            const targetRoutinePath = !fs.existsSync(exePath) && fs.existsSync(pcPath) ? pcPath : exePath;
+            // O .bak perde a extensão: o conteúdo diz se era o pacote .PC (zip) ou o .EXE, para não restaurar um por cima do outro
+            const targetRoutinePath = isZipFile(fullPath) ? path.join(dir, `${normalized.baseName}.PC`) : path.join(dir, normalized.fileName);
             backups.push({
               fileName: file,
               fullPath,

@@ -584,6 +584,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     sessionId={session.id}
                     afterCapture={afterCapture}
                     proofRequest={proofRequest && (proofRequest.stepId === step.id || (proofRequest.stepId === null && ev.freshStepId === step.id)) ? proofRequest : undefined}
+                    onProofHandled={() => setProofRequest(null)}
                     fresh={ev.freshStepId === step.id}
                     suppressPrompt={ev.recordingClicks}
                     suggestion={suggestion}

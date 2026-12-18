@@ -48,10 +48,10 @@ export function registerScenarioEvidenceTools(
         const ids = [...(executionIds ?? []), ...(executionId ? [executionId] : [])];
         if (!ids.length) return failTool('Informe executionId ou executionIds.');
         const metadata = { issueKey, kind, responsible, version, saveJson, summary, summaryColumns, fields };
+        if (mode === 'compare' && ids.length !== 2) return failTool('O modo compare precisa de exatamente 2 execuções: a primeira é o antes e a segunda é o depois.');
         if (ids.length === 1 && !executionIds) {
           return reply(await scenarioEvidenceService.saveRunAsEvidence(ids[0], metadata));
         }
-        if (mode === 'compare' && ids.length !== 2) return failTool('O modo compare precisa de exatamente 2 execuções: a primeira é o antes e a segunda é o depois.');
         if (mode === 'single' || mode === 'compare') {
           const evidence = await scenarioEvidenceService.saveRunsAsCombinedEvidence(ids, { ...metadata, title, compare: mode === 'compare' });
           return reply({ mode, evidences: [evidence] });

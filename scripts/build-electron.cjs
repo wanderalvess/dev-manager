@@ -182,7 +182,7 @@ async function ensureElectronBinary() {
 async function start() {
   try {
     const { ensureIcons } = require('./generate-icons.cjs');
-    ensureIcons();
+    await ensureIcons();
   } catch (err) {
     console.warn('[Build] Aviso ao preparar ícones da aplicação:', err.message);
   }

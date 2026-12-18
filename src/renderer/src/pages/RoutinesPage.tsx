@@ -149,7 +149,7 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({
           initialRoutineName={ccwInitialRoutine}
           initialTab={ccwInitialTab}
           appPath={appPath}
-          moduleOptions={modules.filter((m) => m !== 'TODOS')}
+          moduleOptions={modules.filter((m) => m !== 'TODOS' && m !== 'Raiz')}
         />
       )}
 

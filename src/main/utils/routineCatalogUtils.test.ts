@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import type { RoutineItem } from '../../shared/types';
-import { isRoutinePackage, mergeRoutinePackages, routineFileKey, toggleFavoriteId } from './routineCatalogUtils';
+import { isRoutinePackage, isZipFile, mergeRoutinePackages, routineFileKey, toggleFavoriteId } from './routineCatalogUtils';
 
 const item = (fullPath: string, over: Partial<RoutineItem> = {}): RoutineItem => ({
   id: path.basename(fullPath),
@@ -47,6 +49,34 @@ describe('mergeRoutinePackages', () => {
     const res = mergeRoutinePackages([item(path.join(dir, 'PCSIS132.EXE'), { isFavorite: true }), item(path.join(dir, 'PCSIS132.PC'))], new Set(['PCSIS132.EXE']));
     expect(res).toHaveLength(1);
     expect(res[0].isFavorite).toBe(true);
+  });
+
+  it('favorita gravada com .PC aparece no cartão .EXE avulso', () => {
+    const res = mergeRoutinePackages([item(path.join(dir, 'PCSIS132.EXE'))], new Set(['PCSIS132.PC']));
+    expect(res[0].isFavorite).toBe(true);
+  });
+
+  it('o cartão juntado mantém a versão do .EXE da mesma pasta', () => {
+    const res = mergeRoutinePackages(
+      [item(path.join(dir, 'PCSIS132.EXE'), { fileVersion: '37.1.0.0', productVersion: '37.1' }), item(path.join(dir, 'PCSIS132.PC'))],
+      new Set()
+    );
+    expect(res[0]).toMatchObject({ name: 'PCSIS132.PC', fileVersion: '37.1.0.0', productVersion: '37.1' });
+  });
+});
+
+describe('isZipFile', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zipcheck-'));
+  afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+  it('reconhece o pacote .PC pelo "PK" e o .EXE pelo "MZ"', () => {
+    const zip = path.join(tmp, 'PCSIS132_1.bak');
+    const exe = path.join(tmp, 'PCSIS132_2.bak');
+    fs.writeFileSync(zip, Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+    fs.writeFileSync(exe, Buffer.from([0x4d, 0x5a, 0x90, 0x00]));
+    expect(isZipFile(zip)).toBe(true);
+    expect(isZipFile(exe)).toBe(false);
+    expect(isZipFile(path.join(tmp, 'nao-existe.bak'))).toBe(false);
   });
 });
 

@@ -836,7 +836,7 @@ export function getFaqList({
                 </button>
               </div>
               <p className="mb-2">
-                No VS Code/Copilot e no Antigravity, use <code className="font-mono text-primary">"command": "cmd"</code> com <code className="font-mono text-primary">"args": ["/c", "C:\\\\Users\\\\SEU_USUARIO\\\\AppData\\\\Local\\\\Programs\\\\Hub Manager\\\\resources\\\\mcp\\\\dev-manager-mcp.cmd"]</code>. Instalou em outra pasta? Use o caminho dela: o launcher acha o executável ao lado. O <code className="font-mono text-primary">LEIA-ME.txt</code> do release traz os exemplos completos. A versão portátil não traz o MCP em pasta fixa: use o Setup.
+                No VS Code/Copilot e no Antigravity, use <code className="font-mono text-primary">"command": "cmd"</code> com <code className="font-mono text-primary">"args": ["/c", "C:\\Users\\SEU_USUARIO\\AppData\\Local\\Programs\\Hub Manager\\resources\\mcp\\dev-manager-mcp.cmd"]</code>. Instalou em outra pasta? Use o caminho dela: o launcher acha o <code className="font-mono text-primary">Hub Manager.exe</code> duas pastas acima. O <code className="font-mono text-primary">LEIA-ME.txt</code> do release traz os exemplos completos. A versão portátil não traz o MCP em pasta fixa: use o Setup.
               </p>
             </div>
 

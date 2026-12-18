@@ -73,9 +73,12 @@ export function addCompareStep(
     ? shown.map((path) => `${path}: ${displayValue(valuesBefore[path])} → ${displayValue(valuesAfter[path])}`)
     : [];
   const comparable = parsed[0] !== undefined && parsed[1] !== undefined;
+  const unchanged = comparable && JSON.stringify(parsed[0]) === JSON.stringify(parsed[1]);
   const actual = lines.length
     ? lines.join('\n')
-    : comparable ? 'Nenhum campo do JSON mudou entre as duas execuções.' : 'A resposta não é JSON: compare o corpo completo abaixo.';
+    : unchanged
+      ? 'Nenhum campo do JSON mudou entre as duas execuções.'
+      : comparable ? 'A resposta mudou: compare o corpo completo abaixo.' : 'A resposta não é JSON: compare o corpo completo abaixo.';
   session = evidence.updateStep(sessionId, step.id, { actual, result: right.api.success ? 'passed' : 'failed' });
 
   for (const [phase, proof] of [['before', left], ['after', right]] as const) {

@@ -55,4 +55,8 @@ describe('diffJsonFields', () => {
   it('não acusa diferença entre respostas iguais', () => {
     expect(diffJsonFields({ a: [1, { b: 2 }] }, { a: [1, { b: 2 }] })).toEqual([]);
   });
+
+  it('deixa de fora chave com ponto no nome, que não se relê pelo caminho', () => {
+    expect(diffJsonFields({ 'a.b': 1, c: 1 }, { 'a.b': 2, c: 2 })).toEqual(['c']);
+  });
 });

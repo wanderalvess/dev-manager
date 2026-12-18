@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Play, Settings, Terminal, X } from 'lucide-react';
-import { LaunchFeedback, getLaunchFeedbackTitle } from '../../utils/routinesPageUtils';
+import { LaunchFeedback, canLaunchDirect, getLaunchFeedbackTitle } from '../../utils/routinesPageUtils';
 
 interface LaunchFeedbackBannerProps {
   feedback: LaunchFeedback;
@@ -45,14 +45,16 @@ export const LaunchFeedbackBanner: React.FC<LaunchFeedbackBannerProps> = ({
                   <span>Ir para Ambiente Dev (Alt+1)</span>
                 </button>
               )}
-              <button
-                type="button"
-                onClick={onLaunchDirect}
-                className="px-2.5 py-1 bg-card hover:bg-muted border border-border rounded-lg text-2xs font-semibold text-foreground flex items-center gap-1 transition-all cursor-pointer"
-                title="Abre o executável diretamente pelo Windows sem passar pelos parâmetros autenticados do WinThor Start"
-              >
-                <span>Tentar abrir direto (sem autenticação)</span>
-              </button>
+              {canLaunchDirect(feedback) && (
+                <button
+                  type="button"
+                  onClick={onLaunchDirect}
+                  className="px-2.5 py-1 bg-card hover:bg-muted border border-border rounded-lg text-2xs font-semibold text-foreground flex items-center gap-1 transition-all cursor-pointer"
+                  title="Abre o executável diretamente pelo Windows sem passar pelos parâmetros autenticados do WinThor Start"
+                >
+                  <span>Tentar abrir direto (sem autenticação)</span>
+                </button>
+              )}
             </>
           )}
           {feedback.authFailed && onNavigateToSettings && (
@@ -65,7 +67,7 @@ export const LaunchFeedbackBanner: React.FC<LaunchFeedbackBannerProps> = ({
               <span>Configurar Credenciais do WTA</span>
             </button>
           )}
-          {!feedback.karafOffline && (
+          {!feedback.karafOffline && canLaunchDirect(feedback) && (
             <button
               type="button"
               onClick={onLaunchDirect}
