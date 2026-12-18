@@ -104,7 +104,8 @@ export function useDatabaseConnections({ settingsVersion, setSql, setCustomSnipp
         oracleClientPath: editingConn.oracleClientPath,
         oracleThickMode: editingConn.oracleThickMode,
         ssl: editingConn.ssl,
-        isProduction: editingConn.isProduction
+        isProduction: editingConn.isProduction,
+        readOnly: editingConn.readOnly
       };
 
       const res = await window.electronAPI.testDbConnection(fullConfig);
@@ -139,7 +140,8 @@ export function useDatabaseConnections({ settingsVersion, setSql, setCustomSnipp
       oracleThickMode: editingConn.oracleThickMode,
       ssl: editingConn.ssl,
       isDefault: editingConn.isDefault || false,
-      isProduction: editingConn.isProduction || false
+      isProduction: editingConn.isProduction || false,
+      readOnly: editingConn.readOnly || false
     };
 
     let updated: DatabaseConnectionConfig[];

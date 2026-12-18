@@ -96,7 +96,7 @@ usageMetricsService.attachProcessHooks();
 const feedbackService = new FeedbackService(configService, usageMetricsService);
 const usageReportService = new UsageReportService(configService, usageMetricsService, { appVersion });
 const karafService = new KarafService(configService);
-const databaseService = new DatabaseService(configService);
+const databaseService = new DatabaseService(configService, { auditOrigin: 'mcp' });
 const backupService = new BackupService(configService, databaseService);
 const backupSchedulerService = new BackupSchedulerService(configService, backupService);
 const networkService = new NetworkService();
@@ -244,7 +244,8 @@ const DatabaseConnectionConfigSchema = z.object({
   tnsAlias: z.string().optional(),
   ssl: z.boolean().optional(),
   isDefault: z.boolean().optional(),
-  isProduction: z.boolean().optional()
+  isProduction: z.boolean().optional(),
+  readOnly: z.boolean().optional()
 });
 
 const DeployStepTypeSchema = z.enum([

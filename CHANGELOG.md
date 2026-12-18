@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Adicionado
+- **Conexão "Somente leitura" para banco de cliente**: marque a opção no cadastro da conexão (Banco de Dados → editar conexão). O Hub passa a recusar INSERT, UPDATE, DELETE, DDL, PL/SQL, edição pela grade e restauração de backup nela, venha o comando da tela, da API REST ou do MCP. Uma config enviada inline com o mesmo host, porta e banco também fica travada. O editor SQL mostra a etiqueta **SOMENTE LEITURA**. Para garantia total, use também um usuário de banco só com SELECT.
+- **Auditoria dos comandos no banco**: cada consulta, comando do editor, commit/rollback, edição pela grade e restauração fica registrada em `<pasta de config>/audit/db-AAAA-MM.jsonl`, com hora, usuário do Windows, máquina, origem (app, servidor ou MCP), conexão, tipo do comando, resultado e se a trava barrou. O SQL é gravado com os valores trocados por `?` e dos binds vão só os nomes: a auditoria não guarda CPF, nome ou e-mail. Arquivos com mais de 12 meses são apagados.
+
 ## [1.105.2] - 2026-12-17
 ### Alterado
 - **Catálogo de Rotinas lista o pacote `.PC`**: a CCW e o Azure entregam a rotina como `PCSIS<código>.PC`, um pacote que o menu do WinThor descompacta numa pasta de spool ao abrir. Como o `.EXE` só aparece depois da primeira abertura, a rotina recém-instalada não aparecia no catálogo. Agora o padrão das extensões é `.EXE` e `.PC` (quem configurou outra lista continua com a sua), e o cartão do pacote mostra "Pacote" e abre pelo WinThor Start.

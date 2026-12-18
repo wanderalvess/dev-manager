@@ -1231,6 +1231,11 @@ export interface DatabaseConnectionConfig {
   isDefault?: boolean;
   /** Conexão de produção: o editor SQL começa em modo manual de commit e destaca o ambiente. */
   isProduction?: boolean;
+  /**
+   * Somente leitura: o Hub recusa qualquer comando que altere dados (DML, DDL, PL/SQL, restauração), venha da tela,
+   * da API REST ou do MCP. Para banco de cliente. Não substitui um usuário de banco só com SELECT.
+   */
+  readOnly?: boolean;
 }
 
 /** Configuração de backup persistida por conexão (pasta de destino, agendamento e retenção). */
@@ -1338,6 +1343,8 @@ export interface QueryResult {
   /** O resultado atingiu o limite de linhas: existem mais linhas no banco do que as retornadas. */
   truncated?: boolean;
   error?: string;
+  /** O comando nem chegou ao banco: a conexão é somente leitura e ele altera dados. */
+  blocked?: boolean;
 }
 
 export type DbObjectType =

@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import type { DatabaseConnectionConfig, DbSessionState, QueryResult } from '../../../shared/types';
 import { classifySqlStatement, normalizeSqlForExecution } from '../../../shared/sqlStatementUtils';
+import { readOnlyRefusal } from '../../../shared/connectionGuard';
 import type { DatabaseContext } from './databaseContext';
 import { runOracleStatement } from './databaseOracle';
 import { runPostgresStatement } from './databasePostgres';
@@ -128,6 +129,11 @@ export class DatabaseSessionManager {
     return this.stateOf(session);
   }
 
+  /** Config da conexão da sessão (para auditoria), ou undefined se a sessão não existe mais. */
+  configOf(sessionId: string): DatabaseConnectionConfig | undefined {
+    return this.sessions.get(sessionId)?.config;
+  }
+
   getState(sessionId: string): DbSessionState {
     return this.stateOf(this.get(sessionId));
   }
@@ -155,6 +161,8 @@ export class DatabaseSessionManager {
     const cleanSql = normalizeSqlForExecution(sql, s.config.type);
     if (!cleanSql) return fail('O comando SQL não pode estar vazio.');
     if (s.running) return fail('Já há uma consulta em execução nesta sessão. Aguarde ou cancele.');
+    const refusal = readOnlyRefusal(s.config, this.ctx.configService?.getSettings().databaseConnections, cleanSql);
+    if (refusal) return { ...fail(refusal), blocked: true };
 
     const kind = classifySqlStatement(cleanSql);
     const manual = !s.autoCommit;

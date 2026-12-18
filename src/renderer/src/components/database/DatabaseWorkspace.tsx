@@ -206,6 +206,7 @@ export const DatabaseWorkspace: React.FC<DatabaseWorkspaceProps> = ({
                 mode: query.tx.mode,
                 state: query.tx.state,
                 isProduction: !!connection.isProduction,
+                isReadOnly: !!connection.readOnly,
                 onChangeMode: query.tx.changeMode,
                 onCommit: query.tx.commit,
                 onRollback: query.tx.rollback,

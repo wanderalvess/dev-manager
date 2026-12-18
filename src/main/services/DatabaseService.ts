@@ -2,6 +2,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import { AsyncLocalStorage } from 'async_hooks';
 import {
   DatabaseConnectionConfig,
   QueryResult,
@@ -36,6 +37,25 @@ import { getOracleConnection } from './database/databaseOracle';
 import { formatErrorMessage } from './database/databaseErrors';
 import { DatabaseSessionManager } from './database/databaseSessions';
 import * as schemaInfo from './database/databaseSchemaInfo';
+import { DbAuditLog, type DbAuditAction, type DbAuditOrigin } from './database/dbAuditLog';
+
+/**
+ * Marca as consultas internas do Hub (metadados, tracer, explain, SQL montado pelas mutações do grid), que não
+ * entram na auditoria: a fachada audita a ação de quem pediu, não cada consulta de apoio.
+ */
+const internalQuery = new AsyncLocalStorage<true>();
+
+export interface DatabaseServiceOptions {
+  /** Processo onde o serviço roda, para a auditoria dizer de onde veio cada comando. */
+  auditOrigin?: DbAuditOrigin;
+  /** Auditoria pronta (testes). Sem ela, grava em `<pasta de config>/audit` quando há ConfigService real. */
+  auditLog?: DbAuditLog;
+}
+
+function defaultAuditDir(configService?: ConfigService): string | undefined {
+  const file = typeof configService?.getConfigFilePath === 'function' ? configService.getConfigFilePath() : undefined;
+  return file ? path.join(path.dirname(file), 'audit') : undefined;
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -63,8 +83,11 @@ export class DatabaseService {
   private static oracleClientInitialized = false;
   private readonly ctx: DatabaseContext;
   private readonly sessions: DatabaseSessionManager;
+  /** Auditoria dos comandos executados (quem, onde, o quê, resultado). Também usada pela restauração de backup. */
+  public readonly audit: DbAuditLog;
 
-  constructor(private configService?: ConfigService) {
+  constructor(private configService?: ConfigService, options: DatabaseServiceOptions = {}) {
+    this.audit = options.auditLog ?? new DbAuditLog(defaultAuditDir(configService), options.auditOrigin ?? 'app');
     // eslint-disable-next-line @typescript-eslint/no-this-alias -- necessário para os getters/setters do estado privado
     const self = this;
     this.ctx = {
@@ -80,7 +103,7 @@ export class DatabaseService {
       getOracleConnection: (c) => self.getOracleConnection(c),
       getOracleBinaryDir: () => self.getOracleBinaryDir(),
       requireNative: (id) => createRequire(import.meta.url)(id),
-      executeQuery: (c, sql, maxRows, binds) => self.executeQuery(c, sql, maxRows, binds),
+      executeQuery: (c, sql, maxRows, binds) => internalQuery.run(true, () => self.executeQuery(c, sql, maxRows, binds)),
       interpolateBinds: (sql, binds) => self.interpolateBinds(sql, binds),
       formatErrorMessage: (err, c) => self.formatErrorMessage(err, c),
       getOracleBindsForSqlIds: (c, ids) => self.getOracleBindsForSqlIds(c, ids)
@@ -114,7 +137,38 @@ export class DatabaseService {
     maxRows = 200,
     binds?: Record<string, any>
   ): Promise<QueryResult> {
-    return queries.executeQuery(this.ctx, config, sql, maxRows, binds);
+    const result = await queries.executeQuery(this.ctx, config, sql, maxRows, binds);
+    if (!internalQuery.getStore()) this.auditResult(config, 'query', result, sql, binds);
+    return result;
+  }
+
+  private auditResult(
+    config: DatabaseConnectionConfig,
+    action: DbAuditAction,
+    result: QueryResult,
+    sql?: string,
+    binds?: Record<string, any>
+  ): void {
+    void this.audit.record(
+      this.resolveConnectionConfig(config),
+      action,
+      {
+        success: result.success,
+        blocked: result.blocked,
+        rowCount: result.isQuery ? result.rowCount : undefined,
+        affectedRows: result.affectedRows,
+        durationMs: result.executionTimeMs,
+        error: result.error
+      },
+      sql,
+      binds
+    );
+  }
+
+  /** Audita commit/rollback e outras ações sem SQL do usuário, sem nunca derrubar a ação auditada. */
+  private auditSessionAction(sessionId: string, action: DbAuditAction, success: boolean, error?: string): void {
+    const config = this.sessions.configOf(sessionId);
+    if (config) void this.audit.record(config, action, { success, error });
   }
 
   // --- Especificação de objetos (Descrever tabela, DDL, árvore de objetos) ---
@@ -137,13 +191,16 @@ export class DatabaseService {
     return this.sessions.open(config, autoCommit);
   }
 
-  public executeInSession(
+  public async executeInSession(
     sessionId: string,
     sql: string,
     maxRows = 200,
     binds?: Record<string, any>
   ): Promise<QueryResult & { session: DbSessionState }> {
-    return this.sessions.execute(sessionId, sql, maxRows, binds);
+    const config = this.sessions.configOf(sessionId);
+    const result = await this.sessions.execute(sessionId, sql, maxRows, binds);
+    if (config) this.auditResult(config, 'session', result, sql, binds);
+    return result;
   }
 
   public getSessionState(sessionId: string): DbSessionState {
@@ -151,11 +208,26 @@ export class DatabaseService {
   }
 
   public commitSession(sessionId: string): Promise<DbSessionState> {
-    return this.sessions.commit(sessionId);
+    return this.auditedSessionAction(sessionId, 'commit', () => this.sessions.commit(sessionId));
   }
 
   public rollbackSession(sessionId: string): Promise<DbSessionState> {
-    return this.sessions.rollback(sessionId);
+    return this.auditedSessionAction(sessionId, 'rollback', () => this.sessions.rollback(sessionId));
+  }
+
+  private async auditedSessionAction(
+    sessionId: string,
+    action: DbAuditAction,
+    run: () => Promise<DbSessionState>
+  ): Promise<DbSessionState> {
+    try {
+      const state = await run();
+      this.auditSessionAction(sessionId, action, true);
+      return state;
+    } catch (err) {
+      this.auditSessionAction(sessionId, action, false, (err as Error)?.message);
+      throw err;
+    }
   }
 
   public setSessionAutoCommit(sessionId: string, autoCommit: boolean): Promise<DbSessionState> {
@@ -181,7 +253,9 @@ export class DatabaseService {
     values: Record<string, any>,
     sessionId?: string
   ): Promise<QueryResult> {
-    return mutations.insertRow(this.ctx, config, tableName, values, this.sessionExecutor(sessionId));
+    const result = await mutations.insertRow(this.ctx, config, tableName, values, this.sessionExecutor(sessionId));
+    this.auditResult(config, 'insert', result, `INSERT INTO ${tableName} (${Object.keys(values).join(', ')})`);
+    return result;
   }
 
   public async updateRow(
@@ -191,7 +265,9 @@ export class DatabaseService {
     where: Record<string, any>,
     sessionId?: string
   ): Promise<QueryResult> {
-    return mutations.updateRow(this.ctx, config, tableName, changes, where, this.sessionExecutor(sessionId));
+    const result = await mutations.updateRow(this.ctx, config, tableName, changes, where, this.sessionExecutor(sessionId));
+    this.auditResult(config, 'update', result, `UPDATE ${tableName} SET ${Object.keys(changes).join(', ')} WHERE ${Object.keys(where).join(', ')}`);
+    return result;
   }
 
   public async deleteRow(
@@ -200,7 +276,9 @@ export class DatabaseService {
     where: Record<string, any>,
     sessionId?: string
   ): Promise<QueryResult> {
-    return mutations.deleteRow(this.ctx, config, tableName, where, this.sessionExecutor(sessionId));
+    const result = await mutations.deleteRow(this.ctx, config, tableName, where, this.sessionExecutor(sessionId));
+    this.auditResult(config, 'delete', result, `DELETE FROM ${tableName} WHERE ${Object.keys(where).join(', ')}`);
+    return result;
   }
 
   /**
