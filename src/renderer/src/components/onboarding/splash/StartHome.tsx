@@ -6,6 +6,7 @@ import type { ChangelogHighlight } from '../../../utils/changelogUtils';
 import type { StartScreenData } from './useStartScreenData';
 import { FeedbackAsk } from '../../feedback/FeedbackAsk';
 import { SplashStartPanel } from './SplashStartPanel';
+import { StartBaselineAsk } from './StartBaselineAsk';
 import { StartWeatherOffLink } from './StartInviteCards';
 import { greeting } from './startScreenUtils';
 import { heroSummary } from './startHomeUtils';
@@ -149,6 +150,7 @@ export const StartHome: React.FC<StartHomeProps> = ({ data, news, appVersion, re
           <RestModeToggle />
           <StartWeatherOffLink data={data} />
           <FeedbackAsk />
+          <StartBaselineAsk />
         </span>
         <span className="hidden sm:inline">
           <kbd className={KBD}>Alt+I</kbd> volta para esta tela de qualquer lugar

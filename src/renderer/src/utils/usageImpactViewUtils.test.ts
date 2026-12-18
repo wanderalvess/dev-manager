@@ -11,6 +11,7 @@ import {
   impactCsvFilename,
   needsConfirmation,
   parseMinutesInput,
+  pickBaselineToAsk,
   resetBaselineOverride,
   setBaselineOverride
 } from './usageImpactViewUtils';
@@ -41,6 +42,25 @@ describe('confirmedShare', () => {
 
   it('sem economia não há fração', () => {
     expect(confirmedShare({ savedMs: 0, confirmedMs: 0 })).toBeNull();
+  });
+});
+
+describe('pickBaselineToAsk', () => {
+  const rows = [
+    { key: 'karaf/deploy', source: 'default' as const, okRuns: 2 },
+    { key: 'database/backup-run', source: 'default' as const, okRuns: 7 },
+    { key: 'qa/regression-execute', source: 'user' as const, okRuns: 20 },
+    { key: 'git/create-task-branch', source: 'default' as const, okRuns: 0 }
+  ];
+
+  it('pergunta pela automação mais usada que ainda está no tempo padrão', () => {
+    expect(pickBaselineToAsk(rows, [])?.key).toBe('database/backup-run');
+  });
+
+  it('pula as dispensadas e devolve null quando não sobra nenhuma', () => {
+    expect(pickBaselineToAsk(rows, ['database/backup-run'])?.key).toBe('karaf/deploy');
+    expect(pickBaselineToAsk(rows, ['database/backup-run', 'karaf/deploy'])).toBeNull();
+    expect(pickBaselineToAsk([], [])).toBeNull();
   });
 });
 
