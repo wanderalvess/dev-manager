@@ -34,16 +34,19 @@ export function resolveTargetRoutineDirectory(
   // 1. Procurar se o executável já existe em alguma subpasta
   try {
     if (fs.existsSync(normalizedBase)) {
-      const existingInRoot = path.join(normalizedBase, fileName);
-      if (fs.existsSync(existingInRoot)) {
+      // A rotina pode existir só como pacote .PC (instalada pelo Azure ou pela CCW nova): procura os dois nomes.
+      const names = [fileName, fileName.replace(/\.exe$/i, '.PC')].filter((n, i, all) => all.indexOf(n) === i);
+      const findIn = (dir: string) => names.map((n) => path.join(dir, n)).find((p) => fs.existsSync(p));
+      const existingInRoot = findIn(normalizedBase);
+      if (existingInRoot) {
         return { targetDir: normalizedBase, isExisting: true, existingFilePath: existingInRoot };
       }
 
       const entries = fs.readdirSync(normalizedBase, { withFileTypes: true });
       for (const entry of entries) {
         if (entry.isDirectory()) {
-          const candidatePath = path.join(normalizedBase, entry.name, fileName);
-          if (fs.existsSync(candidatePath)) {
+          const candidatePath = findIn(path.join(normalizedBase, entry.name));
+          if (candidatePath) {
             return {
               targetDir: path.join(normalizedBase, entry.name),
               isExisting: true,

@@ -1,3 +1,4 @@
+import fs from 'fs';
 import path from 'path';
 import type { RoutineItem } from '../../shared/types';
 
@@ -28,7 +29,27 @@ export function mergeRoutinePackages(routines: RoutineItem[], favorites: Set<str
   const favoriteKeys = new Set(Array.from(favorites).map(routineFileKey));
   return routines
     .filter((r) => isRoutinePackage(r.name) || !packages.has(keyOf(r)))
-    .map((r) => (isRoutinePackage(r.name) ? { ...r, isFavorite: r.isFavorite || favoriteKeys.has(routineFileKey(r.name)) } : r));
+    .map((r) => {
+      const isFavorite = r.isFavorite || favoriteKeys.has(routineFileKey(r.name));
+      if (!isRoutinePackage(r.name)) return { ...r, isFavorite };
+      // O .PC não tem versão legível; se o .EXE da mesma pasta foi juntado, o cartão mantém a versão dele.
+      const exe = routines.find((o) => !isRoutinePackage(o.name) && keyOf(o) === keyOf(r));
+      return { ...r, isFavorite, fileVersion: r.fileVersion ?? exe?.fileVersion, productVersion: r.productVersion ?? exe?.productVersion };
+    });
+}
+
+/** Lê os 2 primeiros bytes: "PK" é zip (pacote .PC); "MZ" é executável. O .bak perde a extensão, então o conteúdo decide. */
+export function isZipFile(filePath: string): boolean {
+  let fd: number | undefined;
+  try {
+    fd = fs.openSync(filePath, 'r');
+    const head = Buffer.alloc(2);
+    return fs.readSync(fd, head, 0, 2, 0) === 2 && head[0] === 0x50 && head[1] === 0x4b;
+  } catch {
+    return false;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+  }
 }
 
 /** Liga ou desliga a favorita tratando `.EXE` e `.PC` da mesma rotina como um nome só. */

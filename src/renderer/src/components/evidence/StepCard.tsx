@@ -101,9 +101,11 @@ export interface StepCardProps {
   onSetActions: (actions: EvidenceAction[]) => void;
   /** Pedido da barra da tela ("Prova de API", "Prova de banco"): abre o passo e o compositor na prova escolhida. */
   proofRequest?: { kinds: EvidenceBlockKind[]; n: number };
+  /** Chamado ao consumir o pedido, para ele não reabrir o compositor em outro passo nem ao remontar. */
+  onProofHandled?: () => void;
 }
 
-export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onDuplicate, onOpenBug, onAttachDevProof, onMove, isFirst, isLast, qa, onRemoveScreenshot, onRemoveVideo, onSetActions, proofRequest }) => {
+export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onDuplicate, onOpenBug, onAttachDevProof, onMove, isFirst, isLast, qa, onRemoveScreenshot, onRemoveVideo, onSetActions, proofRequest, onProofHandled }) => {
   const [open, setOpen] = useState(fresh);
   const [request, setRequest] = useState<ComposeRequest | null>(null);
   const blocks = step.blocks ?? [];
@@ -137,6 +139,7 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
     if (!first) return;
     setOpen(true);
     pick(first, rest);
+    onProofHandled?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [proofRequest?.n]);
 

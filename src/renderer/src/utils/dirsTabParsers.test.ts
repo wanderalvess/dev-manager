@@ -16,8 +16,8 @@ describe('parseRoutineExtensions', () => {
 });
 
 describe('formatRoutineExtensions', () => {
-  it('usa .EXE como padrão', () => {
-    expect(formatRoutineExtensions(undefined)).toBe('.EXE');
+  it('usa .EXE e .PC como padrão, igual ao catálogo no main', () => {
+    expect(formatRoutineExtensions(undefined)).toBe('.EXE, .PC');
   });
 
   it('junta com vírgula e espaço', () => {

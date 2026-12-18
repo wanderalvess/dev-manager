@@ -1,4 +1,4 @@
-export const DEFAULT_ROUTINE_EXTENSIONS = ['.EXE'];
+export const DEFAULT_ROUTINE_EXTENSIONS = ['.EXE', '.PC'];
 export const DEFAULT_WINTHOR_START_PORT = 9195;
 
 /** Normaliza o texto digitado ("exe, .bat") em extensões maiúsculas com ponto inicial. */

@@ -106,6 +106,10 @@ describe('registerScenarioEvidenceTools', () => {
 
     await handlers.get('qa_save_scenario_run_as_evidence')!({ executionIds: ['run-1', 'run-2', 'run-3'], mode: 'compare' });
     expect(fail).toHaveBeenCalledWith(expect.stringContaining('exatamente 2'));
+
+    fail.mockClear();
+    await handlers.get('qa_save_scenario_run_as_evidence')!({ executionId: 'run-1', mode: 'compare' });
+    expect(fail).toHaveBeenCalledWith(expect.stringContaining('exatamente 2'));
   });
 
   it('saves one evidence per run when mode is separate', async () => {

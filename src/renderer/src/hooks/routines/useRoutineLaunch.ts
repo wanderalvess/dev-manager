@@ -22,7 +22,8 @@ export function useRoutineLaunch(setKarafStatus: Dispatch<SetStateAction<KarafWt
             message: result.message || 'Não foi possível iniciar a rotina.',
             karafOffline: result.karafOffline,
             authFailed: result.authFailed,
-            winthorStartOffline: result.winthorStartOffline
+            winthorStartOffline: result.winthorStartOffline,
+            error: result.error
           });
           if (result.karafOffline) {
             setKarafStatus((prev) => buildKarafOfflineStatus(prev, result.message));

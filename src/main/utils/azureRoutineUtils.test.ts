@@ -39,6 +39,8 @@ describe('parseAzureRoutineCode', () => {
     expect(parseAzureRoutineCode(' pcsis2030 ')).toEqual(expected);
     expect(parseAzureRoutineCode('PCINF2030')).toEqual(expected);
     expect(parseAzureRoutineCode('pcinf2030mg')).toEqual(expected);
+    expect(parseAzureRoutineCode('PCINF2030.EXE')).toEqual(expected);
+    expect(parseAzureRoutineCode('PCINF2030MG.PC')).toEqual(expected);
     expect([...PDV_PIPELINE_NAMES]).toEqual(['PCINF2030MG', 'PCINF2030']);
   });
   it('recusa nomes sem pipeline e códigos fora de 1 a 99999', () => {

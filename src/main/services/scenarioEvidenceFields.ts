@@ -68,8 +68,12 @@ export function diffJsonFields(before: unknown, after: unknown, limit = MAX_AUTO
   flatten(before, '', left);
   flatten(after, '', right);
   const paths = [...new Set([...left.keys(), ...right.keys()])];
+  // Chave com "." ou "[" no nome não se relê pelo caminho (viraria "(ausente) → (ausente)"): fica de fora e o corpo completo mostra.
+  const readable = (path: string): boolean =>
+    (!left.has(path) || readJsonPath(before, path) === left.get(path)) && (!right.has(path) || readJsonPath(after, path) === right.get(path));
   return paths
     .filter((path) => !left.has(path) || !right.has(path) || JSON.stringify(left.get(path)) !== JSON.stringify(right.get(path)))
+    .filter(readable)
     .slice(0, limit);
 }
 

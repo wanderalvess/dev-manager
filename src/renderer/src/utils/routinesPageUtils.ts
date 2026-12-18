@@ -17,6 +17,13 @@ export interface LaunchFeedback {
   karafOffline?: boolean;
   authFailed?: boolean;
   winthorStartOffline?: boolean;
+  /** Código do erro do main (ex.: PACKAGE_NEEDS_WINTHOR_START), para esconder ações que não resolvem. */
+  error?: string;
+}
+
+/** Pacote .PC sem .EXE ao lado só abre pelo menu do WinThor: "abrir direto" falharia de novo. */
+export function canLaunchDirect(feedback: Pick<LaunchFeedback, 'error'>): boolean {
+  return feedback.error !== 'PACKAGE_NEEDS_WINTHOR_START';
 }
 
 export function buildModuleOptions(routines: RoutineItem[]): string[] {
