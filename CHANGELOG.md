@@ -4,7 +4,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
-## [Não lançado]
+## [1.106.0] - 2026-12-18
 ### Adicionado
 - **Pergunta do tempo manual na tela de início**: quando você já usou uma automação que ainda conta com o tempo padrão (deploy, backup, regressão...), a tela de início pergunta "quanto tempo você levava à mão?". Uma automação por visita, a mais usada. **Salvar** grava na hora e a economia passa a aparecer como confirmada; **Agora não** não pergunta mais sobre aquela automação. O valor continua editável em Configurações → Uso & privacidade → Meu impacto.
 - **Conexão "Somente leitura" para banco de cliente**: marque a opção no cadastro da conexão (Banco de Dados → editar conexão). O Hub passa a recusar INSERT, UPDATE, DELETE, DDL, PL/SQL, edição pela grade e restauração de backup nela, venha o comando da tela, da API REST ou do MCP. Uma config enviada inline com o mesmo host, porta e banco também fica travada. O editor SQL mostra a etiqueta **SOMENTE LEITURA**. Para garantia total, use também um usuário de banco só com SELECT.
