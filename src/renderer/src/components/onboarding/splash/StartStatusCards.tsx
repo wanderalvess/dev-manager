@@ -203,7 +203,7 @@ export const StartWeekCard: React.FC<{
       <div className="flex-1 min-h-0 flex flex-col @[34rem]:flex-row items-stretch gap-3 @[34rem]:gap-6 min-w-0">
         <div className="flex flex-row flex-wrap @[34rem]:flex-col @[34rem]:justify-end gap-x-6 gap-y-3 @[34rem]:gap-4 [@media(max-height:900px)]:gap-2 shrink-0">
           {data.usageOff ? (
-            <p className="m-0 max-w-44 text-xs text-muted-foreground">A contagem de uso está desligada (Configurações › Meu uso).</p>
+            <p className="m-0 max-w-44 text-xs text-muted-foreground">A contagem de uso está desligada (Configurações › Uso & privacidade).</p>
           ) : (
             <div>
               <p className="m-0 text-4xl [@media(max-height:900px)]:text-3xl font-extrabold tracking-tight leading-none tabular-nums">{data.week ? runs : '–'}</p>

@@ -27,6 +27,23 @@ export function needsConfirmation(row: Pick<UsageImpactRow, 'source' | 'okRuns'>
   return row.source === 'default' && row.okRuns > 0;
 }
 
+/**
+ * Automação sobre a qual perguntar "quanto tempo você levava à mão?" na tela de início (issue #13): a mais usada
+ * entre as que ainda estão no tempo padrão, sem as que a pessoa já dispensou. `null` quando não há o que perguntar.
+ */
+export function pickBaselineToAsk<T extends Pick<UsageImpactRow, 'key' | 'source' | 'okRuns'>>(
+  rows: readonly T[],
+  dismissed: readonly string[]
+): T | null {
+  const skip = new Set(dismissed);
+  let best: T | null = null;
+  for (const row of rows) {
+    if (!needsConfirmation(row) || skip.has(row.key)) continue;
+    if (!best || row.okRuns > best.okRuns) best = row;
+  }
+  return best;
+}
+
 /** Texto digitado → minutos válidos. Aceita `12`, `12,5` e `12.5`; vazio ou inválido devolve `null`. */
 export function parseMinutesInput(text: string): number | null {
   const cleaned = text.trim().replace(',', '.');
