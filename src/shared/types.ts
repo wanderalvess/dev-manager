@@ -4,6 +4,7 @@ import type { UsageReportSettings } from './usageReport';
 import type { OracleStatementMetrics } from './oracleTracerAnalysis';
 import type { IntegrationFlowDefinition, IntegrationLayerConfig } from './integrationTypes';
 import type { KnowledgeBaseSettings } from './knowledgeBaseTypes';
+import type { TerminalServer, TerminalServerGroup } from './terminalServerTypes';
 export type ServiceState = 'RUNNING' | 'STOPPED' | 'START_PENDING' | 'STOP_PENDING' | 'UNKNOWN' | 'NOT_INSTALLED';
 
 export interface ServiceStatus {
@@ -731,6 +732,16 @@ export interface AppSettings {
   azureRoutinesProject?: string;
   /** Pasta dos compilados do PDV/WinVarejo, destino da rotina 2030 (padrão: C:\Winvarejo\Compilados) */
   pdvCompiladosPath?: string;
+  /** Branch de suporte atual das rotinas (ex.: support/38.0); filtra a aba Azure. Vazia = qualquer support/* */
+  azureSupportBranch?: string;
+  /** Branch de release atual das rotinas (ex.: release/39.0); vazia = qualquer release/* */
+  azureReleaseBranch?: string;
+  /** Período em que o botão Release aparece na aba Azure (AAAA-MM-DD, inclusivo). Sem datas, o botão fica escondido. */
+  azureReleaseStart?: string;
+  azureReleaseEnd?: string;
+  /** Grupos e servidores de Terminal Server (RDP) da tela Servidores (RDP); a senha de cada servidor é criptografada em repouso */
+  terminalServerGroups?: TerminalServerGroup[];
+  terminalServers?: TerminalServer[];
   /** Fontes externas de qualidade e testes (Zephyr Scale, Zephyr Squad, Jira, Azure Test Plans) */
   qualitySources?: QualitySourceConfig[];
   /** ID da fonte de qualidade ativa */
@@ -3085,6 +3096,7 @@ export * from './usageReport';
 export * from './aiUsageTypes';
 export * from './azurePipelineTypes';
 export * from './azureRoutineTypes';
+export * from './terminalServerTypes';
 export * from './oracleTracerAnalysis';
 export * from './delphiTypes';
 export * from './gitPublishTypes';

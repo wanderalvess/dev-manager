@@ -79,3 +79,39 @@ export interface AzureRoutineInstallRequest {
   /** Build de origem (vem da release escolhida); dispensa localizar o pipeline de build pelo nome. */
   buildId?: number;
 }
+
+/** Issue do Jira, reduzida ao que a busca pela issue pai mostra. */
+export interface JiraIssueRef {
+  key: string;
+  type: string;
+  summary: string;
+  status: string;
+  url: string;
+  /** Como ela se liga à issue buscada: subtarefa (codificação, bug) ou issue vinculada. */
+  relation?: 'subtask' | 'link';
+}
+
+/** Versão citada no texto de uma issue (descrição, título ou comentário), por exemplo "#38.0.0.172". */
+export interface JiraVersionMention {
+  /** Sem o "#". */
+  version: string;
+  /** Código da rotina citado junto (PCSIS132 ou "rotina 132"), quando há um só. */
+  routine?: string;
+  issueKey: string;
+  source: 'summary' | 'description' | 'comment';
+  author?: string;
+  created?: string;
+}
+
+export interface JiraIssueVersionsResult {
+  success: boolean;
+  /** Existe uma fonte Jira ativa com token (Configurações › Integrações & Tokens). */
+  configured: boolean;
+  issue?: JiraIssueRef;
+  /** Subtarefas e issues vinculadas lidas junto com a issue. */
+  related: JiraIssueRef[];
+  /** Versões citadas, da mais recente para a mais antiga. */
+  versions: JiraVersionMention[];
+  error?: string;
+  message?: string;
+}

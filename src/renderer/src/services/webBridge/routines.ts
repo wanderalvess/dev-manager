@@ -12,6 +12,7 @@ import type {
   BatchRoutineDownloadResult,
   CcwCatalogResponse,
   AzureRoutineBuildsResult,
+  JiraIssueVersionsResult,
   AzureRoutineInstallRequest,
   KarafWtaStatusResult,
   RoutineDependenciesResult,
@@ -75,6 +76,10 @@ export function createRoutinesApi({ apiFetch, wsManager }: BridgeDeps) {
       const params = new URLSearchParams({ routine: routineCodeOrName });
       if (top) params.set('top', String(top));
       return apiFetch(`/api/routines/azure/builds?${params.toString()}`);
+    },
+
+    searchJiraIssueVersions: async (issueInput: string): Promise<JiraIssueVersionsResult> => {
+      return apiFetch(`/api/routines/jira/issue-versions?${new URLSearchParams({ issue: issueInput }).toString()}`);
     },
 
     installAzureRoutine: async (req: AzureRoutineInstallRequest): Promise<RoutineDownloadResult> => {

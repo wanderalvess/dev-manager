@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { type ReactNode } from 'react';
 import { Cloud, Loader2, Search, ShieldCheck, FolderOpen, Check } from 'lucide-react';
 import type { AzureRoutineBuildsResult, AzureRoutineRelease } from '../../../../shared/types';
+import type { AzureBranchFilterKey, AzureBranchKind } from '../../../../shared/azureBranchFilter';
+import { AzureBranchFilterBar } from './AzureBranchFilterBar';
 import { azureStageTone, formatAzureBuildDate, type AzureStageTone } from '../../utils/ccwModalUtils';
 
 const STAGE_TONE_CLASS: Record<AzureStageTone, string> = {
@@ -11,6 +13,8 @@ const STAGE_TONE_CLASS: Record<AzureStageTone, string> = {
 };
 
 interface CcwAzureTabProps {
+  /** Busca pela issue pai (bloco próprio, antes do código da rotina). */
+  issueSearch?: ReactNode;
   routineInput: string;
   onRoutineInputChange: (v: string) => void;
   version: string;
@@ -19,6 +23,15 @@ interface CcwAzureTabProps {
   backupExisting: boolean;
   onBackupExistingChange: (v: boolean) => void;
   buildsResult: AzureRoutineBuildsResult | null;
+  /** Releases e builds já filtradas pelo botão de branch escolhido. */
+  branchView: {
+    releases: AzureRoutineRelease[];
+    builds: AzureRoutineBuildsResult['builds'];
+    hiddenCount: number;
+    filters: AzureBranchKind[];
+  };
+  branchKey: AzureBranchFilterKey;
+  onBranchKeyChange: (key: AzureBranchFilterKey) => void;
   isLoadingBuilds: boolean;
   isInstalling: boolean;
   onSearch: () => void;
@@ -26,6 +39,7 @@ interface CcwAzureTabProps {
 }
 
 export const CcwAzureTab: React.FC<CcwAzureTabProps> = ({
+  issueSearch,
   routineInput,
   onRoutineInputChange,
   version,
@@ -34,13 +48,16 @@ export const CcwAzureTab: React.FC<CcwAzureTabProps> = ({
   backupExisting,
   onBackupExistingChange,
   buildsResult,
+  branchView,
+  branchKey,
+  onBranchKeyChange,
   isLoadingBuilds,
   isInstalling,
   onSearch,
   onSubmit
 }) => {
-  const builds = buildsResult?.builds ?? [];
-  const releases = buildsResult?.releases ?? [];
+  const builds = branchView.builds;
+  const releases = branchView.releases;
   const canInstall = Boolean(routineInput.trim() && version.trim()) && !isInstalling;
 
   return (
@@ -50,6 +67,8 @@ export const CcwAzureTab: React.FC<CcwAzureTabProps> = ({
         Corrente, Produção) e o download sai da build dela. Escolha uma da lista ou digite a que o desenvolvedor informou na
         issue, com ou sem o <code>#</code>. Vale para rotinas do WinThor e para a 2030 (PDV).
       </p>
+
+      {issueSearch}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="sm:col-span-2 space-y-1.5">
@@ -111,6 +130,15 @@ export const CcwAzureTab: React.FC<CcwAzureTabProps> = ({
         </div>
       )}
 
+      {buildsResult?.success && (
+        <AzureBranchFilterBar
+          value={branchKey}
+          onChange={onBranchKeyChange}
+          filters={branchView.filters}
+          hiddenCount={branchView.hiddenCount}
+        />
+      )}
+
       {buildsResult?.success && releases.length > 0 && (
         <div className="space-y-1.5">
           <span className="text-xs font-bold text-foreground">
@@ -169,7 +197,11 @@ export const CcwAzureTab: React.FC<CcwAzureTabProps> = ({
             Builds do pipeline {buildsResult.pipelineName} ({builds.length})
           </span>
           {builds.length === 0 ? (
-            <p className="text-2xs text-muted-foreground">{buildsResult.message || 'Nenhuma build concluída com sucesso.'}</p>
+            <p className="text-2xs text-muted-foreground">
+              {branchView.hiddenCount > 0
+                ? 'Nenhuma build nas branches escolhidas. Use "Mostrar todas as branches" para ver as demais.'
+                : buildsResult.message || 'Nenhuma build concluída com sucesso.'}
+            </p>
           ) : (
             <ul className="max-h-48 overflow-y-auto rounded-xl border border-border divide-y divide-border/60">
               {builds.map((b) => {

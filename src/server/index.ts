@@ -27,6 +27,8 @@ import { InfrEnvCheckService } from '../main/services/infr/InfrEnvCheckService';
 import { InfrDiagnosticService } from '../main/services/infr/InfrDiagnosticService';
 import { WeatherService } from '../main/services/WeatherService';
 import { JiraTodayService } from '../main/services/JiraTodayService';
+import { JiraIssueVersionsService } from '../main/services/routines/JiraIssueVersionsService';
+import { TerminalServerService } from '../main/services/TerminalServerService';
 import { InfrOriginCheckService } from '../main/services/infr/InfrOriginCheckService';
 import { InfrFirstStepsService } from '../main/services/infr/InfrFirstStepsService';
 import { InfrFirstStepsActions } from '../main/services/infr/InfrFirstStepsActions';
@@ -708,6 +710,22 @@ app.get('/api/routines/azure/builds', async (req, res) => {
   const top = Number(req.query.top) || undefined;
   res.json(await routinesService.listAzureRoutineBuilds(routine, top));
 });
+
+// Busca pela issue pai no Jira (versões citadas na issue e nas subtarefas), com a fonte Jira das Configurações
+const jiraIssueVersionsService = new JiraIssueVersionsService(() => configService.getSettings());
+app.get('/api/routines/jira/issue-versions', async (req, res) => {
+  const issue = typeof req.query.issue === 'string' ? req.query.issue : '';
+  res.json(await jiraIssueVersionsService.search(issue));
+});
+
+// Servidores de Terminal Server (RDP): abrir o mstsc só faz sentido quando o servidor roda no Windows do usuário
+const terminalServerService = new TerminalServerService(configService);
+app.get('/api/terminal-servers', (_req, res) => res.json(terminalServerService.getState()));
+app.post('/api/terminal-servers/servers', (req, res) => res.json(terminalServerService.saveServer(req.body ?? {})));
+app.delete('/api/terminal-servers/servers/:id', (req, res) => res.json(terminalServerService.deleteServer(req.params.id)));
+app.post('/api/terminal-servers/servers/:id/connect', async (req, res) => res.json(await terminalServerService.connect(req.params.id)));
+app.post('/api/terminal-servers/groups', (req, res) => res.json(terminalServerService.saveGroup(req.body ?? { name: '' })));
+app.delete('/api/terminal-servers/groups/:id', (req, res) => res.json(terminalServerService.deleteGroup(req.params.id)));
 
 app.post('/api/routines/azure/install', async (req, res) => {
   const { routineCodeOrName, version, backupExisting, buildId } = req.body || {};

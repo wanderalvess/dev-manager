@@ -21,6 +21,7 @@ import {
   FlaskConical,
   Globe,
   Route,
+  Monitor,
   LucideIcon
 } from 'lucide-react';
 
@@ -74,6 +75,13 @@ export const NAV_THEME_GROUPS: NavThemeGroup[] = [
         shortLabel: 'WinThor',
         icon: Network,
         description: 'Stack WinThor (Oracle XE, WTA, WSH), distros WSL2, snapshots e bootstrap INFR'
+      },
+      {
+        id: 'terminal-servers',
+        label: 'Servidores (RDP)',
+        shortLabel: 'Servidores',
+        icon: Monitor,
+        description: 'Terminal Server em grupos, com login salvo, abertos com um clique'
       },
       {
         id: 'routines',

@@ -1,0 +1,51 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { TerminalServer, TerminalServerSaveResult, TerminalServersState } from '../../../../shared/types';
+import { showToast } from '../../components/ToastHost';
+
+const EMPTY: TerminalServersState = { groups: [], servers: [] };
+
+/** Estado e ações da tela Servidores (RDP): lista, grupos, salvar, apagar e conectar. */
+export function useTerminalServers() {
+  const [state, setState] = useState<TerminalServersState>(EMPTY);
+  const [loading, setLoading] = useState(true);
+  const [connectingId, setConnectingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    window.electronAPI
+      .getTerminalServers()
+      .then(setState)
+      .catch(() => showToast('Não consegui carregar os servidores.', 'error'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  /** Aplica a lista nova devolvida pelo serviço; em erro, avisa e deixa a lista como estava. */
+  const apply = useCallback((res: TerminalServerSaveResult): boolean => {
+    if (!res.success) {
+      showToast(res.error || 'Não foi possível salvar.', 'error');
+      return false;
+    }
+    if (res.state) setState(res.state);
+    return true;
+  }, []);
+
+  const saveServer = async (server: Partial<TerminalServer>) => apply(await window.electronAPI.saveTerminalServer(server));
+  const deleteServer = async (id: string) => apply(await window.electronAPI.deleteTerminalServer(id));
+  const saveGroup = async (group: { id?: string; name: string }) => apply(await window.electronAPI.saveTerminalServerGroup(group));
+  const deleteGroup = async (id: string) => apply(await window.electronAPI.deleteTerminalServerGroup(id));
+
+  const connect = async (server: TerminalServer) => {
+    if (connectingId) return;
+    setConnectingId(server.id);
+    try {
+      const res = await window.electronAPI.connectTerminalServer(server.id);
+      if (res.success) showToast(res.message || `Abrindo ${server.name}.`, 'success');
+      else showToast(res.error || 'Não consegui abrir o Terminal Server.', 'error');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Não consegui abrir o Terminal Server.', 'error');
+    } finally {
+      setConnectingId(null);
+    }
+  };
+
+  return { ...state, loading, connectingId, saveServer, deleteServer, saveGroup, deleteGroup, connect };
+}

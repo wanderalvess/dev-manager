@@ -58,5 +58,27 @@ builds de pipelines no Azure DevOps e queria baixá-las de lá, pela versão inf
 
 ## Fora do escopo
 
-- Ler a **issue** (work item) para descobrir a versão sozinho: hoje a pessoa escolhe na lista ou digita a versão.
+- Descobrir a versão sozinho pela issue **na hora de instalar**: a pessoa ainda escolhe a versão (ver a busca pela issue pai abaixo).
 - Atualização em lote pelo Azure e comparação "instalada × liberada" nos cartões de rotina.
+
+## Busca pela issue pai, no Jira (2026-12-20)
+
+**Estado: implementado, não validado contra o Jira real.** A issue é do **Jira** (a mesma instância da Documentação e da
+tela de início), não do Azure Boards. O campo **Buscar pela issue pai (Jira)** da aba Azure lê a issue e lista as versões
+que o time cita nela. Uma primeira versão leu o Azure Boards por engano e foi descartada.
+
+- Tudo é registrado na issue pai, e as subtarefas de codificação e de bug são filhas dela. A busca lê a issue
+  (`/rest/api/2/issue/<chave>`), as **subtarefas** (`fields.subtasks`) e as **issues vinculadas** (`issuelinks`), até 50, com
+  uma só consulta JQL `key in (...)` (as chaves são validadas antes de entrar na JQL).
+- **Premissa a conferir:** a versão não é um campo do Jira, é **texto**: o time cita `#38.0.0.172` no título, na descrição ou
+  num comentário (a mesma convenção do download pelo Azure, que aceita o `#`). O Hub varre esses textos. Com `#` vale
+  qualquer número de quatro partes; sem ele, só ciclo de 20 a 99 no primeiro número, para não confundir com IP ou
+  versão de biblioteca. Se o time passar a registrar a versão num campo próprio (ex.: Fix Version ou campo
+  personalizado), o ponto de troca é [JiraIssueVersionsService.ts](../../src/main/services/routines/JiraIssueVersionsService.ts).
+- **Rotina:** vai junto quando a linha cita uma só (`PCSIS132` ou `rotina 132`); sem citação na linha vale a única do texto e,
+  por fim, a única da issue inteira. Com duas ou mais, fica em branco e a pessoa digita o código.
+- Reaproveita a fonte Jira ativa com token (`resolveJiraSources` + `pickJiraSource`) e, no Electron, o `net.fetch` (proxy e CA
+  do Windows), como o Jira da tela de início. O token vai só no cabeçalho `Authorization`.
+- Escolher uma versão preenche a rotina (se a issue disse qual) e a versão; a instalação segue o fluxo normal pelo pipeline do
+  Azure, que continua exigindo a versão exata.
+- Fora do corte: tool MCP, netos da issue (subtarefa de subtarefa) e leitura de Fix Version ou de campo personalizado.

@@ -17,6 +17,12 @@ import {
   sanitizeIntegrationCredentials
 } from '../utils/integrationCredentialsSecrets';
 import {
+  decryptTerminalServers,
+  encryptTerminalServers,
+  preserveTerminalServerPasswords,
+  sanitizeTerminalServers
+} from '../utils/terminalServersSecrets';
+import {
   AppSettings,
   PathStatusInfo,
   MonitoredPortConfig,
@@ -444,6 +450,7 @@ export class ConfigService {
       if (qs.apiToken) qs.apiToken = decryptSecret(qs.apiToken, dir)!;
     });
     settings.integrationCredentials = decryptIntegrationCredentials(settings.integrationCredentials, dir);
+    settings.terminalServers = decryptTerminalServers(settings.terminalServers, dir);
     decryptIntegrationLayersInPlace(settings.integrationLayers, dir);
   }
 
@@ -483,6 +490,7 @@ export class ConfigService {
       qs.apiToken ? { ...qs, apiToken: encryptSecret(qs.apiToken, dir)! } : qs
     );
     clone.integrationCredentials = encryptIntegrationCredentials(clone.integrationCredentials, dir);
+    clone.terminalServers = encryptTerminalServers(clone.terminalServers, dir);
     clone.integrationLayers = encryptIntegrationLayersForDisk(clone.integrationLayers, dir);
     return clone;
   }
@@ -626,6 +634,9 @@ export class ConfigService {
         const destinationChanged = !!existing && !!s.baseUrl && s.baseUrl !== existing.baseUrl;
         return { ...s, authToken: s.authToken || (destinationChanged ? '' : existing?.authToken || '') };
       });
+    }
+    if (Array.isArray(merged.terminalServers)) {
+      merged.terminalServers = preserveTerminalServerPasswords(merged.terminalServers, current.terminalServers);
     }
     if (merged.integrationCredentials) {
       merged.integrationCredentials = preserveIntegrationCredentials(merged.integrationCredentials, current.integrationCredentials);
@@ -775,6 +786,7 @@ export class ConfigService {
       }));
     }
     sanitized.integrationCredentials = sanitizeIntegrationCredentials(sanitized.integrationCredentials);
+    sanitized.terminalServers = sanitizeTerminalServers(sanitized.terminalServers);
     if (sanitized.llmProviders) {
       sanitized.llmProviders = sanitized.llmProviders.map((p) => ({
         ...p,
@@ -948,6 +960,10 @@ export class ConfigService {
       if (typeof parsed.azureRoutinesOrg === 'string') merged.azureRoutinesOrg = parsed.azureRoutinesOrg;
       if (typeof parsed.azureRoutinesProject === 'string') merged.azureRoutinesProject = parsed.azureRoutinesProject;
       if (typeof parsed.pdvCompiladosPath === 'string') merged.pdvCompiladosPath = parsed.pdvCompiladosPath;
+      if (typeof parsed.azureSupportBranch === 'string') merged.azureSupportBranch = parsed.azureSupportBranch;
+      if (typeof parsed.azureReleaseBranch === 'string') merged.azureReleaseBranch = parsed.azureReleaseBranch;
+      if (typeof parsed.azureReleaseStart === 'string') merged.azureReleaseStart = parsed.azureReleaseStart;
+      if (typeof parsed.azureReleaseEnd === 'string') merged.azureReleaseEnd = parsed.azureReleaseEnd;
 
       if (parsed.integrationCredentials && typeof parsed.integrationCredentials === 'object') {
         merged.integrationCredentials = preserveIntegrationCredentials(parsed.integrationCredentials, current.integrationCredentials);

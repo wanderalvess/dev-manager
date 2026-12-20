@@ -11,6 +11,7 @@ import { createLocalWinthorApi } from './webBridge/localWinthor';
 import { createDeployApi } from './webBridge/deploy';
 import { createGitApi } from './webBridge/git';
 import { createRoutinesApi } from './webBridge/routines';
+import { createTerminalServersApi } from './webBridge/terminalServers';
 import { createDocsApi } from './webBridge/docs';
 import { createSettingsApi } from './webBridge/settings';
 import { createFeedbackApi } from './webBridge/feedback';
@@ -62,6 +63,7 @@ export function initApiBridge() {
     ...createDeployApi(deps),
     ...createGitApi(deps),
     ...createRoutinesApi(deps),
+    ...createTerminalServersApi(deps),
     ...createDocsApi(deps),
     ...createSettingsApi(deps),
     ...createFeedbackApi(deps),

@@ -23,8 +23,8 @@ com CI verde.
 
 Olhe a seção `## [Não lançado]` do [CHANGELOG.md](../CHANGELOG.md):
 
-- Só `### Corrigido` / ajustes → **PATCH** (1.105.2 → 1.105.3)
-- Tem `### Adicionado` → **MINOR** (1.105.2 → 1.106.0)
+- Só `### Corrigido` / ajustes → **PATCH** (1.106.0 → 1.106.1)
+- Tem `### Adicionado` → **MINOR** (1.106.0 → 1.107.0)
 - Quebra compatibilidade → **MAJOR** (combine antes com o mantenedor)
 
 ## 2. Branch de release
@@ -32,13 +32,13 @@ Olhe a seção `## [Não lançado]` do [CHANGELOG.md](../CHANGELOG.md):
 ```powershell
 git switch main
 git pull
-git switch -c release/1.106.0
+git switch -c release/1.107.0
 ```
 
 ## 3. Subir a versão
 
 ```powershell
-npm version 1.106.0 --no-git-tag-version
+npm version 1.107.0 --no-git-tag-version
 ```
 
 Isso muda só a versão do app no `package.json` e nas duas entradas da raiz do `package-lock.json`.
@@ -49,7 +49,7 @@ O `--no-git-tag-version` é obrigatório: a tag é criada depois, no commit da `
 
 | Arquivo | O que mudar |
 | :--- | :--- |
-| `CHANGELOG.md` | `## [Não lançado]` vira `## [1.106.0] - AAAA-MM-DD` (data de hoje). Crie um `## [Não lançado]` vazio acima, se preferir |
+| `CHANGELOG.md` | `## [Não lançado]` vira `## [1.107.0] - AAAA-MM-DD` (data de hoje). Crie um `## [Não lançado]` vazio acima, se preferir |
 | `src/mcp/index.ts` | 2 fallbacks `'X.Y.Z'` perto do topo (usados quando o MCP não acha o `package.json`) |
 | `src/renderer/src/components/help/helpData.tsx` | 3 fallbacks `appInfo?.appVersion \|\| 'X.Y.Z'` |
 | `docs/MCP_TOOLS.md` | Se entrou ou mudou tool MCP: contagem total e entrada da tool |
@@ -57,7 +57,7 @@ O `--no-git-tag-version` é obrigatório: a tag é criada depois, no commit da `
 Para conferir que nada ficou para trás (troque pela versão anterior):
 
 ```powershell
-git grep -n "1.105.2" -- src docs package.json
+git grep -n "1.106.0" -- src docs package.json
 ```
 
 O único resultado aceitável é histórico (CHANGELOG, decisões). Releia a seção nova do CHANGELOG como usuário:
@@ -85,9 +85,9 @@ Commit e PR:
 
 ```powershell
 git add package.json package-lock.json CHANGELOG.md src/mcp/index.ts src/renderer/src/components/help/helpData.tsx docs/MCP_TOOLS.md
-git commit -m "chore(release): 1.106.0"
-git push -u origin release/1.106.0
-gh pr create --base main --title "chore(release): 1.106.0" --body "Fecha a versão 1.106.0. Notas: seção [1.106.0] do CHANGELOG."
+git commit -m "chore(release): 1.107.0"
+git push -u origin release/1.107.0
+gh pr create --base main --title "chore(release): 1.107.0" --body "Fecha a versão 1.107.0. Notas: seção [1.107.0] do CHANGELOG."
 ```
 
 > Versão pequena de uma pessoa só (um fix urgente) pode subir a versão no próprio PR do fix, como já foi feito
@@ -100,8 +100,8 @@ Com o CI verde e o PR aprovado, faça o merge. Depois, **a partir da `main` atua
 ```powershell
 git switch main
 git pull
-git tag -a v1.106.0 -m "v1.106.0"
-git push origin v1.106.0
+git tag -a v1.107.0 -m "v1.107.0"
+git push origin v1.107.0
 ```
 
 A tag tem de estar num commit que já está na `main`; o workflow recusa outra coisa.
@@ -128,7 +128,7 @@ gh run watch
 ## 8. Conferir a release
 
 ```powershell
-gh release view v1.106.0
+gh release view v1.107.0
 ```
 
 Tem de ter: os 4 arquivos acima, não estar como rascunho e estar marcada como **Latest**. Depois, num Hub
@@ -142,11 +142,11 @@ instalado da versão anterior, **Ajuda → Sobre → Verificar atualização** d
 tag e crie de novo no commit certo:
 
 ```powershell
-git push origin :refs/tags/v1.106.0
-git tag -d v1.106.0
+git push origin :refs/tags/v1.107.0
+git tag -d v1.107.0
 git switch main; git pull
-git tag -a v1.106.0 -m "v1.106.0"
-git push origin v1.106.0
+git tag -a v1.107.0 -m "v1.107.0"
+git push origin v1.107.0
 ```
 
 Só faça isso **antes** de a release ser publicada. Versão já publicada não é reaproveitada: corrija e lance a
@@ -156,7 +156,7 @@ próxima PATCH.
 `gh` autenticado e no commit da tag):
 
 ```powershell
-git switch --detach v1.106.0
+git switch --detach v1.107.0
 npm ci --onnxruntime-node-install-cuda=skip
 npm run build:electron
 git restore build/installerHeader.bmp build/installerSidebar.bmp
