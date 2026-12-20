@@ -1,6 +1,8 @@
 import React from 'react';
-import { GitBranch, HardDrive, KeyRound, FolderOpen, Cloud } from 'lucide-react';
+import { GitBranch, HardDrive, FolderOpen, Cloud } from 'lucide-react';
 import { AppSettings } from '../../../../../shared/types';
+import { AzureTokenCard } from '../azure/AzureTokenCard';
+import { AzureRoutineBranchesFields } from '../azure/AzureRoutineBranchesFields';
 
 interface AzureTabProps {
   settings: AppSettings;
@@ -9,7 +11,11 @@ interface AzureTabProps {
   onGoToDirs?: () => void;
 }
 
-const PRESET_BRANCHES = ['develop', 'master', 'main', 'release/37.0', 'release/38.0'];
+/** Atalhos de branch do PR: as fixas e as que a pessoa configurou (suporte e release atuais). */
+function presetBranches(settings: AppSettings): string[] {
+  const configured = [settings.azureSupportBranch, settings.azureReleaseBranch].map((b) => (b || '').trim()).filter(Boolean);
+  return Array.from(new Set(['develop', 'master', 'main', ...configured]));
+}
 
 export const AzureTab: React.FC<AzureTabProps> = ({
   settings,
@@ -20,6 +26,7 @@ export const AzureTab: React.FC<AzureTabProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1" id="field-azure">
       <div className="lg:col-span-12 space-y-4 flex flex-col">
+        <AzureTokenCard settings={settings} setSettings={setSettings} />
         <div className="cockpit-panel rounded-xl p-5 space-y-4 border border-border">
           <div className="flex items-center justify-between pb-1 border-b border-border/60">
             <div>
@@ -27,7 +34,7 @@ export const AzureTab: React.FC<AzureTabProps> = ({
                 <GitBranch className="w-4 h-4 text-info" /> Configurações do Git & Azure DevOps
               </h3>
               <p className="text-2xs text-muted-foreground mt-0.5">
-                Parâmetros para criação automatizada de Pull Requests e rastreamento de repositórios.
+                Parâmetros para criação automatizada de Pull Requests e rastreamento de repositórios. O token fica no cartão acima.
               </p>
             </div>
             <span className="text-2xs bg-info/10 text-info px-2 py-0.5 rounded font-mono font-bold">
@@ -52,7 +59,7 @@ export const AzureTab: React.FC<AzureTabProps> = ({
                   className="flex-1 min-w-[200px] bg-card border border-border rounded-xl px-3 py-2 text-foreground font-mono focus:outline-hidden focus:border-primary"
                   placeholder="develop"
                 />
-                {PRESET_BRANCHES.map((br) => (
+                {presetBranches(settings).map((br) => (
                   <button
                     key={br}
                     type="button"
@@ -92,32 +99,6 @@ export const AzureTab: React.FC<AzureTabProps> = ({
                     </button>
                   </>
                 )}
-              </p>
-            </div>
-
-            {/* Token de Acesso Pessoal (PAT) do Azure DevOps */}
-            <div className="space-y-1.5 pt-2 border-t border-border/60">
-              <div className="flex items-center justify-between">
-                <label htmlFor="azure-tab-3"
-                  className="font-bold text-foreground flex items-center gap-1.5"
-                  title="Personal Access Token (PAT) do Azure DevOps para consulta de Work Items e criação de branches baseadas em tarefas."
-                >
-                  <KeyRound className="w-3.5 h-3.5 text-info" />
-                  Personal Access Token (PAT) do Azure DevOps:
-                </label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <input id="azure-tab-3"
-                  type="password"
-                  value={settings.azureDevOpsToken || ''}
-                  onChange={(e) => setSettings({ ...settings, azureDevOpsToken: e.target.value })}
-                  className="flex-1 bg-card border border-input hover:border-info/50 rounded-[10px] px-3 py-2.5 text-foreground font-mono text-sm focus:outline-hidden focus:border-info transition-colors shadow-xs"
-                  placeholder="Cole seu Personal Access Token do Azure DevOps (leitura de Work Items)"
-                />
-              </div>
-              <p className="text-2xs text-muted-foreground">
-                Utilizado pelo Hub Git para consultar Work Items e sugerir branches padronizadas com título e slug automáticos.
-                Para baixar artefatos de pipeline, o token também precisa do escopo <code>Build (Read)</code>.
               </p>
             </div>
 
@@ -177,9 +158,10 @@ export const AzureTab: React.FC<AzureTabProps> = ({
                   placeholder="Padrão: C:\Winvarejo\Compilados"
                 />
               </div>
+              <AzureRoutineBranchesFields settings={settings} setSettings={setSettings} />
               <p className="text-2xs text-muted-foreground">
                 Na aba <strong>Azure</strong> das Rotinas, o Hub lista as <strong>releases</strong> liberadas (estágios da CCW) e as builds do pipeline <code>PCSIS&lt;código&gt;</code> (PDV: <code>PCINF2030MG</code>) e instala a escolhida.
-                Usa o mesmo PAT acima: escopo <code>Build (Read)</code> e, para ver as releases, também <code>Release (Read)</code>. A organização e o projeto só precisam mudar se não forem os padrões.
+                Usa o mesmo token do cartão acima: escopo <code>Build (Read)</code> e, para ver as releases, também <code>Release (Read)</code>. A organização e o projeto só precisam mudar se não forem os padrões.
               </p>
             </div>
           </div>

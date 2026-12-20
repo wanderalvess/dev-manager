@@ -948,6 +948,10 @@ export class ConfigService {
       if (typeof parsed.azureRoutinesOrg === 'string') merged.azureRoutinesOrg = parsed.azureRoutinesOrg;
       if (typeof parsed.azureRoutinesProject === 'string') merged.azureRoutinesProject = parsed.azureRoutinesProject;
       if (typeof parsed.pdvCompiladosPath === 'string') merged.pdvCompiladosPath = parsed.pdvCompiladosPath;
+      if (typeof parsed.azureSupportBranch === 'string') merged.azureSupportBranch = parsed.azureSupportBranch;
+      if (typeof parsed.azureReleaseBranch === 'string') merged.azureReleaseBranch = parsed.azureReleaseBranch;
+      if (typeof parsed.azureReleaseStart === 'string') merged.azureReleaseStart = parsed.azureReleaseStart;
+      if (typeof parsed.azureReleaseEnd === 'string') merged.azureReleaseEnd = parsed.azureReleaseEnd;
 
       if (parsed.integrationCredentials && typeof parsed.integrationCredentials === 'object') {
         merged.integrationCredentials = preserveIntegrationCredentials(parsed.integrationCredentials, current.integrationCredentials);

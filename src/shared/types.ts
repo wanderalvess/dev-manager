@@ -731,6 +731,13 @@ export interface AppSettings {
   azureRoutinesProject?: string;
   /** Pasta dos compilados do PDV/WinVarejo, destino da rotina 2030 (padrão: C:\Winvarejo\Compilados) */
   pdvCompiladosPath?: string;
+  /** Branch de suporte atual das rotinas (ex.: support/38.0); filtra a aba Azure. Vazia = qualquer support/* */
+  azureSupportBranch?: string;
+  /** Branch de release atual das rotinas (ex.: release/39.0); vazia = qualquer release/* */
+  azureReleaseBranch?: string;
+  /** Período em que o botão Release aparece na aba Azure (AAAA-MM-DD, inclusivo). Sem datas, o botão fica escondido. */
+  azureReleaseStart?: string;
+  azureReleaseEnd?: string;
   /** Fontes externas de qualidade e testes (Zephyr Scale, Zephyr Squad, Jira, Azure Test Plans) */
   qualitySources?: QualitySourceConfig[];
   /** ID da fonte de qualidade ativa */

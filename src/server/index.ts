@@ -27,6 +27,7 @@ import { InfrEnvCheckService } from '../main/services/infr/InfrEnvCheckService';
 import { InfrDiagnosticService } from '../main/services/infr/InfrDiagnosticService';
 import { WeatherService } from '../main/services/WeatherService';
 import { JiraTodayService } from '../main/services/JiraTodayService';
+import { JiraIssueVersionsService } from '../main/services/routines/JiraIssueVersionsService';
 import { InfrOriginCheckService } from '../main/services/infr/InfrOriginCheckService';
 import { InfrFirstStepsService } from '../main/services/infr/InfrFirstStepsService';
 import { InfrFirstStepsActions } from '../main/services/infr/InfrFirstStepsActions';
@@ -707,6 +708,13 @@ app.get('/api/routines/azure/builds', async (req, res) => {
   const routine = typeof req.query.routine === 'string' ? req.query.routine : '';
   const top = Number(req.query.top) || undefined;
   res.json(await routinesService.listAzureRoutineBuilds(routine, top));
+});
+
+// Busca pela issue pai no Jira (versões citadas na issue e nas subtarefas), com a fonte Jira das Configurações
+const jiraIssueVersionsService = new JiraIssueVersionsService(() => configService.getSettings());
+app.get('/api/routines/jira/issue-versions', async (req, res) => {
+  const issue = typeof req.query.issue === 'string' ? req.query.issue : '';
+  res.json(await jiraIssueVersionsService.search(issue));
 });
 
 app.post('/api/routines/azure/install', async (req, res) => {

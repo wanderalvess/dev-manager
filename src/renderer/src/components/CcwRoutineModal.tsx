@@ -11,6 +11,7 @@ import { CcwModalTabs } from './ccw/CcwModalTabs';
 import { CcwFeedbackAlerts } from './ccw/CcwFeedbackAlerts';
 import { CcwDownloadTab } from './ccw/CcwDownloadTab';
 import { CcwAzureTab } from './ccw/CcwAzureTab';
+import { JiraIssueSearch } from './ccw/JiraIssueSearch';
 import { CcwLocalFileTab } from './ccw/CcwLocalFileTab';
 import { CcwCatalogTab } from './ccw/CcwCatalogTab';
 import { CcwRollbackTab } from './ccw/CcwRollbackTab';
@@ -129,6 +130,17 @@ export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({
 
         {activeTab === 'azure' && (
           <CcwAzureTab
+            issueSearch={
+              <JiraIssueSearch
+                issueInput={azure.issueSearch.issueInput}
+                onIssueInputChange={azure.issueSearch.setIssueInput}
+                onSearch={azure.issueSearch.search}
+                result={azure.issueSearch.result}
+                isLoading={azure.issueSearch.isLoading}
+                onPickVersion={azure.pickIssueVersion}
+                selectedVersion={azure.version}
+              />
+            }
             routineInput={azure.routineInput}
             onRoutineInputChange={azure.setRoutineInput}
             version={azure.version}
@@ -137,6 +149,9 @@ export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({
             backupExisting={azure.backupExisting}
             onBackupExistingChange={azure.setBackupExisting}
             buildsResult={azure.buildsResult}
+            branchView={azure.branchView}
+            branchKey={azure.branchKey}
+            onBranchKeyChange={azure.setBranchKey}
             isLoadingBuilds={azure.isLoadingBuilds}
             isInstalling={azure.isInstalling}
             onSearch={azure.searchBuilds}

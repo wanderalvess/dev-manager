@@ -1,5 +1,15 @@
-import React, { useCallback, useRef, useState } from 'react';
-import type { AzureRoutineBuildsResult, AzureRoutineRelease, RoutineDownloadResult } from '../../../../shared/types';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { JiraVersionMention, AzureRoutineBuildsResult, AzureRoutineRelease, RoutineDownloadResult } from '../../../../shared/types';
+import { useJiraIssueSearch } from './useJiraIssueSearch';
+import {
+  availableBranchFilters,
+  filterByBranch,
+  type AzureBranchConfig,
+  type AzureBranchFilterKey
+} from '../../../../shared/azureBranchFilter';
+
+// Teto da API de builds do Azure; o filtro de branch roda depois, então pedir mais evita que build de dev esconda as de master
+const AZURE_LIST_LIMIT = 50;
 
 interface UseAzureRoutineInstallParams {
   onSuccess: () => void;
@@ -19,6 +29,36 @@ export function useAzureRoutineInstall({ onSuccess, setResult, setErrorMsg }: Us
   const [isInstalling, setIsInstalling] = useState(false);
   // Número da busca em andamento: trocar a rotina invalida a resposta que ainda não chegou
   const searchSeq = useRef(0);
+  // Branches que interessam (Configurações → Azure) e o botão de filtro escolhido
+  const [branchConfig, setBranchConfig] = useState<AzureBranchConfig>({});
+  const [branchKey, setBranchKey] = useState<AzureBranchFilterKey>('all');
+
+  useEffect(() => {
+    window.electronAPI
+      ?.getSettings?.()
+      .then((s) =>
+        setBranchConfig({
+          supportBranch: s?.azureSupportBranch,
+          releaseBranch: s?.azureReleaseBranch,
+          releaseStart: s?.azureReleaseStart,
+          releaseEnd: s?.azureReleaseEnd
+        })
+      )
+      .catch(() => undefined);
+  }, []);
+
+  const branchView = useMemo(() => {
+    const allReleases = buildsResult?.releases ?? [];
+    const allBuilds = buildsResult?.builds ?? [];
+    const releases = filterByBranch(allReleases, (r) => r.branch, branchKey, branchConfig);
+    const builds = filterByBranch(allBuilds, (b) => b.sourceBranch, branchKey, branchConfig);
+    return {
+      releases,
+      builds,
+      hiddenCount: allReleases.length - releases.length + (allBuilds.length - builds.length),
+      filters: availableBranchFilters(branchConfig)
+    };
+  }, [buildsResult, branchKey, branchConfig]);
 
   // Identidade estável: o modal usa esta função nas dependências de um useEffect
   const changeRoutine = useCallback((value: string) => {
@@ -36,6 +76,15 @@ export function useAzureRoutineInstall({ onSuccess, setResult, setErrorMsg }: Us
     setBuildId(undefined);
   };
 
+  const issueSearch = useJiraIssueSearch();
+
+  /** Versão citada na issue: se ela diz a rotina, preenche também o código; senão vale o que já está digitado. */
+  const pickIssueVersion = (m: JiraVersionMention) => {
+    if (m.routine) changeRoutine(m.routine);
+    setVersion(m.version);
+    setBuildId(undefined);
+  };
+
   const selectRelease = (release: AzureRoutineRelease) => {
     setVersion(release.version);
     setBuildId(release.buildId);
@@ -50,14 +99,16 @@ export function useAzureRoutineInstall({ onSuccess, setResult, setErrorMsg }: Us
     setResult(null);
     setBuildsResult(null);
     try {
-      const res = await window.electronAPI.listAzureRoutineBuilds(routine, 30);
+      const res = await window.electronAPI.listAzureRoutineBuilds(routine, AZURE_LIST_LIMIT);
       if (seq !== searchSeq.current) return;
       setBuildsResult(res);
       if (!res.success) setErrorMsg(res.message || res.error || 'Falha ao consultar o Azure DevOps.');
       else if (!version.trim()) {
-        const firstRelease = res.releases?.[0];
+        // A sugestão inicial respeita o filtro de branch: não adianta sugerir uma versão que a lista esconde
+        const firstRelease = filterByBranch(res.releases ?? [], (r) => r.branch, branchKey, branchConfig)[0];
+        const firstBuild = filterByBranch(res.builds, (b) => b.sourceBranch, branchKey, branchConfig)[0];
         if (firstRelease) selectRelease(firstRelease);
-        else if (res.builds.length > 0) setVersion(res.builds[0].version);
+        else if (firstBuild) setVersion(firstBuild.version);
       }
     } catch (err: any) {
       if (seq === searchSeq.current) setErrorMsg(err?.message || 'Erro inesperado ao consultar o Azure DevOps.');
@@ -101,6 +152,11 @@ export function useAzureRoutineInstall({ onSuccess, setResult, setErrorMsg }: Us
     backupExisting,
     setBackupExisting,
     buildsResult,
+    issueSearch,
+    pickIssueVersion,
+    branchKey,
+    setBranchKey,
+    branchView,
     isLoadingBuilds,
     isInstalling,
     searchBuilds,

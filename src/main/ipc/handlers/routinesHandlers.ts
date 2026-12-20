@@ -1,11 +1,17 @@
-import { ipcMain } from 'electron';
+import { ipcMain, net } from 'electron';
 import { RoutineDownloadRequest, BatchRoutineDownloadRequest, AzureRoutineInstallRequest } from '../../../shared/types';
 import { safeSend } from '../../utils/ipcSend';
 import type { IpcContext } from '../ipcContext';
+import { JiraIssueVersionsService } from '../../services/routines/JiraIssueVersionsService';
 
 /** Catálogo e lançador de rotinas. Canais: routines:* */
 export function registerRoutinesHandlers(ctx: IpcContext): void {
   const { mainWindow, routinesService, configService } = ctx;
+  // Pelo `net.fetch` (proxy e CA da empresa do Windows), como o Jira da tela de início
+  const jiraIssueVersions = new JiraIssueVersionsService(
+    () => configService.getSettings(),
+    ((input: string, init?: RequestInit) => net.fetch(input, init)) as typeof fetch
+  );
 
   ipcMain.handle('routines:list', async () => {
     return routinesService.listRoutines();
@@ -41,6 +47,10 @@ export function registerRoutinesHandlers(ctx: IpcContext): void {
 
   ipcMain.handle('routines:azure-list-builds', async (_, routineCodeOrName: string, top?: number) => {
     return routinesService.listAzureRoutineBuilds(routineCodeOrName, top);
+  });
+
+  ipcMain.handle('routines:jira-issue-versions', async (_, issueInput: string) => {
+    return jiraIssueVersions.search(String(issueInput ?? ''));
   });
 
   ipcMain.handle('routines:azure-install', async (_, req: AzureRoutineInstallRequest) => {

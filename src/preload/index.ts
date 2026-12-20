@@ -64,6 +64,7 @@ import type {
   AzurePipelineTarget,
   AzureListBuildsOptions,
   AzureRoutineBuildsResult,
+  JiraIssueVersionsResult,
   AzureRoutineInstallRequest,
   AzureListBuildsResult,
   AzureListArtifactsResult,
@@ -507,6 +508,8 @@ const electronAPI = {
     ipcRenderer.invoke('routines:download-ccw', req),
   listAzureRoutineBuilds: (routineCodeOrName: string, top?: number): Promise<AzureRoutineBuildsResult> =>
     ipcRenderer.invoke('routines:azure-list-builds', routineCodeOrName, top),
+  searchJiraIssueVersions: (issueInput: string): Promise<JiraIssueVersionsResult> =>
+    ipcRenderer.invoke('routines:jira-issue-versions', issueInput),
   installAzureRoutine: (req: AzureRoutineInstallRequest): Promise<RoutineDownloadResult> =>
     ipcRenderer.invoke('routines:azure-install', req),
   installLocalRoutineFile: (
