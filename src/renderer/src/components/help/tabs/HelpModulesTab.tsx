@@ -15,6 +15,7 @@ import { QualityModuleCard } from '../modules/QualityModuleCard';
 import { HttpClientModuleCard } from '../modules/HttpClientModuleCard';
 import { IntegrationsModuleCard } from '../modules/IntegrationsModuleCard';
 import { IntegrationTraceModuleCard } from '../modules/IntegrationTraceModuleCard';
+import { TerminalServersModuleCard } from '../modules/TerminalServersModuleCard';
 
 interface HelpModulesTabProps {
   debugPort: number;
@@ -36,6 +37,7 @@ export const HelpModulesTab: React.FC<HelpModulesTabProps> = ({
     <div className="grid grid-cols-1 lg:grid-cols-2 min-[1700px]:grid-cols-3 gap-4">
       <EnvironmentModuleCard debugPort={debugPort} onNavigate={onNavigate} />
       <ContainersModuleCard onNavigate={onNavigate} />
+      <TerminalServersModuleCard onNavigate={onNavigate} />
       <RoutinesModuleCard onNavigate={onNavigate} />
       <DeployModuleCard onNavigate={onNavigate} />
       <LogsModuleCard onNavigate={onNavigate} />

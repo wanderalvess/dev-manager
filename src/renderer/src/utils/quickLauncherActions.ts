@@ -1,6 +1,7 @@
 import type React from 'react';
 import { isModuleEnabled } from '../../../shared/appModules';
 import {
+  Monitor,
   Grid,
   GitPullRequest,
   Terminal,
@@ -98,6 +99,13 @@ const NAVIGATION_ACTIONS: NavigationActionSpec[] = [
     title: 'Ambiente WinThor',
     subtitle: 'Stack WinThor (Oracle XE, WTA, WSH), distros WSL2, snapshots e INFR',
     icon: Network
+  },
+  {
+    id: 'act-terminal-servers',
+    tab: 'terminal-servers',
+    title: 'Servidores (RDP)',
+    subtitle: 'Terminal Server em grupos, com login salvo, abertos com um clique',
+    icon: Monitor
   },
   {
     id: 'act-deploy',

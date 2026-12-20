@@ -13,6 +13,7 @@ import {
   FileText,
   Activity,
   Route,
+  Monitor,
   CheckCheck,
   Settings,
   HelpCircle,
@@ -135,6 +136,15 @@ export const HELP_OVERVIEW_MODULES: HelpOverviewModule[] = [
     title: 'Logs em Tempo Real',
     description: 'Acompanhamento contínuo (tail -f) de logs de aplicações.',
     shortcut: 'Alt+8',
+    hoverBorderClass: 'hover:border-info/50',
+    iconClass: 'text-info',
+    titleHoverClass: 'group-hover:text-info'
+  },
+  {
+    navTarget: 'terminal-servers',
+    icon: Monitor,
+    title: 'Servidores (RDP)',
+    description: 'Terminal Server em grupos, com login salvo, abertos com um clique.',
     hoverBorderClass: 'hover:border-info/50',
     iconClass: 'text-info',
     titleHoverClass: 'group-hover:text-info'

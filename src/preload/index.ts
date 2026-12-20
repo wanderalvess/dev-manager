@@ -65,6 +65,10 @@ import type {
   AzureListBuildsOptions,
   AzureRoutineBuildsResult,
   JiraIssueVersionsResult,
+  TerminalServer,
+  TerminalServerActionResult,
+  TerminalServerSaveResult,
+  TerminalServersState,
   AzureRoutineInstallRequest,
   AzureListBuildsResult,
   AzureListArtifactsResult,
@@ -510,6 +514,13 @@ const electronAPI = {
     ipcRenderer.invoke('routines:azure-list-builds', routineCodeOrName, top),
   searchJiraIssueVersions: (issueInput: string): Promise<JiraIssueVersionsResult> =>
     ipcRenderer.invoke('routines:jira-issue-versions', issueInput),
+  getTerminalServers: (): Promise<TerminalServersState> => ipcRenderer.invoke('rdp:get-state'),
+  saveTerminalServer: (server: Partial<TerminalServer>): Promise<TerminalServerSaveResult> => ipcRenderer.invoke('rdp:save-server', server),
+  deleteTerminalServer: (id: string): Promise<TerminalServerSaveResult> => ipcRenderer.invoke('rdp:delete-server', id),
+  saveTerminalServerGroup: (group: { id?: string; name: string }): Promise<TerminalServerSaveResult> =>
+    ipcRenderer.invoke('rdp:save-group', group),
+  deleteTerminalServerGroup: (id: string): Promise<TerminalServerSaveResult> => ipcRenderer.invoke('rdp:delete-group', id),
+  connectTerminalServer: (id: string): Promise<TerminalServerActionResult> => ipcRenderer.invoke('rdp:connect', id),
   installAzureRoutine: (req: AzureRoutineInstallRequest): Promise<RoutineDownloadResult> =>
     ipcRenderer.invoke('routines:azure-install', req),
   installLocalRoutineFile: (

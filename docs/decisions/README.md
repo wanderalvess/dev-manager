@@ -13,3 +13,4 @@ Decisões de produto e arquitetura, uma por arquivo, numeradas e datadas (`NNNN-
 | [0007](0007-lynn-como-ia-do-hub-e-mcp-no-servidor.md) | 2026-12-11 | LYNN como IA do Hub e MCP do Hub no servidor para o Garden (parte 2 pendente) |
 | [0008](0008-rotinas-pelo-azure-devops.md) | 2026-12-17 | Rotinas pelo Azure DevOps (versão liberada) como alternativa à CCW (não validado no Azure real) |
 | [0009](0009-documentacao-do-codigo-pelo-openwiki.md) | 2026-12-18 | Documentação do código vem do OpenWiki da esteira; mapeamento próprio vira plano B (não validado com pasta real) |
+| [0010](0010-servidores-rdp-com-login-salvo.md) | 2026-12-20 | Servidores (RDP): `.rdp` com reconexão automática e senha só no cofre do Windows por 30 s (mstsc/cmdkey não validados com servidor real) |

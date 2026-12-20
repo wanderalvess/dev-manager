@@ -11,6 +11,7 @@ import {
   Globe,
   LayoutGrid,
   Layers,
+  Monitor,
   ScrollText,
   Terminal,
   Workflow,
@@ -35,6 +36,7 @@ const SHORTCUT_META: Readonly<Record<string, { icon: LucideIcon; hint: string }>
   containers: { icon: Boxes, hint: 'Docker e ambientes' },
   apm: { icon: Activity, hint: 'Traces e tempos de resposta' },
   'integration-trace': { icon: Workflow, hint: 'Seguir uma integração ponta a ponta' },
+  'terminal-servers': { icon: Monitor, hint: 'Abrir um Terminal Server com um clique' },
   logs: { icon: ScrollText, hint: 'Logs ao vivo' }
 };
 

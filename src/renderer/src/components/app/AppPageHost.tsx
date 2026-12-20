@@ -12,6 +12,9 @@ const EnvironmentPage = lazy(() => import('../../pages/EnvironmentPage').then((m
 const DatabasePage = lazy(() => import('../../pages/DatabasePage').then((m) => ({ default: m.DatabasePage })));
 const BackupsPage = lazy(() => import('../../pages/BackupsPage').then((m) => ({ default: m.BackupsPage })));
 const ContainersPage = lazy(() => import('../../pages/ContainersPage').then((m) => ({ default: m.ContainersPage })));
+const TerminalServersPage = lazy(() =>
+  import('../../pages/TerminalServersPage').then((m) => ({ default: m.TerminalServersPage }))
+);
 const WinthorPage = lazy(() => import('../../pages/WinthorPage').then((m) => ({ default: m.WinthorPage })));
 const DeployPage = lazy(() => import('../../pages/DeployPage').then((m) => ({ default: m.DeployPage })));
 const KarafPage = lazy(() => import('../../pages/KarafPage').then((m) => ({ default: m.KarafPage })));
@@ -127,6 +130,9 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
         </PageSlot>
         <PageSlot id="containers" {...slot}>
           <ContainersPage isActive={activeTab === 'containers'} settingsVersion={settingsVersion} />
+        </PageSlot>
+        <PageSlot id="terminal-servers" {...slot}>
+          <TerminalServersPage />
         </PageSlot>
         <PageSlot id="winthor" {...slot}>
           <WinthorPage isActive={activeTab === 'winthor'} />
