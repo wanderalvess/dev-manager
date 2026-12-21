@@ -4,6 +4,7 @@ import {
   isSafeIssueKey,
   mentionsFromIssue,
   parseJiraIssueKey,
+  latestPerLine,
   sortMentionsNewestFirst,
   type IssueTextPart
 } from '../../../shared/jiraIssueVersions';
@@ -73,7 +74,7 @@ export class JiraIssueVersionsService {
     const relationOf = new Map(relatedRefs.map((r) => [r.key, r.relation]));
     const related = relatedIssues.map((raw) => this.toRef(source, raw, relationOf.get(String(raw.key))));
     const mentions: JiraVersionMention[] = [root, ...relatedIssues].flatMap((raw) => mentionsFromIssue(String(raw.key), this.textParts(raw)));
-    const versions = sortMentionsNewestFirst(mentions);
+    const versions = sortMentionsNewestFirst(latestPerLine(mentions));
 
     const notes: string[] = [];
     if (warning) notes.push(warning);

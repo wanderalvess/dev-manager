@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractVersions, isSafeIssueKey, mentionsFromIssue, parseJiraIssueKey, sortMentionsNewestFirst } from './jiraIssueVersions';
+import { extractVersions, isSafeIssueKey, mentionsFromIssue, parseJiraIssueKey, latestPerLine, normalizeVersion, sortMentionsNewestFirst } from './jiraIssueVersions';
 
 describe('parseJiraIssueKey', () => {
   it('aceita a chave em qualquer caixa e o link da issue', () => {
@@ -84,5 +84,36 @@ describe('sortMentionsNewestFirst', () => {
   it('ordena por data e deixa as sem data no fim', () => {
     const mk = (version: string, created?: string) => ({ version, issueKey: 'W-1', source: 'comment' as const, created });
     expect(sortMentionsNewestFirst([mk('a', '2026-12-01T00:00:00Z'), mk('b'), mk('c', '2026-12-09T00:00:00Z')]).map((m) => m.version)).toEqual(['c', 'a', 'b']);
+  });
+});
+
+describe('normalizeVersion', () => {
+  it('tira zeros à esquerda', () => {
+    expect(normalizeVersion('38.00.00.140')).toBe('38.0.0.140');
+    expect(normalizeVersion('38.0.0.140')).toBe('38.0.0.140');
+  });
+});
+
+describe('latestPerLine', () => {
+  const mk = (version: string, issueKey: string, created?: string, routine = '2030') => ({ version, routine, issueKey, source: 'comment' as const, created });
+  it('junta a mesma versão citada em várias issues', () => {
+    const out = latestPerLine([mk('38.0.0.140', 'A-1', '2026-12-01T00:00:00Z'), mk('38.0.0.140', 'A-2', '2026-12-05T00:00:00Z')]);
+    expect(out).toHaveLength(1);
+    expect(out[0].issueKey).toBe('A-2');
+  });
+  it('mantém só a build do comentário mais recente de cada ciclo', () => {
+    const out = latestPerLine([
+      mk('38.0.0.140', 'A-1', '2026-12-01T00:00:00Z'),
+      mk('38.0.0.150', 'A-2', '2026-12-09T00:00:00Z'),
+      mk('40.0.0.12', 'A-3', '2026-12-04T00:00:00Z')
+    ]);
+    expect(out.map((m) => m.version).sort()).toEqual(['38.0.0.150', '40.0.0.12']);
+  });
+  it('sem data, vale a build maior; com data ganha da sem data', () => {
+    expect(latestPerLine([mk('38.0.0.140', 'A-1'), mk('38.0.0.150', 'A-2')])[0].version).toBe('38.0.0.150');
+    expect(latestPerLine([mk('38.0.0.999', 'A-1'), mk('38.0.0.140', 'A-2', '2026-12-01T00:00:00Z')])[0].version).toBe('38.0.0.140');
+  });
+  it('rotinas diferentes não se misturam', () => {
+    expect(latestPerLine([mk('38.0.0.140', 'A-1', undefined, '2030'), mk('38.0.0.141', 'A-1', undefined, '132')])).toHaveLength(2);
   });
 });

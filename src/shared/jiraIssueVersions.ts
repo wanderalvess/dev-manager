@@ -19,6 +19,11 @@ export function isSafeIssueKey(key: string): boolean {
 const VERSION = /(?<![\d.])(#)?(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,5})(?!\.?\d)/g;
 const ROUTINE_PATTERNS = [/PCSIS\s*(\d{2,4})/gi, /\brotina\s*(?:n[º°o.]*\s*)?(\d{2,4})\b/gi];
 
+/** 38.00.00.140 e 38.0.0.140 são a mesma versão: tira os zeros à esquerda de cada parte. */
+export function normalizeVersion(version: string): string {
+  return version.split('.').map((part) => String(Number(part))).join('.');
+}
+
 function routinesIn(text: string): string[] {
   const found = new Set<string>();
   for (const pattern of ROUTINE_PATTERNS) {
@@ -42,7 +47,7 @@ export function extractVersions(text: string, fallbackRoutine?: string): { versi
       if (!match[1] && (major < 20 || major > 99)) continue;
       const routines = lineRoutines.length > 0 ? lineRoutines : wholeRoutines;
       const routine = routines.length === 0 ? fallbackRoutine : routines.length === 1 ? routines[0] : undefined;
-      result.push({ version: match[2], routine });
+      result.push({ version: normalizeVersion(match[2]), routine });
     }
   }
   return result;
@@ -79,4 +84,30 @@ export function sortMentionsNewestFirst(mentions: JiraVersionMention[]): JiraVer
     const tb = b.created ? Date.parse(b.created) : 0;
     return tb - ta;
   });
+}
+
+function buildNumber(version: string): number {
+  return Number(version.split('.')[3] ?? 0);
+}
+
+/** Citação a manter entre duas da mesma linha: a de comentário mais recente; sem data, a de build maior. */
+function isNewer(a: JiraVersionMention, b: JiraVersionMention): boolean {
+  const ta = a.created ? Date.parse(a.created) : 0;
+  const tb = b.created ? Date.parse(b.created) : 0;
+  if (ta !== tb) return ta > tb;
+  return buildNumber(a.version) > buildNumber(b.version);
+}
+
+/**
+ * Uma versão por rotina e por ciclo (primeiro número: 38, 40…, que na prática é Suporte, Master ou Develop). Quando uma
+ * versão é regerada por defeito, vale a citada no comentário mais recente; a mesma versão em várias issues vira uma só.
+ */
+export function latestPerLine(mentions: JiraVersionMention[]): JiraVersionMention[] {
+  const byLine = new Map<string, JiraVersionMention>();
+  for (const mention of mentions) {
+    const line = `${mention.routine ?? ''}|${mention.version.split('.')[0]}`;
+    const previous = byLine.get(line);
+    if (!previous || isNewer(mention, previous)) byLine.set(line, mention);
+  }
+  return Array.from(byLine.values());
 }

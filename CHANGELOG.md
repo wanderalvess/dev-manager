@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Corrigido
+- **Busca pela issue pai (Rotinas › Azure): uma versão só, sem repetir**: a lista mostrava todas as versões citadas e repetia a mesma versão quando aparecia em várias issues (ou escrita como `38.00.00.140` e `38.0.0.140`). Agora fica **uma versão por rotina e por ciclo** (o primeiro número: 38, 40…, que na prática é Suporte, Master ou Develop), e vale a citada no **comentário mais recente**, para pegar a última build quando a versão é regerada por defeito.
+
 ## [1.107.0] - 2026-12-20
 ### Adicionado
 - **Servidores (RDP): Terminal Server em grupos, com login salvo**: nova tela em Infraestrutura & Ambiente (também no Ctrl+K). Cadastre os servidores (nome, DNS ou IP, porta, usuário, domínio, senha e observação), organize em grupos e busque pelo nome, servidor, usuário ou observação. **Conectar** (ou duplo clique) abre o Área de Trabalho Remota do Windows (`mstsc`) já logado, com a **reconexão automática** ligada, para a sessão voltar sozinha depois que o PC sai da suspensão. A senha fica criptografada no `config.json` e só vai ao cofre de credenciais do Windows (`cmdkey`) por 30 segundos, na hora de conectar; nunca é gravada no arquivo `.rdp`. Em branco ao editar, a senha salva é mantida; mudar o servidor ou a porta descarta a senha antiga; **Remover a senha salva** a apaga. Apagar um grupo move os servidores para "Sem grupo". Só abre no Windows. Também na API REST (`/api/terminal-servers`). Sem tool MCP, de propósito: a IA não deve abrir sessão remota com credencial salva.
