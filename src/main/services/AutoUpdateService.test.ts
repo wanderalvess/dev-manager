@@ -86,10 +86,11 @@ describe('AutoUpdateService', () => {
     expect(autoUpdaterMock.downloadUpdate).toHaveBeenCalledTimes(1);
   });
 
-  it('quitAndInstall() delega para autoUpdater.quitAndInstall()', () => {
+  it('quitAndInstall() instala em silêncio e reabre o app, sem o assistente do instalador', () => {
     const service = new AutoUpdateService(vi.fn());
     service.quitAndInstall();
     expect(autoUpdaterMock.quitAndInstall).toHaveBeenCalledTimes(1);
+    expect(autoUpdaterMock.quitAndInstall).toHaveBeenCalledWith(true, true);
   });
 
   it('checkForUpdates() reporta erro quando a promise rejeita', async () => {

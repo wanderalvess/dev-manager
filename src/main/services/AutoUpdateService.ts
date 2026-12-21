@@ -65,10 +65,15 @@ export class AutoUpdateService {
     });
   }
 
-  /** Fecha o app e instala a atualização já baixada (só faz sentido após 'update-downloaded'). */
+  /**
+   * Fecha o app e instala a atualização já baixada (só faz sentido após 'update-downloaded').
+   * Silencioso: o instalador é assistido (oneClick: false) e, sem isso, abriria o assistente a cada
+   * atualização. O segundo argumento reabre o Hub sozinho (com --updated) ao terminar, já que no modo
+   * silencioso não existe a tela final com "Abrir o Hub Manager agora".
+   */
   public quitAndInstall(): void {
     if (this.options.portable) return;
-    autoUpdater.quitAndInstall();
+    autoUpdater.quitAndInstall(true, true);
   }
 
   private async checkPortable(): Promise<void> {
