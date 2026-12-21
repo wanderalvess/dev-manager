@@ -12,17 +12,18 @@ const BTN_PRIMARY =
  */
 export const StepFooter: React.FC<{
   onBack?: () => void;
+  backLabel?: string;
   hint?: React.ReactNode;
   extra?: React.ReactNode;
   nextLabel?: string;
   nextIcon?: React.ReactNode;
   onNext?: () => void;
   nextDisabled?: boolean;
-}> = ({ onBack, hint, extra, nextLabel, nextIcon, onNext, nextDisabled }) => (
+}> = ({ onBack, backLabel = 'Voltar', hint, extra, nextLabel, nextIcon, onNext, nextDisabled }) => (
   <footer className="shrink-0 px-8 py-3.5 border-t border-border bg-card flex items-center justify-between gap-4">
     {onBack ? (
       <button type="button" className={`${BTN} border-transparent bg-transparent text-muted-foreground`} onClick={onBack}>
-        <ArrowLeft className="w-4 h-4" /> Voltar
+        <ArrowLeft className="w-4 h-4" /> {backLabel}
       </button>
     ) : (
       <span />

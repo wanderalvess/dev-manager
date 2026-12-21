@@ -5,82 +5,25 @@ import { EVIDENCE_JIRA_MAX_VIDEO_BYTES, evidenceReportBase, normalizeJiraKey, ze
 import { describeJiraError, pickJiraSource } from '../../../shared/jiraToday';
 import { parseJiraIssue, type JiraIssueDetails } from '../../../shared/jiraIssueDetails';
 import { isSafeUrl } from '../../utils/security';
-import { CLIENT_FALLBACK_USER_AGENTS, isClientBlock } from './clientBlock';
 import { buildJiraComment } from './evidenceReport';
 import type { EvidenceServiceDeps } from './dependencies';
+import { createJiraSender, JiraStepError } from './jiraHttp';
 import type { EvidenceReportService } from './reportService';
 import type { EvidenceSessionStore } from './sessionStore';
-
-/** User-Agents tentados em ordem; `undefined` = o padrão do Electron (navegador). Os de reserva são os mesmos do Zephyr. */
-const JIRA_USER_AGENTS: ReadonlyArray<string | undefined> = [undefined, ...CLIENT_FALLBACK_USER_AGENTS];
-
-/** Cabeçalhos que ajudam a diagnosticar recusas (403/401) sem expor credenciais. */
-const JIRA_DIAG_HEADERS = ['content-type', 'server', 'www-authenticate', 'x-seraph-loginreason', 'x-authentication-denied-reason', 'x-ausername', 'x-arequestid', 'x-request-id', 'via'];
-
-/**
- * Lê o corpo de uma resposta de erro do Jira, registra tudo no log do app (status, endereço, cabeçalhos úteis e o
- * corpo cru) e devolve a mensagem curta para a tela. O cabeçalho Authorization nunca é registrado.
- */
-async function jiraDetail(
-  res: { status?: number; statusText?: string; headers?: { get?: (name: string) => string | null }; text?: () => Promise<string> },
-  ctx?: { step: string; url: string; userAgent?: string }
-): Promise<string> {
-  let raw = '';
-  try {
-    raw = (await res.text?.()) ?? '';
-  } catch {
-    raw = '';
-  }
-  const headers: Record<string, string> = {};
-  for (const name of JIRA_DIAG_HEADERS) {
-    const v = res.headers?.get?.(name);
-    if (v) headers[name] = v;
-  }
-  console.error(
-    `[EvidenceService] Jira recusou a etapa "${ctx?.step ?? '?'}": HTTP ${res.status ?? '?'} ${res.statusText ?? ''} em ${ctx?.url ?? '?'} (User-Agent: ${ctx?.userAgent ?? '?'})`,
-    { headers, body: raw.slice(0, 2000) || '(corpo vazio)' }
-  );
-  try {
-    const body = JSON.parse(raw) as { errorMessages?: string[]; errors?: Record<string, string>; message?: string };
-    const first = body.errorMessages?.[0] ?? Object.values(body.errors ?? {})[0] ?? body.message ?? '';
-    return String(first).replace(/\s+/g, ' ').trim().slice(0, 160);
-  } catch {
-    // Não é JSON (ex.: página HTML de um proxy/WAF): usa o <title> ou o início do texto.
-    const title = /<title[^>]*>([^<]*)<\/title>/i.exec(raw)?.[1] ?? '';
-    return (title || raw.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim().slice(0, 160);
-  }
-}
-
-class JiraStepError extends Error {
-  constructor(
-    readonly step: 'attach' | 'comment',
-    readonly status: number,
-    readonly detail: string,
-    readonly file?: string,
-    readonly url?: string
-  ) {
-    super(`HTTP ${status}`);
-  }
-
-  describe(alreadyAttached: readonly string[]): string {
-    const where = this.url ? ` Endereço chamado: ${this.url}. Se o seu Jira usa um caminho extra (ex.: /jira), inclua-o na URL base.` : '';
-    const why = this.detail ? ` Resposta do Jira: "${this.detail}".` : '';
-    if (this.status === 401) return 'O Jira recusou o token (HTTP 401). Confira o token em Configurações › Integrações & Tokens.';
-    if (this.step === 'attach') {
-      const cause = this.status === 403 || this.status === 404 ? ' Costuma ser anexo desativado no Jira ou falta da permissão "Criar anexos" nessa tarefa.' : '';
-      const state = alreadyAttached.length ? ` Já foram enviados: ${alreadyAttached.join(', ')}.` : ' Nada foi publicado ainda; dá para publicar só o comentário.';
-      return `O Jira não aceitou o anexo${this.file ? ` ${this.file}` : ''} (HTTP ${this.status}).${cause}${why}${where}${state}`;
-    }
-    const cause = this.status === 403 || this.status === 404 ? ' Costuma ser falta da permissão "Adicionar comentários" nessa tarefa.' : '';
-    const sent = alreadyAttached.length ? ` Os anexos já foram enviados (${alreadyAttached.join(', ')}): ao tentar de novo, vão duplicar.` : '';
-    return `O Jira não aceitou o comentário (HTTP ${this.status}).${cause}${why}${where}${sent}`;
-  }
-}
 
 function invalidKeyMessage(rawKey: string): string {
   const kind = zephyrKeyKind(rawKey);
   if (!kind) return 'Chave do Jira inválida (ex.: WT-123).';
   return `${rawKey.trim().toUpperCase()} é ${kind === 'case' ? 'um caso de teste' : 'um ciclo'} do Zephyr, não uma issue do Jira. Use "Publicar no Zephyr" para ele.`;
+}
+
+export interface JiraIssueUpload {
+  success: boolean;
+  /** Nomes anexados nesta chamada. */
+  attached: string[];
+  commentPosted: boolean;
+  failedStep?: 'attach' | 'comment';
+  error?: string;
 }
 
 export class EvidenceJiraService {
@@ -145,23 +88,7 @@ export class EvidenceJiraService {
       }
 
       const auth = buildJiraAuthorization(source.authToken);
-      let uaIndex = 0;
-      /** Envia o pedido; se o Jira (XSRF) ou o Cloudflare recusarem o cliente, repete com o próximo User-Agent. */
-      const send = async (step: 'attach' | 'comment', url: string, build: () => RequestInit, file?: string): Promise<void> => {
-        for (;;) {
-          const ua = JIRA_USER_AGENTS[uaIndex];
-          const init = build();
-          init.headers = { ...(init.headers as Record<string, string>), Authorization: auth, 'X-Atlassian-Token': 'no-check', ...(ua ? { 'User-Agent': ua } : {}) };
-          const res = await this.deps.fetchImpl(url, init);
-          if (res.ok) return;
-          const detail = await jiraDetail(res, { step, url, userAgent: ua ?? '(padrão do Electron)' });
-          if (isClientBlock(res.status, detail) && uaIndex < JIRA_USER_AGENTS.length - 1) {
-            uaIndex++;
-            continue;
-          }
-          throw new JiraStepError(step, res.status, detail, file, url);
-        }
-      };
+      const send = createJiraSender(this.deps.fetchImpl, auth);
 
       for (const file of files) {
         const name = path.basename(file);
@@ -189,6 +116,69 @@ export class EvidenceJiraService {
       if (err instanceof JiraStepError) return { success: false, error: err.describe(attached), failedStep: err.step, attached };
       return { success: false, error: describeJiraError(err) };
     }
+  }
+
+  /**
+   * Anexa arquivos e posta um comentário numa issue (o fluxo "Testar pela issue": vários casos, um comentário só).
+   * Falha ao anexar para os anexos, mas o comentário ainda é tentado: ele é a entrega principal. `buildComment` null = sem comentário.
+   */
+  async attachAndComment(
+    rawKey: string,
+    opts: {
+      files: readonly { path: string; name: string }[];
+      buildComment: ((attached: readonly string[]) => string) | null;
+      onProgress?: (state: { attached: readonly string[]; commentPosted: boolean }) => void;
+    }
+  ): Promise<JiraIssueUpload> {
+    const issueKey = normalizeJiraKey(rawKey);
+    if (!issueKey) return { success: false, attached: [], commentPosted: false, error: invalidKeyMessage(rawKey) };
+    const source = pickJiraSource(resolveJiraSources(this.deps.getSettings()));
+    if (!source) return { success: false, attached: [], commentPosted: false, error: 'Cadastre o token do Jira em Configurações › Integrações & Tokens.' };
+    const baseUrl = source.baseUrl.trim().replace(/\/+$/, '');
+    if (!isSafeUrl(baseUrl)) return { success: false, attached: [], commentPosted: false, error: 'URL do Jira inválida.' };
+
+    const attached: string[] = [];
+    const out: JiraIssueUpload = { success: true, attached, commentPosted: false };
+    const send = createJiraSender(this.deps.fetchImpl, buildJiraAuthorization(source.authToken));
+    try {
+      for (const file of opts.files) {
+        const data = fs.readFileSync(file.path);
+        await send(
+          'attach',
+          `${baseUrl}/rest/api/2/issue/${issueKey}/attachments`,
+          () => {
+            const form = new FormData();
+            form.append('file', new Blob([new Uint8Array(data)]), file.name);
+            return { method: 'POST', body: form };
+          },
+          file.name
+        );
+        attached.push(file.name);
+        opts.onProgress?.({ attached, commentPosted: false });
+      }
+    } catch (err) {
+      out.success = false;
+      out.failedStep = 'attach';
+      out.error = err instanceof JiraStepError ? err.describe(attached) : describeJiraError(err);
+    }
+    if (!opts.buildComment) return out;
+    try {
+      const body = opts.buildComment(attached);
+      await send('comment', `${baseUrl}/rest/api/2/issue/${issueKey}/comment`, () => ({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body })
+      }));
+      out.commentPosted = true;
+      opts.onProgress?.({ attached, commentPosted: true });
+    } catch (err) {
+      if (out.success) {
+        out.success = false;
+        out.failedStep = 'comment';
+        out.error = err instanceof JiraStepError ? err.describe(attached) : describeJiraError(err);
+      }
+    }
+    return out;
   }
 
   async lookupIssue(rawKey: string): Promise<EvidenceJiraIssue> {

@@ -178,6 +178,12 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     if (!png) throw new Error('Imagem inválida: só PNG é aceito.');
     return service.addStep(id, png, title);
   });
+  ipcMain.handle('evidence:set-step-image', (_, id: string, stepId: unknown, dataUrl: string) => {
+    requireId(id);
+    const png = decodePngDataUrl(dataUrl);
+    if (!png) throw new Error('Imagem inválida: só PNG é aceito.');
+    return service.setStepImage(id, typeof stepId === 'string' ? stepId : '', png);
+  });
   ipcMain.handle('evidence:add-note', (_, id: string, title?: string) => service.addStep(requireId(id), null, title));
   ipcMain.handle('evidence:add-case-steps', (_, id: string, steps: unknown) => service.addCaseSteps(requireId(id), Array.isArray(steps) ? (steps as EvidenceCaseStep[]) : []));
   ipcMain.handle('evidence:publish-zephyr', (_, id: unknown, input: unknown) => {

@@ -19,7 +19,7 @@ import type {
 } from '../../shared/evidenceTypes';
 import { EvidenceBlockService } from './evidence/blockService';
 import type { EvidenceServiceDeps } from './evidence/dependencies';
-import { EvidenceJiraService } from './evidence/jiraService';
+import { EvidenceJiraService, type JiraIssueUpload } from './evidence/jiraService';
 import { EvidenceMediaService } from './evidence/mediaService';
 import { EvidenceReportService } from './evidence/reportService';
 import { EvidenceSessionStore } from './evidence/sessionStore';
@@ -130,6 +130,7 @@ export class EvidenceService {
   moveStep(id: string, stepId: string, direction: EvidenceMoveDirection): EvidenceSession { return this.steps.moveStep(id, stepId, direction); }
   duplicateStep(id: string, stepId: string): EvidenceSession { return this.steps.duplicateStep(id, stepId); }
   removeScreenshot(id: string, stepId: string): EvidenceSession { return this.steps.removeScreenshot(id, stepId); }
+  setStepImage(id: string, stepId: string, png: Buffer): EvidenceSession { return this.steps.setStepImage(id, stepId, png); }
   addBlock(id: string, stepId: string, input: EvidenceBlockInput): EvidenceSession { return this.blocks.addBlock(id, stepId, input); }
   updateBlock(id: string, stepId: string, blockId: string, patch: Partial<EvidenceBlockInput>): EvidenceSession {
     return this.blocks.updateBlock(id, stepId, blockId, patch);
@@ -149,6 +150,10 @@ export class EvidenceService {
   }
   async publishToJira(id: string, rawKey: string, opts: { includeVideos: boolean; attachFiles?: boolean }): Promise<EvidenceJiraResult> {
     return this.jira.publishToJira(id, rawKey, opts);
+  }
+  /** Anexos e comentário numa issue, para o envio único do fluxo "Testar pela issue". */
+  attachAndCommentOnIssue(rawKey: string, opts: Parameters<EvidenceJiraService['attachAndComment']>[1]): Promise<JiraIssueUpload> {
+    return this.jira.attachAndComment(rawKey, opts);
   }
   async lookupIssue(rawKey: string): Promise<EvidenceJiraIssue> { return this.jira.lookupIssue(rawKey); }
   getIssueDetails(rawKey: string) { return this.jira.getIssueDetails(rawKey); }

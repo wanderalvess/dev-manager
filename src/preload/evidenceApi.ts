@@ -41,6 +41,8 @@ export const evidenceApi = {
     ipcRenderer.invoke('evidence:capture', id, sourceId, title),
   evidenceAddImage: (id: string, dataUrl: string, title?: string): Promise<EvidenceSession> =>
     ipcRenderer.invoke('evidence:add-image', id, dataUrl, title),
+  evidenceSetStepImage: (id: string, stepId: string, dataUrl: string): Promise<EvidenceSession> =>
+    ipcRenderer.invoke('evidence:set-step-image', id, stepId, dataUrl),
   evidenceAddNote: (id: string, title?: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:add-note', id, title),
   evidenceUpdateSession: (id: string, patch: Partial<EvidenceSessionInput>): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:update-session', id, patch),
   evidenceUpdateStep: (id: string, stepId: string, patch: EvidenceStepPatch): Promise<EvidenceSession> =>

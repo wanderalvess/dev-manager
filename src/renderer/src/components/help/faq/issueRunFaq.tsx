@@ -1,0 +1,62 @@
+import React from 'react';
+import type { FaqItem } from '../helpData';
+
+const code = (text: string) => <code className="font-mono text-primary">{text}</code>;
+const strong = (text: string) => <strong className="text-foreground">{text}</strong>;
+
+export function getIssueRunFaq(): FaqItem[] {
+  return [
+    {
+      id: 'issue-run-guided-flow',
+      question: 'Como testar uma tarefa do começo ao fim (issue, versão, casos do Zephyr, prints e envio)?',
+      category: 'Qualidade & Homologação',
+      tags: ['testar pela issue', 'fluxo', 'qa', 'jira', 'zephyr', 'versão', 'casos', 'ciclo', 'evidência', 'prints', 'enviar', 'retomar'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Abra {strong('Qualidade → Testar pela issue')} (também no {code('Ctrl+K')}). Pré-requisito: Jira e Zephyr cadastrados em{' '}
+            {strong('Configurações › Integrações & Tokens')}. O fluxo tem cinco etapas na trilha do topo e guarda o andamento: dá para
+            fechar o app e voltar em {strong('Retomar um teste')}.
+          </p>
+          <ol className="list-decimal pl-4 space-y-1.5">
+            <li>
+              {strong('Issue')}: informe a chave (ex.: {code('WIN-1234')}) ou o link e clique em {strong('Buscar')}. O Hub mostra o resumo, o status e o
+              responsável; {strong('Quem vai testar')} entra nas evidências.
+            </li>
+            <li>
+              {strong('Versão')}: lista as versões citadas na issue, nas subtarefas e nas vinculadas, por branch. Escolha uma e clique em{' '}
+              {strong('Baixar e instalar')} (faz backup da rotina atual, baixa pelo Azure e instala; só roda com o seu clique). Já instalou por
+              fora? Use {strong('Pular, já está instalada')} ou digite a versão (ex.: {code('38.0.0.172')}). Se a issue não cita a rotina, o Hub
+              pede o código dela.
+            </li>
+            <li>
+              {strong('Casos')}: traz os casos do Zephyr vinculados à issue. Marque os que vai executar, informe o ciclo (ex.: {code('WIN-C45')}) e
+              clique em {strong('Iniciar execução')}. Caso que não está vinculado: {strong('Informar casos à mão')}, pela chave (
+              {code('WIN-T101')}). Issue sem caso vinculado não é erro.
+            </li>
+            <li>
+              {strong('Execução')}: um caso por vez. Marque cada passo como {strong('Aprovado')}, {strong('Reprovado')} ou {strong('Bloqueado')},
+              escreva o que aconteceu e cole o print do passo selecionado com {code('Ctrl+V')} (ou arraste, ou clique em {strong('Colar print')}).
+              No passo reprovado, {strong('Abrir bug')} cria a subtarefa no Jira a partir da issue testada. Tudo é salvo na hora.
+            </li>
+            <li>
+              {strong('Envio')}: o resumo de todos os casos e o comentário exato que vai para o Jira. {strong('Enviar para o Zephyr e o Jira')}{' '}
+              pede confirmação e então grava um resultado por caso no Zephyr (com os prints anexados) e um só comentário na issue, com o
+              relatório em PDF de cada caso.
+            </li>
+          </ol>
+          <p>
+            {strong('Deu erro no envio?')} Zephyr e Jira são independentes: o erro de um não impede o outro, a tela mostra o motivo com{' '}
+            {strong('Copiar erro')} e dá para {strong('Reenviar só o Zephyr')} ou {strong('Reenviar só o Jira')}. Só o que falhou é refeito: não
+            duplica resultado no Zephyr nem repete o comentário no Jira.
+          </p>
+          <p>
+            {strong('Caso fora do ciclo:')} o Zephyr recusa resultado de caso que não está no ciclo. A tela Casos avisa; inclua o caso no ciclo
+            pelo Zephyr e use {strong('Atualizar lista')}, ou desmarque-o. {strong('Só um print por passo:')} colar num passo que já tem print
+            o substitui. O Envio só libera quando nenhum passo está pendente.
+          </p>
+        </div>
+      )
+    }
+  ];
+}

@@ -19,6 +19,7 @@ import { getAuthLockoutFaq } from './faq/authLockoutFaq';
 import { getApiScenarioFaq } from './faq/apiScenarioFaq';
 import { getScenarioEvidenceFaq } from './faq/scenarioEvidenceFaq';
 import { getZephyrEvidenceFaq } from './faq/zephyrEvidenceFaq';
+import { getIssueRunFaq } from './faq/issueRunFaq';
 import { getHttpMcpFaq } from './faq/httpMcpFaq';
 import { getRemoteControlFaq } from './faq/remoteControlFaq';
 import { getDeployCancellationFaq } from './faq/deployCancellationFaq';
@@ -1932,6 +1933,7 @@ export function getFaqList({
     ...getApiScenarioFaq(),
     ...getScenarioEvidenceFaq(),
     ...getZephyrEvidenceFaq(),
+    ...getIssueRunFaq(),
     ...getHttpMcpFaq(),
     ...getDeployCancellationFaq(onNavigate),
     ...getInfrVersionFaq(),

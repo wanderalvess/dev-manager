@@ -147,6 +147,24 @@ export class EvidenceStepService {
     return this.sessions.write(session);
   }
 
+  /** Grava o print num passo que já existe (os do Zephyr nascem sem print). O arquivo antigo só sai depois do novo estar no disco. */
+  setStepImage(id: string, stepId: string, png: Buffer): EvidenceSession {
+    if (!png || png.length === 0) throw new Error('Imagem vazia.');
+    const session = this.sessions.get(id);
+    const step = findEvidenceStep(session, stepId);
+    const dir = this.sessions.getSessionDir(id);
+    const n = session.steps.indexOf(step) + 1;
+    let name: string;
+    do name = `passo-${String(n).padStart(2, '0')}-${crypto.randomBytes(2).toString('hex')}.png`;
+    while (fs.existsSync(path.join(dir, name)));
+    fs.writeFileSync(path.join(dir, name), png);
+    if (step.screenshot && isValidEvidenceFileName(step.screenshot)) fs.rmSync(path.join(dir, step.screenshot), { force: true });
+    step.screenshot = name;
+    // O marcador de clique pertencia ao print antigo.
+    delete step.marker;
+    return this.sessions.write(session);
+  }
+
   removeScreenshot(id: string, stepId: string): EvidenceSession {
     const session = this.sessions.get(id);
     const step = findEvidenceStep(session, stepId);
