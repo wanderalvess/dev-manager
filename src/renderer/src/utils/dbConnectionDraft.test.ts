@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DatabaseConnectionConfig } from '../../../shared/types';
-import { connectionForTest, connectionToSave, upsertConnection } from './dbConnectionDraft';
+import { connectionForTest, connectionToSave, copyName, duplicateDraft, upsertConnection } from './dbConnectionDraft';
 
 const base: DatabaseConnectionConfig = { id: 'a', name: 'A', type: 'postgres', host: 'h', port: 5432, database: 'd', user: 'u', password: '' };
 
@@ -32,5 +32,18 @@ describe('upsertConnection', () => {
   it('só uma conexão fica como padrão', () => {
     const out = upsertConnection([{ ...base, isDefault: true }], { ...base, id: 'z', isDefault: true });
     expect(out.filter((c) => c.isDefault).map((c) => c.id)).toEqual(['z']);
+  });
+});
+
+describe('duplicateDraft', () => {
+  it('copia tudo, tira o id e o padrão e dá nome livre', () => {
+    const d = duplicateDraft({ ...base, isDefault: true, hasPassword: true, isProduction: true }, [base]);
+    expect(d).toMatchObject({ id: undefined, name: 'A (cópia)', isDefault: false, host: 'h', isProduction: true, hasPassword: true, copyPasswordFromId: 'a' });
+  });
+  it('numera a cópia quando o nome já existe', () => {
+    expect(copyName('A', [base, { ...base, id: 'b', name: 'A (cópia)' }])).toBe('A (cópia 2)');
+  });
+  it('a gravação leva o id da original adiante', () => {
+    expect(connectionToSave(duplicateDraft(base, [base]))).toMatchObject({ copyPasswordFromId: 'a', name: 'A (cópia)' });
   });
 });

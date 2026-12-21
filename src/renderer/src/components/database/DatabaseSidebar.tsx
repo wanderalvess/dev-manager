@@ -13,6 +13,7 @@ export interface DatabaseSidebarProps {
   setActiveConnectionId: (id: string) => void;
   onOpenCreateModal: () => void;
   onOpenEditModal: (conn: DatabaseConnectionConfig) => void;
+  onOpenDuplicateModal: (conn: DatabaseConnectionConfig) => void;
   onDeleteConnection: (id: string) => void;
   tables: string[];
   tablesError?: string | null;
@@ -47,6 +48,7 @@ export const DatabaseSidebar: React.FC<DatabaseSidebarProps> = ({
   setActiveConnectionId,
   onOpenCreateModal,
   onOpenEditModal,
+  onOpenDuplicateModal,
   onDeleteConnection,
   tables,
   tablesError,
@@ -93,6 +95,7 @@ export const DatabaseSidebar: React.FC<DatabaseSidebarProps> = ({
         setActiveConnectionId={setActiveConnectionId}
         onOpenCreateModal={onOpenCreateModal}
         onOpenEditModal={onOpenEditModal}
+        onOpenDuplicateModal={onOpenDuplicateModal}
         onDeleteConnection={onDeleteConnection}
         getDbBadge={getDbBadge}
       />

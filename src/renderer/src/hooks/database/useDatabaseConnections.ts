@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AppSettings, DatabaseConnectionConfig, SqlSnippet } from '../../../../shared/types';
-import { NEW_CONNECTION_DRAFT, connectionForTest, connectionToSave, upsertConnection } from '../../utils/dbConnectionDraft';
+import { NEW_CONNECTION_DRAFT, connectionForTest, connectionToSave, duplicateDraft, upsertConnection } from '../../utils/dbConnectionDraft';
 import { requestConfirm } from '../../components/ui/confirmService';
 
 interface UseDatabaseConnectionsParams {
@@ -123,6 +123,12 @@ export function useDatabaseConnections({ settingsVersion, setSql, setCustomSnipp
     setIsModalOpen(true);
   };
 
+  const handleOpenDuplicateModal = (conn: DatabaseConnectionConfig) => {
+    setEditingConn(duplicateDraft(conn, connections));
+    setTestResult(null);
+    setIsModalOpen(true);
+  };
+
   const handleOpenEditModal = (conn: DatabaseConnectionConfig) => {
     setEditingConn({ ...conn });
     setTestResult(null);
@@ -146,6 +152,7 @@ export function useDatabaseConnections({ settingsVersion, setSql, setCustomSnipp
     handleSaveConnection,
     handleDeleteConnection,
     handleOpenCreateModal,
+    handleOpenDuplicateModal,
     handleOpenEditModal
   };
 }

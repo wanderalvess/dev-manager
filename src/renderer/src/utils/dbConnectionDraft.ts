@@ -50,6 +50,7 @@ export function connectionToSave(draft: Partial<DatabaseConnectionConfig>): Data
     user: draft.user.trim(),
     password: draft.password || '',
     hasPassword: draft.password ? true : draft.hasPassword,
+    copyPasswordFromId: draft.copyPasswordFromId,
     oracleMode: draft.oracleMode || 'serviceName',
     oracleClientPath: draft.oracleClientPath?.trim() || undefined,
     oracleThickMode: draft.oracleThickMode,
@@ -65,4 +66,22 @@ export function upsertConnection(list: DatabaseConnectionConfig[], config: Datab
   let updated = list.some((c) => c.id === config.id) ? list.map((c) => (c.id === config.id ? config : c)) : [...list, config];
   if (config.isDefault) updated = updated.map((c) => ({ ...c, isDefault: c.id === config.id }));
   return updated;
+}
+
+/** Nome livre para a cópia: "X (cópia)", "X (cópia 2)"... */
+export function copyName(name: string, existing: DatabaseConnectionConfig[]): string {
+  const taken = new Set(existing.map((c) => c.name.toLowerCase()));
+  const base = `${name} (cópia`;
+  for (let n = 1; ; n++) {
+    const candidate = n === 1 ? `${base})` : `${base} ${n})`;
+    if (!taken.has(candidate.toLowerCase())) return candidate;
+  }
+}
+
+/**
+ * Rascunho de uma conexão duplicada: tudo igual, menos id, nome e "padrão". A senha da original vem junto quando o
+ * Hub a tem; se não tiver (versão web), o Hub copia a salva ao gravar, desde que host e porta continuem os mesmos.
+ */
+export function duplicateDraft(conn: DatabaseConnectionConfig, existing: DatabaseConnectionConfig[]): Partial<DatabaseConnectionConfig> {
+  return { ...conn, id: undefined, name: copyName(conn.name, existing), isDefault: false, copyPasswordFromId: conn.id };
 }

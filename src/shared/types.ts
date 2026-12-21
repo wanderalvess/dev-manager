@@ -1261,6 +1261,8 @@ export interface DatabaseConnectionConfig {
   password?: string;
   /** Indicador retornado pela API informando se a senha já está salva de forma segura (quando password trafega sanitizado). */
   hasPassword?: boolean;
+  /** Só ao gravar uma conexão duplicada: id da original, de onde vem a senha quando esta vier em branco (só vale se host e porta forem os mesmos). Nunca é gravado. */
+  copyPasswordFromId?: string;
   /** Para Oracle: se a conexão deve usar Service Name (ex: 'XEPDB1') ou SID (padrão: serviceName) */
   oracleMode?: 'serviceName' | 'sid';
   /** Para Oracle: caminho do diretório do Oracle Instant Client (Thick mode, ex: 'C:\oracle\instantclient_19_25') */

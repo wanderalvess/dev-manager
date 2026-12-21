@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Database, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Copy, Database, Pencil, Plus, Trash2 } from 'lucide-react';
 import type { AppSettings, DatabaseConnectionConfig } from '../../../../../shared/types';
 import { ConnectionModal } from '../../database/ConnectionModal';
 import { requestConfirm } from '../../ui/confirmService';
 import { DEFAULT_PORTS } from '../../../utils/dbPageTypes';
-import { NEW_CONNECTION_DRAFT, connectionForTest, connectionToSave, upsertConnection } from '../../../utils/dbConnectionDraft';
+import { NEW_CONNECTION_DRAFT, connectionForTest, connectionToSave, duplicateDraft, upsertConnection } from '../../../utils/dbConnectionDraft';
 
 interface DatabaseConnectionsCardProps {
   settings: AppSettings;
@@ -94,6 +94,9 @@ export const DatabaseConnectionsCard: React.FC<DatabaseConnectionsCardProps> = (
               <span className="ml-auto flex items-center gap-1">
                 <button type="button" onClick={() => open({ ...c, password: '' })} aria-label={`Editar ${c.name}`} title="Editar" className="p-1.5 rounded-md hover:bg-muted cursor-pointer">
                   <Pencil className="w-3.5 h-3.5" />
+                </button>
+                <button type="button" onClick={() => open(duplicateDraft({ ...c, password: '' }, connections))} aria-label={`Duplicar ${c.name}`} title="Duplicar" className="p-1.5 rounded-md hover:bg-muted cursor-pointer">
+                  <Copy className="w-3.5 h-3.5" />
                 </button>
                 <button type="button" onClick={() => remove(c)} aria-label={`Excluir ${c.name}`} title="Excluir" className="p-1.5 rounded-md hover:bg-muted text-danger cursor-pointer">
                   <Trash2 className="w-3.5 h-3.5" />
