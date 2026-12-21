@@ -22,6 +22,7 @@ import {
   Globe,
   Route,
   Monitor,
+  Workflow,
   LucideIcon
 } from 'lucide-react';
 
@@ -239,6 +240,13 @@ export const NAV_THEME_GROUPS: NavThemeGroup[] = [
         shortLabel: 'Cenários',
         icon: ListChecks,
         description: 'Cenários de comportamento do WinThor em homologação, como o bloqueio de login'
+      },
+      {
+        id: 'issue-run',
+        label: 'Testar pela issue',
+        shortLabel: 'Testar issue',
+        icon: Workflow,
+        description: 'Da issue do Jira ao Zephyr em um fluxo: versão, casos, execução com prints e envio'
       },
       {
         id: 'evidence',

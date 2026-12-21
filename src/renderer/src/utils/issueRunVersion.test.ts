@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import type { JiraVersionMention, RoutineItem } from '../../../shared/types';
+import {
+  availableFilters,
+  compareInstalled,
+  filterMentions,
+  findInstalledRoutine,
+  installStages,
+  parseRoutineInput,
+  parseVersionInput,
+  toRunVersion
+} from './issueRunVersion';
+
+const mention = (over: Partial<JiraVersionMention>): JiraVersionMention => ({
+  version: '38.0.0.172',
+  routine: '316',
+  issueKey: 'WIN-1235',
+  source: 'comment',
+  branch: 'master',
+  ...over
+});
+
+const routine = (name: string, fileVersion?: string): RoutineItem => ({
+  id: name,
+  name,
+  module: 'Prod',
+  fullPath: `x/${name}`,
+  sizeMb: '1 MB',
+  isFavorite: false,
+  fileVersion
+});
+
+describe('parseVersionInput', () => {
+  it('aceita quatro números e normaliza zeros à esquerda', () => {
+    expect(parseVersionInput('38.0.0.172')).toBe('38.0.0.172');
+    expect(parseVersionInput(' #38.00.00.172 ')).toBe('38.0.0.172');
+  });
+  it('recusa formato diferente', () => {
+    expect(parseVersionInput('38.0.172')).toBeNull();
+    expect(parseVersionInput('abc')).toBeNull();
+    expect(parseVersionInput('38.0.0.172.1')).toBeNull();
+  });
+});
+
+describe('parseRoutineInput', () => {
+  it('lê código, PCSIS e "rotina"', () => {
+    expect(parseRoutineInput('316')).toBe('316');
+    expect(parseRoutineInput('PCSIS0316')).toBe('316');
+    expect(parseRoutineInput('rotina 316')).toBe('316');
+  });
+  it('recusa o que não é código', () => {
+    expect(parseRoutineInput('')).toBeNull();
+    expect(parseRoutineInput('3')).toBeNull();
+    expect(parseRoutineInput('abc')).toBeNull();
+  });
+});
+
+describe('filtros por branch', () => {
+  const list = [mention({}), mention({ version: '37.2.0.90', branch: 'support' }), mention({ version: '1.2.3.4', branch: undefined })];
+  it('lista só as branches presentes, com "all" na frente', () => {
+    expect(availableFilters(list)).toEqual(['all', 'master', 'support']);
+    expect(availableFilters([mention({ branch: undefined })])).toEqual([]);
+  });
+  it('filtra pela branch; sem branch só aparece em "all"', () => {
+    expect(filterMentions(list, 'support')).toHaveLength(1);
+    expect(filterMentions(list, 'all')).toHaveLength(3);
+  });
+});
+
+describe('toRunVersion', () => {
+  it('monta a versão do fluxo sem campos vazios', () => {
+    expect(toRunVersion(mention({}), '316', '2026-12-12T10:00:00Z')).toEqual({
+      version: '38.0.0.172',
+      routine: '316',
+      branch: 'master',
+      source: 'WIN-1235',
+      installedAt: '2026-12-12T10:00:00Z'
+    });
+    expect(toRunVersion(mention({ branch: undefined }), undefined, undefined, true)).toEqual({
+      version: '38.0.0.172',
+      source: 'WIN-1235',
+      skipped: true
+    });
+  });
+});
+
+describe('findInstalledRoutine', () => {
+  const all = [routine('PCSIS132.EXE'), routine('316.EXE', '38.0.0.168'), routine('PCSIS3160.EXE')];
+  it('acha pelo código, com ou sem PCSIS', () => {
+    expect(findInstalledRoutine(all, '316')?.fileVersion).toBe('38.0.0.168');
+    expect(findInstalledRoutine(all, '132')?.name).toBe('PCSIS132.EXE');
+  });
+  it('não confunde 316 com 3160 e devolve undefined quando não há', () => {
+    expect(findInstalledRoutine([routine('PCSIS3160.EXE')], '316')).toBeUndefined();
+  });
+});
+
+describe('compareInstalled', () => {
+  it('compara número a número', () => {
+    expect(compareInstalled('38.0.0.168', '38.0.0.172')).toBe('outdated');
+    expect(compareInstalled('38.0.0.172', '38.0.0.172')).toBe('same');
+    expect(compareInstalled('38.0.0.1000', '38.0.0.172')).toBe('newer');
+    expect(compareInstalled('39.0.0.1', '38.9.9.9')).toBe('newer');
+  });
+  it('sem formato conhecido não afirma nada', () => {
+    expect(compareInstalled(undefined, '38.0.0.172')).toBe('unknown');
+    expect(compareInstalled('38.0', '38.0.0.172')).toBe('unknown');
+  });
+});
+
+describe('installStages', () => {
+  it('em andamento, todas ativas', () => {
+    expect(installStages('running', true).map((s) => s.status)).toEqual(['active', 'active', 'active']);
+  });
+  it('concluída: backup feito só se houve arquivo anterior', () => {
+    expect(installStages('done', true, 'x.bak').map((s) => s.status)).toEqual(['done', 'done', 'done']);
+    expect(installStages('done', true)[0]).toMatchObject({ status: 'skipped', detail: 'não havia rotina instalada' });
+    expect(installStages('done', false)[0]).toMatchObject({ status: 'skipped', detail: 'desligado' });
+  });
+  it('antes de começar ou com erro, pendentes', () => {
+    expect(installStages('idle', true).every((s) => s.status === 'pending')).toBe(true);
+    expect(installStages('error', true).every((s) => s.status === 'pending')).toBe(true);
+  });
+});

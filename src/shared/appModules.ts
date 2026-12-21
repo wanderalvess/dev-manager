@@ -22,6 +22,7 @@ export const APP_MODULE_IDS = [
   'quality-runners',
   'quality-taut',
   'quality-scenarios',
+  'issue-run',
   'evidence',
   'qa-jira-zephyr'
 ] as const;

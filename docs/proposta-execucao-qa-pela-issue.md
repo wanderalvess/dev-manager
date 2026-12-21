@@ -1,7 +1,11 @@
 # Proposta: execução de QA a partir da issue
 
-Situação: **fase 1 implementada** (branch `feat/evidencias-zephyr-anexos-bloqueado`, ainda não validada contra o Zephyr
-real). As fases 2 e 3 seguem como proposta; os itens em **Decisões em aberto** precisam de resposta antes delas.
+Situação: **fases 1, 2 e 3 implementadas** (a 1 no PR #214; as 2 e 3 no branch `feat/testar-pela-issue`), nenhuma validada
+contra o Jira e o Zephyr reais. As decisões em aberto abaixo foram resolvidas com as recomendações do texto.
+
+Desvios das fases 2 e 3 em relação ao texto abaixo: a etapa Versão baixa pelo Azure (não pela CCW) e não mostra
+porcentagem; a etapa Issue não mostra subtarefas nem descrição; um print por passo (o modelo de evidência guarda um
+só); sem botão "Abrir a issue no Jira"; o PDF de cada caso vai anexado ao comentário único (não há PDF consolidado).
 
 Como a fase 1 saiu, em relação ao texto abaixo:
 

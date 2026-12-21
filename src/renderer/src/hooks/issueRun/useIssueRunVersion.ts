@@ -1,0 +1,166 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { JiraIssueVersionsResult, JiraVersionMention, RoutineDownloadResult, RoutineItem } from '../../../../shared/types';
+import type { IssueRun, IssueRunVersion } from '../../../../shared/issueRun';
+import {
+  findInstalledRoutine,
+  mentionKey,
+  parseRoutineInput,
+  parseVersionInput,
+  toRunVersion,
+  type InstallPhase
+} from '../../utils/issueRunVersion';
+
+/** Estado e ações da etapa Versão: versões citadas pela issue, escolha, instalação (mesmo caminho do Azure nas Rotinas) e gravação no fluxo. */
+export function useIssueRunVersion(run: IssueRun, onRunChange: (run: IssueRun) => void) {
+  const [result, setResult] = useState<JiraIssueVersionsResult | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [pickedKey, setPickedKey] = useState<string | null>(null);
+  const [manualVersion, setManualVersion] = useState('');
+  const [routineInput, setRoutineInput] = useState('');
+  const [phase, setPhase] = useState<InstallPhase>('idle');
+  const [installResult, setInstallResult] = useState<RoutineDownloadResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [routines, setRoutines] = useState<RoutineItem[]>([]);
+  // Resposta de uma busca antiga (outra issue) não pode sobrescrever a atual
+  const seq = useRef(0);
+
+  const mentions = useMemo(() => result?.versions ?? [], [result]);
+
+  const load = useCallback(async () => {
+    const mine = ++seq.current;
+    setLoading(true);
+    try {
+      const res = await window.electronAPI.searchJiraIssueVersions(run.issueKey);
+      if (mine !== seq.current) return;
+      setResult(res);
+      const saved = run.version?.version;
+      const match = saved ? res.versions.find((m) => m.version === saved) : undefined;
+      if (match) setPickedKey(mentionKey(match));
+    } catch (err: any) {
+      if (mine === seq.current) {
+        setResult({ success: false, configured: true, related: [], versions: [], message: err?.message || 'Erro inesperado ao consultar o Jira.' });
+      }
+    } finally {
+      if (mine === seq.current) setLoading(false);
+    }
+    // Só recarrega ao trocar de issue: o fluxo muda a cada gravação e não deve refazer a busca
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run.issueKey]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const loadRoutines = useCallback(() => {
+    window.electronAPI
+      ?.listRoutines?.()
+      .then((list) => setRoutines(Array.isArray(list) ? list : []))
+      .catch(() => setRoutines([]));
+  }, []);
+
+  useEffect(loadRoutines, [loadRoutines]);
+
+  const picked: JiraVersionMention | undefined = useMemo(() => mentions.find((m) => mentionKey(m) === pickedKey), [mentions, pickedKey]);
+  const manualParsed = parseVersionInput(manualVersion);
+  const targetVersion = manualVersion.trim() ? manualParsed : picked?.version ?? null;
+  // A rotina da citação; sem ela (a issue não diz), o QA informa: nunca adivinhar
+  const routineFromIssue = manualVersion.trim() ? undefined : picked?.routine;
+  const routineCode = routineFromIssue ?? parseRoutineInput(routineInput) ?? undefined;
+  const needsRoutine = targetVersion !== null && !routineFromIssue;
+  const installedRoutine = routineCode ? findInstalledRoutine(routines, routineCode) : undefined;
+
+  const pick = (m: JiraVersionMention) => {
+    setPickedKey(mentionKey(m));
+    setManualVersion('');
+    setError(null);
+    if (phase !== 'running') setPhase('idle');
+    setInstallResult(null);
+  };
+
+  const changeManual = (value: string) => {
+    setManualVersion(value);
+    if (value.trim()) setPickedKey(null);
+    setError(null);
+    setInstallResult(null);
+    if (phase !== 'running') setPhase('idle');
+  };
+
+  /** O que será gravado: a citação escolhida (com branch e origem) ou a versão digitada. */
+  const buildVersion = (installedAt?: string, skipped?: boolean): IssueRunVersion | null => {
+    if (!targetVersion) return null;
+    if (!manualVersion.trim() && picked) return toRunVersion(picked, routineCode, installedAt, skipped);
+    const manual: IssueRunVersion = { version: targetVersion };
+    if (routineCode) manual.routine = routineCode;
+    if (installedAt) manual.installedAt = installedAt;
+    if (skipped) manual.skipped = true;
+    return manual;
+  };
+
+  const save = async (version: IssueRunVersion) => {
+    const updated = await window.electronAPI.issueRunUpdate(run.id, { version });
+    onRunChange(updated);
+  };
+
+  const install = async () => {
+    if (!targetVersion || !routineCode || phase === 'running') return;
+    setPhase('running');
+    setError(null);
+    setInstallResult(null);
+    try {
+      const res = await window.electronAPI.installAzureRoutine({ routineCodeOrName: routineCode, version: targetVersion, backupExisting: true });
+      setInstallResult(res);
+      if (!res.success) {
+        setPhase('error');
+        setError(res.message || res.error || 'Falha ao instalar a rotina do Azure.');
+        return;
+      }
+      const version = buildVersion(new Date().toISOString());
+      if (version) await save(version);
+      setPhase('done');
+      loadRoutines();
+    } catch (err: any) {
+      setPhase('error');
+      setError(err?.message || 'Erro inesperado ao instalar a rotina.');
+    }
+  };
+
+  const skip = async () => {
+    const version = buildVersion(undefined, true);
+    if (!version || saving) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await save(version);
+    } catch (err: any) {
+      setError(err?.message || 'Não foi possível gravar a versão no fluxo.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return {
+    result,
+    mentions,
+    loading,
+    reload: load,
+    picked,
+    pickedKey,
+    pick,
+    manualVersion,
+    changeManual,
+    manualInvalid: manualVersion.trim() !== '' && manualParsed === null,
+    routineInput,
+    setRoutineInput,
+    routineCode,
+    needsRoutine,
+    targetVersion,
+    installedRoutine,
+    phase,
+    installResult,
+    error,
+    saving,
+    install,
+    skip
+  };
+}

@@ -1,0 +1,124 @@
+// Funções puras da etapa Versão do fluxo "Testar pela issue".
+import type { JiraVersionMention, RoutineItem } from '../../../shared/types';
+import type { IssueRunBranch, IssueRunVersion } from '../../../shared/issueRun';
+import { normalizeVersion } from '../../../shared/jiraIssueVersions';
+
+export const BRANCH_LABEL: Record<IssueRunBranch, string> = {
+  master: 'Master',
+  support: 'Suporte',
+  develop: 'Desenvolvimento',
+  release: 'Release'
+};
+
+export const SOURCE_LABEL: Record<JiraVersionMention['source'], string> = {
+  summary: 'título',
+  description: 'descrição',
+  comment: 'comentário'
+};
+
+export type BranchFilter = 'all' | IssueRunBranch;
+
+const VERSION_FORMAT = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,5}$/;
+
+/** Formato 38.0.0.172 (quatro números). Devolve a versão normalizada ou null. */
+export function parseVersionInput(input: string): string | null {
+  const text = (input || '').trim().replace(/^#/, '');
+  return VERSION_FORMAT.test(text) ? normalizeVersion(text) : null;
+}
+
+/** Código da rotina digitado: 316, PCSIS316 ou "rotina 316" viram "316". */
+export function parseRoutineInput(input: string): string | null {
+  const match = /^(?:PCSIS|rotina)?\s*(\d{2,4})$/i.exec((input || '').trim());
+  return match ? String(Number(match[1])) : null;
+}
+
+/** Filtros que valem para a lista: "Todas" e uma por branch presente (só aparecem se houver mais de uma). */
+export function availableFilters(mentions: JiraVersionMention[]): BranchFilter[] {
+  const order = Object.keys(BRANCH_LABEL) as IssueRunBranch[];
+  const present = order.filter((b) => mentions.some((m) => m.branch === b));
+  return present.length > 0 ? ['all', ...present] : [];
+}
+
+export function filterMentions(mentions: JiraVersionMention[], filter: BranchFilter): JiraVersionMention[] {
+  return filter === 'all' ? mentions : mentions.filter((m) => m.branch === filter);
+}
+
+export const filterLabel = (filter: BranchFilter): string => (filter === 'all' ? 'Todas' : `Só ${BRANCH_LABEL[filter]}`);
+
+export const mentionKey = (m: JiraVersionMention): string => `${m.issueKey}|${m.version}|${m.routine ?? ''}`;
+
+/** Versão que o fluxo guarda ao escolher uma citação. `routine` é a da citação ou a que o QA informou. */
+export function toRunVersion(m: JiraVersionMention, routine: string | undefined, installedAt?: string, skipped?: boolean): IssueRunVersion {
+  const version: IssueRunVersion = { version: m.version, source: m.issueKey };
+  if (routine) version.routine = routine;
+  if (m.branch) version.branch = m.branch;
+  if (installedAt) version.installedAt = installedAt;
+  if (skipped) version.skipped = true;
+  return version;
+}
+
+/** Rotina instalada na máquina pelo código: o arquivo é PCSIS316.EXE, 316.EXE etc. */
+export function findInstalledRoutine(routines: RoutineItem[], code: string): RoutineItem | undefined {
+  const wanted = String(Number(code));
+  return routines.find((r) => {
+    const stem = r.name.replace(/\.[^.]+$/, '');
+    const match = /^(?:PCSIS)?0*(\d{2,4})$/i.exec(stem);
+    return match !== null && String(Number(match[1])) === wanted;
+  });
+}
+
+export type InstalledState = 'same' | 'outdated' | 'newer' | 'unknown';
+
+function versionParts(v: string): number[] | null {
+  const text = v.trim();
+  return VERSION_FORMAT.test(text) ? text.split('.').map(Number) : null;
+}
+
+/** Compara a versão instalada com a escolhida; sem as duas num formato conhecido, "unknown". */
+export function compareInstalled(installed: string | undefined, target: string | undefined): InstalledState {
+  const a = versionParts(installed ?? '');
+  const b = versionParts(target ?? '');
+  if (!a || !b) return 'unknown';
+  for (let i = 0; i < 4; i++) {
+    if (a[i] !== b[i]) return a[i] < b[i] ? 'outdated' : 'newer';
+  }
+  return 'same';
+}
+
+export const INSTALLED_STATE_LABEL: Record<InstalledState, string> = {
+  same: 'é a versão escolhida',
+  outdated: 'desatualizada',
+  newer: 'mais nova que a escolhida',
+  unknown: 'não comparável'
+};
+
+export type InstallPhase = 'idle' | 'running' | 'done' | 'error';
+export type StageStatus = 'pending' | 'active' | 'done' | 'skipped';
+
+export interface InstallStage {
+  id: 'backup' | 'download' | 'install';
+  label: string;
+  detail: string;
+  status: StageStatus;
+}
+
+/**
+ * Etapas da instalação. O Hub faz backup, download e instalação numa chamada só e não avisa entre elas: enquanto roda,
+ * as três aparecem em andamento; ao terminar, o resultado diz se houve backup (havia uma rotina antes).
+ */
+export function installStages(phase: InstallPhase, backupRequested: boolean, backupPath?: string): InstallStage[] {
+  const running = phase === 'running';
+  const done = phase === 'done';
+  const pick = (finished: StageStatus): StageStatus => (running ? 'active' : done ? finished : 'pending');
+  const backupDone: StageStatus = backupRequested && backupPath ? 'done' : 'skipped';
+  return [
+    {
+      id: 'backup',
+      label: 'Backup da versão atual',
+      detail: !backupRequested ? 'desligado' : done && !backupPath ? 'não havia rotina instalada' : 'guardada para restaurar',
+      status: pick(backupDone)
+    },
+    { id: 'download', label: 'Download pelo Azure', detail: 'busca a build da versão escolhida', status: pick('done') },
+    { id: 'install', label: 'Instalação', detail: 'substitui o executável da rotina', status: pick('done') }
+  ];
+}
