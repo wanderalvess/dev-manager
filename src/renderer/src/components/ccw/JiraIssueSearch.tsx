@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Loader2, Search, ListTree } from 'lucide-react';
 import type { JiraIssueVersionsResult, JiraVersionMention } from '../../../../shared/types';
 import { formatAzureBuildDate } from '../../utils/ccwModalUtils';
@@ -13,6 +13,13 @@ interface JiraIssueSearchProps {
   onPickVersion: (mention: JiraVersionMention) => void;
   selectedVersion: string;
 }
+
+const BRANCH_LABEL: Record<NonNullable<JiraVersionMention['branch']>, string> = {
+  master: 'Master',
+  develop: 'Develop',
+  support: 'Suporte',
+  release: 'Release'
+};
 
 const SOURCE_LABEL: Record<JiraVersionMention['source'], string> = {
   summary: 'título',
@@ -29,7 +36,22 @@ export const JiraIssueSearch: React.FC<JiraIssueSearchProps> = ({
   isLoading,
   onPickVersion,
   selectedVersion
-}) => (
+}) => {
+  // Filtro por branch: escolher uma já seleciona a última build dela, pronta para baixar
+  const [branch, setBranch] = useState<'all' | NonNullable<JiraVersionMention['branch']>>('all');
+  const versions = result?.versions ?? [];
+  const branches = (Object.keys(BRANCH_LABEL) as (keyof typeof BRANCH_LABEL)[]).filter((b) => versions.some((v) => v.branch === b));
+  const shown = branch === 'all' ? versions : versions.filter((v) => v.branch === branch);
+
+  useEffect(() => setBranch('all'), [result]);
+
+  const chooseBranch = (next: typeof branch) => {
+    setBranch(next);
+    const first = next === 'all' ? undefined : versions.find((v) => v.branch === next);
+    if (first) onPickVersion(first);
+  };
+
+  return (
   <div className="space-y-2 rounded-xl border border-border p-3">
     <label htmlFor="jira-issue-input" className="text-xs font-bold text-foreground flex items-center gap-1.5">
       <ListTree className="w-4 h-4 text-info" /> Buscar pela issue pai (Jira)
@@ -72,9 +94,25 @@ export const JiraIssueSearch: React.FC<JiraIssueSearchProps> = ({
           </span>
         </p>
         {result.message && <p className="text-2xs text-muted-foreground">{result.message}</p>}
-        {result.versions.length > 0 && (
+        {branches.length > 1 && (
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar versões por branch">
+            {(['all', ...branches] as const).map((b) => (
+              <button
+                key={b}
+                type="button"
+                onClick={() => chooseBranch(b)}
+                className={`px-2.5 py-1 rounded-full text-2xs font-bold border cursor-pointer ${
+                  branch === b ? 'bg-primary/10 border-primary text-foreground' : 'border-border text-muted-foreground hover:bg-muted/40'
+                }`}
+              >
+                {b === 'all' ? 'Todas' : `Só ${BRANCH_LABEL[b]}`}
+              </button>
+            ))}
+          </div>
+        )}
+        {shown.length > 0 && (
           <ul className="max-h-48 overflow-y-auto rounded-xl border border-border divide-y divide-border/60">
-            {result.versions.map((m) => (
+            {shown.map((m) => (
               <li key={`${m.issueKey}|${m.version}|${m.routine ?? ''}`}>
                 <button
                   type="button"
@@ -83,6 +121,7 @@ export const JiraIssueSearch: React.FC<JiraIssueSearchProps> = ({
                     m.version === selectedVersion ? 'bg-primary/10' : 'hover:bg-muted/40'
                   }`}
                 >
+                  {m.branch && <span className="text-2xs font-bold text-info w-14 shrink-0">{BRANCH_LABEL[m.branch]}</span>}
                   <span className="font-mono font-bold text-foreground">{m.version}</span>
                   {m.routine && <span className="text-2xs text-muted-foreground">rotina {m.routine}</span>}
                   <span className="text-2xs text-muted-foreground">{formatAzureBuildDate(m.created)}</span>
@@ -97,4 +136,5 @@ export const JiraIssueSearch: React.FC<JiraIssueSearchProps> = ({
       </div>
     )}
   </div>
-);
+  );
+};

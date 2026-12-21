@@ -964,6 +964,8 @@ export class ConfigService {
       if (typeof parsed.azureReleaseBranch === 'string') merged.azureReleaseBranch = parsed.azureReleaseBranch;
       if (typeof parsed.azureReleaseStart === 'string') merged.azureReleaseStart = parsed.azureReleaseStart;
       if (typeof parsed.azureReleaseEnd === 'string') merged.azureReleaseEnd = parsed.azureReleaseEnd;
+      if (typeof parsed.azureMasterCycle === 'string') merged.azureMasterCycle = parsed.azureMasterCycle;
+      if (typeof parsed.azureDevelopCycle === 'string') merged.azureDevelopCycle = parsed.azureDevelopCycle;
 
       if (parsed.integrationCredentials && typeof parsed.integrationCredentials === 'object') {
         merged.integrationCredentials = preserveIntegrationCredentials(parsed.integrationCredentials, current.integrationCredentials);

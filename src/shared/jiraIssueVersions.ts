@@ -19,6 +19,11 @@ export function isSafeIssueKey(key: string): boolean {
 const VERSION = /(?<![\d.])(#)?(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,5})(?!\.?\d)/g;
 const ROUTINE_PATTERNS = [/PCSIS\s*(\d{2,4})/gi, /\brotina\s*(?:n[º°o.]*\s*)?(\d{2,4})\b/gi];
 
+/** 38.00.00.140 e 38.0.0.140 são a mesma versão: tira os zeros à esquerda de cada parte. */
+export function normalizeVersion(version: string): string {
+  return version.split('.').map((part) => String(Number(part))).join('.');
+}
+
 function routinesIn(text: string): string[] {
   const found = new Set<string>();
   for (const pattern of ROUTINE_PATTERNS) {
@@ -42,7 +47,7 @@ export function extractVersions(text: string, fallbackRoutine?: string): { versi
       if (!match[1] && (major < 20 || major > 99)) continue;
       const routines = lineRoutines.length > 0 ? lineRoutines : wholeRoutines;
       const routine = routines.length === 0 ? fallbackRoutine : routines.length === 1 ? routines[0] : undefined;
-      result.push({ version: match[2], routine });
+      result.push({ version: normalizeVersion(match[2]), routine });
     }
   }
   return result;
@@ -79,4 +84,75 @@ export function sortMentionsNewestFirst(mentions: JiraVersionMention[]): JiraVer
     const tb = b.created ? Date.parse(b.created) : 0;
     return tb - ta;
   });
+}
+
+function buildNumber(version: string): number {
+  return Number(version.split('.')[3] ?? 0);
+}
+
+/** Citação a manter entre duas da mesma linha: a de comentário mais recente; sem data, a de build maior. */
+function isNewer(a: JiraVersionMention, b: JiraVersionMention): boolean {
+  const ta = a.created ? Date.parse(a.created) : 0;
+  const tb = b.created ? Date.parse(b.created) : 0;
+  if (ta !== tb) return ta > tb;
+  return buildNumber(a.version) > buildNumber(b.version);
+}
+
+/**
+ * Uma versão por rotina e por ciclo (primeiro número: 38, 40…, que na prática é Suporte, Master ou Develop). Quando uma
+ * versão é regerada por defeito, vale a citada no comentário mais recente; a mesma versão em várias issues vira uma só.
+ */
+export function latestPerLine(mentions: JiraVersionMention[]): JiraVersionMention[] {
+  const byLine = new Map<string, JiraVersionMention>();
+  for (const mention of mentions) {
+    const line = `${mention.routine ?? ''}|${mention.version.split('.')[0]}`;
+    const previous = byLine.get(line);
+    if (!previous || isNewer(mention, previous)) byLine.set(line, mention);
+  }
+  return Array.from(byLine.values());
+}
+
+export type VersionBranch = NonNullable<JiraVersionMention['branch']>;
+
+/** Ciclo (primeiro número) de cada branch: o que está em Configurações; vazio = sem mapa para ela. */
+export type BranchCycles = Partial<Record<VersionBranch, number>>;
+
+function cycleIn(text?: string): number | undefined {
+  const match = /(\d{2,3})/.exec(text || '');
+  return match ? Number(match[1]) : undefined;
+}
+
+/** Monta o mapa ciclo → branch: suporte e release saem do nome da branch (support/38.0), master e develop são digitados. */
+export function buildBranchCycles(config: {
+  supportBranch?: string;
+  releaseBranch?: string;
+  masterCycle?: string;
+  developCycle?: string;
+  releaseActive: boolean;
+}): BranchCycles {
+  const cycles: BranchCycles = {};
+  const master = cycleIn(config.masterCycle);
+  const develop = cycleIn(config.developCycle);
+  const support = cycleIn(config.supportBranch);
+  const release = config.releaseActive ? cycleIn(config.releaseBranch) : undefined;
+  if (master !== undefined) cycles.master = master;
+  if (develop !== undefined) cycles.develop = develop;
+  if (support !== undefined) cycles.support = support;
+  if (release !== undefined) cycles.release = release;
+  return cycles;
+}
+
+/**
+ * Com o mapa configurado: só as branches mapeadas entram (as demais são ciclos antigos), cada uma com a última build,
+ * marcadas com a branch. Sem mapa nenhum, cai em `latestPerLine`.
+ */
+export function latestPerBranch(mentions: JiraVersionMention[], cycles: BranchCycles): JiraVersionMention[] {
+  const entries = Object.entries(cycles) as [VersionBranch, number][];
+  if (entries.length === 0) return latestPerLine(mentions);
+  const out: JiraVersionMention[] = [];
+  for (const [branch, cycle] of entries) {
+    const ofBranch = mentions.filter((m) => Number(m.version.split('.')[0]) === cycle).map((m) => ({ ...m, branch }));
+    out.push(...latestPerLine(ofBranch));
+  }
+  return out;
 }

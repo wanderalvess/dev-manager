@@ -739,6 +739,9 @@ export interface AppSettings {
   /** Período em que o botão Release aparece na aba Azure (AAAA-MM-DD, inclusivo). Sem datas, o botão fica escondido. */
   azureReleaseStart?: string;
   azureReleaseEnd?: string;
+  /** Ciclo (primeiro número da versão, ex.: 39) que hoje é a master e o que é a develop (ex.: 40); o suporte e a release vêm das branches acima. Usado na busca pela issue pai. */
+  azureMasterCycle?: string;
+  azureDevelopCycle?: string;
   /** Grupos e servidores de Terminal Server (RDP) da tela Servidores (RDP); a senha de cada servidor é criptografada em repouso */
   terminalServerGroups?: TerminalServerGroup[];
   terminalServers?: TerminalServer[];

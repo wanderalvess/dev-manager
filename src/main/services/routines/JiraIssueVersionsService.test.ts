@@ -62,8 +62,8 @@ describe('JiraIssueVersionsService.search', () => {
     expect(r.issue).toMatchObject({ key: 'WIN-1', type: 'Issue', url: 'https://jira.exemplo.com/browse/WIN-1' });
     expect(r.related.map((i) => [i.key, i.relation])).toEqual([['WIN-2', 'subtask'], ['WIN-3', 'subtask'], ['WIN-9', 'link']]);
     expect(r.versions.map((v) => [v.version, v.routine, v.issueKey, v.author])).toEqual([
-      ['38.0.0.180', '132', 'WIN-2', 'Beltrano'],
-      ['38.0.0.172', '132', 'WIN-1', 'Fulana']
+      // 38.0.0.172 (WIN-1) e 38.0.0.180 (WIN-2) são do mesmo ciclo: fica só a do comentário mais recente
+      ['38.0.0.180', '132', 'WIN-2', 'Beltrano']
     ]);
     expect(r.message).toBeUndefined();
   });
