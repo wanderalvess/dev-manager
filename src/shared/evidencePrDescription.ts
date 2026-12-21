@@ -2,6 +2,7 @@ import {
   LINK_KIND_LABEL,
   PHASE_LABEL,
   RESULT_LABEL,
+  formatResultCounts,
   normalizeLinkUrl,
   summarizeEvidence,
   type EvidenceBlock,
@@ -13,7 +14,7 @@ import {
 /** Limite do campo Descrição de um pull request. */
 export const PR_DESCRIPTION_MAX_CHARS = 4000;
 
-const ICON: Record<EvidenceResult, string> = { passed: '✅', failed: '❌', pending: '⏳' };
+const ICON: Record<EvidenceResult, string> = { passed: '✅', failed: '❌', blocked: '⛔', pending: '⏳' };
 
 /** Uma linha só, cortada no tamanho e sem o que o Markdown/HTML do PR interpretaria (tags, crase). */
 const oneLine = (value: string | undefined, max: number): string => {
@@ -61,7 +62,7 @@ const header = (session: EvidenceSession): string[] => {
     session.task && `- **Tarefa:** ${oneLine(session.task, 60)}`,
     `- **Tipo:** ${session.kind === 'qa' ? 'Teste (QA)' : 'Desenvolvimento'}`,
     session.kind === 'qa'
-      ? `- **Resultado:** ${ICON[summary.verdict]} ${RESULT_LABEL[summary.verdict]} (${summary.passed} aprovados, ${summary.failed} reprovados, ${summary.pending} pendentes de ${summary.total} passos)`
+      ? `- **Resultado:** ${ICON[summary.verdict]} ${RESULT_LABEL[summary.verdict]} (${formatResultCounts(summary)})`
       : `- **Passos:** ${summary.total}`,
     session.tester && `- **Responsável:** ${oneLine(session.tester, 80)}`,
     session.environment && `- **Ambiente:** ${oneLine(session.environment, 200)}`,

@@ -12,6 +12,7 @@ import {
   normalizeLinkUrl,
   parseCurlCommand,
   proofNeedsRetry,
+  formatResultCounts,
   sanitizeLinks,
   slugifyTask,
   summarizeEvidence,
@@ -62,6 +63,18 @@ describe('evidenceTypes', () => {
     expect(summarizeEvidence([step('passed'), step('passed')]).verdict).toBe('passed');
     expect(summarizeEvidence([step('passed'), step('pending')]).verdict).toBe('pending');
     expect(summarizeEvidence([step('failed'), step('pending')]).verdict).toBe('failed');
+  });
+
+  it('bloqueado não conta como pendente e fica atrás de reprovado', () => {
+    const blocked = summarizeEvidence([step('passed'), step('blocked'), step('pending')]);
+    expect(blocked).toMatchObject({ total: 3, passed: 1, blocked: 1, pending: 1, failed: 0, verdict: 'blocked' });
+    expect(summarizeEvidence([step('blocked'), step('failed')]).verdict).toBe('failed');
+    expect(summarizeEvidence([step('blocked')]).pending).toBe(0);
+  });
+
+  it('formatResultCounts só cita bloqueados quando há', () => {
+    expect(formatResultCounts(summarizeEvidence([step('passed'), step('failed')]))).toBe('1 aprovados, 1 reprovados, 0 pendentes de 2 passos');
+    expect(formatResultCounts(summarizeEvidence([step('passed'), step('blocked')]))).toBe('1 aprovados, 0 reprovados, 1 bloqueados, 0 pendentes de 2 passos');
   });
 });
 

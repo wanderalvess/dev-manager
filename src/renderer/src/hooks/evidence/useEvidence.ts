@@ -4,6 +4,7 @@ import { loadReplayOptions } from '../../utils/replayOptionsStorage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EvidenceReportOptions } from '../../../../shared/evidenceReportOptions';
 import type { EvidenceCaseStep } from '../../../../shared/evidenceCaseSteps';
+import { describeZephyrPublish } from '../../../../shared/evidenceZephyrAttachments';
 import { formatHttpExchange, formatQueryTable, isReadOnlySql } from '../../../../shared/evidenceTypes';
 import type {
   EvidenceAction,
@@ -230,24 +231,29 @@ export function useEvidence(isActive: boolean) {
   /** Lê os passos de um caso no Zephyr (sem gravar): o QA confere antes de criar. */
   const fetchZephyrCase = (key: string) => api.evidenceFetchZephyrCase(key);
   const fetchZephyrCycle = (key: string) => api.evidenceFetchZephyrCycle(key);
+  const fetchZephyrIssueCases = (issueKey: string) => api.evidenceFetchZephyrIssueCases(issueKey);
+  /** Abre a primeira evidência criada de uma importação e avisa quais casos falharam. */
+  const openImported = async (r: { created: { sessionId: string }[]; failed: { caseKey: string; error: string }[] }, origin: string) => {
+    await refreshList();
+    if (r.created.length) setSession(await api.evidenceGet(r.created[0].sessionId));
+    const done = `${r.created.length} ${r.created.length === 1 ? 'evidência criada' : 'evidências criadas'} ${origin}.`;
+    if (r.failed.length) setMessage({ kind: 'error', text: `${done} Falharam: ${r.failed.map((f) => `${f.caseKey} (${f.error})`).join('; ')}` });
+    else info(done);
+    return r.created.length > 0;
+  };
   /** Uma evidência por caso do ciclo; abre a primeira criada e avisa quais casos falharam. */
   const importZephyrCycle = (cycleKey: string, caseKeys: string[], base: { tester?: string; environment?: string }) =>
-    run(async () => {
-      const r = await api.evidenceImportZephyrCycle(cycleKey, caseKeys, base);
-      await refreshList();
-      if (r.created.length) setSession(await api.evidenceGet(r.created[0].sessionId));
-      const done = `${r.created.length} ${r.created.length === 1 ? 'evidência criada' : 'evidências criadas'} do ciclo ${r.cycleKey}.`;
-      if (r.failed.length) {
-        setMessage({ kind: 'error', text: `${done} Falharam: ${r.failed.map((f) => `${f.caseKey} (${f.error})`).join('; ')}` });
-      } else info(done);
-      return r.created.length > 0;
-    });
+    run(async () => openImported(await api.evidenceImportZephyrCycle(cycleKey, caseKeys, base), `do ciclo ${cycleKey}`));
+  /** Uma evidência por caso marcado dos vinculados à issue; o ciclo é informado ao publicar. */
+  const importZephyrIssueCases = (issueKey: string, caseKeys: string[], base: { tester?: string; environment?: string }) =>
+    run(async () => openImported(await api.evidenceImportZephyrIssueCases(caseKeys, base), `dos casos da issue ${issueKey}`));
   /** Publica o resultado no ciclo do Zephyr. Só chega aqui depois da autorização do QA na tela. */
-  const publishZephyr = (input: { cycleKey: string; caseKey: string }) =>
+  const publishZephyr = (input: { cycleKey: string; caseKey: string; attachPrints?: boolean }) =>
     session &&
     run(async () => {
-      const r = await api.evidencePublishZephyr(session.id, { ...input, confirmed: true });
-      info(`Resultado ${r.status} publicado em ${r.cycleKey} para ${r.caseKey}.`);
+      const done = describeZephyrPublish(await api.evidencePublishZephyr(session.id, { ...input, confirmed: true }));
+      if (done.ok) info(done.text);
+      else setMessage({ kind: 'error', text: done.text });
     });
   const moveStep = (stepId: string, direction: EvidenceMoveDirection) =>
     session && run(async () => setSession(await api.evidenceMoveStep(session.id, stepId, direction)));
@@ -484,7 +490,9 @@ export function useEvidence(isActive: boolean) {
     addCaseSteps,
     fetchZephyrCase,
     fetchZephyrCycle,
+    fetchZephyrIssueCases,
     importZephyrCycle,
+    importZephyrIssueCases,
     publishZephyr,
     moveStep,
     removeVideo,

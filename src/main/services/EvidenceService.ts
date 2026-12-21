@@ -1,4 +1,6 @@
-import type { EvidenceCaseStep, ZephyrCaseImport, ZephyrCycleImport, ZephyrCycleImportResult } from '../../shared/evidenceCaseSteps';
+import { CYCLE_CASES_MAX, type EvidenceCaseStep, type ZephyrCaseImport, type ZephyrCycleImport, type ZephyrCycleImportResult } from '../../shared/evidenceCaseSteps';
+import type { ZephyrPublishResult } from '../../shared/evidenceZephyrAttachments';
+import type { ZephyrIssueCases } from '../../shared/zephyrIssueCases';
 import type { EvidenceReportOptions } from '../../shared/evidenceReportOptions';
 import type {
   EvidenceAction,
@@ -65,10 +67,12 @@ export class EvidenceService {
   async fetchZephyrCycle(cycleKey: string): Promise<ZephyrCycleImport> {
     return this.zephyr.fetchZephyrCycle(cycleKey);
   }
+  async fetchZephyrIssueCases(issueKey: string): Promise<ZephyrIssueCases> {
+    return this.zephyr.fetchZephyrIssueCases(issueKey);
+  }
   /**
    * Importa os casos de um ciclo: uma evidência de QA por caso (tarefa = caso, ciclo guardado para publicar),
    * com nome, objetivo, pré-condição e passos do Zephyr. Um caso com erro não interrompe os outros.
-   * Casos em série: o Jira da TOTVS limita requisições em rajada.
    */
   async importZephyrCycle(
     cycleKey: string,
@@ -77,8 +81,17 @@ export class EvidenceService {
   ): Promise<ZephyrCycleImportResult> {
     const cycle = await this.zephyr.fetchZephyrCycle(cycleKey);
     const wanted = caseKeys.length ? cycle.caseKeys.filter((k) => caseKeys.map((c) => c.trim().toUpperCase()).includes(k)) : cycle.caseKeys;
-    const result: ZephyrCycleImportResult = { cycleKey: cycle.key, created: [], failed: [] };
-    for (const caseKey of wanted) {
+    return { cycleKey: cycle.key, ...(await this.importCases(wanted, base, cycle.key)) };
+  }
+  /** Uma evidência de QA por caso marcado dos vinculados à issue. O ciclo fica para o QA informar ao publicar. */
+  async importZephyrIssueCases(caseKeys: readonly string[], base: { tester?: string; environment?: string } = {}): Promise<Omit<ZephyrCycleImportResult, 'cycleKey'>> {
+    const unique = [...new Set(caseKeys.map((k) => k.trim().toUpperCase()).filter(Boolean))];
+    return this.importCases(unique.slice(0, CYCLE_CASES_MAX), base);
+  }
+  /** Casos em série: o Jira da TOTVS limita requisições em rajada. Um caso com erro não interrompe os outros. */
+  private async importCases(caseKeys: readonly string[], base: { tester?: string; environment?: string }, cycleKey?: string): Promise<Omit<ZephyrCycleImportResult, 'cycleKey'>> {
+    const result: Omit<ZephyrCycleImportResult, 'cycleKey'> = { created: [], failed: [] };
+    for (const caseKey of caseKeys) {
       try {
         const zcase = await this.zephyr.fetchZephyrCaseSteps(caseKey);
         const session = this.sessions.createSession({
@@ -89,7 +102,7 @@ export class EvidenceService {
           environment: base.environment,
           objective: zcase.objective,
           precondition: zcase.precondition,
-          cycleKey: cycle.key
+          cycleKey
         });
         const withSteps = this.steps.addCaseSteps(session.id, zcase.steps);
         result.created.push({ caseKey: zcase.key, sessionId: withSteps.id, steps: withSteps.steps.length });
@@ -99,7 +112,7 @@ export class EvidenceService {
     }
     return result;
   }
-  async publishZephyrExecution(id: string, input: { cycleKey: string; caseKey: string; confirmed: boolean }): Promise<{ status: string; cycleKey: string; caseKey: string }> {
+  async publishZephyrExecution(id: string, input: { cycleKey: string; caseKey: string; confirmed: boolean; attachPrints?: boolean }): Promise<ZephyrPublishResult> {
     return this.zephyr.publishZephyrExecution(id, input);
   }
   addCaseSteps(id: string, steps: readonly EvidenceCaseStep[]): EvidenceSession { return this.steps.addCaseSteps(id, steps); }

@@ -3,7 +3,8 @@ import type { EvidenceChecklistItem } from './evidenceDevContext';
 // regras puras (ids, chave do Jira, resumo). Quem toca disco, Jira ou tela é o EvidenceService.
 
 export type EvidenceKind = 'dev' | 'qa';
-export type EvidenceResult = 'pending' | 'passed' | 'failed';
+/** `blocked`: o passo não pôde ser executado (ambiente, dado ou dependência); no Zephyr vira o status Blocked. */
+export type EvidenceResult = 'pending' | 'passed' | 'failed' | 'blocked';
 
 /** Prova em texto anexada a um passo: chamada de API (Postman), consulta SQL ou anotação livre. */
 export type EvidenceBlockKind = 'api' | 'sql' | 'text';
@@ -408,21 +409,29 @@ export interface EvidenceSummary {
   total: number;
   passed: number;
   failed: number;
+  blocked: number;
   pending: number;
   verdict: EvidenceResult;
 }
 
-/** Reprovado se algum passo falhou; aprovado só quando todos passaram; senão, pendente. */
+/** Reprovado se algum passo falhou; senão bloqueado se algum bloqueou; aprovado só quando todos passaram; senão, pendente. */
 export function summarizeEvidence(steps: readonly EvidenceStep[]): EvidenceSummary {
   const passed = steps.filter((s) => s.result === 'passed').length;
   const failed = steps.filter((s) => s.result === 'failed').length;
-  const pending = steps.length - passed - failed;
-  const verdict: EvidenceResult = failed > 0 ? 'failed' : steps.length > 0 && pending === 0 ? 'passed' : 'pending';
-  return { total: steps.length, passed, failed, pending, verdict };
+  const blocked = steps.filter((s) => s.result === 'blocked').length;
+  const pending = steps.length - passed - failed - blocked;
+  const verdict: EvidenceResult = failed > 0 ? 'failed' : blocked > 0 ? 'blocked' : steps.length > 0 && pending === 0 ? 'passed' : 'pending';
+  return { total: steps.length, passed, failed, blocked, pending, verdict };
 }
 
 /** Rótulos em português na tela e nos relatórios. No Zephyr o status sai com o nome de lá (ZEPHYR_RESULT_STATUS). */
-export const RESULT_LABEL: Record<EvidenceResult, string> = { pending: 'Pendente', passed: 'Aprovado', failed: 'Reprovado' };
+export const RESULT_LABEL: Record<EvidenceResult, string> = { pending: 'Pendente', passed: 'Aprovado', failed: 'Reprovado', blocked: 'Bloqueado' };
+
+/** Trecho de contagem para comentário e descrição de PR; "bloqueados" só aparece quando há algum. */
+export function formatResultCounts(summary: EvidenceSummary): string {
+  const blocked = summary.blocked > 0 ? `, ${summary.blocked} bloqueados` : '';
+  return `${summary.passed} aprovados, ${summary.failed} reprovados${blocked}, ${summary.pending} pendentes de ${summary.total} passos`;
+}
 export const BLOCK_KIND_LABEL: Record<EvidenceBlockKind, string> = { api: 'API', sql: 'SQL', text: 'Anotação' };
 export const PHASE_LABEL: Record<EvidencePhase, string> = { before: 'Antes', after: 'Depois', single: 'Evidência' };
 

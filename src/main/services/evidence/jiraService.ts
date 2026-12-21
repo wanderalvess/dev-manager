@@ -5,19 +5,14 @@ import { EVIDENCE_JIRA_MAX_VIDEO_BYTES, evidenceReportBase, normalizeJiraKey, ze
 import { describeJiraError, pickJiraSource } from '../../../shared/jiraToday';
 import { parseJiraIssue, type JiraIssueDetails } from '../../../shared/jiraIssueDetails';
 import { isSafeUrl } from '../../utils/security';
+import { CLIENT_FALLBACK_USER_AGENTS, isClientBlock } from './clientBlock';
 import { buildJiraComment } from './evidenceReport';
 import type { EvidenceServiceDeps } from './dependencies';
 import type { EvidenceReportService } from './reportService';
 import type { EvidenceSessionStore } from './sessionStore';
 
-/**
- * User-Agents tentados em ordem. O do navegador (Electron) passa pelo Cloudflare, mas o Jira recusa upload multipart
- * com "XSRF check failed"; um UA de cliente de API passa no Jira, mas alguns Cloudflare o bloqueiam. Por isso se
- * tenta cada um e se fica com o primeiro que funciona. `undefined` = o padrão do Electron.
- */
-const JIRA_USER_AGENTS: ReadonlyArray<string | undefined> = [undefined, 'curl/8.4.0', 'Apache-HttpClient/4.5.14 (Java/17.0.9)'];
-/** A recusa veio da proteção XSRF do Jira ou do bloqueio do Cloudflare: vale tentar outro User-Agent. */
-const isClientBlock = (status: number, detail: string): boolean => (status === 403 || status === 404) && /xsrf|cloudflare|attention required|blocked/i.test(detail);
+/** User-Agents tentados em ordem; `undefined` = o padrão do Electron (navegador). Os de reserva são os mesmos do Zephyr. */
+const JIRA_USER_AGENTS: ReadonlyArray<string | undefined> = [undefined, ...CLIENT_FALLBACK_USER_AGENTS];
 
 /** Cabeçalhos que ajudam a diagnosticar recusas (403/401) sem expor credenciais. */
 const JIRA_DIAG_HEADERS = ['content-type', 'server', 'www-authenticate', 'x-seraph-loginreason', 'x-authentication-denied-reason', 'x-ausername', 'x-arequestid', 'x-request-id', 'via'];
