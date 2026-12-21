@@ -6,8 +6,8 @@ import { KNOWN_FAILURES, matchKnownFailures } from './infrAiKnownFailures';
 const ids = (text: string) => matchKnownFailures(text).map((f) => f.id);
 
 describe('catálogo de falhas conhecidas', () => {
-  it('está no prompt, com as 18 entradas, e o SQL e os comandos que apagam ficam no texto', () => {
-    expect(KNOWN_FAILURES).toHaveLength(18);
+  it('está no prompt, com as 19 entradas, e o SQL e os comandos que apagam ficam no texto', () => {
+    expect(KNOWN_FAILURES).toHaveLength(19);
     for (const f of KNOWN_FAILURES) expect(GUIDE_SYSTEM_PROMPT).toContain(`${f.id}. ${f.name}.`);
     expect(GUIDE_SYSTEM_PROMPT).toContain('git fetch origin && git checkout feature/imagem-por-versao && git pull');
     expect(GUIDE_SYSTEM_PROMPT).toContain('TRG_PCGRUPOSCAMPANHAI_LOG_EXCL');
@@ -23,6 +23,13 @@ describe('catálogo de falhas conhecidas', () => {
     expect(ids('Could not determine driver to use. Specify either osgi.jdbc.driver.class or osgi.jdbc.driver.name')).toContain(15);
     expect(ids("[ERRO] Variável obrigatória 'DB_USER' não definida no wta.env.")).toContain(16);
     expect(ids('Stopping container. SIGTERM received, shutting down database!')).not.toContain(14);
+  });
+
+  it('falha 19: Oracle recusou a conexão na subida do WTA (sem ORA-), com os bundles em timeout como consequência', () => {
+    expect(ids('java.sql.SQLRecoverableException: Erro de ES: The Network Adapter could not establish the connection')).toContain(19);
+    expect(ids('Caused by: java.net.ConnectException: Connection refused: connect')).toContain(19);
+    expect(ids("Application context initialization for 'winthor-venda' has timed out waiting for (objectClass=x)")).toContain(13);
+    expect(ids("Application context initialization for 'winthor-venda' has timed out waiting for (objectClass=x)")).not.toContain(19);
   });
 
   it('falha 17: PKIX por inspeção SSL aponta a CA do proxy, sem desligar a validação', () => {

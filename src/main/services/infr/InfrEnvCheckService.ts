@@ -46,8 +46,12 @@ export class InfrEnvCheckService {
       (role) =>
         `echo '@@c ${role}-${n}'; docker inspect -f '${format}' ${role}-${n} 2>/dev/null || echo MISSING; ` +
         `echo '@@ports'; docker port ${role}-${n} 2>/dev/null; echo '@@logs'; docker logs --tail 2000 ${role}-${n} 2>&1 | ${LOG_NOISE_FILTER} | tail -n 30 | cut -c1-300` +
-        // Karaf travado: só o WTA, e no log inteiro (o fim do log pode já ter passado das linhas de timeout)
-        (role === 'wta' ? `; echo '@@stuck'; docker logs --timestamps ${role}-${n} 2>&1 | grep -E 'has timed out waiting|pacotes em transi' | tail -n 40 | cut -c1-300` : '') +
+        // Karaf travado: só o WTA, e no log inteiro (o fim do log pode já ter passado das linhas de timeout). Vão junto as
+        // linhas do Oracle recusando a conexão na subida, que são a causa dos timeouts (e ficam no começo, longe do fim do log)
+        (role === 'wta'
+          ? `; echo '@@stuck'; { docker logs --timestamps ${role}-${n} 2>&1 | grep -E 'has timed out waiting|pacotes em transi' | tail -n 40; ` +
+            `docker logs --timestamps ${role}-${n} 2>&1 | grep -E 'Network Adapter could not establish|Connection refused: connect|Falha ao criar Pool de Conex' | tail -n 6; } | cut -c1-300`
+          : '') +
         // Linhas do entrypoint e erros do tail que sustenta o container (um WTA em TRACE cai por ele); lê o log inteiro porque o entrypoint escreve no começo
         (role === 'wta' ? `; echo '@@entry'; docker logs ${role}-${n} 2>&1 | grep -E '^\\[(OK|WARN|ERRO|AGUARDANDO)\\]|^tail: ' | tail -n 20 | cut -c1-300` : '') +
         // Nível de log do WTA (lido do arquivo, funciona com o container parado) e quem publica a porta do console do Karaf no host
