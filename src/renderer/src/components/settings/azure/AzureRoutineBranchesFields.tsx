@@ -58,10 +58,34 @@ export const AzureRoutineBranchesFields: React.FC<AzureRoutineBranchesFieldsProp
             className={INPUT}
           />
         </div>
+        <div className="space-y-1">
+          <label htmlFor="azure-master-cycle" className="text-2xs font-semibold text-muted-foreground">Ciclo da master (primeiro número da versão)</label>
+          <input
+            id="azure-master-cycle"
+            type="text"
+            inputMode="numeric"
+            value={settings.azureMasterCycle || ''}
+            onChange={(e) => set({ azureMasterCycle: e.target.value })}
+            className={INPUT}
+            placeholder="Ex: 39"
+          />
+        </div>
+        <div className="space-y-1">
+          <label htmlFor="azure-develop-cycle" className="text-2xs font-semibold text-muted-foreground">Ciclo da develop (primeiro número da versão)</label>
+          <input
+            id="azure-develop-cycle"
+            type="text"
+            inputMode="numeric"
+            value={settings.azureDevelopCycle || ''}
+            onChange={(e) => set({ azureDevelopCycle: e.target.value })}
+            className={INPUT}
+            placeholder="Ex: 40"
+          />
+        </div>
       </div>
       <p className="text-2xs text-muted-foreground leading-relaxed">
         A lista mostra só <code>master</code>, <code>develop</code> e a branch de suporte. O botão <strong>Release</strong> só aparece entre as
-        datas acima (sem nenhuma data, fica escondido). As demais branches (feature, dev) não entram na lista.
+        datas acima (sem nenhuma data, fica escondido). As demais branches (feature, dev) não entram na lista. Os ciclos servem à busca pela issue pai: a versão de suporte vem da branch de suporte (support/38.0 → 38), a da release da branch de release (só no período), e a master e a develop vêm dos números digitados; a lista mostra a última build de cada uma.
       </p>
     </div>
   );

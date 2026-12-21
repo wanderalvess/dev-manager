@@ -101,6 +101,8 @@ export interface JiraVersionMention {
   source: 'summary' | 'description' | 'comment';
   author?: string;
   created?: string;
+  /** Branch a que o ciclo da versão pertence, conforme Configurações (master, develop, suporte, release). */
+  branch?: 'master' | 'develop' | 'support' | 'release';
 }
 
 export interface JiraIssueVersionsResult {

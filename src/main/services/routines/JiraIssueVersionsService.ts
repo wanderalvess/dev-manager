@@ -4,11 +4,13 @@ import {
   isSafeIssueKey,
   mentionsFromIssue,
   parseJiraIssueKey,
-  latestPerLine,
+  buildBranchCycles,
+  latestPerBranch,
   sortMentionsNewestFirst,
   type IssueTextPart
 } from '../../../shared/jiraIssueVersions';
 import type { AppSettings, JiraIssueRef, JiraIssueVersionsResult, JiraSourceConfig, JiraVersionMention } from '../../../shared/types';
+import { isReleasePeriodActive } from '../../../shared/azureBranchFilter';
 import { isSafeUrl } from '../../utils/security';
 
 const TIMEOUT_MS = 15000;
@@ -74,13 +76,26 @@ export class JiraIssueVersionsService {
     const relationOf = new Map(relatedRefs.map((r) => [r.key, r.relation]));
     const related = relatedIssues.map((raw) => this.toRef(source, raw, relationOf.get(String(raw.key))));
     const mentions: JiraVersionMention[] = [root, ...relatedIssues].flatMap((raw) => mentionsFromIssue(String(raw.key), this.textParts(raw)));
-    const versions = sortMentionsNewestFirst(latestPerLine(mentions));
+    const versions = sortMentionsNewestFirst(latestPerBranch(mentions, this.branchCycles()));
 
     const notes: string[] = [];
     if (warning) notes.push(warning);
     if (versions.length === 0) notes.push('Nenhuma versão citada no texto da issue nem das subtarefas.');
     if (relatedRefs.length >= MAX_RELATED) notes.push(`Só as primeiras ${MAX_RELATED} subtarefas e vinculadas foram lidas.`);
     return { success: true, configured: true, issue: this.toRef(source, root), related, versions, message: notes.join(' ') || undefined };
+  }
+
+  /** Qual ciclo é master, develop, suporte e release hoje (Configurações › Azure). */
+  private branchCycles() {
+    const s = this.getSettings();
+    const config = { supportBranch: s.azureSupportBranch, releaseBranch: s.azureReleaseBranch, releaseStart: s.azureReleaseStart, releaseEnd: s.azureReleaseEnd };
+    return buildBranchCycles({
+      supportBranch: s.azureSupportBranch,
+      releaseBranch: s.azureReleaseBranch,
+      masterCycle: s.azureMasterCycle,
+      developCycle: s.azureDevelopCycle,
+      releaseActive: isReleasePeriodActive(config)
+    });
   }
 
   /** Subtarefas primeiro, depois as issues vinculadas, sem repetir e só com chave segura para a JQL. */

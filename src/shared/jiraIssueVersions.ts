@@ -111,3 +111,48 @@ export function latestPerLine(mentions: JiraVersionMention[]): JiraVersionMentio
   }
   return Array.from(byLine.values());
 }
+
+export type VersionBranch = NonNullable<JiraVersionMention['branch']>;
+
+/** Ciclo (primeiro número) de cada branch: o que está em Configurações; vazio = sem mapa para ela. */
+export type BranchCycles = Partial<Record<VersionBranch, number>>;
+
+function cycleIn(text?: string): number | undefined {
+  const match = /(\d{2,3})/.exec(text || '');
+  return match ? Number(match[1]) : undefined;
+}
+
+/** Monta o mapa ciclo → branch: suporte e release saem do nome da branch (support/38.0), master e develop são digitados. */
+export function buildBranchCycles(config: {
+  supportBranch?: string;
+  releaseBranch?: string;
+  masterCycle?: string;
+  developCycle?: string;
+  releaseActive: boolean;
+}): BranchCycles {
+  const cycles: BranchCycles = {};
+  const master = cycleIn(config.masterCycle);
+  const develop = cycleIn(config.developCycle);
+  const support = cycleIn(config.supportBranch);
+  const release = config.releaseActive ? cycleIn(config.releaseBranch) : undefined;
+  if (master !== undefined) cycles.master = master;
+  if (develop !== undefined) cycles.develop = develop;
+  if (support !== undefined) cycles.support = support;
+  if (release !== undefined) cycles.release = release;
+  return cycles;
+}
+
+/**
+ * Com o mapa configurado: só as branches mapeadas entram (as demais são ciclos antigos), cada uma com a última build,
+ * marcadas com a branch. Sem mapa nenhum, cai em `latestPerLine`.
+ */
+export function latestPerBranch(mentions: JiraVersionMention[], cycles: BranchCycles): JiraVersionMention[] {
+  const entries = Object.entries(cycles) as [VersionBranch, number][];
+  if (entries.length === 0) return latestPerLine(mentions);
+  const out: JiraVersionMention[] = [];
+  for (const [branch, cycle] of entries) {
+    const ofBranch = mentions.filter((m) => Number(m.version.split('.')[0]) === cycle).map((m) => ({ ...m, branch }));
+    out.push(...latestPerLine(ofBranch));
+  }
+  return out;
+}

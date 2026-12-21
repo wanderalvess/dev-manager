@@ -14,6 +14,13 @@ interface JiraIssueSearchProps {
   selectedVersion: string;
 }
 
+const BRANCH_LABEL: Record<NonNullable<JiraVersionMention['branch']>, string> = {
+  master: 'Master',
+  develop: 'Develop',
+  support: 'Suporte',
+  release: 'Release'
+};
+
 const SOURCE_LABEL: Record<JiraVersionMention['source'], string> = {
   summary: 'título',
   description: 'descrição',
@@ -83,6 +90,7 @@ export const JiraIssueSearch: React.FC<JiraIssueSearchProps> = ({
                     m.version === selectedVersion ? 'bg-primary/10' : 'hover:bg-muted/40'
                   }`}
                 >
+                  {m.branch && <span className="text-2xs font-bold text-info w-14 shrink-0">{BRANCH_LABEL[m.branch]}</span>}
                   <span className="font-mono font-bold text-foreground">{m.version}</span>
                   {m.routine && <span className="text-2xs text-muted-foreground">rotina {m.routine}</span>}
                   <span className="text-2xs text-muted-foreground">{formatAzureBuildDate(m.created)}</span>

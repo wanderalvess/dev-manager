@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractVersions, isSafeIssueKey, mentionsFromIssue, parseJiraIssueKey, latestPerLine, normalizeVersion, sortMentionsNewestFirst } from './jiraIssueVersions';
+import { extractVersions, isSafeIssueKey, mentionsFromIssue, parseJiraIssueKey, buildBranchCycles, latestPerBranch, latestPerLine, normalizeVersion, sortMentionsNewestFirst } from './jiraIssueVersions';
 
 describe('parseJiraIssueKey', () => {
   it('aceita a chave em qualquer caixa e o link da issue', () => {
@@ -115,5 +115,33 @@ describe('latestPerLine', () => {
   });
   it('rotinas diferentes não se misturam', () => {
     expect(latestPerLine([mk('38.0.0.140', 'A-1', undefined, '2030'), mk('38.0.0.141', 'A-1', undefined, '132')])).toHaveLength(2);
+  });
+});
+
+describe('buildBranchCycles e latestPerBranch', () => {
+  const cycles = buildBranchCycles({ supportBranch: 'support/38.0', releaseBranch: 'release/41.0', masterCycle: '39', developCycle: '40', releaseActive: false });
+  const mk = (version: string, issueKey: string, created?: string) => ({ version, routine: '2030', issueKey, source: 'comment' as const, created });
+
+  it('suporte vem da branch, master e develop dos números; release só no período', () => {
+    expect(cycles).toEqual({ master: 39, develop: 40, support: 38 });
+    expect(buildBranchCycles({ releaseBranch: 'release/41.0', releaseActive: true }).release).toBe(41);
+  });
+
+  it('traz a última build de cada branch, marcada, e ignora ciclo antigo', () => {
+    const out = latestPerBranch(
+      [
+        mk('38.0.0.140', 'A-1', '2026-12-01T00:00:00Z'),
+        mk('38.0.0.150', 'A-2', '2026-12-09T00:00:00Z'),
+        mk('39.0.0.7', 'A-3', '2026-12-03T00:00:00Z'),
+        mk('40.0.0.12', 'A-4', '2026-12-04T00:00:00Z'),
+        mk('37.0.2.622', 'A-5', '2026-12-05T00:00:00Z')
+      ],
+      cycles
+    );
+    expect(out.map((m) => [m.branch, m.version])).toEqual([['master', '39.0.0.7'], ['develop', '40.0.0.12'], ['support', '38.0.0.150']]);
+  });
+
+  it('sem mapa configurado, cai na última por ciclo', () => {
+    expect(latestPerBranch([mk('38.0.0.140', 'A-1'), mk('38.0.0.150', 'A-2')], {})).toHaveLength(1);
   });
 });
