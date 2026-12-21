@@ -11,6 +11,7 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 - **Evidências: casos do Zephyr pela issue**: ao digitar uma issue do Jira em **Nova evidência**, o Hub busca os casos de teste do Zephyr vinculados a ela. Marque os que vai executar e **Criar evidências dos casos marcados** cria uma evidência por caso, com os passos, os dados de teste e o resultado esperado; o ciclo é informado ao publicar. Sem caso vinculado ou sem Zephyr configurado, nada aparece. Ainda não validado contra o Zephyr Scale real.
 
 ### Alterado
+- **Rotinas › Azure: uma release por branch**: a lista **Releases liberadas** mostra só a mais recente de cada branch (as anteriores saem da lista, mas a versão ainda pode ser digitada em **Versão liberada**). O contador de branches escondidas não soma as releases antigas.
 - **Evidências: contagem no comentário do Jira e na descrição do PR**: quando há passo bloqueado, a linha de resultado cita "N bloqueados" além de aprovados, reprovados e pendentes.
 
 ## [1.109.0] - 2026-12-21

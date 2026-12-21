@@ -89,3 +89,26 @@ export function filterByBranch<T>(
     return key === 'all' || kind === key;
   });
 }
+
+/**
+ * Fica só com o item mais recente de cada branch (ordem original preservada). Sem data, vale o primeiro da lista,
+ * que a API entrega do mais novo para o mais antigo.
+ */
+export function latestPerBranch<T>(
+  items: T[],
+  getBranch: (item: T) => string | undefined,
+  getDate: (item: T) => string | undefined
+): T[] {
+  const stamp = (item: T): number => {
+    const value = Date.parse(getDate(item) || '');
+    return Number.isNaN(value) ? Number.NEGATIVE_INFINITY : value;
+  };
+  const winners = new Map<string, T>();
+  for (const item of items) {
+    const key = normalizeBranchName(getBranch(item)).toLowerCase();
+    const current = winners.get(key);
+    if (current === undefined || stamp(item) > stamp(current)) winners.set(key, item);
+  }
+  const kept = new Set<T>(winners.values());
+  return items.filter((item) => kept.has(item));
+}

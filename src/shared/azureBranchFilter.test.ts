@@ -4,6 +4,7 @@ import {
   classifyBranch,
   filterByBranch,
   isReleasePeriodActive,
+  latestPerBranch,
   normalizeBranchName
 } from './azureBranchFilter';
 
@@ -97,5 +98,36 @@ describe('filterByBranch', () => {
 
   it('"any" não filtra nada', () => {
     expect(ids('any')).toHaveLength(builds.length);
+  });
+});
+
+describe('latestPerBranch', () => {
+  const item = (id: number, branch: string | undefined, createdOn?: string) => ({ id, branch, createdOn });
+  const run = (list: ReturnType<typeof item>[]) =>
+    latestPerBranch(list, (i) => i.branch, (i) => i.createdOn).map((i) => i.id);
+
+  it('mantém a mais recente de cada branch, na ordem original', () => {
+    const list = [
+      item(1, 'main', '2026-12-10T15:29:00Z'),
+      item(2, 'support/38.0', '2026-12-09T10:00:00Z'),
+      item(3, 'main', '2026-12-02T18:40:00Z')
+    ];
+    expect(run(list)).toEqual([1, 2]);
+  });
+
+  it('escolhe pela data mesmo com a lista fora de ordem', () => {
+    expect(run([item(1, 'main', '2026-12-02T00:00:00Z'), item(2, 'main', '2026-12-10T00:00:00Z')])).toEqual([2]);
+  });
+
+  it('trata refs/heads/ e maiúsculas como a mesma branch', () => {
+    expect(run([item(1, 'refs/heads/Main', '2026-12-10T00:00:00Z'), item(2, 'main', '2026-12-01T00:00:00Z')])).toEqual([1]);
+  });
+
+  it('sem data vale o primeiro da lista', () => {
+    expect(run([item(1, 'main'), item(2, 'main')])).toEqual([1]);
+  });
+
+  it('lista vazia devolve vazia', () => {
+    expect(run([])).toEqual([]);
   });
 });

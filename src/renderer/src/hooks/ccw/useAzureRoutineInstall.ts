@@ -4,12 +4,15 @@ import { useJiraIssueSearch } from './useJiraIssueSearch';
 import {
   availableBranchFilters,
   filterByBranch,
+  latestPerBranch,
   type AzureBranchConfig,
   type AzureBranchFilterKey
 } from '../../../../shared/azureBranchFilter';
 
 // Teto da API de builds do Azure; o filtro de branch roda depois, então pedir mais evita que build de dev esconda as de master
 const AZURE_LIST_LIMIT = 50;
+
+const latestReleases = (list: AzureRoutineRelease[]) => latestPerBranch(list, (r) => r.branch, (r) => r.createdOn);
 
 interface UseAzureRoutineInstallParams {
   onSuccess: () => void;
@@ -50,12 +53,15 @@ export function useAzureRoutineInstall({ onSuccess, setResult, setErrorMsg }: Us
   const branchView = useMemo(() => {
     const allReleases = buildsResult?.releases ?? [];
     const allBuilds = buildsResult?.builds ?? [];
-    const releases = filterByBranch(allReleases, (r) => r.branch, branchKey, branchConfig);
+    // Uma release por branch (a mais recente): as anteriores só atrapalham a escolha; a versão antiga ainda pode ser digitada
+    const releasesInBranches = filterByBranch(allReleases, (r) => r.branch, branchKey, branchConfig);
+    const releases = latestReleases(releasesInBranches);
     const builds = filterByBranch(allBuilds, (b) => b.sourceBranch, branchKey, branchConfig);
     return {
       releases,
       builds,
-      hiddenCount: allReleases.length - releases.length + (allBuilds.length - builds.length),
+      // O contador é de branches escondidas pelo filtro; as releases antigas da mesma branch não entram
+      hiddenCount: allReleases.length - releasesInBranches.length + (allBuilds.length - builds.length),
       filters: availableBranchFilters(branchConfig)
     };
   }, [buildsResult, branchKey, branchConfig]);
@@ -105,7 +111,7 @@ export function useAzureRoutineInstall({ onSuccess, setResult, setErrorMsg }: Us
       if (!res.success) setErrorMsg(res.message || res.error || 'Falha ao consultar o Azure DevOps.');
       else if (!version.trim()) {
         // A sugestão inicial respeita o filtro de branch: não adianta sugerir uma versão que a lista esconde
-        const firstRelease = filterByBranch(res.releases ?? [], (r) => r.branch, branchKey, branchConfig)[0];
+        const firstRelease = latestReleases(filterByBranch(res.releases ?? [], (r) => r.branch, branchKey, branchConfig))[0];
         const firstBuild = filterByBranch(res.builds, (b) => b.sourceBranch, branchKey, branchConfig)[0];
         if (firstRelease) selectRelease(firstRelease);
         else if (firstBuild) setVersion(firstBuild.version);
