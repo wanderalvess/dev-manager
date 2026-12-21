@@ -3,7 +3,7 @@ import type { EvidenceMarker, EvidenceResult } from '../../../shared/evidenceTyp
 export const VIDEO_EXTENSIONS = ['mp4', 'webm'] as const;
 export const videoExtensionOf = (data: Buffer): (typeof VIDEO_EXTENSIONS)[number] =>
   data.length >= 8 && data.subarray(4, 8).toString('latin1') === 'ftyp' ? 'mp4' : 'webm';
-export const RESULTS: readonly EvidenceResult[] = ['pending', 'passed', 'failed'];
+export const RESULTS: readonly EvidenceResult[] = ['pending', 'passed', 'failed', 'blocked'];
 
 export const text = (value: unknown, max: number): string | undefined => {
   if (typeof value !== 'string') return undefined;

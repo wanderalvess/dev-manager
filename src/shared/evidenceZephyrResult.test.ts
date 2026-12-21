@@ -18,6 +18,26 @@ describe('buildZephyrExecutionBody', () => {
     expect(body.scriptResults[1]).toEqual({ index: 1, status: 'Fail', comment: 'Erro 500' });
   });
 
+  it('monta Blocked quando há passo bloqueado e nenhum reprovado', () => {
+    const body = buildZephyrExecutionBody([step({ result: 'passed' }), step({ result: 'blocked', actual: 'Sem massa de teste' })]);
+    expect(body.status).toBe('Blocked');
+    expect(body.scriptResults).toEqual([{ index: 0, status: 'Pass' }, { index: 1, status: 'Blocked', comment: 'Sem massa de teste' }]);
+    expect(body.comment).toBe('Evidência do Hub: 1 de 2 passos passaram, 1 bloqueado.');
+  });
+
+  it('o comentário usa singular e plural', () => {
+    const one = buildZephyrExecutionBody([step({ result: 'passed' }), step({ result: 'failed' })]);
+    expect(one.comment).toBe('Evidência do Hub: 1 de 2 passos passaram, 1 falhou.');
+    const many = buildZephyrExecutionBody([step({ result: 'failed' }), step({ result: 'failed' }), step({ result: 'blocked' }), step({ result: 'blocked' })]);
+    expect(many.comment).toBe('Evidência do Hub: 0 de 4 passos passaram, 2 falharam, 2 bloqueados.');
+  });
+
+  it('Fail tem prioridade sobre Blocked, no geral e no passo duplicado', () => {
+    expect(buildZephyrExecutionBody([step({ result: 'blocked' }), step({ result: 'failed' })]).status).toBe('Fail');
+    const dup = buildZephyrExecutionBody([step({ result: 'blocked', zephyrIndex: 0 }), step({ result: 'failed', zephyrIndex: 0 })]);
+    expect(dup.scriptResults).toEqual([{ index: 0, status: 'Fail' }]);
+  });
+
   it('recusa publicar com passo pendente', () => {
     expect(() => buildZephyrExecutionBody([step({ result: 'passed' }), step({ result: 'pending' })])).toThrow(/1 passo pendente/);
   });

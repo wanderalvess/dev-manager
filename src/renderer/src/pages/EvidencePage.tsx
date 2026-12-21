@@ -4,7 +4,10 @@ import { RESULT_LABEL, guessJiraKey, zephyrKeyKind, parseHttpRequestText, summar
 import type { ApiSuggestion } from '../components/evidence/StepBlocks';
 import type { EvidenceCaseStep, ZephyrCaseImport, ZephyrCycleImport } from '../../../shared/evidenceCaseSteps';
 import { CaseStepsModal } from '../components/evidence/CaseStepsModal';
+import type { ZephyrIssueCases as ZephyrIssueCasesResult } from '../../../shared/zephyrIssueCases';
 import { PublishZephyrModal } from '../components/evidence/PublishZephyrModal';
+import { ZephyrIssueCases } from '../components/evidence/ZephyrIssueCases';
+import { useZephyrIssueCases } from '../hooks/evidence/useZephyrIssueCases';
 import { JiraPublishModal } from '../components/evidence/JiraPublishModal';
 import { BugModal } from '../components/evidence/BugModal';
 import { imageFilesOf, isTextPasteTarget } from '../utils/evidenceImagePaste';
@@ -49,7 +52,8 @@ function lastApiSuggestion(session: EvidenceSession): ApiSuggestion | undefined 
 const RESULT_STYLE: Record<EvidenceResult, string> = {
   pending: 'bg-muted text-muted-foreground',
   passed: 'bg-green-600 text-white',
-  failed: 'bg-red-600 text-white'
+  failed: 'bg-red-600 text-white',
+  blocked: 'bg-amber-600 text-white'
 };
 
 const NewSessionForm: React.FC<{
@@ -59,9 +63,11 @@ const NewSessionForm: React.FC<{
   onCreate: (input: { task: string; title: string; kind: EvidenceKind; tester: string; environment: string; objective?: string; precondition?: string }, caseSteps?: EvidenceCaseStep[]) => Promise<unknown>;
   fetchZephyrCycle: (key: string) => Promise<ZephyrCycleImport>;
   onImportCycle: (cycleKey: string, caseKeys: string[], base: { tester?: string; environment?: string }) => Promise<unknown>;
+  fetchIssueCases: (issueKey: string) => Promise<ZephyrIssueCasesResult>;
+  onImportIssueCases: (issueKey: string, caseKeys: string[], base: { tester?: string; environment?: string }) => Promise<unknown>;
   listProjects: () => Promise<GitProjectInfo[]>;
   devEnvironment: (projectPath?: string) => Promise<{ text: string }>;
-}> = ({ busy, lookupIssue, fetchZephyrCase, onCreate, fetchZephyrCycle, onImportCycle, listProjects, devEnvironment }) => {
+}> = ({ busy, lookupIssue, fetchZephyrCase, onCreate, fetchZephyrCycle, onImportCycle, fetchIssueCases, onImportIssueCases, listProjects, devEnvironment }) => {
   const [task, setTask] = useState('');
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<EvidenceKind>('qa');
@@ -76,6 +82,8 @@ const NewSessionForm: React.FC<{
   // Ciclo do Zephyr buscado no campo Tarefa (DDWMISSI-C123): uma evidência por caso marcado.
   const [cycle, setCycle] = useState<ZephyrCycleImport | null>(null);
   const [cycleSelected, setCycleSelected] = useState<string[]>([]);
+  // Casos do Zephyr vinculados à issue do Jira digitada: o QA marca quais executar, um por evidência.
+  const issueCases = useZephyrIssueCases(fetchIssueCases);
   const zephyrKind = zephyrKeyKind(task);
 
   const errorText = (err: unknown) => (err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(err));
@@ -127,14 +135,10 @@ const NewSessionForm: React.FC<{
     if (res.summary && !title.trim()) setTitle(res.summary);
     if (res.assignee && !tester.trim()) setTester(res.assignee);
     setJiraInfo({ kind: 'info', text: `${res.issueKey}: ${res.summary ?? ''}${res.status ? ` · ${res.status}` : ''}` });
+    void issueCases.load(res.issueKey ?? key);
   };
 
-  const submit = async () => {
-    const ok = cycle
-      ? await onImportCycle(cycle.key, cycleSelected, { tester, environment })
-      : await onCreate({ task, title, kind, tester, environment, objective, precondition }, caseSteps ?? undefined);
-    // Só limpa quando a evidência foi criada: se falhar, o que foi digitado continua para tentar de novo.
-    if (!ok) return;
+  const reset = () => {
     setTask('');
     setTitle('');
     setKind('qa');
@@ -146,6 +150,19 @@ const NewSessionForm: React.FC<{
     setPrecondition('');
     setCycle(null);
     setCycleSelected([]);
+    issueCases.clear();
+  };
+
+  const submit = async () => {
+    const ok = cycle
+      ? await onImportCycle(cycle.key, cycleSelected, { tester, environment })
+      : await onCreate({ task, title, kind, tester, environment, objective, precondition }, caseSteps ?? undefined);
+    // Só limpa quando a evidência foi criada: se falhar, o que foi digitado continua para tentar de novo.
+    if (ok) reset();
+  };
+
+  const submitIssueCases = async () => {
+    if (issueCases.found && (await onImportIssueCases(issueCases.found.issueKey, issueCases.selected, { tester, environment }))) reset();
   };
 
   return (
@@ -164,6 +181,7 @@ const NewSessionForm: React.FC<{
             setCaseSteps(null);
             setCycle(null);
             setCycleSelected([]);
+            issueCases.clear();
           }}
           onBlur={() => void fetchIssue()}
           onKeyDown={(e) => e.key === 'Enter' && void fetchIssue()}
@@ -173,6 +191,10 @@ const NewSessionForm: React.FC<{
         </button>
         </div>
         {jiraInfo && <p className={`text-xs ${jiraInfo.kind === 'error' ? 'text-red-600' : 'text-muted-foreground'}`}>{jiraInfo.text}</p>}
+        {issueCases.note && <p className="text-xs text-muted-foreground">{issueCases.note}</p>}
+        {issueCases.found && !cycle && (
+          <ZephyrIssueCases found={issueCases.found} selected={issueCases.selected} busy={busy} onChange={issueCases.setSelected} onCreate={() => void submitIssueCases()} />
+        )}
         {cycle && (
           <div className="max-h-48 overflow-y-auto rounded-[10px] border border-border bg-muted/20 p-2 space-y-1">
             <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
@@ -358,6 +380,8 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
             onCreate={(input, steps) => ev.create(input, steps)}
             fetchZephyrCycle={ev.fetchZephyrCycle}
             onImportCycle={(key, cases, base) => ev.importZephyrCycle(key, cases, base)}
+            fetchIssueCases={ev.fetchZephyrIssueCases}
+            onImportIssueCases={(issueKey, cases, base) => ev.importZephyrIssueCases(issueKey, cases, base)}
             listProjects={ev.listGitProjects}
             devEnvironment={ev.devEnvironment}
           />

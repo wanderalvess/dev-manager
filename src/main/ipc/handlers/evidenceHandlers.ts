@@ -177,10 +177,23 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   ipcMain.handle('evidence:add-note', (_, id: string, title?: string) => service.addStep(requireId(id), null, title));
   ipcMain.handle('evidence:add-case-steps', (_, id: string, steps: unknown) => service.addCaseSteps(requireId(id), Array.isArray(steps) ? (steps as EvidenceCaseStep[]) : []));
   ipcMain.handle('evidence:publish-zephyr', (_, id: unknown, input: unknown) => {
-    const v = (input ?? {}) as { cycleKey?: unknown; caseKey?: unknown; confirmed?: unknown };
-    return service.publishZephyrExecution(requireId(id), { cycleKey: typeof v.cycleKey === 'string' ? v.cycleKey : '', caseKey: typeof v.caseKey === 'string' ? v.caseKey : '', confirmed: v.confirmed === true });
+    const v = (input ?? {}) as { cycleKey?: unknown; caseKey?: unknown; confirmed?: unknown; attachPrints?: unknown };
+    return service.publishZephyrExecution(requireId(id), {
+      cycleKey: typeof v.cycleKey === 'string' ? v.cycleKey : '',
+      caseKey: typeof v.caseKey === 'string' ? v.caseKey : '',
+      confirmed: v.confirmed === true,
+      attachPrints: v.attachPrints !== false
+    });
   });
   ipcMain.handle('evidence:fetch-zephyr-cycle', (_, key: unknown) => service.fetchZephyrCycle(typeof key === 'string' ? key : ''));
+  ipcMain.handle('evidence:fetch-zephyr-issue-cases', (_, key: unknown) => service.fetchZephyrIssueCases(typeof key === 'string' ? key : ''));
+  ipcMain.handle('evidence:import-zephyr-issue-cases', (_, caseKeys: unknown, base: unknown) => {
+    const b = (base ?? {}) as { tester?: unknown; environment?: unknown };
+    return service.importZephyrIssueCases(Array.isArray(caseKeys) ? caseKeys.filter((k): k is string => typeof k === 'string') : [], {
+      tester: typeof b.tester === 'string' ? b.tester : undefined,
+      environment: typeof b.environment === 'string' ? b.environment : undefined
+    });
+  });
   ipcMain.handle('evidence:import-zephyr-cycle', (_, key: unknown, caseKeys: unknown, base: unknown) => {
     const b = (base ?? {}) as { tester?: unknown; environment?: unknown };
     return service.importZephyrCycle(

@@ -4,6 +4,7 @@ import {
   LINK_KIND_LABEL,
   PHASE_LABEL,
   RESULT_LABEL,
+  formatResultCounts,
   groupBlocks,
   maskSecretHeaders,
   normalizeLinkUrl,
@@ -69,13 +70,13 @@ const CSS = `
   h1{margin:0 0 4px;font-size:22px}h2{font-size:16px;margin:0 0 6px}.muted{color:#6b7280;font-size:12px}
   .meta{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 24px;margin:12px 0;font-size:13px}
   .verdict{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;color:#fff}
-  .passed{background:#15803d}.failed{background:#b91c1c}.pending{background:#6b7280}
+  .passed{background:#15803d}.failed{background:#b91c1c}.blocked{background:#b45309}.pending{background:#6b7280}
   @page{size:A4;margin:12mm}
   .step{border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin:12px 0}
   .step h2{break-after:avoid;page-break-after:avoid}
   .step img{max-width:100%;border:1px solid #e5e7eb;border-radius:4px}
   .attention{margin:8px 0;padding:8px 12px;border-radius:8px;font-size:13px;border:1px solid #e5e7eb;border-left:4px solid #6b7280;break-inside:avoid}
-  .attention.failed{border-left-color:#b91c1c;background:#fef2f2}.attention.pending{background:#f9fafb;color:#111827}.attention ul{margin:4px 0 0;padding-left:20px}.attention a{color:inherit}
+  .attention.failed{border-left-color:#b91c1c;background:#fef2f2}.attention.blocked{border-left-color:#b45309;background:#fffbeb}.attention.pending{background:#f9fafb;color:#111827}.attention ul{margin:4px 0 0;padding-left:20px}.attention a{color:inherit}
   .shot,.shot img{break-inside:avoid;page-break-inside:avoid}
   .shot img{max-height:240mm;object-fit:contain}
   /* Grid não quebra entre páginas no Chromium: um bloco grande ia inteiro para a página seguinte e deixava um vazio. */
@@ -166,13 +167,13 @@ const renderBlocks = (blocks: EvidenceSession['steps'][number]['blocks']): strin
 /** Evidência de desenvolvimento não tem aprovado/reprovado: o resumo é só a contagem de passos. */
 const summaryTable = (summary: ReturnType<typeof summarizeEvidence>, qa: boolean): string =>
   qa
-    ? `<table class="summary"><tr><td>Passos: <b>${summary.total}</b></td><td>Aprovados: <b>${summary.passed}</b></td><td>Reprovados: <b>${summary.failed}</b></td><td>Pendentes: <b>${summary.pending}</b></td></tr></table>`
+    ? `<table class="summary"><tr><td>Passos: <b>${summary.total}</b></td><td>Aprovados: <b>${summary.passed}</b></td><td>Reprovados: <b>${summary.failed}</b></td>${summary.blocked ? `<td>Bloqueados: <b>${summary.blocked}</b></td>` : ''}<td>Pendentes: <b>${summary.pending}</b></td></tr></table>`
     : `<table class="summary"><tr><td>Passos: <b>${summary.total}</b></td></tr></table>`;
 
-/** Passos reprovados e pendentes logo abaixo do resumo, para quem revisa ver primeiro o que precisa de atenção (só em teste). */
+/** Passos reprovados, bloqueados e pendentes logo abaixo do resumo, para quem revisa ver primeiro o que precisa de atenção (só em teste). */
 const attentionHtml = (session: EvidenceSession, qa: boolean, linked: boolean): string => {
   if (!qa) return '';
-  const group = (result: 'failed' | 'pending', title: string): string => {
+  const group = (result: 'failed' | 'blocked' | 'pending', title: string): string => {
     const items = session.steps
       .map((step, i) => ({ step, n: i + 1 }))
       .filter(({ step }) => step.result === result)
@@ -182,7 +183,7 @@ const attentionHtml = (session: EvidenceSession, qa: boolean, linked: boolean): 
       });
     return items.length ? `<div class="attention ${result}"><b>${title} (${items.length})</b><ul>${items.join('')}</ul></div>` : '';
   };
-  return `${group('failed', 'Reprovados')}${group('pending', 'Pendentes')}`;
+  return `${group('failed', 'Reprovados')}${group('blocked', 'Bloqueados')}${group('pending', 'Pendentes')}`;
 };
 
 /** Relatório HTML autocontido (imagens embutidas): dá para abrir, imprimir em PDF ou anexar como está. */
@@ -327,7 +328,7 @@ export function buildJiraComment(session: EvidenceSession, attached: readonly st
   const lines = [
     `*${kind}* - ${clean(session.title || session.task)}`,
     qa
-      ? `Resultado: *${RESULT_LABEL[summary.verdict]}* (${summary.passed} aprovados, ${summary.failed} reprovados, ${summary.pending} pendentes de ${summary.total} passos)`
+      ? `Resultado: *${RESULT_LABEL[summary.verdict]}* (${formatResultCounts(summary)})`
       : `${summary.total} ${summary.total === 1 ? 'passo registrado' : 'passos registrados'}`
   ];
   if (session.environment) lines.push(`Ambiente: ${clean(session.environment)}`);

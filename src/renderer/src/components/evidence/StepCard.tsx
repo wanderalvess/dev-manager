@@ -11,8 +11,8 @@ import { autoProofKinds, type AfterCaptureMode } from '../../utils/evidenceAfter
 const INPUT = 'h-10 px-3 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full';
 const TEXTAREA = 'px-3 py-2 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full resize-y';
 const LABEL = 'text-xs font-medium text-muted-foreground';
-const STEP_BORDER: Record<EvidenceResult, string> = { pending: 'border-l-border', passed: 'border-l-green-600', failed: 'border-l-red-600' };
-const CHIP_ON: Record<EvidenceResult, string> = { pending: 'bg-muted text-foreground', passed: 'bg-green-600 text-white', failed: 'bg-red-600 text-white' };
+const STEP_BORDER: Record<EvidenceResult, string> = { pending: 'border-l-border', passed: 'border-l-green-600', failed: 'border-l-red-600', blocked: 'border-l-amber-600' };
+const CHIP_ON: Record<EvidenceResult, string> = { pending: 'bg-muted text-foreground', passed: 'bg-green-600 text-white', failed: 'bg-red-600 text-white', blocked: 'bg-amber-600 text-white' };
 const PROOF_BTN =
   'h-9 px-3 border border-border rounded-[10px] bg-card hover:bg-muted text-sm font-medium text-foreground flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
 /** Botão só de ícone do cabeçalho do passo: alvo de toque de 36px e anel de foco visível para teclado. */
@@ -21,7 +21,7 @@ const ICON_BTN =
 
 const RESULTS = Object.keys(RESULT_LABEL) as EvidenceResult[];
 
-/** Seletor de resultado em três botões: o resultado é a decisão principal do passo e não deve ficar escondida num menu. */
+/** Seletor de resultado, um botão por opção: o resultado é a decisão principal do passo e não deve ficar escondida num menu. */
 const ResultChips: React.FC<{ value: EvidenceResult; onChange: (r: EvidenceResult) => void }> = ({ value, onChange }) => (
   <div role="radiogroup" aria-label="Resultado do passo" className="inline-flex shrink-0 rounded-[10px] border border-border bg-card p-0.5">
     {RESULTS.map((r) => (
@@ -249,7 +249,7 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
               <textarea className={TEXTAREA} rows={2} placeholder="Dados de teste (opcional): cliente, pedido, parâmetros usados neste passo" defaultValue={step.testData ?? ''} onBlur={(e) => e.target.value !== (step.testData ?? '') && onUpdate({ testData: e.target.value })} />
               <div className="grid gap-2 md:grid-cols-2">
                 <textarea className={TEXTAREA} rows={2} placeholder="O que era esperado" defaultValue={step.expected ?? ''} onBlur={(e) => e.target.value !== (step.expected ?? '') && onUpdate({ expected: e.target.value })} />
-                <textarea className={TEXTAREA} rows={2} placeholder="O que aconteceu" defaultValue={step.actual ?? ''} onBlur={(e) => e.target.value !== (step.actual ?? '') && onUpdate({ actual: e.target.value })} />
+                <textarea className={TEXTAREA} rows={2} placeholder={step.result === 'blocked' ? 'Por que o passo ficou bloqueado? (vai como comentário no Zephyr)' : 'O que aconteceu'} defaultValue={step.actual ?? ''} onBlur={(e) => e.target.value !== (step.actual ?? '') && onUpdate({ actual: e.target.value })} />
               </div>
               {step.bugKey ? (
                 <p className="text-xs text-foreground flex items-center gap-1.5">

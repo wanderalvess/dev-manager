@@ -34,7 +34,8 @@ export class EvidenceBlockService {
     const verdicts = (step.blocks ?? []).filter((b) => b.phase !== 'before' && b.verdict).map((b) => b.verdict!);
     if (verdicts.length === 0) return;
     if (verdicts.some((v) => !v.passed)) step.result = 'failed';
-    else if (step.result !== 'passed') step.result = 'passed';
+    // Bloqueado é decisão do QA (o passo não pôde ser executado): regras que passam não o transformam em aprovado.
+    else if (step.result !== 'passed' && step.result !== 'blocked') step.result = 'passed';
   }
 
   updateBlock(id: string, stepId: string, blockId: string, patch: Partial<EvidenceBlockInput>): EvidenceSession {

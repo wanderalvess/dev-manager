@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Send } from 'lucide-react';
 import { buildZephyrExecutionBody } from '../../../../shared/evidenceZephyrResult';
+import { buildZephyrAttachmentPlan } from '../../../../shared/evidenceZephyrAttachments';
 import { zephyrKeyKind, type EvidenceSession } from '../../../../shared/evidenceTypes';
 import { Modal } from '../ui/Modal';
 
@@ -15,11 +16,13 @@ export const PublishZephyrModal: React.FC<{
   session: EvidenceSession;
   busy: boolean;
   onClose: () => void;
-  onPublish: (input: { cycleKey: string; caseKey: string }) => Promise<unknown> | void;
+  onPublish: (input: { cycleKey: string; caseKey: string; attachPrints: boolean }) => Promise<unknown> | void;
 }> = ({ session, busy, onClose, onPublish }) => {
   const [cycleKey, setCycleKey] = useState(() => session.cycleKey ?? '');
   const [caseKey, setCaseKey] = useState(() => (zephyrKeyKind(session.task) === 'case' ? session.task.trim().toUpperCase() : ''));
   const [authorized, setAuthorized] = useState(false);
+  const [attachPrints, setAttachPrints] = useState(true);
+  const prints = useMemo(() => buildZephyrAttachmentPlan(session.steps), [session.steps]);
 
   const preview = useMemo(() => {
     try {
@@ -43,7 +46,7 @@ export const PublishZephyrModal: React.FC<{
           <button type="button" className={BTN} onClick={onClose}>
             Cancelar
           </button>
-          <button type="button" className={BTN_PRIMARY} disabled={!canSend} onClick={() => void onPublish({ cycleKey, caseKey })}>
+          <button type="button" className={BTN_PRIMARY} disabled={!canSend} onClick={() => void onPublish({ cycleKey, caseKey, attachPrints: attachPrints && prints.length > 0 })}>
             <Send className="w-4 h-4" /> Publicar no Zephyr
           </button>
         </>
@@ -74,6 +77,23 @@ export const PublishZephyrModal: React.FC<{
                 </li>
               ))}
             </ol>
+          </div>
+        )}
+
+        {prints.length > 0 && (
+          <div className="rounded-[10px] border border-border bg-muted/20 p-3 text-xs space-y-1.5">
+            <label className="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+              <input type="checkbox" className="mt-1" checked={attachPrints} onChange={(e) => setAttachPrints(e.target.checked)} />
+              <span>
+                Anexar {prints.length === 1 ? 'o print' : `os ${prints.length} prints`} à execução no Zephyr
+              </span>
+            </label>
+            {attachPrints && (
+              <p className="max-h-20 overflow-y-auto text-muted-foreground font-mono break-words">
+                {prints.map((p) => p.name).join(' · ')}
+              </p>
+            )}
+            <p className="text-muted-foreground">Os prints vão como anexos da execução, com o número do passo no nome. Se algum não subir, o resultado continua gravado e a tela avisa qual faltou.</p>
           </div>
         )}
 

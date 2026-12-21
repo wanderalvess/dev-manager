@@ -207,8 +207,8 @@ export const ReportCustomizeModal: React.FC<ReportCustomizeModalProps> = ({ sess
                     <button type="button" className="text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => setOptions((prev) => selectStepsByResult(prev, session, ['passed']))}>
                       Só aprovados
                     </button>
-                    <button type="button" className="text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => setOptions((prev) => selectStepsByResult(prev, session, ['failed', 'pending']))}>
-                      Reprovados e pendentes
+                    <button type="button" className="text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => setOptions((prev) => selectStepsByResult(prev, session, ['failed', 'blocked', 'pending']))}>
+                      Reprovados, bloqueados e pendentes
                     </button>
                   </>
                 )}

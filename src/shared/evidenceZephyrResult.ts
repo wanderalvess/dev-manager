@@ -1,7 +1,10 @@
 import { summarizeEvidence, type EvidenceStep } from './evidenceTypes';
 
-/** Status de resultado do Zephyr (TEST_RESULT) para cada resultado do Hub. */
-export const ZEPHYR_RESULT_STATUS = { passed: 'Pass', failed: 'Fail', pending: 'Not Executed' } as const;
+/**
+ * Status de resultado do Zephyr (TEST_RESULT) para cada resultado do Hub. "Blocked" é o nome padrão do Zephyr Scale;
+ * uma instância que renomeou o status recusa o resultado (HTTP 400) e a mensagem pede para conferir o status.
+ */
+export const ZEPHYR_RESULT_STATUS = { passed: 'Pass', failed: 'Fail', blocked: 'Blocked', pending: 'Not Executed' } as const;
 
 export interface ZephyrExecutionBody {
   status: string;
@@ -14,17 +17,18 @@ export interface ZephyrExecutionBody {
 /**
  * Resultado por passo do script do caso. Passos importados do Zephyr vão pelo índice que tinham lá; passos
  * criados à mão no Hub (sem índice) só entram no status geral. Passo duplicado (mesmo índice) vira um
- * resultado só: reprovado se algum reprovou, com os comentários juntos.
+ * resultado só: reprovado se algum reprovou, senão bloqueado se algum bloqueou, com os comentários juntos.
  * Evidência sem nenhum passo importado mantém o comportamento antigo: índice = posição.
  */
 function buildScriptResults(steps: readonly EvidenceStep[]): ZephyrExecutionBody['scriptResults'] {
   const imported = steps.some((s) => s.zephyrIndex !== undefined);
-  const byIndex = new Map<number, { failed: boolean; comments: string[] }>();
+  const byIndex = new Map<number, { failed: boolean; blocked: boolean; comments: string[] }>();
   steps.forEach((s, position) => {
     const index = imported ? s.zephyrIndex : position;
     if (index === undefined) return;
-    const entry = byIndex.get(index) ?? { failed: false, comments: [] };
+    const entry = byIndex.get(index) ?? { failed: false, blocked: false, comments: [] };
     if (s.result === 'failed') entry.failed = true;
+    if (s.result === 'blocked') entry.blocked = true;
     if (s.actual?.trim()) entry.comments.push(s.actual.trim());
     byIndex.set(index, entry);
   });
@@ -32,7 +36,7 @@ function buildScriptResults(steps: readonly EvidenceStep[]): ZephyrExecutionBody
     .sort((a, b) => a[0] - b[0])
     .map(([index, e]) => ({
       index,
-      status: ZEPHYR_RESULT_STATUS[e.failed ? 'failed' : 'passed'],
+      status: ZEPHYR_RESULT_STATUS[e.failed ? 'failed' : e.blocked ? 'blocked' : 'passed'],
       ...(e.comments.length ? { comment: e.comments.join('\n').slice(0, 2000) } : {})
     }));
 }
@@ -45,11 +49,17 @@ function buildScriptResults(steps: readonly EvidenceStep[]): ZephyrExecutionBody
 export function buildZephyrExecutionBody(steps: readonly EvidenceStep[]): ZephyrExecutionBody {
   if (steps.length === 0) throw new Error('A evidência não tem passos para publicar.');
   const pending = steps.filter((s) => s.result === 'pending').length;
-  if (pending > 0) throw new Error(`Há ${pending} ${pending === 1 ? 'passo pendente' : 'passos pendentes'}. Marque Aprovado ou Reprovado em todos antes de publicar no Zephyr.`);
+  if (pending > 0) throw new Error(`Há ${pending} ${pending === 1 ? 'passo pendente' : 'passos pendentes'}. Marque o resultado de todos os passos antes de publicar no Zephyr.`);
   const summary = summarizeEvidence(steps);
-  const status = ZEPHYR_RESULT_STATUS[summary.verdict === 'failed' ? 'failed' : 'passed'];
+  const status = ZEPHYR_RESULT_STATUS[summary.verdict === 'failed' ? 'failed' : summary.verdict === 'blocked' ? 'blocked' : 'passed'];
   const scriptResults = buildScriptResults(steps);
-  const comment = `Evidência do Hub: ${summary.passed} de ${summary.total} passos passaram${summary.failed ? `, ${summary.failed} falharam` : ''}.`;
+  const extra = [
+    summary.failed ? `${summary.failed} ${summary.failed === 1 ? 'falhou' : 'falharam'}` : '',
+    summary.blocked ? `${summary.blocked} ${summary.blocked === 1 ? 'bloqueado' : 'bloqueados'}` : ''
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const comment = `Evidência do Hub: ${summary.passed} de ${summary.total} passos passaram${extra ? `, ${extra}` : ''}.`;
   const issueLinks = [...new Set(steps.map((s) => s.bugKey).filter((k): k is string => !!k))];
   return { status, comment, scriptResults, ...(issueLinks.length ? { issueLinks } : {}) };
 }

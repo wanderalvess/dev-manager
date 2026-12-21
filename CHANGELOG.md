@@ -4,6 +4,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Adicionado
+- **Evidências: os prints seguem para a execução no Zephyr**: ao **Publicar no Zephyr**, o modal traz a caixa **Anexar os prints à execução** (marcada). Cada print de passo vai como anexo da execução, com o número do passo no nome (`passo-2-total-do-pedido.png`). Se um print não subir, o resultado continua gravado e a tela diz qual faltou e por quê; se o Jira recusar o envio por XSRF ou Cloudflare, o Hub tenta outro User-Agent e segue com o que passar; depois de duas falhas seguidas (ou de um erro que não muda, como token, permissão ou endereço de anexo inexistente, HTTP 404), para de tentar e lista o resto como não anexado. Os prints são lidos do disco um por vez. Ainda não validado contra o Zephyr Scale real: anexo por passo (em vez de na execução) fica para depois de validar o endereço.
+- **Evidências: passo Bloqueado**: o passo ganhou o resultado **Bloqueado**, ao lado de Aprovado e Reprovado, para o que não pôde ser executado. Publica `Blocked` no Zephyr (geral e por passo; reprovado tem prioridade sobre bloqueado) e aparece no relatório, no comentário do Jira e na descrição do PR. O filtro *Reprovados e pendentes* do relatório passou a incluir os bloqueados. Prova de API/SQL com regras que passam não transforma um passo bloqueado em aprovado (regras que reprovam ainda o reprovam), e o campo "O que aconteceu" pergunta por que o passo ficou bloqueado, porque vai como comentário no Zephyr.
+- **Evidências: casos do Zephyr pela issue**: ao digitar uma issue do Jira em **Nova evidência**, o Hub busca os casos de teste do Zephyr vinculados a ela. Marque os que vai executar e **Criar evidências dos casos marcados** cria uma evidência por caso, com os passos, os dados de teste e o resultado esperado; o ciclo é informado ao publicar. Sem caso vinculado ou sem Zephyr configurado, nada aparece. Ainda não validado contra o Zephyr Scale real.
+
+### Alterado
+- **Evidências: contagem no comentário do Jira e na descrição do PR**: quando há passo bloqueado, a linha de resultado cita "N bloqueados" além de aprovados, reprovados e pendentes.
+
 ## [1.109.0] - 2026-12-21
 ### Adicionado
 - **Conexões de banco também em Configurações**: em **Configurações › Banco & Backup** há um cartão **Conexões de banco de dados** com a lista das mesmas conexões da tela Banco de Dados e os botões para criar, editar (inclusive testar a conexão) e excluir. As mudanças valem ao clicar em **Salvar alterações**; a senha continua criptografada e, em branco ao editar, a salva é mantida. Excluir a conexão remove também a configuração de backup dela.
