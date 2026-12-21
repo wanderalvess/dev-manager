@@ -4,7 +4,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
-## [Não lançado]
+## [1.109.0] - 2026-12-21
 ### Adicionado
 - **Conexões de banco também em Configurações**: em **Configurações › Banco & Backup** há um cartão **Conexões de banco de dados** com a lista das mesmas conexões da tela Banco de Dados e os botões para criar, editar (inclusive testar a conexão) e excluir. As mudanças valem ao clicar em **Salvar alterações**; a senha continua criptografada e, em branco ao editar, a salva é mantida. Excluir a conexão remove também a configuração de backup dela.
 - **Duplicar conexão de banco**: botão **Duplicar** (ícone de cópia) na lista de conexões da tela Banco de Dados e no cartão de Configurações › Banco & Backup. Abre o formulário já preenchido com os dados da original e o nome "X (cópia)" ("cópia 2" se já existir), para você só trocar o que muda (banco, usuário, host). Não vira conexão padrão. A senha da original vai junto; se o Hub não a tiver na tela (versão web), ele a copia ao gravar, **desde que host e porta continuem os mesmos** (trocou o servidor, digite a senha). Nada é gravado até clicar em Salvar.
