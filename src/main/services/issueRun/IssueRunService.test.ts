@@ -44,7 +44,7 @@ describe('IssueRunService', () => {
       renderPdf: async () => Buffer.from('%PDF')
     });
     vi.spyOn(evidence, 'lookupIssue').mockImplementation(async (key: string) =>
-      key === 'WIN-404' ? { success: false, error: 'Issue não encontrada.' } : { success: true, issueKey: key, summary: 'Resumo', status: 'Em teste', assignee: 'Ana' }
+      key === 'WIN-404' ? { success: false, error: 'Issue não encontrada.' } : { success: true, issueKey: key, summary: 'Resumo', status: 'Em teste', assignee: 'Ana', url: `https://jira.exemplo.com/browse/${key}` }
     );
     svc = new IssueRunService({ store: new IssueRunStore(path.join(root, 'runs')), evidence });
   });
@@ -54,7 +54,7 @@ describe('IssueRunService', () => {
 
   it('cria o fluxo a partir do link e preenche a issue e o QA', async () => {
     const run = await newRun();
-    expect(run).toMatchObject({ issueKey: 'WIN-10', issueSummary: 'Resumo', issueStatus: 'Em teste', issueAssignee: 'Ana', tester: 'Bia', stage: 'issue' });
+    expect(run).toMatchObject({ issueKey: 'WIN-10', issueSummary: 'Resumo', issueStatus: 'Em teste', issueAssignee: 'Ana', issueUrl: 'https://jira.exemplo.com/browse/WIN-10', tester: 'Bia', stage: 'issue' });
     expect(svc.get(run.id).issueKey).toBe('WIN-10');
   });
 

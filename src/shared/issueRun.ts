@@ -92,6 +92,8 @@ export interface IssueRun {
   issueType?: string;
   issueStatus?: string;
   issueAssignee?: string;
+  /** Endereço da issue no Jira; vazio em fluxos criados antes do botão "Abrir no Jira". */
+  issueUrl?: string;
   stage: IssueRunStage;
   tester?: string;
   version?: IssueRunVersion;

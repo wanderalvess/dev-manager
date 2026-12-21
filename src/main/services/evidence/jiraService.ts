@@ -200,7 +200,8 @@ export class EvidenceJiraService {
         issueKey,
         summary: data.fields?.summary,
         status: data.fields?.status?.name,
-        assignee: data.fields?.assignee?.displayName
+        assignee: data.fields?.assignee?.displayName,
+        url: `${baseUrl}/browse/${issueKey}`
       };
     } catch (err) {
       return { success: false, error: describeJiraError(err) };

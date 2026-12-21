@@ -355,6 +355,8 @@ export interface EvidenceJiraIssue {
   summary?: string;
   status?: string;
   assignee?: string;
+  /** Endereço da issue no Jira (`<base>/browse/<chave>`). */
+  url?: string;
 }
 
 export const EVIDENCE_HOTKEY = 'CommandOrControl+Shift+E';
