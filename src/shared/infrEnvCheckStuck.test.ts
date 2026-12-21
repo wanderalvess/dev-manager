@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseEnvCheckOutput, stuckBundles, summarizeEnvCheck, type InfrContainerCheck } from './infrEnvCheck';
+import { oracleRefusedAtBoot, parseEnvCheckOutput, stuckBundles, summarizeEnvCheck, type InfrContainerCheck } from './infrEnvCheck';
 import { matchKnownFailures } from './infrAiKnownFailures';
 import { buildLogProbeScript, parseBuildLogProbe } from './infrBuildLog';
 
@@ -118,6 +118,42 @@ describe('Verificar: Karaf travado', () => {
     const wta = parseEnvCheckOutput(out, 'local').find((c) => c.role === 'wta');
     expect(wta?.logTail).toEqual(['linha do log']);
     expect(wta?.stuck).toHaveLength(4);
+  });
+});
+
+describe('Verificar: Oracle recusou a conexão na subida do WTA', () => {
+  const REFUSED = [
+    '2026-12-21T08:42:17.309000000Z java.sql.SQLRecoverableException: Erro de ES: The Network Adapter could not establish the connection',
+    '2026-12-21T08:42:17.320000000Z Caused by: java.net.ConnectException: Connection refused: connect'
+  ];
+
+  it('reconhece a recusa na subida atual e devolve a primeira linha sem a hora', () => {
+    expect(oracleRefusedAtBoot(up('wta', { stuck: REFUSED }))).toBe('java.sql.SQLRecoverableException: Erro de ES: The Network Adapter could not establish the connection');
+    expect(oracleRefusedAtBoot(up('wta', { stuck: TIMEOUT_LINES }))).toBeUndefined();
+  });
+
+  it('recusa de uma subida anterior ao StartedAt não conta', () => {
+    expect(oracleRefusedAtBoot(up('wta', { startedAt: '2026-12-21T09:00:00Z', stuck: REFUSED }))).toBeUndefined();
+    expect(oracleRefusedAtBoot(up('wta', { startedAt: '2026-12-21T08:00:00Z', stuck: REFUSED }))).toBeDefined();
+  });
+
+  it('bundles estourados com o Oracle recusando: a causa é o banco e a conta diz para reiniciar o WTA depois dele', () => {
+    const s = summarizeEnvCheck([up('oracle'), up('wta', { stuck: [...REFUSED, ...TIMEOUT_LINES] }), gone('wsh')], http200, undefined);
+    expect(s.status).toBe('fail');
+    expect(s.title).toBe('O WTA subiu antes do Oracle aceitar conexões');
+    expect(s.detail).toContain('Network Adapter could not establish');
+    expect(s.detail).toContain('br.com.winthor.autenticacao');
+    expect(s.detail).toContain('docker restart');
+  });
+
+  it('recusa sem bundle estourado não derruba o resumo (o pool pode ter se recuperado)', () => {
+    const s = summarizeEnvCheck([up('oracle'), up('wta', { stuck: REFUSED }), gone('wsh')], http200, undefined);
+    expect(s.status).toBe('ok');
+  });
+
+  it('bundles estourados sem recusa seguem como "O WTA não termina de subir"', () => {
+    const s = summarizeEnvCheck([up('oracle'), up('wta', { stuck: TIMEOUT_LINES }), gone('wsh')], http200, undefined);
+    expect(s.title).toBe('O WTA não termina de subir');
   });
 });
 
