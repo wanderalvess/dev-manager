@@ -22,6 +22,7 @@ import {
   PlayCircle,
   Zap,
   Camera,
+  Workflow,
   ListChecks,
   Globe,
   Plug,
@@ -204,6 +205,13 @@ const NAVIGATION_ACTIONS: NavigationActionSpec[] = [
     title: 'Validação de Cenários',
     subtitle: 'Cenários de comportamento do WinThor em homologação, como o bloqueio de login',
     icon: ListChecks
+  },
+  {
+    id: 'act-issue-run',
+    tab: 'issue-run',
+    title: 'Testar pela issue',
+    subtitle: 'Da issue do Jira ao Zephyr em um fluxo: versão, casos, execução com prints e envio',
+    icon: Workflow
   },
   {
     id: 'act-evidence',

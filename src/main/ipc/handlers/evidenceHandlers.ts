@@ -25,6 +25,7 @@ import { sanitizeReplayOptions } from '../../../shared/evidenceReplayOptions';
 import { InputReplayer, computeClickMarker, isClickOnOwnApp, startClickWatcher, type RawClick, type RawClickMonitor } from '../../services/evidence/inputAutomation';
 import { safeSend } from '../../utils/ipcSend';
 import type { IpcContext } from '../ipcContext';
+import { registerIssueRunHandlers } from './issueRunHandlers';
 
 async function renderPdf(htmlPath: string): Promise<Buffer> {
   const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
@@ -103,6 +104,9 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     fetchImpl: ((input: string, init?: RequestInit) => net.fetch(input, init)) as typeof fetch,
     renderPdf
   });
+
+  // O fluxo "Testar pela issue" cria e publica evidências: usa a mesma instância do serviço.
+  registerIssueRunHandlers(ctx, service);
 
   let activeSessionId: string | null = null;
   let recordingSourceId: string | null = null;
