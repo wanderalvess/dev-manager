@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+
+## [1.110.0] - 2026-12-21
 ### Adicionado
 - **Testar pela issue (Qualidade)**: novo fluxo guiado, da issue do Jira ao envio dos resultados, em cinco etapas e com o andamento salvo (**Retomar um teste** na tela inicial, também no Ctrl+K).
   - **Issue**: informe a chave ou o link; o Hub mostra o resumo, o status e o responsável.
