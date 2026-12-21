@@ -51,7 +51,7 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
       open
       onClose={onClose}
       bare
-      panelClassName="bg-card border border-border rounded-xl shadow-lg w-full max-w-2xl overflow-hidden animate-fade-in flex flex-col max-h-[90vh]"
+      panelClassName="bg-card border border-border rounded-xl shadow-lg w-full max-w-5xl overflow-hidden animate-fade-in flex flex-col max-h-[90vh]"
       closeOnBackdrop={false}
       closeOnEscape={false}
     >
@@ -73,9 +73,9 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={onSaveConnection} className="p-5 space-y-3.5 text-xs overflow-y-auto flex-1">
+        <form onSubmit={onSaveConnection} className="p-5 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3.5 content-start text-xs overflow-y-auto flex-1">
           {/* Tipo de Banco */}
-          <div>
+          <div className="md:col-span-2">
             <label className="block font-bold text-foreground mb-1">Tipo de Banco</label>
             <div className="grid grid-cols-3 gap-2">
               {(['oracle', 'mysql', 'postgres'] as DatabaseType[]).map((type) => (
@@ -116,10 +116,12 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
 
           {/* Seletor TNS (Oracle) */}
           {editingConn.type === 'oracle' && (
-            <OracleTnsSelector
-              onSelectEntry={handleSelectTnsEntry}
-              selectedAlias={editingConn.tnsAlias}
-            />
+            <div className="md:col-span-2">
+              <OracleTnsSelector
+                onSelectEntry={handleSelectTnsEntry}
+                selectedAlias={editingConn.tnsAlias}
+              />
+            </div>
           )}
 
           {/* Host e Porta */}
@@ -164,7 +166,7 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
 
           {/* Oracle: Opção Service Name vs SID */}
           {editingConn.type === 'oracle' && (
-            <>
+            <div className="md:col-span-2 space-y-3.5">
               <div className="flex items-center space-x-4 pt-1">
                 <label className="flex items-center space-x-1.5 cursor-pointer text-muted-foreground">
                   <input
@@ -193,7 +195,7 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
                 editingConn={editingConn}
                 setEditingConn={setEditingConn}
               />
-            </>
+            </div>
           )}
 
           {/* Usuário e Senha */}
@@ -203,7 +205,7 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
           />
 
           {/* SSL (PostgreSQL e MySQL) e ambiente de produção */}
-          <div className="space-y-1.5 pt-1">
+          <div className="space-y-1.5 pt-1 md:col-span-2">
             {editingConn.type !== 'oracle' && (
               <label className="flex items-center space-x-2 cursor-pointer text-muted-foreground">
                 <input
@@ -247,14 +249,18 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
           </div>
 
           {/* Feedback de Teste de Conexão */}
-          <ConnectionTestFeedback testResult={testResult} />
+          <div className="md:col-span-2 empty:hidden">
+            <ConnectionTestFeedback testResult={testResult} />
+          </div>
 
           {/* Botões de Ação */}
-          <ConnectionModalFooter
-            isTesting={isTesting}
-            onTestConnection={onTestConnection}
-            onClose={onClose}
-          />
+          <div className="md:col-span-2">
+            <ConnectionModalFooter
+              isTesting={isTesting}
+              onTestConnection={onTestConnection}
+              onClose={onClose}
+            />
+          </div>
         </form>
     </Modal>
   );
