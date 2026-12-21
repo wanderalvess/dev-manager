@@ -23,6 +23,7 @@ import {
 } from '../../shared/types';
 import { RoutineDependenciesService } from './routines/RoutineDependenciesService';
 import { AzureRoutineService } from './routines/AzureRoutineService';
+import type { AzureInstallProgressListener } from '../../shared/azureInstallProgress';
 import { AzurePipelineService } from './AzurePipelineService';
 import { ConfigService } from './ConfigService';
 import { isSafePath, isSafeLocalPath } from '../utils/security';
@@ -99,8 +100,8 @@ export class RoutinesService {
   }
 
   /** Baixa do Azure DevOps a versão informada da rotina e a instala (WinThor ou PDV), com backup .bak. */
-  public installRoutineFromAzure(req: AzureRoutineInstallRequest): Promise<RoutineDownloadResult> {
-    return this.azureRoutines.install(req);
+  public installRoutineFromAzure(req: AzureRoutineInstallRequest, onProgress?: AzureInstallProgressListener): Promise<RoutineDownloadResult> {
+    return this.azureRoutines.install(req, onProgress);
   }
 
   /**

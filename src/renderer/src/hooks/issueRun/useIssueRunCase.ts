@@ -69,6 +69,17 @@ export function useIssueRunCase(runId: string, onRunChange: (run: IssueRun) => v
     [refreshRun]
   );
 
+  /** Evidência já gravada pelo main (print do atalho global): só mostra e relê o fluxo. */
+  const applySession = useCallback(
+    (updated: EvidenceSession) => {
+      if (updated.id !== sessionIdRef.current) return;
+      setSession(updated);
+      setError(null);
+      void refreshRun();
+    },
+    [refreshRun]
+  );
+
   const updateStep = (stepId: string, patch: EvidenceStepPatch) => change((id) => api.evidenceUpdateStep(id, stepId, patch));
   const removeScreenshot = (stepId: string) => change((id) => api.evidenceRemoveScreenshot(id, stepId));
   /** Cola, arrasta ou escolhe uma imagem para o passo; só a primeira vale (o passo guarda um print). */
@@ -89,5 +100,5 @@ export function useIssueRunCase(runId: string, onRunChange: (run: IssueRun) => v
     return r;
   };
 
-  return { session, loading, error, busy, updateStep, removeScreenshot, setStepImage, getImage, saveImage, bugContext, createBug, clearError: () => setError(null) };
+  return { session, loading, error, busy, updateStep, removeScreenshot, setStepImage, applySession, getImage, saveImage, bugContext, createBug, clearError: () => setError(null) };
 }

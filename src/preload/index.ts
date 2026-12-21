@@ -29,6 +29,7 @@ import type {
 import type { InfrCheckCommandId, InfrEnvCheck, InfrRole } from '../shared/infrEnvCheck';
 import type { InfrDiagnosticRequest, InfrDiagnosticResult } from '../shared/infrDiagnosticTypes';
 import type { WeatherReport } from '../shared/weather';
+import type { AzureInstallProgress } from '../shared/azureInstallProgress';
 import type { JiraTodayReport } from '../shared/jiraToday';
 import type { InfrOriginCheck } from '../shared/infrOriginCheck';
 import type { InfrFirstStepsActionRequest, InfrFirstStepsResult } from '../shared/infrFirstSteps';
@@ -526,6 +527,13 @@ const electronAPI = {
   connectTerminalServer: (id: string): Promise<TerminalServerActionResult> => ipcRenderer.invoke('rdp:connect', id),
   installAzureRoutine: (req: AzureRoutineInstallRequest): Promise<RoutineDownloadResult> =>
     ipcRenderer.invoke('routines:azure-install', req),
+  onAzureInstallProgress: (callback: (progress: AzureInstallProgress) => void) => {
+    const subscription = (_: any, data: AzureInstallProgress) => callback(data);
+    ipcRenderer.on('routines:azure-install-progress', subscription);
+    return () => {
+      ipcRenderer.removeListener('routines:azure-install-progress', subscription);
+    };
+  },
   installLocalRoutineFile: (
     filePath: string,
     routineCodeOrName?: string,

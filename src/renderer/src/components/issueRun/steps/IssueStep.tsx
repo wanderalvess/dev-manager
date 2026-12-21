@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Loader2 } from 'lucide-react';
 import type { IssueRunStepProps } from '../stepProps';
 import { StepFooter } from '../StepFooter';
+import { IssueDetails } from './IssueDetails';
 import { errorText } from '../../../utils/issueRunView';
 
 const CARD = 'rounded-2xl border border-border bg-card p-5';
@@ -87,6 +88,7 @@ export const IssueStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBac
             </div>
           </div>
           <h2 className="mt-4 text-lg font-semibold text-foreground">{run.issueSummary || 'Issue sem título'}</h2>
+          <IssueDetails run={run} />
           <div className="mt-5 max-w-sm">
             <label htmlFor="issue-run-tester" className="block text-xs font-medium text-muted-foreground mb-1.5">
               Quem vai testar (QA)

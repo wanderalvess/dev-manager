@@ -17,10 +17,16 @@ const DEFAULT_IDLE_TIMEOUT_MS = 60_000;
 /** Teto do corpo da resposta: um servidor com defeito (ou hostil) não pode estourar a memória do app. */
 const MAX_RESPONSE_BYTES = 512 * 1024 * 1024;
 
-function executeRequest(
-  urlStr: string,
-  options: { method: string; headers: Record<string, string>; body?: string; timeout?: number }
-): Promise<SimpleHttpResponse> {
+export interface HttpRequestOptions {
+  method: string;
+  headers: Record<string, string>;
+  body?: string;
+  timeout?: number;
+  /** Chamado a cada pedaço recebido de uma resposta 2xx; `total` vem do content-length, se informado. Falha aqui não afeta o download. */
+  onProgress?: (received: number, total?: number) => void;
+}
+
+function executeRequest(urlStr: string, options: HttpRequestOptions): Promise<SimpleHttpResponse> {
   return new Promise((resolve, reject) => {
     try {
       const urlObj = new URL(urlStr);
@@ -41,6 +47,9 @@ function executeRequest(
         (res) => {
           const chunks: Buffer[] = [];
           let received = 0;
+          const statusOk = (res.statusCode || 200) >= 200 && (res.statusCode || 200) < 300;
+          const declared = Number(res.headers?.['content-length']);
+          const total = Number.isFinite(declared) && declared > 0 ? declared : undefined;
           res.on('data', (chunk) => {
             const piece = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
             received += piece.length;
@@ -49,6 +58,13 @@ function executeRequest(
               return;
             }
             chunks.push(piece);
+            if (statusOk && options.onProgress) {
+              try {
+                options.onProgress(received, total);
+              } catch {
+                // Observador do progresso nunca derruba o download
+              }
+            }
           });
           res.on('end', () => {
             const bodyBuffer = Buffer.concat(chunks);
@@ -89,10 +105,7 @@ function executeRequest(
  * (Zscaler, proxy TOTVS, etc). Se a conexão com localhost falhar por restrição IPv6 (comum no Windows),
  * realiza fallback transparente para 127.0.0.1.
  */
-export async function httpRequest(
-  urlStr: string,
-  options: { method: string; headers: Record<string, string>; body?: string; timeout?: number }
-): Promise<SimpleHttpResponse> {
+export async function httpRequest(urlStr: string, options: HttpRequestOptions): Promise<SimpleHttpResponse> {
   try {
     return await executeRequest(urlStr, options);
   } catch (err: any) {

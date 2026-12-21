@@ -54,7 +54,9 @@ export function registerRoutinesHandlers(ctx: IpcContext): void {
   });
 
   ipcMain.handle('routines:azure-install', async (_, req: AzureRoutineInstallRequest) => {
-    return routinesService.installRoutineFromAzure(req);
+    return routinesService.installRoutineFromAzure(req, (progress) => {
+      safeSend(mainWindow, 'routines:azure-install-progress', progress);
+    });
   });
 
   ipcMain.handle(

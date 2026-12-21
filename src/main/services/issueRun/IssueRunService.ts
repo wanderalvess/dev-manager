@@ -42,6 +42,8 @@ export class IssueRunService {
     run.issueStatus = res.status;
     run.issueAssignee = res.assignee;
     run.issueUrl = res.url;
+    if (res.description) run.issueDescription = res.description;
+    if (res.subtasks?.length) run.issueSubtasks = res.subtasks;
     const tester = input.tester?.trim();
     if (tester) run.tester = tester;
     return this.deps.store.save(run);

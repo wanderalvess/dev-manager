@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { JiraIssueVersionsResult, JiraVersionMention, RoutineDownloadResult, RoutineItem } from '../../../../shared/types';
 import type { IssueRun, IssueRunVersion } from '../../../../shared/issueRun';
+import type { AzureInstallProgress } from '../../../../shared/azureInstallProgress';
+import { mergeProgress } from '../../utils/issueRunInstallProgress';
 import {
   findInstalledRoutine,
   mentionKey,
@@ -22,6 +24,7 @@ export function useIssueRunVersion(run: IssueRun, onRunChange: (run: IssueRun) =
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [routines, setRoutines] = useState<RoutineItem[]>([]);
+  const [progress, setProgress] = useState<AzureInstallProgress | null>(null);
   // Resposta de uma busca antiga (outra issue) não pode sobrescrever a atual
   const seq = useRef(0);
 
@@ -60,6 +63,14 @@ export function useIssueRunVersion(run: IssueRun, onRunChange: (run: IssueRun) =
   }, []);
 
   useEffect(loadRoutines, [loadRoutines]);
+
+  // Progresso real do download/instalação só enquanto roda; sem a ponte (ex.: versão antiga), a barra fica indeterminada
+  useEffect(() => {
+    if (phase !== 'running') return;
+    setProgress(null);
+    const unsubscribe = window.electronAPI?.onAzureInstallProgress?.((p) => setProgress((prev) => mergeProgress(prev, p)));
+    return () => unsubscribe?.();
+  }, [phase]);
 
   const picked: JiraVersionMention | undefined = useMemo(() => mentions.find((m) => mentionKey(m) === pickedKey), [mentions, pickedKey]);
   const manualParsed = parseVersionInput(manualVersion);
@@ -157,6 +168,7 @@ export function useIssueRunVersion(run: IssueRun, onRunChange: (run: IssueRun) =
     targetVersion,
     installedRoutine,
     phase,
+    progress,
     installResult,
     error,
     saving,
