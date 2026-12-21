@@ -4,7 +4,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
-## [Não lançado]
+## [1.108.0] - 2026-12-21
 ### Corrigido
 - **Busca pela issue pai (Rotinas › Azure): a última build de cada branch, sem repetir**: a lista mostrava todas as versões citadas e repetia a mesma versão quando aparecia em várias issues (ou escrita como `38.00.00.140` e `38.0.0.140`). Agora mostra **uma versão por branch** (Master, Develop, Suporte e, no período, Release), a citada no **comentário mais recente** (a última build quando a versão é regerada por defeito), com a branch marcada na linha. Ciclos que não são de nenhuma dessas branches ficam de fora. Em Configurações › Azure entram os campos **Ciclo da master** (ex.: 39) e **Ciclo da develop** (ex.: 40); o suporte vem da branch de suporte (`support/38.0` → 38) e a release da branch de release. Sem nenhum ciclo configurado, mostra a última de cada ciclo.
 
