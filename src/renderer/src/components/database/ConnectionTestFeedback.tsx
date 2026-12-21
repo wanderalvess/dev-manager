@@ -26,7 +26,7 @@ export const ConnectionTestFeedback: React.FC<ConnectionTestFeedbackProps> = ({ 
         ) : (
           <AlertCircle className="w-4 h-4 text-danger shrink-0" />
         )}
-        <span>{testResult.message}</span>
+        <span className="whitespace-pre-line">{testResult.message}</span>
       </div>
       {testResult.version && (
         <p className="text-2xs font-mono opacity-80 mt-1 break-words" title={testResult.version}>

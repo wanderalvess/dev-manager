@@ -10,6 +10,7 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 - **Modo Thick: o Hub acha o Oracle Instant Client e diz o que falta**: ao marcar o Modo Thick na conexão Oracle, aparece o bloco **O que precisa estar instalado**. Ele procura o Instant Client no PC (PATH, `ORACLE_HOME` e pastas `instantclient*` em `C:\`, `C:\oracle`, `Program Files\Oracle` e o mesmo em `D:`) e mostra as pastas achadas; um clique preenche o campo do diretório. Também confere o **Visual C++ Redistributable x64** e, quando falta algo, mostra o link de download. Explica que o Instant Client é um `.zip` (sem instalador), que o caminho certo é a pasta que contém o `oci.dll` e que, para Oracle 11g, vale o Instant Client 19c. Também na API REST (`GET /api/db/oracle-client`). Só no Windows.
 
 ### Corrigido
+- **ORA-12545 ("target host or object does not exist") com passos para resolver**: o teste de conexão Oracle agora explica que o Hub não achou o servidor e lista o que conferir (campo Host, `ping`, usar o IP, host do alias do `tnsnames.ora`, VPN e porta), em vez de mostrar só o erro cru.
 - **Janela de conexão de banco estreita**: o modal de Nova/Editar conexão ficou bem mais largo e passou a usar duas colunas (nome, host, porta, banco, usuário e senha lado a lado), sem precisar rolar tanto.
 
 ## [1.108.0] - 2026-12-21
