@@ -14,6 +14,7 @@ export function createEvidenceApi() {
     evidenceListSources: () => Promise.resolve([]),
     evidenceCapture: desktopOnly,
     evidenceAddImage: desktopOnly,
+    evidenceSetStepImage: desktopOnly,
     evidenceAddNote: desktopOnly,
     evidenceUpdateSession: desktopOnly,
     evidenceUpdateStep: desktopOnly,

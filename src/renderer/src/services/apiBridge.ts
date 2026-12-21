@@ -29,6 +29,7 @@ import { createKnowledgeBaseApi } from './webBridge/knowledgeBase';
 import { createApiScenarioApi } from './webBridge/apiScenario';
 import { createScenarioHistoryApi } from './webBridge/scenarioHistory';
 import { createEvidenceApi } from './webBridge/evidence';
+import { createIssueRunApi } from './webBridge/issueRun';
 import { createQaMcpApi } from './webBridge/qaMcp';
 import { createTerminalApi } from './webBridge/terminal';
 import { createWshUpdateApi } from './webBridge/wshUpdate';
@@ -80,6 +81,7 @@ export function initApiBridge() {
     ...createApiScenarioApi(deps),
     ...createScenarioHistoryApi(deps),
     ...createEvidenceApi(),
+    ...createIssueRunApi(),
     ...createQaMcpApi(),
     ...createTerminalApi(deps),
     ...createWshUpdateApi(),

@@ -1,0 +1,108 @@
+import React, { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import type { IssueRunStepProps } from '../stepProps';
+import { StepFooter } from '../StepFooter';
+import { CasesTable } from '../cases/CasesTable';
+import { CycleCard } from '../cases/CycleCard';
+import { ManualCases } from '../cases/ManualCases';
+import { errorText, selectedCases, startLabel, toggledSelection, withSelection } from '../../../utils/issueRunView';
+
+/** Etapa 3: escolher os casos do Zephyr, confirmar o ciclo e iniciar a execução. */
+export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack }) => {
+  const api = window.electronAPI;
+  const [busy, setBusy] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const selected = selectedCases(run).length;
+
+  const call = async (action: () => Promise<void>): Promise<boolean> => {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+      return true;
+    } catch (err) {
+      setError(errorText(err));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const reload = () => call(async () => onRunChange(await api.issueRunLoadCases(run.id)));
+
+  useEffect(() => {
+    if (run.cases.length === 0) void reload();
+    // Só ao entrar: a lista vazia depois de carregar é um estado válido (a issue pode não ter caso vinculado).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run.id]);
+
+  const toggle = async (key: string, checked: boolean) => {
+    const keys = toggledSelection(run.cases, key, checked);
+    const before = run;
+    onRunChange({ ...run, cases: withSelection(run.cases, keys) });
+    setError(null);
+    try {
+      onRunChange(await api.issueRunSelectCases(run.id, keys));
+    } catch (err) {
+      onRunChange(before);
+      setError(errorText(err));
+    }
+  };
+
+  const start = async () => {
+    setStarting(true);
+    await call(async () => onRunChange(await api.issueRunStart(run.id)));
+    setStarting(false);
+  };
+
+  return (
+    <>
+      <div className="flex-1 min-h-0 overflow-y-auto px-8 pb-5 grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4 content-start">
+        <section className="rounded-2xl border border-border bg-card p-5 flex flex-col gap-4 self-start" aria-labelledby="issue-run-cases">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="issue-run-cases" className="text-base font-semibold text-foreground">
+              Casos de teste vinculados à issue
+            </h2>
+            {run.cases.length > 0 && (
+              <span className="text-sm text-muted-foreground">
+                {selected} de {run.cases.length} selecionados
+              </span>
+            )}
+          </div>
+          {error && (
+            <div role="alert" className="px-3 py-2 rounded-lg border border-danger/40 bg-danger/10 text-sm text-danger whitespace-pre-wrap break-words">
+              {error}
+            </div>
+          )}
+          {run.cases.length > 0 ? (
+            <CasesTable cases={run.cases} onToggle={(key, checked) => void toggle(key, checked)} />
+          ) : busy ? (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground py-6">
+              <Loader2 className="w-4 h-4 animate-spin" /> Buscando casos no Zephyr...
+            </div>
+          ) : (
+            <div className="py-6 text-sm text-muted-foreground">
+              <p className="font-medium text-foreground">Nenhum caso vinculado a esta issue.</p>
+              <p>Isso é normal quando os casos não foram ligados à issue no Zephyr. Informe as chaves abaixo.</p>
+            </div>
+          )}
+          <ManualCases busy={busy} defaultOpen={run.cases.length === 0 && !busy} onAdd={(keys) => call(async () => onRunChange(await api.issueRunAddCases(run.id, keys)))} />
+        </section>
+        <CycleCard
+          run={run}
+          busy={busy}
+          onSaveCycle={(cycleKey) => void call(async () => onRunChange(await api.issueRunUpdate(run.id, { cycleKey })))}
+          onRefresh={() => void reload()}
+        />
+      </div>
+      <StepFooter
+        onBack={onBack}
+        hint={selected === 0 ? 'Marque ao menos um caso.' : undefined}
+        nextLabel={starting ? 'Iniciando...' : startLabel(selected)}
+        onNext={() => void start()}
+        nextDisabled={selected === 0 || busy}
+      />
+    </>
+  );
+};
