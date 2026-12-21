@@ -106,13 +106,13 @@ export class AzurePipelineService {
   }
 
   /** Segue redirects manualmente para nunca enviar o PAT a um host fora de dev.azure.com. */
-  private async fetchZip(url: string, token: string): Promise<SimpleHttpResponse> {
+  private async fetchZip(url: string, token: string, onProgress?: (received: number, total?: number) => void): Promise<SimpleHttpResponse> {
     let current = url;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       const headers: Record<string, string> = shouldSendAuthTo(current)
         ? { ...this.authHeaders(token), Accept: 'application/zip, application/octet-stream' }
         : { Accept: 'application/zip, application/octet-stream' };
-      const res = await httpRequest(current, { method: 'GET', headers, timeout: DOWNLOAD_IDLE_TIMEOUT_MS });
+      const res = await httpRequest(current, { method: 'GET', headers, timeout: DOWNLOAD_IDLE_TIMEOUT_MS, onProgress });
       const location = res.headers?.location;
       if (res.status >= 300 && res.status < 400 && typeof location === 'string') {
         const next = new URL(location, current);
@@ -207,7 +207,8 @@ export class AzurePipelineService {
   public async fetchArtifactZip(
     target: AzurePipelineTarget,
     buildId: number,
-    artifactName: string
+    artifactName: string,
+    onProgress?: (received: number, total?: number) => void
   ): Promise<{ success: true; data: Buffer } | { success: false; message: string }> {
     if (!isValidAzureTarget(target)) return { success: false, message: INVALID_TARGET };
     if (!Number.isInteger(buildId) || buildId <= 0) return { success: false, message: 'Build inválido.' };
@@ -215,7 +216,7 @@ export class AzurePipelineService {
     const token = this.getToken();
     if (!token) return { success: false, message: NO_TOKEN };
     try {
-      const res = await this.fetchZip(buildArtifactZipUrl(target, buildId, artifactName), token);
+      const res = await this.fetchZip(buildArtifactZipUrl(target, buildId, artifactName), token, onProgress);
       if (!res.ok || res.status === 203) return { success: false, message: this.describeHttpError(res) };
       const data = unwrapGzip(await res.buffer());
       if (data.length < 4 || data.readUInt32LE(0) !== 0x04034b50) {

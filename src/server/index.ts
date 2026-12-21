@@ -733,12 +733,15 @@ app.post('/api/routines/azure/install', async (req, res) => {
     return res.status(400).json({ success: false, error: 'Código da rotina e versão são obrigatórios.' });
   }
   res.json(
-    await routinesService.installRoutineFromAzure({
-      routineCodeOrName,
-      version,
-      backupExisting: backupExisting !== false,
-      buildId: Number.isInteger(buildId) ? buildId : undefined
-    })
+    await routinesService.installRoutineFromAzure(
+      {
+        routineCodeOrName,
+        version,
+        backupExisting: backupExisting !== false,
+        buildId: Number.isInteger(buildId) ? buildId : undefined
+      },
+      (progress) => broadcastWs('routines:azure-install-progress', progress)
+    )
   );
 });
 

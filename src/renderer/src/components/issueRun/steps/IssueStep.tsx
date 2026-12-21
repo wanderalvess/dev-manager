@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { ExternalLink, Loader2 } from 'lucide-react';
 import type { IssueRunStepProps } from '../stepProps';
 import { StepFooter } from '../StepFooter';
+import { IssueDetails } from './IssueDetails';
 import { errorText } from '../../../utils/issueRunView';
 
 const CARD = 'rounded-2xl border border-border bg-card p-5';
@@ -72,9 +73,22 @@ export const IssueStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBac
               {run.issueType && <span className="px-2.5 py-0.5 rounded-full bg-muted text-xs font-medium text-muted-foreground">{run.issueType}</span>}
               {run.issueStatus && <span className="px-2.5 py-0.5 rounded-full bg-warning/15 text-xs font-medium text-warning">{run.issueStatus}</span>}
             </div>
-            <span className="text-sm text-muted-foreground">Responsável: {run.issueAssignee || 'sem responsável'}</span>
+            <div className="flex items-center gap-3">
+              <span className="text-sm text-muted-foreground">Responsável: {run.issueAssignee || 'sem responsável'}</span>
+              {run.issueUrl && (
+                <button
+                  type="button"
+                  onClick={() => void window.electronAPI.openExternal(run.issueUrl as string)}
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[10px] border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted cursor-pointer"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Abrir no Jira
+                </button>
+              )}
+            </div>
           </div>
           <h2 className="mt-4 text-lg font-semibold text-foreground">{run.issueSummary || 'Issue sem título'}</h2>
+          <IssueDetails run={run} />
           <div className="mt-5 max-w-sm">
             <label htmlFor="issue-run-tester" className="block text-xs font-medium text-muted-foreground mb-1.5">
               Quem vai testar (QA)

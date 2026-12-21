@@ -4,6 +4,7 @@ import { buildJiraAuthorization, resolveJiraSources } from '../../../shared/inte
 import { EVIDENCE_JIRA_MAX_VIDEO_BYTES, evidenceReportBase, normalizeJiraKey, zephyrKeyKind, type EvidenceJiraIssue, type EvidenceJiraPreview, type EvidenceJiraPreviewAttachment, type EvidenceJiraResult, type EvidenceReportFiles } from '../../../shared/evidenceTypes';
 import { describeJiraError, pickJiraSource } from '../../../shared/jiraToday';
 import { parseJiraIssue, type JiraIssueDetails } from '../../../shared/jiraIssueDetails';
+import { parseIssueBrief } from '../../../shared/jiraIssueBrief';
 import { isSafeUrl } from '../../utils/security';
 import { buildJiraComment } from './evidenceReport';
 import type { EvidenceServiceDeps } from './dependencies';
@@ -189,18 +190,22 @@ export class EvidenceJiraService {
     const baseUrl = source.baseUrl.trim().replace(/\/+$/, '');
     if (!isSafeUrl(baseUrl)) return { success: false, error: 'URL do Jira inválida.' };
     try {
-      const res = await this.deps.fetchImpl(`${baseUrl}/rest/api/2/issue/${issueKey}?fields=summary,status,assignee`, {
+      const res = await this.deps.fetchImpl(`${baseUrl}/rest/api/2/issue/${issueKey}?fields=summary,status,assignee,description,subtasks`, {
         headers: { Authorization: buildJiraAuthorization(source.authToken), Accept: 'application/json' }
       });
       if (res.status === 404) return { success: false, error: `Issue ${issueKey} não encontrada.` };
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as { fields?: { summary?: string; status?: { name?: string }; assignee?: { displayName?: string } } };
+      const brief = parseIssueBrief(baseUrl, data);
       return {
+        description: brief.description,
+        subtasks: brief.subtasks,
         success: true,
         issueKey,
         summary: data.fields?.summary,
         status: data.fields?.status?.name,
-        assignee: data.fields?.assignee?.displayName
+        assignee: data.fields?.assignee?.displayName,
+        url: `${baseUrl}/browse/${issueKey}`
       };
     } catch (err) {
       return { success: false, error: describeJiraError(err) };

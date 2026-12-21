@@ -8,11 +8,13 @@ import {
   EVIDENCE_AUTO_EVENT,
   EVIDENCE_HOTKEY,
   EVIDENCE_HOTKEY_EVENT,
+  EVIDENCE_HOTKEY_STEP_EVENT,
   EVIDENCE_REPLAY_ABORT_HOTKEY,
   EVIDENCE_REPLAY_EVENT,
   isValidSessionId,
   type EvidenceBlockInput,
   type EvidenceCaptureSource,
+  type EvidenceHotkeyStepResult,
   type EvidenceReplayProgress,
   type EvidenceReportLayout,
   type EvidenceSession,
@@ -109,6 +111,7 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   registerIssueRunHandlers(ctx, service);
 
   let activeSessionId: string | null = null;
+  let hotkeyStepTarget: { sessionId: string; stepId: string } | null = null;
   let recordingSourceId: string | null = null;
 
   // O app nega todas as permissões por padrão; a gravação usa getDisplayMedia, atendido aqui só para a janela principal.
@@ -155,6 +158,10 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   });
   ipcMain.handle('evidence:set-active', (_, id: string | null) => {
     activeSessionId = id ? requireId(id) : null;
+    return true;
+  });
+  ipcMain.handle('evidence:set-hotkey-step', (_, id: unknown, stepId: unknown) => {
+    hotkeyStepTarget = id && typeof stepId === 'string' && stepId ? { sessionId: requireId(id), stepId } : null;
     return true;
   });
 
@@ -483,6 +490,17 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   app.on('will-quit', stopWatcher);
 
   const registered = globalShortcut.register(EVIDENCE_HOTKEY, () => {
+    // Destino fixo (etapa Execução do fluxo): o print vai para o passo escolhido e não cria passo novo.
+    const target = hotkeyStepTarget;
+    if (target) {
+      captureScreenPng()
+        .then((png) => {
+          const result: EvidenceHotkeyStepResult = { session: service.setStepImage(target.sessionId, target.stepId, png), stepId: target.stepId };
+          safeSend(mainWindow, EVIDENCE_HOTKEY_STEP_EVENT, result);
+        })
+        .catch((err) => safeSend(mainWindow, EVIDENCE_HOTKEY_STEP_EVENT, { error: err instanceof Error ? err.message : String(err) } satisfies EvidenceHotkeyStepResult));
+      return;
+    }
     if (!activeSessionId) return;
     captureScreenPng()
       .then((png) => safeSend(mainWindow, EVIDENCE_HOTKEY_EVENT, service.addStep(activeSessionId as string, png)))

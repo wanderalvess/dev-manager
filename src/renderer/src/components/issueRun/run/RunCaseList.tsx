@@ -38,7 +38,7 @@ export const RunCaseList: React.FC<{ cases: IssueRunCase[]; currentKey: string |
       })}
     </ul>
     <p className="mt-3 rounded-[10px] bg-muted px-3 py-2.5 text-xs text-muted-foreground">
-      <kbd className="font-sans font-semibold text-foreground">Ctrl+V</kbd> cola o print no passo selecionado.
+      <kbd className="font-sans font-semibold text-foreground">Ctrl+V</kbd> cola o print no passo selecionado; <kbd className="font-sans font-semibold text-foreground">Ctrl+Shift+E</kbd> captura a tela e põe no passo.
     </p>
   </aside>
 );

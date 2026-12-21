@@ -35,6 +35,7 @@ export const VersionStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onB
           manualInvalid={v.manualInvalid}
           onManualVersion={v.changeManual}
           phase={v.phase}
+          progress={v.progress}
           installResult={v.installResult}
           error={v.error}
           installedRoutine={v.installedRoutine}

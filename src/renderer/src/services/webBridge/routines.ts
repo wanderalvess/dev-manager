@@ -18,6 +18,7 @@ import type {
   RoutineDependenciesResult,
   RoutineDependenciesUpdateResult
 } from '../../../../shared/types';
+import type { AzureInstallProgress } from '../../../../shared/azureInstallProgress';
 import type { ElectronAPI } from '../../../../preload/index';
 import type { BridgeDeps } from './core';
 
@@ -87,6 +88,10 @@ export function createRoutinesApi({ apiFetch, wsManager }: BridgeDeps) {
         method: 'POST',
         body: JSON.stringify(req)
       });
+    },
+
+    onAzureInstallProgress: (callback: (progress: AzureInstallProgress) => void) => {
+      return wsManager.subscribe('routines:azure-install-progress', callback);
     },
 
     installLocalRoutineFile: async (

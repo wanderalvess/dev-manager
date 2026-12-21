@@ -2,6 +2,8 @@ import React from 'react';
 import { AlertCircle, Check, Download, Loader2 } from 'lucide-react';
 import type { RoutineDownloadResult, RoutineItem } from '../../../../../shared/types';
 import type { IssueRunVersion } from '../../../../../shared/issueRun';
+import type { AzureInstallProgress } from '../../../../../shared/azureInstallProgress';
+import { progressLabel, progressPercent } from '../../../utils/issueRunInstallProgress';
 import {
   compareInstalled,
   INSTALLED_STATE_LABEL,
@@ -30,6 +32,7 @@ interface InstallPanelProps {
   manualInvalid: boolean;
   onManualVersion: (v: string) => void;
   phase: InstallPhase;
+  progress: AzureInstallProgress | null;
   installResult: RoutineDownloadResult | null;
   error: string | null;
   installedRoutine?: RoutineItem;
@@ -41,6 +44,7 @@ interface InstallPanelProps {
 export const InstallPanel: React.FC<InstallPanelProps> = (p) => {
   const running = p.phase === 'running';
   const stages = installStages(p.phase, true, p.installResult?.backupPath);
+  const percent = running ? progressPercent(p.progress) : p.phase === 'done' ? 100 : 0;
   const installedVersion = p.installedRoutine?.fileVersion;
   const state = compareInstalled(installedVersion, p.targetVersion ?? undefined);
 
@@ -99,9 +103,26 @@ export const InstallPanel: React.FC<InstallPanelProps> = (p) => {
 
         {(running || p.phase === 'done' || p.phase === 'error') && (
           <div className="mt-4">
-            <div className="h-2 rounded-full bg-muted overflow-hidden" role="progressbar" aria-label="Instalação da rotina">
-              <div className={`h-full bg-primary rounded-full ${running ? 'w-1/3 animate-pulse' : p.phase === 'done' ? 'w-full' : 'w-0'}`} />
+            <div
+              className="h-2 rounded-full bg-muted overflow-hidden"
+              role="progressbar"
+              aria-label="Instalação da rotina"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent ?? undefined}
+              aria-valuetext={running ? progressLabel(p.progress) : undefined}
+            >
+              <div
+                className={`h-full bg-primary rounded-full transition-[width] ${percent === null ? 'w-1/3 animate-pulse' : ''}`}
+                style={percent === null ? undefined : { width: `${percent}%` }}
+              />
             </div>
+            {running && (
+              <p className="text-xs text-foreground mt-2" aria-live="polite">
+                {progressLabel(p.progress)}
+                {percent !== null && p.progress?.phase === 'downloading' ? ` (${percent}%)` : ''}
+              </p>
+            )}
             <ul className="mt-3 space-y-2.5">
               {stages.map((s) => (
                 <li key={s.id} className="flex items-start gap-3">
@@ -115,7 +136,6 @@ export const InstallPanel: React.FC<InstallPanelProps> = (p) => {
                 </li>
               ))}
             </ul>
-            {running && <p className="text-xs text-muted-foreground mt-3">O Hub faz as três etapas numa só chamada e não informa cada uma; aguarde.</p>}
           </div>
         )}
 

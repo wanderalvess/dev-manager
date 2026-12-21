@@ -420,6 +420,20 @@ describe('EvidenceService', () => {
     expect(String(fetchImpl.mock.calls[0][0])).toContain('/rest/api/2/issue/WT-9');
   });
 
+  it('traz descrição e subtarefas da issue', async () => {
+    fetchImpl.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ fields: { summary: 'X', description: 'Texto da issue', subtasks: [{ key: 'WT-10', fields: { summary: 'Sub', status: { name: 'Aberta' } } }] } })
+    });
+    const result = await make().lookupIssue('WT-9');
+    expect(String(fetchImpl.mock.calls[0][0])).toContain('description,subtasks');
+    expect(result.description).toBe('Texto da issue');
+    expect(result.subtasks).toHaveLength(1);
+    expect(result.subtasks?.[0]).toMatchObject({ key: 'WT-10', summary: 'Sub', status: 'Aberta' });
+    expect(result.subtasks?.[0].url).toMatch(/\/browse\/WT-10$/);
+  });
+
   it('informa issue inexistente e chave inválida', async () => {
     fetchImpl.mockResolvedValue({ ok: false, status: 404 });
     expect((await make().lookupIssue('WT-9')).error).toMatch(/não encontrada/);

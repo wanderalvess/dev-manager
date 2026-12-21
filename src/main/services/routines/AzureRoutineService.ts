@@ -9,6 +9,7 @@ import type {
   AzureRoutineRelease,
   RoutineDownloadResult
 } from '../../../shared/types';
+import type { AzureInstallProgressListener } from '../../../shared/azureInstallProgress';
 import type { ConfigService } from '../ConfigService';
 import type { AzurePipelineService } from '../AzurePipelineService';
 import { extractZipBuffer } from '../../utils/ccwRoutineUtils';
@@ -234,7 +235,18 @@ export class AzureRoutineService {
   }
 
   /** Baixa a build da versão informada e grava a rotina no destino, com backup (.bak) do que for substituído. */
-  public async install(req: AzureRoutineInstallRequest): Promise<RoutineDownloadResult> {
+  public async install(req: AzureRoutineInstallRequest, onProgress?: AzureInstallProgressListener): Promise<RoutineDownloadResult> {
+    // Quem observa o progresso nunca pode quebrar a instalação
+    const report: AzureInstallProgressListener | undefined = onProgress
+      ? (p) => {
+          try {
+            onProgress(p);
+          } catch {
+            // ignorado
+          }
+        }
+      : undefined;
+
     const fail = (error: string, message: string, extra: Partial<RoutineDownloadResult> = {}): RoutineDownloadResult => ({
       success: false,
       error,
@@ -297,9 +309,10 @@ export class AzureRoutineService {
         return fail('ARTIFACT_NOT_FOUND', `A build ${version} não tem artefatos (podem ter expirado no Azure).`, ids);
       }
 
-      const found = await this.findRoutineInArtifacts(target, buildId, orderArtifactsByPriority(artifactList.artifacts), plan);
+      const found = await this.findRoutineInArtifacts(target, buildId, orderArtifactsByPriority(artifactList.artifacts), plan, report);
       if (!found.ok) return fail(found.error, found.message, ids);
 
+      report?.({ phase: 'extracting', received: found.data.length, total: found.data.length });
       const files = this.buildWriteList(found.data, plan);
       if (!files.ok) return fail('INVALID_PACKAGE', files.message, ids);
       for (const file of files.files) {
@@ -307,6 +320,7 @@ export class AzureRoutineService {
         if (linked) return fail('UNSAFE_DESTINATION', `Link ou junction no destino não é permitido: ${linked}. Nada foi instalado.`, ids);
       }
 
+      report?.({ phase: 'installing', received: found.data.length, total: found.data.length });
       const { written, backups } = writePlannedFiles(files.files, { backup: req.backupExisting !== false });
       const where = plan.kind === 'pdv' ? plan.destDir : path.relative(basePath || '', plan.destDir) || 'Prod';
       return {
@@ -334,12 +348,17 @@ export class AzureRoutineService {
     target: AzurePipelineTarget,
     buildId: number,
     artifacts: AzureBuildArtifact[],
-    plan: AzureRoutinePlan
+    plan: AzureRoutinePlan,
+    report?: AzureInstallProgressListener
   ): Promise<{ ok: true; data: Buffer } | { ok: false; error: string; message: string }> {
     const wanted = plan.delivery === 'package' ? 'um único arquivo .zip' : `o arquivo ${plan.fileName}`;
     const candidates: { artifact: string; data: Buffer }[] = [];
     for (const artifact of artifacts) {
-      const zip = await this.pipelines.fetchArtifactZip(target, buildId, artifact.name);
+      const zip = report
+        ? await this.pipelines.fetchArtifactZip(target, buildId, artifact.name, (received, total) =>
+            report({ phase: 'downloading', received, total })
+          )
+        : await this.pipelines.fetchArtifactZip(target, buildId, artifact.name);
       if (!zip.success) return { ok: false, error: 'DOWNLOAD_FAILED', message: zip.message };
 
       const entries = extractZipBuffer(zip.data).filter((e) => !e.isDirectory);

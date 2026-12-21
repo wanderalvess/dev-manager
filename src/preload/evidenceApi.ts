@@ -6,11 +6,13 @@ import {
   EVIDENCE_AUTO_ERROR_EVENT,
   EVIDENCE_AUTO_EVENT,
   EVIDENCE_HOTKEY_EVENT,
+  EVIDENCE_HOTKEY_STEP_EVENT,
   EVIDENCE_REPLAY_EVENT,
   type EvidenceAction,
   type EvidenceReplayProgress,
   type EvidenceBlockInput,
   type EvidenceCaptureSource,
+  type EvidenceHotkeyStepResult,
   type EvidenceJiraIssue,
   type EvidenceJiraPreview,
   type EvidenceJiraResult,
@@ -36,6 +38,8 @@ export const evidenceApi = {
   evidenceGet: (id: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:get', id),
   evidenceDelete: (id: string): Promise<boolean> => ipcRenderer.invoke('evidence:delete', id),
   evidenceSetActive: (id: string | null): Promise<boolean> => ipcRenderer.invoke('evidence:set-active', id),
+  /** Fixa o passo que recebe o print do atalho global (ou solta, com `null`). Tem precedência sobre `evidenceSetActive`. */
+  evidenceSetHotkeyStep: (id: string | null, stepId: string | null): Promise<boolean> => ipcRenderer.invoke('evidence:set-hotkey-step', id, stepId),
   evidenceListSources: (): Promise<EvidenceCaptureSource[]> => ipcRenderer.invoke('evidence:list-sources'),
   evidenceCapture: (id: string, sourceId?: string, title?: string): Promise<EvidenceSession> =>
     ipcRenderer.invoke('evidence:capture', id, sourceId, title),
@@ -111,5 +115,10 @@ export const evidenceApi = {
     const listener = (_: unknown, session: EvidenceSession) => callback(session);
     ipcRenderer.on(EVIDENCE_HOTKEY_EVENT, listener);
     return () => ipcRenderer.removeListener(EVIDENCE_HOTKEY_EVENT, listener);
+  },
+  onEvidenceHotkeyStep: (callback: (result: EvidenceHotkeyStepResult) => void): (() => void) => {
+    const listener = (_: unknown, result: EvidenceHotkeyStepResult) => callback(result);
+    ipcRenderer.on(EVIDENCE_HOTKEY_STEP_EVENT, listener);
+    return () => ipcRenderer.removeListener(EVIDENCE_HOTKEY_STEP_EVENT, listener);
   }
 };

@@ -11,6 +11,7 @@ export function createEvidenceApi() {
     evidenceGet: desktopOnly,
     evidenceDelete: desktopOnly,
     evidenceSetActive: () => Promise.resolve(false),
+    evidenceSetHotkeyStep: () => Promise.resolve(false),
     evidenceListSources: () => Promise.resolve([]),
     evidenceCapture: desktopOnly,
     evidenceAddImage: desktopOnly,
@@ -55,6 +56,7 @@ export function createEvidenceApi() {
     onEvidenceAutoStep: () => () => undefined,
     onEvidenceAutoError: () => () => undefined,
     onEvidenceReplayProgress: () => () => undefined,
-    onEvidenceHotkey: () => () => undefined
+    onEvidenceHotkey: () => () => undefined,
+    onEvidenceHotkeyStep: () => () => undefined
   } satisfies Partial<ElectronAPI>;
 }

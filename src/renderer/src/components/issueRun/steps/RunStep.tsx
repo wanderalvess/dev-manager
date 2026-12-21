@@ -8,6 +8,7 @@ import { RunCasePanel } from '../run/RunCasePanel';
 import { showToast } from '../../ToastHost';
 import { requestConfirm } from '../../ui/confirmService';
 import { useIssueRunCase } from '../../../hooks/issueRun/useIssueRunCase';
+import { hotkeyStepNotice, hotkeyStepTarget } from '../../../utils/issueRunHotkey';
 import { imageFilesOf, isTextPasteTarget } from '../../../utils/evidenceImagePaste';
 import { neighborCaseKey, pendingHint, pendingStepsTotal, resolveSelectedStep, runnableCases } from '../../../utils/issueRunRun';
 
@@ -56,6 +57,31 @@ export const RunStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack,
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
   }, []);
+
+  // Atalho global de captura (Ctrl+Shift+E): o print vai para o passo selecionado, só enquanto a etapa está aberta.
+  // O main dá precedência a este destino sobre a sessão ativa da página Evidências, então não há passo duplicado.
+  const hotkeyTarget = hotkeyStepTarget(session, current?.sessionId, selectedStepId, !!bugStepId);
+  const targetSessionId = hotkeyTarget?.sessionId;
+  const targetStepId = hotkeyTarget?.stepId;
+  useEffect(() => {
+    if (!targetSessionId || !targetStepId) return undefined;
+    void window.electronAPI.evidenceSetHotkeyStep(targetSessionId, targetStepId);
+    return () => void window.electronAPI.evidenceSetHotkeyStep(null, null);
+  }, [targetSessionId, targetStepId]);
+
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  const applyRef = useRef(ev.applySession);
+  applyRef.current = ev.applySession;
+  useEffect(
+    () =>
+      window.electronAPI.onEvidenceHotkeyStep((result) => {
+        const notice = hotkeyStepNotice(result, sessionRef.current);
+        if ('session' in result) applyRef.current(result.session);
+        showToast(notice.text, notice.tone);
+      }),
+    []
+  );
 
   const removeImage = async (stepId: string) => {
     const ok = await requestConfirm({ title: 'Remover o print?', message: 'O passo, o resultado e as provas continuam; só o print sai.', confirmLabel: 'Remover print', tone: 'danger' });

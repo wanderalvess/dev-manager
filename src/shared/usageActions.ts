@@ -56,6 +56,9 @@ export const TRACKED_USAGE_ACTIONS: readonly TrackedUsageAction[] = [
   { module: 'qa', action: 'auth-lockout-run', ipc: 'auth-lockout:run' },
   { module: 'qa', action: 'api-scenario-run', ipc: 'api-scenario:run', rest: 'POST /api/api-scenarios/run' },
   { module: 'qa', action: 'api-evidence-export' },
+  // Testar pela issue: monta a execução (casos do Zephyr viram evidências) e envia os resultados ao Zephyr e ao Jira
+  { module: 'qa', action: 'issue-run-start', ipc: 'issue-run:start' },
+  { module: 'qa', action: 'issue-run-send', ipc: 'issue-run:send' },
   // Rastreio de Integração ponta a ponta
   { module: 'integration', action: 'readiness-check', ipc: 'integration:check-readiness', rest: 'POST /api/integration/readiness' },
   { module: 'integration', action: 'batch-trace', ipc: 'integration:trace-batch', rest: 'POST /api/integration/trace' },
