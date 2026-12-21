@@ -14,6 +14,8 @@ import type { IpcContext } from '../ipcContext';
 export function registerDatabaseHandlers(ctx: IpcContext): void {
   const { configService, databaseService, backupService, backupSchedulerService, oracleTracerCaptureService } = ctx;
 
+  ipcMain.handle('db:detect-oracle-client', () => databaseService.detectOracleClient());
+
   ipcMain.handle('db:parse-tnsnames', async (_, filePath?: string) => {
     return await databaseService.parseTnsNames(filePath);
   });

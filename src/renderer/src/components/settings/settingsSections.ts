@@ -50,7 +50,7 @@ export const SETTINGS_SECTIONS: Record<SettingsTab, SettingsSectionDef> = {
     label: 'Integrações & Tokens',
     description: 'Cadastre uma vez a URL e o token do Jira, Confluence e Zephyr. Docs, Evidências, Git e Qualidade leem daqui.'
   },
-  backup: { id: 'backup', label: 'Banco & Backup', description: 'As ferramentas de linha de comando que o Hub usa para fazer e restaurar backups.' },
+  backup: { id: 'backup', label: 'Banco & Backup', description: 'As conexões de banco de dados e as ferramentas de linha de comando que o Hub usa para fazer e restaurar backups.' },
   ai: { id: 'ai', label: 'IA & LLM', description: 'O motor que responde no Hub: Docs, análise de logs e explicações de SQL. Use a sua própria chave.' },
   quality: {
     id: 'quality',

@@ -52,6 +52,18 @@ export async function formatErrorMessage(err: any, config: DatabaseConnectionCon
     const hint = await describeLocalPortConflict(config);
     return `Falha de autenticação: Usuário ou senha incorretos para ${type.toUpperCase()}.${hint}`;
   }
+  if (msg.includes('ORA-12545') || msg.includes('target host or object does not exist')) {
+    const target = config.host ? ` "${config.host}"` : '';
+    return [
+      `Erro ORA-12545: o Oracle não achou o servidor${target}. O nome do host não existe, não foi resolvido pela rede ou o IP está errado.`,
+      'Como resolver:',
+      `1. Confira o campo Host da conexão (sem espaço, sem http://, sem a porta junto).`,
+      `2. No terminal, teste: ping ${config.host || '<host>'} e, se o nome não resolver, use o IP do servidor no lugar.`,
+      '3. Se você escolheu um alias do tnsnames.ora, abra o arquivo e veja se o HOST dele está certo; o Hub usa o host do alias.',
+      '4. Fora da rede da empresa, conecte a VPN antes de testar.',
+      `5. Confirme a porta (${config.port}) e que o Listener está ativo nesse servidor.`
+    ].join('\n');
+  }
   if (msg.includes('ORA-12541') || msg.includes('TNS:no listener')) {
     return 'Oracle Listener não encontrado no host e porta especificados (ORA-12541).';
   }

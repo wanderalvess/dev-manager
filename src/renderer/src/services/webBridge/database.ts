@@ -1,5 +1,6 @@
 import type {
   DatabaseConnectionConfig,
+  OracleClientDetection,
   ParseTnsNamesResult,
   QueryResult,
   DbObjectInfo,
@@ -30,6 +31,8 @@ import type { BridgeDeps } from './core';
 export function createDatabaseApi({ apiFetch, wsManager }: BridgeDeps) {
   return {
     // Banco de Dados (Oracle, MySQL, Postgres)
+    detectOracleClient: async (): Promise<OracleClientDetection> => apiFetch('/api/db/oracle-client'),
+
     parseTnsNames: async (filePath?: string): Promise<ParseTnsNamesResult> => {
       return apiFetch('/api/db/tnsnames/parse', {
         method: 'POST',

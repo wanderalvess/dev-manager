@@ -618,7 +618,12 @@ export class ConfigService {
           (c) => c.id === newConn.id || (c.host === newConn.host && c.port === newConn.port && c.user === newConn.user && c.database === newConn.database)
         );
         const destinationChanged = !!existing && (newConn.host !== existing.host || newConn.port !== existing.port);
-        return { ...newConn, password: newConn.password || (destinationChanged ? '' : existing?.password || '') };
+        // Conexão duplicada: a senha da original só vem junto se o servidor (host e porta) for o mesmo
+        const source = !newConn.password && newConn.copyPasswordFromId ? current.databaseConnections?.find((c) => c.id === newConn.copyPasswordFromId) : undefined;
+        const copied = source && source.host === newConn.host && source.port === newConn.port ? source.password || '' : '';
+        const { copyPasswordFromId: _unused, ...rest } = newConn;
+        void _unused;
+        return { ...rest, password: newConn.password || copied || (destinationChanged ? '' : existing?.password || '') };
       });
     }
     if (Array.isArray(merged.confluenceSources)) {

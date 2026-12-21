@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AppSettings, DatabaseConnectionConfig, SqlSnippet } from '../../../../shared/types';
-import { DEFAULT_PORTS } from '../../utils/dbPageTypes';
+import { NEW_CONNECTION_DRAFT, connectionForTest, connectionToSave, duplicateDraft, upsertConnection } from '../../utils/dbConnectionDraft';
 import { requestConfirm } from '../../components/ui/confirmService';
 
 interface UseDatabaseConnectionsParams {
@@ -8,19 +8,6 @@ interface UseDatabaseConnectionsParams {
   setSql: React.Dispatch<React.SetStateAction<string>>;
   setCustomSnippets: React.Dispatch<React.SetStateAction<SqlSnippet[]>>;
 }
-
-const NEW_CONNECTION_DRAFT: Partial<DatabaseConnectionConfig> = {
-  type: 'oracle',
-  name: 'Oracle Local',
-  host: 'localhost',
-  port: 1521,
-  database: 'XEPDB1',
-  user: 'system',
-  password: '',
-  oracleMode: 'serviceName',
-  oracleThickMode: false,
-  oracleClientPath: ''
-};
 
 /** Configurações, lista de conexões, conexão ativa e o fluxo do modal de conexão. */
 export function useDatabaseConnections({ settingsVersion, setSql, setCustomSnippets }: UseDatabaseConnectionsParams) {
@@ -91,23 +78,7 @@ export function useDatabaseConnections({ settingsVersion, setSql, setCustomSnipp
     setIsTesting(true);
     setTestResult(null);
     try {
-      const fullConfig: DatabaseConnectionConfig = {
-        id: editingConn.id || 'temp',
-        name: editingConn.name || 'Nova Conexão',
-        type: editingConn.type || 'oracle',
-        host: editingConn.host || 'localhost',
-        port: Number(editingConn.port) || DEFAULT_PORTS[editingConn.type || 'oracle'],
-        database: editingConn.database || '',
-        user: editingConn.user || '',
-        password: editingConn.password || '',
-        oracleMode: editingConn.oracleMode || 'serviceName',
-        oracleClientPath: editingConn.oracleClientPath,
-        oracleThickMode: editingConn.oracleThickMode,
-        ssl: editingConn.ssl,
-        isProduction: editingConn.isProduction,
-        readOnly: editingConn.readOnly
-      };
-
+      const fullConfig = connectionForTest(editingConn);
       const res = await window.electronAPI.testDbConnection(fullConfig);
       setTestResult(res);
     } catch (err: any) {
@@ -123,37 +94,9 @@ export function useDatabaseConnections({ settingsVersion, setSql, setCustomSnipp
   // Salvar Conexão do Modal
   const handleSaveConnection = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingConn.name || !editingConn.host || !editingConn.user) return;
-
-    const fullConfig: DatabaseConnectionConfig = {
-      id: editingConn.id || `conn_${Date.now()}`,
-      name: editingConn.name.trim(),
-      type: editingConn.type || 'oracle',
-      host: editingConn.host.trim(),
-      port: Number(editingConn.port) || DEFAULT_PORTS[editingConn.type || 'oracle'],
-      database: (editingConn.database || '').trim(),
-      user: editingConn.user.trim(),
-      password: editingConn.password || '',
-      hasPassword: editingConn.password ? true : editingConn.hasPassword,
-      oracleMode: editingConn.oracleMode || 'serviceName',
-      oracleClientPath: editingConn.oracleClientPath?.trim() || undefined,
-      oracleThickMode: editingConn.oracleThickMode,
-      ssl: editingConn.ssl,
-      isDefault: editingConn.isDefault || false,
-      isProduction: editingConn.isProduction || false,
-      readOnly: editingConn.readOnly || false
-    };
-
-    let updated: DatabaseConnectionConfig[];
-    if (editingConn.id) {
-      updated = connections.map((c) => (c.id === editingConn.id ? fullConfig : c));
-    } else {
-      updated = [...connections, fullConfig];
-    }
-
-    if (fullConfig.isDefault) {
-      updated = updated.map((c) => ({ ...c, isDefault: c.id === fullConfig.id }));
-    }
+    const fullConfig = connectionToSave(editingConn);
+    if (!fullConfig) return;
+    const updated = upsertConnection(connections, fullConfig);
 
     await saveConnectionsToSettings(updated);
     setActiveConnectionId(fullConfig.id);
@@ -176,6 +119,12 @@ export function useDatabaseConnections({ settingsVersion, setSql, setCustomSnipp
 
   const handleOpenCreateModal = () => {
     setEditingConn({ ...NEW_CONNECTION_DRAFT });
+    setTestResult(null);
+    setIsModalOpen(true);
+  };
+
+  const handleOpenDuplicateModal = (conn: DatabaseConnectionConfig) => {
+    setEditingConn(duplicateDraft(conn, connections));
     setTestResult(null);
     setIsModalOpen(true);
   };
@@ -203,6 +152,7 @@ export function useDatabaseConnections({ settingsVersion, setSql, setCustomSnipp
     handleSaveConnection,
     handleDeleteConnection,
     handleOpenCreateModal,
+    handleOpenDuplicateModal,
     handleOpenEditModal
   };
 }

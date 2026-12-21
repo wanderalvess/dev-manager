@@ -4,6 +4,16 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Adicionado
+- **Conexões de banco também em Configurações**: em **Configurações › Banco & Backup** há um cartão **Conexões de banco de dados** com a lista das mesmas conexões da tela Banco de Dados e os botões para criar, editar (inclusive testar a conexão) e excluir. As mudanças valem ao clicar em **Salvar alterações**; a senha continua criptografada e, em branco ao editar, a salva é mantida. Excluir a conexão remove também a configuração de backup dela.
+- **Duplicar conexão de banco**: botão **Duplicar** (ícone de cópia) na lista de conexões da tela Banco de Dados e no cartão de Configurações › Banco & Backup. Abre o formulário já preenchido com os dados da original e o nome "X (cópia)" ("cópia 2" se já existir), para você só trocar o que muda (banco, usuário, host). Não vira conexão padrão. A senha da original vai junto; se o Hub não a tiver na tela (versão web), ele a copia ao gravar, **desde que host e porta continuem os mesmos** (trocou o servidor, digite a senha). Nada é gravado até clicar em Salvar.
+- **Modo Thick: o Hub acha o Oracle Instant Client e diz o que falta**: ao marcar o Modo Thick na conexão Oracle, aparece o bloco **O que precisa estar instalado**. Ele procura o Instant Client no PC (PATH, `ORACLE_HOME` e pastas `instantclient*` em `C:\`, `C:\oracle`, `Program Files\Oracle` e o mesmo em `D:`) e mostra as pastas achadas; um clique preenche o campo do diretório. Também confere o **Visual C++ Redistributable x64** e, quando falta algo, mostra o link de download. Explica que o Instant Client é um `.zip` (sem instalador), que o caminho certo é a pasta que contém o `oci.dll` e que, para Oracle 11g, vale o Instant Client 19c. Também na API REST (`GET /api/db/oracle-client`). Só no Windows.
+
+### Corrigido
+- **ORA-12545 ("target host or object does not exist") com passos para resolver**: o teste de conexão Oracle agora explica que o Hub não achou o servidor e lista o que conferir (campo Host, `ping`, usar o IP, host do alias do `tnsnames.ora`, VPN e porta), em vez de mostrar só o erro cru.
+- **Janela de conexão de banco estreita**: o modal de Nova/Editar conexão ficou bem mais largo e passou a usar duas colunas (nome, host, porta, banco, usuário e senha lado a lado), sem precisar rolar tanto.
+
 ## [1.108.0] - 2026-12-21
 ### Corrigido
 - **Busca pela issue pai (Rotinas › Azure): a última build de cada branch, sem repetir**: a lista mostrava todas as versões citadas e repetia a mesma versão quando aparecia em várias issues (ou escrita como `38.00.00.140` e `38.0.0.140`). Agora mostra **uma versão por branch** (Master, Develop, Suporte e, no período, Release), a citada no **comentário mais recente** (a última build quando a versão é regerada por defeito), com a branch marcada na linha. Ciclos que não são de nenhuma dessas branches ficam de fora. Em Configurações › Azure entram os campos **Ciclo da master** (ex.: 39) e **Ciclo da develop** (ex.: 40); o suporte vem da branch de suporte (`support/38.0` → 38) e a release da branch de release. Sem nenhum ciclo configurado, mostra a última de cada ciclo.

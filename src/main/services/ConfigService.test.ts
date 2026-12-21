@@ -454,6 +454,30 @@ describe('ConfigService', () => {
     });
   });
 
+  describe('Conexão de banco duplicada', () => {
+    const orig = { id: 'db-1', name: 'Oracle', type: 'oracle' as const, host: 'srv', port: 1521, database: 'XE', user: 'sys', password: 'senha-db-456' };
+
+    it('copia a senha da original quando o servidor é o mesmo, mesmo trocando o banco', () => {
+      const service = new ConfigService();
+      service.saveSettings({ databaseConnections: [orig] });
+      service.saveSettings({
+        databaseConnections: [{ ...orig, hasPassword: true, password: '' }, { ...orig, id: 'db-2', name: 'Oracle (cópia)', database: 'OUTRO', password: '', copyPasswordFromId: 'db-1' }]
+      });
+      const conns = service.getSettings().databaseConnections!;
+      expect(conns[1].password).toBe('senha-db-456');
+      expect(conns[1]).not.toHaveProperty('copyPasswordFromId');
+    });
+
+    it('não leva a senha para outro host ou porta', () => {
+      const service = new ConfigService();
+      service.saveSettings({ databaseConnections: [orig] });
+      service.saveSettings({
+        databaseConnections: [{ ...orig, hasPassword: true, password: '' }, { ...orig, id: 'db-2', name: 'Cópia', host: 'outro-host', password: '', copyPasswordFromId: 'db-1' }]
+      });
+      expect(service.getSettings().databaseConnections![1].password).toBe('');
+    });
+  });
+
   describe('Criptografia de segredos em repouso', () => {
     it('grava os segredos criptografados em disco, mas getSettings() continua retornando texto plano', () => {
       const service = new ConfigService();

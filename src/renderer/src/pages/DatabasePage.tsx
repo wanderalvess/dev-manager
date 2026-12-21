@@ -196,6 +196,7 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
           setActiveConnectionId={handleSelectConnection}
           onOpenCreateModal={conn.handleOpenCreateModal}
           onOpenEditModal={conn.handleOpenEditModal}
+          onOpenDuplicateModal={conn.handleOpenDuplicateModal}
           onDeleteConnection={conn.handleDeleteConnection}
           tables={schema.tables}
           tablesError={schema.tablesError}

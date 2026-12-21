@@ -1,5 +1,5 @@
 import React from 'react';
-import { Edit2, Trash2 } from 'lucide-react';
+import { Copy, Edit2, Trash2 } from 'lucide-react';
 import { DatabaseConnectionConfig, DatabaseType } from '../../../../../shared/types';
 
 interface DatabaseSidebarConnectionListProps {
@@ -8,6 +8,7 @@ interface DatabaseSidebarConnectionListProps {
   setActiveConnectionId: (id: string) => void;
   onOpenCreateModal: () => void;
   onOpenEditModal: (conn: DatabaseConnectionConfig) => void;
+  onOpenDuplicateModal: (conn: DatabaseConnectionConfig) => void;
   onDeleteConnection: (id: string) => void;
   getDbBadge: (type: DatabaseType) => React.ReactNode;
 }
@@ -18,6 +19,7 @@ export const DatabaseSidebarConnectionList: React.FC<DatabaseSidebarConnectionLi
   setActiveConnectionId,
   onOpenCreateModal,
   onOpenEditModal,
+  onOpenDuplicateModal,
   onDeleteConnection,
   getDbBadge
 }) => (
@@ -64,6 +66,16 @@ export const DatabaseSidebarConnectionList: React.FC<DatabaseSidebarConnectionLi
                 className="p-1 hover:text-foreground text-muted-foreground rounded hover:bg-muted/50 transition cursor-pointer"
               >
                 <Edit2 className="w-3 h-3" />
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenDuplicateModal(conn);
+                }}
+                title="Duplicar Conexão" aria-label="Duplicar Conexão"
+                className="p-1 hover:text-foreground text-muted-foreground rounded hover:bg-muted/50 transition cursor-pointer"
+              >
+                <Copy className="w-3 h-3" />
               </button>
               <button
                 onClick={(e) => {

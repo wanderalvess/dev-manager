@@ -1229,6 +1229,20 @@ export interface OracleTnsEntry {
   server?: string;
 }
 
+/** Uma pasta do Oracle Instant Client achada no PC (a que tem o oci.dll). */
+export interface OracleClientFound {
+  dir: string;
+  source: 'path' | 'oracle-home' | 'folder';
+}
+
+/** O que o Hub achou do Oracle Client e do Visual C++ para o Modo Thick (só no Windows). */
+export interface OracleClientDetection {
+  supported: boolean;
+  clients: OracleClientFound[];
+  /** Visual C++ Redistributable x64 instalado; null quando não dá para saber (fora do Windows). */
+  vcRuntime: boolean | null;
+}
+
 export interface ParseTnsNamesResult {
   success: boolean;
   filePath?: string;
@@ -1247,6 +1261,8 @@ export interface DatabaseConnectionConfig {
   password?: string;
   /** Indicador retornado pela API informando se a senha já está salva de forma segura (quando password trafega sanitizado). */
   hasPassword?: boolean;
+  /** Só ao gravar uma conexão duplicada: id da original, de onde vem a senha quando esta vier em branco (só vale se host e porta forem os mesmos). Nunca é gravado. */
+  copyPasswordFromId?: string;
   /** Para Oracle: se a conexão deve usar Service Name (ex: 'XEPDB1') ou SID (padrão: serviceName) */
   oracleMode?: 'serviceName' | 'sid';
   /** Para Oracle: caminho do diretório do Oracle Instant Client (Thick mode, ex: 'C:\oracle\instantclient_19_25') */

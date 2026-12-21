@@ -7,6 +7,7 @@ import {
   Network
 } from 'lucide-react';
 import { AppSettings } from '../../../../../shared/types';
+import { DatabaseConnectionsCard } from './DatabaseConnectionsCard';
 
 interface BackupTabProps {
   settings: AppSettings;
@@ -22,6 +23,7 @@ export const BackupTab: React.FC<BackupTabProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1" id="field-backup">
       <div className="lg:col-span-12 space-y-4 flex flex-col">
+        <DatabaseConnectionsCard settings={settings} setSettings={setSettings} />
         <div className="cockpit-panel rounded-xl p-5 space-y-4 border border-border">
           <div className="flex items-center justify-between pb-1 border-b border-border/60">
             <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
