@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+
+## [1.111.0] - 2026-12-21
 ### Adicionado
 - **Servidores (RDP): sessões em abas dentro do Hub**: a tela foi refeita com a lista de conexões à esquerda (busca, grupos que abrem e fecham) e as sessões à direita, cada uma na sua aba, com **Reconectar**, **Desconectar** e **Tela cheia**. Duplo clique abre a sessão dentro do Hub, sem janela separada; se ela cair, a aba mostra o motivo e oferece **Reconectar**. A senha vai ao programa auxiliar só pela entrada padrão, sem aparecer em linha de comando nem em log. Fora do app desktop ou se a sessão embutida não abrir, o Hub abre o Área de Trabalho Remota do Windows como antes. A primeira vez compila o programa auxiliar (alguns segundos). Ainda não validado com uma sessão conectada de verdade (foco do teclado, aviso de certificado, escala de tela acima de 100%); avisos e menus soltos do Hub ficam atrás da sessão, que se esconde quando há diálogo aberto.
 - **Servidores (RDP): gravar a tela**: o botão de câmera na barra de abas grava o monitor inteiro em que o Hub está, com a qualidade de Evidências. Ao parar, salva na pasta de gravações do Hub ou vira um passo de uma evidência à sua escolha.
