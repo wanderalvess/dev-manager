@@ -68,6 +68,9 @@ import type {
   AzureRoutineBuildsResult,
   JiraIssueVersionsResult,
   TerminalServer,
+  RdpBounds,
+  RdpSession,
+  RdpSessionResult,
   TerminalServerActionResult,
   TerminalServerSaveResult,
   TerminalServersState,
@@ -525,6 +528,26 @@ const electronAPI = {
     ipcRenderer.invoke('rdp:save-group', group),
   deleteTerminalServerGroup: (id: string): Promise<TerminalServerSaveResult> => ipcRenderer.invoke('rdp:delete-group', id),
   connectTerminalServer: (id: string): Promise<TerminalServerActionResult> => ipcRenderer.invoke('rdp:connect', id),
+  // Sessões RDP embutidas em abas (só no app desktop, Windows)
+  rdpSessionsSupported: (): Promise<boolean> => ipcRenderer.invoke('rdp:session-supported'),
+  rdpListSessions: (): Promise<RdpSession[]> => ipcRenderer.invoke('rdp:session-list'),
+  rdpOpenSession: (serverId: string, area: RdpBounds | null): Promise<RdpSessionResult> => ipcRenderer.invoke('rdp:session-open', serverId, area),
+  rdpLayoutSessions: (activeId: string | null, area: RdpBounds | null): Promise<void> => ipcRenderer.invoke('rdp:session-layout', activeId, area),
+  rdpReconnectSession: (id: string): Promise<RdpSessionResult> => ipcRenderer.invoke('rdp:session-reconnect', id),
+  rdpDisconnectSession: (id: string): Promise<RdpSessionResult> => ipcRenderer.invoke('rdp:session-disconnect', id),
+  rdpCloseSession: (id: string): Promise<RdpSessionResult> => ipcRenderer.invoke('rdp:session-close', id),
+  rdpFocusSession: (id: string): Promise<void> => ipcRenderer.invoke('rdp:session-focus', id),
+  rdpSetFullScreen: (on: boolean): Promise<void> => ipcRenderer.invoke('rdp:session-fullscreen', on),
+  rdpRecordingSource: (): Promise<string | null> => ipcRenderer.invoke('rdp:recording-source'),
+  rdpSaveRecording: (data: ArrayBuffer, name: string): Promise<string> => ipcRenderer.invoke('rdp:recording-save', data, name),
+  rdpOpenRecordingsFolder: (): Promise<boolean> => ipcRenderer.invoke('rdp:recording-open-folder'),
+  onRdpSessionEvent: (callback: (session: RdpSession) => void) => {
+    const subscription = (_: unknown, session: RdpSession) => callback(session);
+    ipcRenderer.on('rdp:session-event', subscription);
+    return () => {
+      ipcRenderer.removeListener('rdp:session-event', subscription);
+    };
+  },
   installAzureRoutine: (req: AzureRoutineInstallRequest): Promise<RoutineDownloadResult> =>
     ipcRenderer.invoke('routines:azure-install', req),
   onAzureInstallProgress: (callback: (progress: AzureInstallProgress) => void) => {

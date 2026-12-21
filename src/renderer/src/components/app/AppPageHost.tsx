@@ -133,7 +133,7 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
           <ContainersPage isActive={activeTab === 'containers'} settingsVersion={settingsVersion} />
         </PageSlot>
         <PageSlot id="terminal-servers" {...slot}>
-          <TerminalServersPage />
+          <TerminalServersPage isActive={activeTab === 'terminal-servers'} />
         </PageSlot>
         <PageSlot id="winthor" {...slot}>
           <WinthorPage isActive={activeTab === 'winthor'} />

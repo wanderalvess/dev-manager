@@ -41,3 +41,32 @@ export interface TerminalServerSaveResult extends TerminalServerActionResult {
   state?: TerminalServersState;
   server?: TerminalServer;
 }
+
+/** Estado de uma sessão RDP embutida em aba. `starting` = auxiliar subindo; `disconnected` mantém a aba para reconectar. */
+export type RdpSessionStatus = 'starting' | 'connecting' | 'connected' | 'disconnected';
+
+/** Sessão RDP aberta numa aba do Hub (uma por servidor). */
+export interface RdpSession {
+  /** Igual ao id do servidor. */
+  id: string;
+  name: string;
+  status: RdpSessionStatus;
+  /** Motivo da última desconexão, já em português. */
+  reason?: string;
+  /** Código de desconexão do Windows (1 = você desconectou, 2 = o servidor encerrou a sessão...). */
+  reasonCode?: number;
+  /** Verdadeiro quando a sessão acabou por escolha (desconectar, logoff), e não por erro. */
+  endedNormally?: boolean;
+}
+
+/** Retângulo da área da aba em pixels físicos, a partir do canto da área útil da janela do Hub. */
+export interface RdpBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface RdpSessionResult extends TerminalServerActionResult {
+  session?: RdpSession;
+}

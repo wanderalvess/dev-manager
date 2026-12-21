@@ -34,7 +34,7 @@ em grupos, não guarda o login com segurança e trava quando o PC volta da suspe
 - **`mstsc /v:host` puro:** não leva o login, e a pessoa digitaria a senha toda vez.
 - **Gravar `password 51:b:` no `.rdp`:** exige a criptografia DPAPI do usuário do Windows e deixa o segredo num arquivo
   em disco.
-- **Cliente RDP embutido no Hub:** peso e manutenção sem ganho sobre o `mstsc`.
+- **Cliente RDP embutido no Hub:** descartado aqui, depois adotado na [0013](0013-servidores-rdp-sessao-embutida.md); o `mstsc` ficou como alternativa.
 - **Tool MCP para conectar:** não criada, de propósito. A IA não deve abrir sessão remota com credencial salva, e a
   ação é gráfica (não há resultado para devolver).
 
