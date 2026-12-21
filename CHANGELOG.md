@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+
+## [1.110.1] - 2026-12-21
 ### Alterado
 - **Verificar ambiente aponta o Oracle que recusou a conexão**: quando o WTA não termina de subir porque o Oracle recusou a conexão na subida, o resumo agora diz isso (e que reiniciar o WTA só adianta com o Oracle de pé), em vez de só "O WTA não termina de subir". O assistente de IA ganhou a falha conhecida correspondente.
 - **Atualização do Hub sem passar pelo instalador**: **Reiniciar e atualizar** agora instala em silêncio e reabre o Hub sozinho, sem o assistente do instalador (pasta, progresso e tela final). A instalação inicial continua com o assistente. Vale a partir da versão que já traz essa mudança: a atualização que sai da versão atual ainda abre o assistente.
