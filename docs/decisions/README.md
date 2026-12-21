@@ -15,3 +15,4 @@ Decisões de produto e arquitetura, uma por arquivo, numeradas e datadas (`NNNN-
 | [0009](0009-documentacao-do-codigo-pelo-openwiki.md) | 2026-12-18 | Documentação do código vem do OpenWiki da esteira; mapeamento próprio vira plano B (não validado com pasta real) |
 | [0010](0010-servidores-rdp-com-login-salvo.md) | 2026-12-20 | Servidores (RDP): `.rdp` com reconexão automática e senha só no cofre do Windows por 30 s (mstsc/cmdkey não validados com servidor real) |
 | [0011](0011-perfil-de-trabalho-e-baixar-tudo.md) | 2026-12-20 | Perfil de trabalho (QA, rotina, serviço) como receita que orquestra serviços existentes; proposta, depende de fonte de dependências entre rotinas |
+| [0012](0012-analise-de-cobertura-de-testes.md) | 2026-12-20 | Análise de cobertura (issue × casos do Zephyr) no Hub, com matriz e PDF; a IA propõe e o QA decide; proposta, depende do prompt do Gem |
