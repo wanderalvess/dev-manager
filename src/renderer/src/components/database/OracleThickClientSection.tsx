@@ -1,6 +1,7 @@
 import React from 'react';
 import { FolderOpen } from 'lucide-react';
 import { DatabaseConnectionConfig } from '../../../../shared/types';
+import { OracleClientHelp } from './OracleClientHelp';
 
 interface OracleThickClientSectionProps {
   editingConn: Partial<DatabaseConnectionConfig>;
@@ -71,6 +72,10 @@ export const OracleThickClientSection: React.FC<OracleThickClientSectionProps> =
               </button>
             )}
           </div>
+          <OracleClientHelp
+            currentDir={editingConn.oracleClientPath}
+            onPickDir={(dir) => setEditingConn((prev) => ({ ...prev, oracleClientPath: dir }))}
+          />
         </div>
       )}
     </div>

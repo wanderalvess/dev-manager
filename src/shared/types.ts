@@ -1229,6 +1229,20 @@ export interface OracleTnsEntry {
   server?: string;
 }
 
+/** Uma pasta do Oracle Instant Client achada no PC (a que tem o oci.dll). */
+export interface OracleClientFound {
+  dir: string;
+  source: 'path' | 'oracle-home' | 'folder';
+}
+
+/** O que o Hub achou do Oracle Client e do Visual C++ para o Modo Thick (só no Windows). */
+export interface OracleClientDetection {
+  supported: boolean;
+  clients: OracleClientFound[];
+  /** Visual C++ Redistributable x64 instalado; null quando não dá para saber (fora do Windows). */
+  vcRuntime: boolean | null;
+}
+
 export interface ParseTnsNamesResult {
   success: boolean;
   filePath?: string;

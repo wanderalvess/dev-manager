@@ -1082,6 +1082,10 @@ app.post('/api/db/tnsnames/parse', async (req, res) => {
   }
 });
 
+app.get('/api/db/oracle-client', (_req, res) => {
+  res.json(databaseService.detectOracleClient());
+});
+
 app.get('/api/db/tnsnames', async (_req, res) => {
   try {
     res.json(await databaseService.parseTnsNames());

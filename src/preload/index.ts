@@ -184,6 +184,7 @@ import type {
   TautRunOptions,
   TautCsvIntakeResult,
   TautEnvSyncResult,
+  OracleClientDetection,
   ParseTnsNamesResult,
   HttpExecutionRequest,
   HttpResponseData,
@@ -618,6 +619,7 @@ const electronAPI = {
     ipcRenderer.invoke('settings:import', jsonString),
 
   // Banco de Dados (Oracle, MySQL, Postgres)
+  detectOracleClient: (): Promise<OracleClientDetection> => ipcRenderer.invoke('db:detect-oracle-client'),
   parseTnsNames: (filePath?: string): Promise<ParseTnsNamesResult> =>
     ipcRenderer.invoke('db:parse-tnsnames', filePath),
   testDbConnection: (config: DatabaseConnectionConfig): Promise<{ success: boolean; message: string; version?: string }> =>

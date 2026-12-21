@@ -1,4 +1,5 @@
 import path from 'path';
+import { detectOracleClient } from '../utils/oracleClientDetect';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
@@ -14,6 +15,7 @@ import {
   OracleRecentStatementsResult,
   OracleCapturedBind,
   OracleStatementBindsResult,
+  OracleClientDetection,
   ParseTnsNamesResult,
   DbSessionState,
   DbObjectInfo,
@@ -335,6 +337,11 @@ export class DatabaseService {
     sqlText?: string
   ): Promise<OracleStatementBindsResult> {
     return tracer.getOracleStatementBinds(this.ctx, config, sqlId, sqlText);
+  }
+
+  /** Procura o Oracle Instant Client e o Visual C++ instalados, para o Modo Thick. */
+  public detectOracleClient(): OracleClientDetection {
+    return detectOracleClient();
   }
 
   public async parseTnsNames(filePath?: string): Promise<ParseTnsNamesResult> {
