@@ -7,7 +7,7 @@ export const TerminalServersModuleCard: React.FC<ModuleCardProps> = ({ onNavigat
     icon={<Monitor className="w-4 h-4" />}
     iconBoxClass="p-2 rounded-xl bg-info/10 text-info"
     title="15. Servidores (RDP)"
-    subtitle="Terminal Server em grupos, com login salvo · menu lateral e Ctrl+K"
+    subtitle="Terminal Server em grupos, com sessões em abas dentro do Hub · menu lateral e Ctrl+K"
     footer={
       <ModuleNavButton
         onNavigate={onNavigate}
@@ -28,9 +28,15 @@ export const TerminalServersModuleCard: React.FC<ModuleCardProps> = ({ onNavigat
         salva; trocar o servidor descarta a senha antiga.
       </span>
       <span>
-        <strong>Conectar:</strong> duplo clique na linha ou o botão <em>Conectar</em> abre o Área de Trabalho Remota do Windows
-        (mstsc) com a <em>reconexão automática</em> ligada, que reabre a sessão sozinha quando o PC volta da suspensão. Só
-        funciona no Windows.
+        <strong>Conectar:</strong> duplo clique na conexão abre a sessão <em>numa aba dentro do Hub</em>; dá para abrir várias,
+        cada uma na sua aba, e usar Reconectar, Desconectar e Tela cheia na barra. Se a sessão cair, a aba mostra o motivo e
+        oferece Reconectar. Fora do app desktop, ou se a sessão embutida não puder abrir, o Hub abre o Área de Trabalho Remota
+        do Windows (mstsc) já logado. Só funciona no Windows.
+      </span>
+      <span>
+        <strong>Gravar a tela:</strong> o botão de câmera na barra de abas grava o <em>monitor inteiro</em> em que o Hub está
+        (a sessão é uma janela do Windows sobre a página). Em <em>Opções da gravação</em> escolha a qualidade e se o vídeo vai
+        para a pasta de gravações do Hub ou para uma evidência.
       </span>
     </ModuleBullets>
   </ModuleCardShell>

@@ -18,7 +18,9 @@
   ],
   // Launcher do MCP em <app>/resources/mcp/; o bundle .mjs fica no app.asar (dist-mcp/).
   "extraResources": [
-    { "from": "scripts/release-templates/dev-manager-mcp-instalado.cmd", "to": "mcp/dev-manager-mcp.cmd" }
+    { "from": "scripts/release-templates/dev-manager-mcp-instalado.cmd", "to": "mcp/dev-manager-mcp.cmd" },
+    // Código do auxiliar das sessões RDP em aba: compilado na 1ª vez pelo csc do Windows (ver rdpHostBinary.ts)
+    { "from": "native/rdp-host/RdpHost.cs", "to": "rdp-host/RdpHost.cs" }
   ],
   "asarUnpack": [
     "node_modules/onnxruntime-node/**/*",

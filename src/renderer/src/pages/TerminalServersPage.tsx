@@ -1,30 +1,72 @@
-import React, { useMemo, useState } from 'react';
-import { FolderPlus, Monitor, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { TerminalServer, TerminalServerGroup } from '../../../shared/types';
 import { groupServers, searchServers } from '../../../shared/terminalServers';
 import { useTerminalServers } from '../hooks/terminalServers/useTerminalServers';
+import { useRdpSessions } from '../hooks/terminalServers/useRdpSessions';
+import { useRdpStageLayout } from '../hooks/terminalServers/useRdpStageLayout';
+import { useRdpRecording } from '../hooks/terminalServers/useRdpRecording';
 import { requestConfirm } from '../components/ui/confirmService';
-import { TerminalServerRow } from '../components/terminalServers/TerminalServerRow';
+import { TerminalServerSidebar } from '../components/terminalServers/TerminalServerSidebar';
 import { TerminalServerModal } from '../components/terminalServers/TerminalServerModal';
 import { TerminalGroupModal } from '../components/terminalServers/TerminalGroupModal';
+import { RdpTabBar } from '../components/terminalServers/RdpTabBar';
+import { RdpStagePlaceholder } from '../components/terminalServers/RdpStagePlaceholder';
+import { RdpRecordButtons, RdpRecordingStrip } from '../components/terminalServers/RdpRecording';
 
 type ServerDialog = { server?: TerminalServer; groupId?: string } | null;
 type GroupDialog = { group?: TerminalServerGroup } | null;
 
-/** Servidores de Terminal Server (RDP) em grupos, com login salvo e abertura com um clique. */
-export const TerminalServersPage: React.FC = () => {
+/**
+ * Servidores (RDP): lista de conexões em grupos à esquerda e, à direita, as sessões abertas em abas dentro do Hub.
+ * A imagem da sessão é uma janela do Windows posicionada sobre a área da aba (ver `useRdpStageLayout`); sem suporte a
+ * isso (navegador, fora do Windows), o clique abre o servidor no Área de Trabalho Remota do Windows.
+ */
+export const TerminalServersPage: React.FC<{ isActive?: boolean }> = ({ isActive = true }) => {
   const data = useTerminalServers();
+  const rdp = useRdpSessions();
   const [query, setQuery] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [fullscreen, setFullscreen] = useState(false);
   const [serverDialog, setServerDialog] = useState<ServerDialog>(null);
   const [groupDialog, setGroupDialog] = useState<GroupDialog>(null);
+  const [recordingOptions, setRecordingOptions] = useState(false);
+  const stageRef = useRef<HTMLDivElement>(null);
 
+  const rec = useRdpRecording(rdp.active?.name);
+  const { measure } = useRdpStageLayout({ stageRef, enabled: isActive && rdp.supported === true, sessionId: rdp.activeId });
   const views = useMemo(() => groupServers(searchServers(data.servers, query), data.groups), [data.servers, data.groups, query]);
   // Com busca ativa, só os grupos que tiveram resposta; sem busca, mostra também os grupos vazios para receber servidores
   const visible = query.trim() ? views.filter((v) => v.servers.length > 0) : views;
 
+  // Tela cheia = a janela do Hub inteira; sai sozinha ao trocar de tela ou ao fechar a última aba
+  useEffect(() => {
+    if (!isActive || rdp.tabs.length === 0) setFullscreen(false);
+  }, [isActive, rdp.tabs.length]);
+  useEffect(() => {
+    if (!fullscreen) return undefined;
+    void window.electronAPI.rdpSetFullScreen(true);
+    return () => void window.electronAPI.rdpSetFullScreen(false);
+  }, [fullscreen]);
+
+  const connect = (server: TerminalServer) => {
+    setSelectedId(server.id);
+    if (rdp.supported) void rdp.open(server, measure());
+    else void data.connect(server);
+  };
+  const select = (server: TerminalServer) => {
+    setSelectedId(server.id);
+    if (rdp.sessions[server.id]) rdp.setActiveId(server.id);
+  };
+  const openExternal = (id: string) => {
+    const server = data.servers.find((s) => s.id === id);
+    if (server) void data.connect(server);
+  };
+
   const confirmDeleteServer = async (server: TerminalServer) => {
     const ok = await requestConfirm({ title: 'Apagar servidor', message: `Apagar "${server.name}" da lista? A senha salva dele também é apagada.`, tone: 'danger', confirmLabel: 'Apagar' });
-    if (ok) await data.deleteServer(server.id);
+    if (!ok) return;
+    if (rdp.sessions[server.id]) await rdp.close(server.id);
+    await data.deleteServer(server.id);
   };
 
   const confirmDeleteGroup = async (group: TerminalServerGroup) => {
@@ -33,77 +75,64 @@ export const TerminalServersPage: React.FC = () => {
   };
 
   return (
-    <div className="p-5 space-y-4 max-w-5xl mx-auto w-full">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="mr-auto">
-          <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-            <Monitor className="w-5 h-5 text-info" /> Servidores (RDP)
-          </h2>
-          <p className="text-2xs text-muted-foreground">Terminal Server em grupos, com login salvo. Duplo clique ou Conectar abre o Área de Trabalho Remota.</p>
-        </div>
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar servidor"
-            aria-label="Buscar servidor"
-            className="pl-8 pr-3 py-2 w-56 bg-card border border-input rounded-xl text-xs text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+    <div className="h-full flex min-h-0 min-w-0">
+      {!fullscreen && (
+        <TerminalServerSidebar
+          views={visible}
+          hasAny={data.servers.length > 0 || data.groups.length > 0}
+          query={query}
+          onQuery={setQuery}
+          statusOf={(id) => rdp.sessions[id]?.status}
+          selectedId={rdp.activeId ?? selectedId}
+          launchingId={data.connectingId}
+          onSelect={select}
+          onConnect={connect}
+          onEdit={(server) => setServerDialog({ server })}
+          onDelete={(server) => void confirmDeleteServer(server)}
+          onNewServer={(groupId) => setServerDialog({ groupId })}
+          onNewGroup={() => setGroupDialog({})}
+          onEditGroup={(group) => setGroupDialog({ group })}
+          onDeleteGroup={(group) => void confirmDeleteGroup(group)}
+        />
+      )}
+
+      <section className={fullscreen ? 'fixed top-0 right-0 bottom-0 left-0 z-40 flex flex-col bg-background' : 'flex-1 min-w-0 flex flex-col bg-background'} aria-label="Sessões">
+        {(rdp.tabs.length > 0 || rec.recording) && (
+          <RdpTabBar
+            tabs={rdp.tabs}
+            activeId={rdp.activeId}
+            fullscreen={fullscreen}
+            onSelect={rdp.setActiveId}
+            onClose={(id) => void rdp.close(id)}
+            onReconnect={(id) => void rdp.reconnect(id)}
+            onDisconnect={(id) => void rdp.disconnect(id)}
+            onToggleFullscreen={() => setFullscreen((on) => !on)}
+            extraActions={
+              <RdpRecordButtons
+                rec={rec}
+                canStart={Boolean(rdp.active)}
+                optionsOpen={recordingOptions}
+                onToggleOptions={() => {
+                  if (!recordingOptions) void rec.refreshEvidences();
+                  setRecordingOptions((open) => !open);
+                }}
+              />
+            }
+          />
+        )}
+        <RdpRecordingStrip rec={rec} optionsOpen={recordingOptions} />
+        {/* Área medida: a janela da sessão é posicionada exatamente sobre ela */}
+        <div ref={stageRef} className="flex-1 min-h-0 relative bg-muted/30">
+          <RdpStagePlaceholder
+            session={rdp.active}
+            supported={rdp.supported}
+            onNewServer={() => setServerDialog({})}
+            onReconnect={(id) => void rdp.reconnect(id)}
+            onClose={(id) => void rdp.close(id)}
+            onOpenExternal={openExternal}
           />
         </div>
-        <button type="button" onClick={() => setGroupDialog({})} className="px-3 py-2 rounded-xl text-xs font-bold border border-border hover:bg-muted flex items-center gap-1.5 cursor-pointer">
-          <FolderPlus className="w-4 h-4" /> Novo grupo
-        </button>
-        <button type="button" onClick={() => setServerDialog({})} className="px-3 py-2 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
-          <Plus className="w-4 h-4" /> Novo servidor
-        </button>
-      </div>
-
-      {!data.loading && data.servers.length === 0 && data.groups.length === 0 && (
-        <p className="text-sm text-muted-foreground border border-dashed border-border rounded-xl p-6 text-center">
-          Nenhum servidor ainda. Crie um grupo (por exemplo, Homologação) e cadastre os servidores com o login para abrir com um clique.
-        </p>
-      )}
-      {query.trim() && visible.length === 0 && <p className="text-xs text-muted-foreground">Nenhum servidor para "{query}".</p>}
-
-      {visible.map(({ group, servers }) => (
-        <section key={group?.id ?? 'sem-grupo'} className="cockpit-panel rounded-xl border border-border overflow-hidden">
-          <header className="px-3 py-2 flex items-center gap-2 border-b border-border/60 bg-muted/30">
-            <h3 className="text-xs font-bold text-foreground mr-auto">
-              {group?.name ?? 'Sem grupo'} <span className="text-muted-foreground font-normal">({servers.length})</span>
-            </h3>
-            {group && (
-              <>
-                <button type="button" onClick={() => setServerDialog({ groupId: group.id })} className="text-2xs font-bold text-primary hover:underline cursor-pointer">
-                  + Servidor
-                </button>
-                <button type="button" onClick={() => setGroupDialog({ group })} aria-label={`Renomear ${group.name}`} title="Renomear grupo" className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer">
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
-                <button type="button" onClick={() => void confirmDeleteGroup(group)} aria-label={`Apagar ${group.name}`} title="Apagar grupo" className="p-1 rounded-lg text-muted-foreground hover:text-danger hover:bg-muted cursor-pointer">
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </>
-            )}
-          </header>
-          {servers.length === 0 ? (
-            <p className="px-3 py-3 text-2xs text-muted-foreground">Grupo vazio.</p>
-          ) : (
-            <ul className="divide-y divide-border/60">
-              {servers.map((server) => (
-                <TerminalServerRow
-                  key={server.id}
-                  server={server}
-                  isConnecting={data.connectingId === server.id}
-                  onConnect={(s) => void data.connect(s)}
-                  onEdit={(s) => setServerDialog({ server: s })}
-                  onDelete={(s) => void confirmDeleteServer(s)}
-                />
-              ))}
-            </ul>
-          )}
-        </section>
-      ))}
+      </section>
 
       {serverDialog && (
         <TerminalServerModal
