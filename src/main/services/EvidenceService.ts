@@ -81,15 +81,18 @@ export class EvidenceService {
   ): Promise<ZephyrCycleImportResult> {
     const cycle = await this.zephyr.fetchZephyrCycle(cycleKey);
     const wanted = caseKeys.length ? cycle.caseKeys.filter((k) => caseKeys.map((c) => c.trim().toUpperCase()).includes(k)) : cycle.caseKeys;
-    return { cycleKey: cycle.key, ...(await this.importCases(wanted, base, cycle.key)) };
+    return { cycleKey: cycle.key, ...(await this.importZephyrCases(wanted, base, cycle.key)) };
   }
   /** Uma evidência de QA por caso marcado dos vinculados à issue. O ciclo fica para o QA informar ao publicar. */
   async importZephyrIssueCases(caseKeys: readonly string[], base: { tester?: string; environment?: string } = {}): Promise<Omit<ZephyrCycleImportResult, 'cycleKey'>> {
     const unique = [...new Set(caseKeys.map((k) => k.trim().toUpperCase()).filter(Boolean))];
-    return this.importCases(unique.slice(0, CYCLE_CASES_MAX), base);
+    return this.importZephyrCases(unique.slice(0, CYCLE_CASES_MAX), base);
   }
-  /** Casos em série: o Jira da TOTVS limita requisições em rajada. Um caso com erro não interrompe os outros. */
-  private async importCases(caseKeys: readonly string[], base: { tester?: string; environment?: string }, cycleKey?: string): Promise<Omit<ZephyrCycleImportResult, 'cycleKey'>> {
+  /**
+   * Cria uma evidência de QA por chave de caso, com nome, objetivo, pré-condição e passos do Zephyr. Casos em série: o
+   * Jira da TOTVS limita requisições em rajada. Um caso com erro não interrompe os outros (vai em `failed`).
+   */
+  async importZephyrCases(caseKeys: readonly string[], base: { tester?: string; environment?: string }, cycleKey?: string): Promise<Omit<ZephyrCycleImportResult, 'cycleKey'>> {
     const result: Omit<ZephyrCycleImportResult, 'cycleKey'> = { created: [], failed: [] };
     for (const caseKey of caseKeys) {
       try {

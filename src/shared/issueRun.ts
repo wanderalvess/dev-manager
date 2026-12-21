@@ -38,6 +38,10 @@ export interface IssueRunCase {
   name: string;
   /** Marcado para executar na etapa Casos. */
   selected: boolean;
+  /** O caso está no ciclo escolhido: `false` = o Zephyr recusaria o resultado; ausente = ainda não se sabe (sem ciclo). */
+  inCycle?: boolean;
+  /** Último erro ao criar a evidência do caso (o fluxo segue com os outros). */
+  error?: string;
   /** Caso informado à mão (sem vínculo com a issue no Zephyr). */
   manual?: boolean;
   /** Evidência criada para o caso ao iniciar a execução. */
@@ -93,6 +97,10 @@ export interface IssueRun {
   version?: IssueRunVersion;
   /** Ciclo do Zephyr (PROJ-C45) que recebe os resultados. */
   cycleKey?: string;
+  /** Nome do ciclo, lido do Zephyr ao escolher a chave. */
+  cycleName?: string;
+  /** Por que o ciclo não pôde ser lido (não existe, sem permissão): a chave fica guardada, mas `inCycle` fica indefinido. */
+  cycleError?: string;
   cases: IssueRunCase[];
   zephyr: IssueRunZephyrSend;
   jira: IssueRunJiraSend;
