@@ -1,5 +1,6 @@
 import type React from 'react';
 import { isModuleEnabled } from '../../../shared/appModules';
+import { requestSupportModal } from '../components/support/supportBus';
 import {
   Monitor,
   Grid,
@@ -11,6 +12,7 @@ import {
   HardDriveDownload,
   Settings,
   HelpCircle,
+  MessageSquareText,
   RefreshCw,
   Box,
   ScrollText,
@@ -275,6 +277,14 @@ export function buildQuickLauncherActions({
 
   return [
     ...navigation,
+    {
+      id: 'act-support',
+      category: 'action',
+      title: 'Suporte e feedback',
+      subtitle: 'Abrir chamado: erro, dúvida, sugestão ou feedback',
+      icon: MessageSquareText,
+      onSelect: () => (onClose(), requestSupportModal())
+    },
     {
       id: 'act-refresh',
       category: 'action',

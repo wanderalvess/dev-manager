@@ -2,7 +2,7 @@ import React from 'react';
 import { MessageSquareText } from 'lucide-react';
 import type { AppSettings } from '../../../../../shared/types';
 import { SECTION_TITLE_CLASS } from '../../ui/PageHeader';
-import { requestFeedbackModal } from '../../feedback/feedbackBus';
+import { requestSupportModal } from '../../support/supportBus';
 
 interface FeedbackSettingsCardProps {
   settings: AppSettings;
@@ -20,14 +20,14 @@ export const FeedbackSettingsCard: React.FC<FeedbackSettingsCardProps> = ({ sett
             Feedback
           </h3>
           <p className="text-xs text-muted-foreground">
-            O feedback fica salvo só nesta máquina. Se você escolher um webhook abaixo (Teams, Slack, Discord ou outro, cadastrado em Banco &amp;
-            Backup), a tela de feedback passa a oferecer &quot;Enviar também para o webhook&quot;, e nada é enviado sem você marcar. O nome só vai
-            quando você autoriza o comentário como depoimento.
+            O feedback vai para o Google Chat de quem mantém o Hub, e uma cópia fica nesta máquina (sem esse canal na instalação, fica só aqui).
+            Se você escolher um webhook abaixo (Teams, Slack, Discord ou outro, cadastrado em Banco &amp; Backup), a tela oferece
+            &quot;Enviar também para o webhook&quot;, desmarcado por padrão. Seu nome só vai se você se identificar.
           </p>
         </div>
         <button
           type="button"
-          onClick={requestFeedbackModal}
+          onClick={() => requestSupportModal({ type: 'feedback' })}
           className="px-3 py-1.5 bg-muted hover:bg-primary/10 text-foreground rounded-xl text-xs font-semibold flex items-center space-x-1.5 cursor-pointer"
         >
           <MessageSquareText className="w-3.5 h-3.5" />

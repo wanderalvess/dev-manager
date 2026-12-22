@@ -8,8 +8,7 @@ import type { NavThemeGroup } from './header/headerNavConfig';
 import { StatusPopover } from './header/StatusPopover';
 import { QuickSearchButton } from './header/QuickSearchButton';
 import { IconButton } from './ui/IconButton';
-import { requestFeedbackModal } from './feedback/feedbackBus';
-import { SupportTicketButton } from './support/SupportTicketButton';
+import { requestSupportModal } from './support/supportBus';
 import { useKarafConsole } from '../hooks/karafConsole/KarafConsoleContext';
 
 interface HeaderProps {
@@ -185,9 +184,13 @@ export const Header: React.FC<HeaderProps> = ({
           />
         )}
 
-        <SupportTicketButton currentPage={activeTab} />
-
-        <IconButton onClick={requestFeedbackModal} label="Enviar feedback sobre o Hub Manager" icon={<MessageSquareText className="w-4 h-4" />} />
+        {/* A partir de lg fica no menu lateral, com o nome escrito */}
+        <IconButton
+          className="lg:hidden"
+          onClick={() => requestSupportModal({ page: activeTab })}
+          label="Suporte e feedback"
+          icon={<MessageSquareText className="w-4 h-4" />}
+        />
 
         <ThemeToggle />
 

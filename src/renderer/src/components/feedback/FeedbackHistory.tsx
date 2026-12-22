@@ -49,7 +49,7 @@ export const FeedbackHistory: React.FC<FeedbackHistoryProps> = ({ entries, onRem
         ))}
       </ul>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-2xs text-muted-foreground">Apagar aqui não recolhe o que já foi enviado a um webhook.</p>
+        <p className="text-2xs text-muted-foreground">Apagar aqui não recolhe o que já foi enviado.</p>
         <button type="button" onClick={onClear} className="text-2xs font-semibold text-destructive hover:underline cursor-pointer shrink-0">
           Apagar tudo
         </button>
