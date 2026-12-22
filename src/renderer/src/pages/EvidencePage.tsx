@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Camera, ChevronDown, ClipboardList, Database, FileText, Globe, ListPlus, MousePointerClick, FolderOpen, ImagePlus, NotebookPen, Play, Presentation, Save, Send, SlidersHorizontal, Square, Trash2, Video } from 'lucide-react';
 import { RESULT_LABEL, guessJiraKey, zephyrKeyKind, parseHttpRequestText, summarizeEvidence, type EvidenceBlockKind, type EvidenceJiraIssue, type EvidenceKind, type EvidenceReportLayout, type EvidenceResult, type EvidenceSession } from '../../../shared/evidenceTypes';
-import type { ApiSuggestion } from '../components/evidence/StepBlocks';
+import type { ApiSuggestion } from '../components/evidence/stepBlocksShared';
 import type { EvidenceCaseStep, ZephyrCaseImport, ZephyrCycleImport } from '../../../shared/evidenceCaseSteps';
 import { CaseStepsModal } from '../components/evidence/CaseStepsModal';
 import type { ZephyrIssueCases as ZephyrIssueCasesResult } from '../../../shared/zephyrIssueCases';

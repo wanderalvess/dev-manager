@@ -7,8 +7,10 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 ## [Não lançado]
 ### Adicionado
 - **Documentação: botão Atualizar na Biblioteca**: procura arquivos novos, alterados ou apagados nas suas fontes e refaz a lista na hora. Só o que mudou é processado. Ao lado aparece há quanto tempo o índice foi atualizado.
+- **Evidências: esperado x obtido na prova de SQL**: cole em **Resultado esperado** o cabeçalho e as linhas copiados do Excel. O Hub compara com o resultado da consulta, coluna a coluna, aprova ou reprova o passo e mostra no relatório cada valor diferente em vermelho, com o que era esperado.
 
 ### Alterado
+- **Evidências: relatório mais fácil de ler**: o resultado de SQL sai em tabela, dividida em partes quando tem muitas colunas para caber no PDF. Os passos são numerados, cada tipo de prova tem a sua cor e, no HTML, a consulta e a requisição têm botão **copiar**.
 - **Jira & Zephyr em largura total**: a tela deixou de ser uma coluna estreita. Em **Prompt para o Copilot**, os dados ficam à esquerda e o prompt com o envio à direita. Em **Publicar no Zephyr**, os casos ocupam a área principal, e a publicação e o ciclo ficam sempre à vista, ao lado.
 - **Suporte e feedback num lugar só**: chamado e feedback viraram uma tela maior, em **Suporte e feedback**, no fim do menu lateral e no Ctrl+K. Os ícones de boia e balão saíram do cabeçalho; o balão continua só em janela estreita.
 - **Feedback chega a quem mantém o Hub**: antes ficava só na sua máquina. Agora também vai para o Google Chat, sem o seu nome, a não ser que você marque **Quero me identificar**.

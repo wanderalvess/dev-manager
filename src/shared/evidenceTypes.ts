@@ -1,4 +1,5 @@
 import type { EvidenceChecklistItem } from './evidenceDevContext';
+import { EXPECTED_RULE_LABEL, checkExpectedResult } from './evidenceTable';
 // Evidências de desenvolvimento e de teste: contratos compartilhados entre main, preload e renderer, mais as
 // regras puras (ids, chave do Jira, resumo). Quem toca disco, Jira ou tela é o EvidenceService.
 
@@ -24,7 +25,9 @@ export interface EvidenceBlock {
   meta?: string;
   /** Regras de aprovação, uma por linha (ver evaluateChecks). Avaliadas a cada gravação do bloco. */
   checks?: string;
-  /** Resultado da última avaliação das regras; ausente quando não há regras. */
+  /** sql: tabela esperada (cabeçalho e linhas coladas do Excel), comparada coluna a coluna com o resultado. */
+  expected?: string;
+  /** Resultado da última avaliação das regras e do esperado; ausente quando não há o que avaliar. */
   verdict?: EvidenceBlockVerdict;
   /** api: nome do ambiente do API Studio usado nas variáveis {{...}}. */
   environment?: string;
@@ -167,7 +170,7 @@ export function describeAction(a: EvidenceAction): string {
   }
 }
 
-export type EvidenceBlockInput = Pick<EvidenceBlock, 'kind' | 'phase' | 'title' | 'request' | 'response' | 'meta' | 'checks' | 'environment'>;
+export type EvidenceBlockInput = Pick<EvidenceBlock, 'kind' | 'phase' | 'title' | 'request' | 'response' | 'meta' | 'checks' | 'expected' | 'environment'>;
 
 export interface EvidenceStep {
   id: string;
@@ -661,6 +664,15 @@ export function evaluateChecks(checks: string | undefined, data: { response?: st
     }
     return fail('Regra não reconhecida. ' + EVIDENCE_CHECKS_HELP);
   });
+  return { passed: results.every((r) => r.ok), results };
+}
+
+/** Regras de aprovação mais, na prova de SQL, a comparação com a tabela esperada. */
+export function evaluateBlock(block: Pick<EvidenceBlock, 'kind' | 'checks' | 'expected' | 'response' | 'meta'>): EvidenceBlockVerdict | undefined {
+  const rules = evaluateChecks(block.checks, block);
+  const table = block.kind === 'sql' ? checkExpectedResult(block.expected, block.response) : undefined;
+  if (!table) return rules;
+  const results = [...(rules?.results ?? []), { rule: EXPECTED_RULE_LABEL, ok: table.ok, detail: table.detail }];
   return { passed: results.every((r) => r.ok), results };
 }
 

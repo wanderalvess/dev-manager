@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { EvidenceSession } from '../../../shared/evidenceTypes';
-import { buildEvidenceHtml, buildJiraComment, prettyApiText } from './evidenceReport';
+import { formatQueryTable, type EvidenceBlock, type EvidenceSession } from '../../../shared/evidenceTypes';
+import { prettyApiText } from './evidenceBlockHtml';
+import { buildJiraComment } from './evidenceJiraComment';
+import { buildEvidenceHtml } from './evidenceReport';
 
 const makeSession = (overrides: Partial<EvidenceSession> = {}): EvidenceSession => ({
   id: 'WT-1__20260101-100000',
@@ -249,5 +251,33 @@ describe('correções vistas gerando os relatórios de ponta a ponta', () => {
     expect(html).toContain('.attention.pending{background:#f9fafb');
     expect(html).toContain('class="step-top"');
     expect(html).toContain(".step-top{break-inside:avoid");
+  });
+});
+
+describe('prova de SQL em tabela', () => {
+  const columns = Array.from({ length: 10 }, (_, i) => `COLUNA_LARGA${i + 1}`);
+  const response = formatQueryTable(columns, [Object.fromEntries(columns.map((c, i) => [c, i === 1 ? '<x>' : i]))]);
+  const sql = (extra: Partial<EvidenceBlock> = {}): EvidenceSession =>
+    makeSession({
+      steps: [{ id: 's1', title: 'Conferir', result: 'pending', createdAt: '2026-01-01T10:00:00.000Z', blocks: [{ id: 'b1', kind: 'sql', phase: 'single', request: 'select 1', response, createdAt: '2026-01-01T10:00:00.000Z', ...extra }] }]
+    });
+
+  it('divide consulta larga em tabelas empilhadas, com o número da linha, e escapa os valores', () => {
+    const html = buildEvidenceHtml(sql(), new Map());
+    expect(html.match(/<table class="data short"><thead><tr><th>#<\/th>/g)!.length).toBeGreaterThan(1);
+    for (const c of columns) expect(html.split(`<th>${c}</th>`)).toHaveLength(2);
+    expect(html).toContain('<td>&lt;x&gt;</td>');
+    expect(html).not.toContain('class="compare');
+  });
+
+  it('mostra o esperado na célula divergente e quantos valores conferem', () => {
+    const html = buildEvidenceHtml(sql({ expected: 'COLUNA_LARGA1\tCOLUNA_LARGA3\n0\t7' }), new Map());
+    expect(html).toContain('1 de 2 valores conferem');
+    expect(html).toContain('<td class="ok">0</td>');
+    expect(html).toContain('<td class="diff">2<small>esperado 7</small></td>');
+  });
+
+  it('resultado que não é tabela continua como texto', () => {
+    expect(buildEvidenceHtml(sql({ response: 'ORA-00942: erro' }), new Map())).toContain('<pre>ORA-00942: erro</pre>');
   });
 });

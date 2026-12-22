@@ -49,6 +49,27 @@ export function getZephyrEvidenceFaq(): FaqItem[] {
           </p>
         </div>
       )
+    },
+    {
+      id: 'evidence-sql-expected',
+      question: 'Como comparo o resultado de uma consulta com a planilha de valores esperados?',
+      category: 'Qualidade & Homologação',
+      tags: ['evidências', 'sql', 'esperado', 'obtido', 'planilha', 'excel', 'comparar', 'relatório'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Na {strong('Prova de SQL')} do passo, cole em {strong('Resultado esperado')} o cabeçalho e as linhas copiados do Excel. Ao executar a
+            consulta, o Hub compara os valores e marca o passo como {strong('Aprovado')} ou {strong('Reprovado')}. No relatório, o que ficou diferente
+            aparece em vermelho com o valor esperado.
+          </p>
+          <ul className="list-disc pl-4 space-y-1.5">
+            <li>Só as colunas coladas são conferidas, pelo nome. Deixe de fora as de controle da planilha, como {code('ID')}.</li>
+            <li>As linhas são comparadas na ordem: use {code('ORDER BY')} na consulta. Linha a mais ou a menos reprova.</li>
+            <li>{code('597,94')} e {code('597.94')} são iguais, e vazio é igual a {code('NULL')}. Já {code('000')} e {code('0')} são diferentes: no Excel, deixe a coluna de código como texto.</li>
+            <li>Textos com mais de 80 caracteres são cortados no resultado e não conferem. Datas precisam estar no formato que a consulta devolve; prefira {code('TO_CHAR')}.</li>
+          </ul>
+        </div>
+      )
     }
   ];
 }

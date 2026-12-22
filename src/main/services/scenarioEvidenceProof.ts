@@ -3,7 +3,7 @@ import path from 'path';
 import { buildScenarioSummaryTable, type ScenarioSummaryColumn } from '../../shared/scenarioSummaryTable';
 import type { ScenarioRunRecord } from '../../shared/scenarioHistoryTypes';
 import type { EvidenceService } from './EvidenceService';
-import { prettyApiText } from './evidence/evidenceReport';
+import { prettyApiText } from './evidence/evidenceBlockHtml';
 import { createApiEvidenceRedactor } from './scenarioEvidenceRedaction';
 import { diffJsonFields, displayValue, fieldLabel, focusApiResponse, parseJsonBody, readFields } from './scenarioEvidenceFields';
 

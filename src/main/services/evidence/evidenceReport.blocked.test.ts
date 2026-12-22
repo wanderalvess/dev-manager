@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { buildPrDescription } from '../../../shared/evidencePrDescription';
 import { selectStepsByResult, type EvidenceReportOptions } from '../../../shared/evidenceReportOptions';
 import type { EvidenceSession } from '../../../shared/evidenceTypes';
-import { buildEvidenceHtml, buildJiraComment } from './evidenceReport';
+import { buildJiraComment } from './evidenceJiraComment';
+import { buildEvidenceHtml } from './evidenceReport';
 
 const at = '2026-01-01T10:00:00.000Z';
 const session = (over: Partial<EvidenceSession> = {}): EvidenceSession => ({
