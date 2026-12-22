@@ -1,7 +1,28 @@
-import { describe, expect, it, vi } from 'vitest';
-import { acquireEvidenceDisplayStream, type DisplayMediaDevices } from './evidenceCapture';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { acquireEvidenceDisplayStream, withCaptureTimeout, type DisplayMediaDevices } from './evidenceCapture';
 
 const stream = {} as MediaStream;
+
+describe('withCaptureTimeout', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('entrega o stream que chega a tempo', async () => {
+    await expect(withCaptureTimeout(Promise.resolve(stream), 1000)).resolves.toBe(stream);
+  });
+
+  it('rejeita ao estourar o tempo e desliga o stream atrasado', async () => {
+    vi.useFakeTimers();
+    const stop = vi.fn();
+    let deliver: (s: MediaStream) => void = () => {};
+    const result = withCaptureTimeout(new Promise<MediaStream>((r) => { deliver = r; }), 1000);
+    const assertion = expect(result).rejects.toThrow('a tempo');
+    await vi.advanceTimersByTimeAsync(1000);
+    await assertion;
+    deliver({ getTracks: () => [{ stop }] } as unknown as MediaStream);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(stop).toHaveBeenCalledOnce();
+  });
+});
 
 describe('acquireEvidenceDisplayStream', () => {
   it('pede o FPS escolhido na qualidade quando informado', async () => {

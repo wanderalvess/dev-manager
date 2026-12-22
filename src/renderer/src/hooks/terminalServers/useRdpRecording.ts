@@ -1,122 +1,104 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { EvidenceSessionListItem } from '../../../../shared/evidenceTypes';
-import {
-  acquireEvidenceDisplayStream,
-  DEFAULT_EVIDENCE_VIDEO_QUALITY,
-  evidenceVideoQualityOf,
-  type EvidenceVideoQuality
-} from '../../utils/evidenceCapture';
+import { useCallback, useEffect, useState } from 'react';
+import type { EvidenceCaptureSource, EvidenceSessionListItem } from '../../../../shared/evidenceTypes';
+import { recordingErrorText, storeRecording } from '../../utils/recordingStorage';
+import { getRecordingPreferences } from '../../utils/recordingPreferences';
+import { useScreenRecorder } from '../recording/useScreenRecorder';
 
-/** Destino do vídeo: a pasta de gravações do Hub ou uma evidência existente (vira um passo "Gravação NN"). */
+/** Destino do vídeo: a pasta de gravações ou uma evidência existente (vira um passo "Gravação NN"). */
 export type RdpRecordingTarget = 'folder' | string;
 
-export type RdpRecordingNotice = { kind: 'info' | 'error'; text: string; file?: string } | null;
+/** Fonte padrão: o monitor em que o Hub estiver na hora de gravar. */
+export const HUB_MONITOR = 'hub-monitor';
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
-
-const pickMime = () =>
-  ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) =>
-    typeof MediaRecorder.isTypeSupported === 'function' ? MediaRecorder.isTypeSupported(m) : m === 'video/webm'
-  );
+export type RdpRecordingNotice = { kind: 'info' | 'warning' | 'error'; text: string; file?: string } | null;
 
 /**
- * Grava o monitor em que o Hub está (a sessão RDP é uma janela do Windows sobre a página; gravar só a janela do Hub não
- * pegaria a imagem dela). Usa a mesma captura da tela de Evidências. Ao parar, salva na pasta de gravações ou como
- * passo de uma evidência escolhida.
+ * Gravação em Servidores (RDP). Por padrão grava o monitor em que o Hub está: a sessão é uma janela do Windows sobre a
+ * página, e gravar só a janela do Hub não pegaria a imagem dela. Outro monitor ou janela pode ser escolhido nas opções.
  */
 export function useRdpRecording(sessionName: string | undefined) {
-  const [recording, setRecording] = useState(false);
-  const [seconds, setSeconds] = useState(0);
-  const [quality, setQuality] = useState<EvidenceVideoQuality>(DEFAULT_EVIDENCE_VIDEO_QUALITY);
+  const { recording, starting, paused, seconds, start: startRecorder, stop, togglePause } = useScreenRecorder();
   const [target, setTarget] = useState<RdpRecordingTarget>('folder');
   const [evidences, setEvidences] = useState<EvidenceSessionListItem[]>([]);
+  const [sourceId, setSourceId] = useState<string>(HUB_MONITOR);
+  const [sources, setSources] = useState<EvidenceCaptureSource[]>([]);
   const [notice, setNotice] = useState<RdpRecordingNotice>(null);
-  const recorderRef = useRef<MediaRecorder | null>(null);
 
   useEffect(() => {
-    if (!recording) return undefined;
-    setSeconds(0);
-    const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => clearInterval(timer);
-  }, [recording]);
-
-  useEffect(() => {
-    if (!notice) return undefined;
+    // Erro e aviso ficam até o usuário dispensar: dizem onde o vídeo foi parar
+    if (notice?.kind !== 'info') return undefined;
     const timer = setTimeout(() => setNotice(null), 12000);
     return () => clearTimeout(timer);
   }, [notice]);
 
-  /** Evidências para escolher como destino; a mais recente primeiro. */
-  const refreshEvidences = useCallback(async () => {
+  const refreshSources = useCallback(async () => {
+    try {
+      const list = await window.electronAPI.evidenceListSources();
+      setSources(list);
+      setSourceId((current) => (current === HUB_MONITOR || list.some((s) => s.id === current) ? current : HUB_MONITOR));
+    } catch {
+      setSources([]);
+      setSourceId(HUB_MONITOR);
+    }
+  }, []);
+
+  /** Evidências (a mais recente primeiro) e telas/janelas, lidas ao abrir as opções. */
+  const refreshOptions = useCallback(async () => {
+    void refreshSources();
     try {
       const list = await window.electronAPI.evidenceList();
       setEvidences(list);
       setTarget((current) => (current === 'folder' || list.some((e) => e.id === current) ? current : 'folder'));
     } catch {
       setEvidences([]);
+      setTarget('folder');
     }
-  }, []);
+  }, [refreshSources]);
 
   const start = useCallback(async () => {
-    if (recorderRef.current) return;
     const api = window.electronAPI;
+    const { folder, quality } = getRecordingPreferences();
     try {
-      const sourceId = await api.rdpRecordingSource();
-      if (!sourceId) throw new Error('Não encontrei o monitor do Hub para gravar.');
-      // O pedido de captura é atendido no processo principal com esta fonte (mesmo caminho de Evidências)
-      await api.evidenceSetRecordingSource(sourceId);
-      const q = evidenceVideoQualityOf(quality);
-      const stream = await acquireEvidenceDisplayStream(navigator.mediaDevices, sourceId, q.frameRate);
-      const chunks: Blob[] = [];
-      const mime = pickMime();
-      const recorder = new MediaRecorder(stream, { videoBitsPerSecond: q.bitsPerSecond, ...(mime ? { mimeType: mime } : {}) });
-      const destination = target;
-      const label = sessionName || 'sessao-rdp';
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunks.push(e.data);
-      };
-      recorder.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
-        recorderRef.current = null;
-        setRecording(false);
-        void (async () => {
+      const source = sourceId === HUB_MONITOR ? await api.recordingHubMonitor() : sourceId;
+      if (!source) throw new Error('não encontrei o monitor do Hub para gravar.');
+      await startRecorder({
+        sourceId: source,
+        quality,
+        onData: async (data) => {
           try {
-            const data = await new Blob(chunks, { type: recorder.mimeType || 'video/webm' }).arrayBuffer();
-            if (destination === 'folder') {
-              const file = await api.rdpSaveRecording(data, label);
-              setNotice({ kind: 'info', text: 'Gravação salva.', file });
-            } else {
-              await api.evidenceSaveVideo(destination, data);
-              setNotice({ kind: 'info', text: 'Gravação salva na evidência (veja em Evidências).' });
-            }
+            const saved = await storeRecording(api, data, { evidenceId: target === 'folder' ? undefined : target, folder, name: sessionName || 'sessao-rdp' });
+            if (saved.warning) setNotice({ kind: 'warning', text: saved.warning, file: saved.file });
+            else if (saved.file) setNotice({ kind: 'info', text: 'Gravação salva.', file: saved.file });
+            else setNotice({ kind: 'info', text: 'Gravação salva na evidência (veja em Evidências).' });
           } catch (err) {
-            setNotice({ kind: 'error', text: `Não consegui salvar a gravação: ${errorText(err)}` });
+            setNotice({ kind: 'error', text: `Não consegui salvar a gravação: ${recordingErrorText(err)}` });
           }
-        })();
-      };
-      recorder.start(1000);
-      recorderRef.current = recorder;
+        }
+      });
       setNotice(null);
-      setRecording(true);
     } catch (err) {
       const name = err instanceof DOMException ? `[${err.name}] ` : '';
-      setNotice({ kind: 'error', text: `Falha ao gravar a tela: ${name}${errorText(err)}` });
+      setNotice({ kind: 'error', text: `Falha ao gravar a tela: ${name}${recordingErrorText(err)}` });
     }
-  }, [quality, target, sessionName]);
+  }, [sourceId, target, sessionName, startRecorder]);
 
-  const stop = useCallback(() => {
-    if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
-  }, []);
-
-  // Sair da tela com a gravação rodando salva o que já foi gravado, em vez de perder
-  useEffect(
-    () => () => {
-      if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
-    },
-    []
-  );
-
-  const openFolder = useCallback(() => void window.electronAPI.rdpOpenRecordingsFolder(), []);
-
-  return { recording, seconds, quality, setQuality, target, setTarget, evidences, refreshEvidences, notice, dismissNotice: () => setNotice(null), start, stop, openFolder };
+  return {
+    recording,
+    starting,
+    paused,
+    seconds,
+    start,
+    stop,
+    togglePause,
+    target,
+    setTarget,
+    evidences,
+    sources,
+    sourceId,
+    setSourceId,
+    refreshSources,
+    refreshOptions,
+    notice,
+    dismissNotice: () => setNotice(null)
+  };
 }

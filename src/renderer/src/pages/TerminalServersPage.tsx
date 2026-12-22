@@ -113,7 +113,7 @@ export const TerminalServersPage: React.FC<{ isActive?: boolean }> = ({ isActive
                 canStart={Boolean(rdp.active)}
                 optionsOpen={recordingOptions}
                 onToggleOptions={() => {
-                  if (!recordingOptions) void rec.refreshEvidences();
+                  if (!recordingOptions) void rec.refreshOptions();
                   setRecordingOptions((open) => !open);
                 }}
               />

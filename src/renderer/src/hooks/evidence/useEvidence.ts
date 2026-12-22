@@ -23,12 +23,7 @@ import type {
 import type { HttpEnvironment, HttpKeyValueItem, HttpMethod } from '../../../../shared/httpClientTypes';
 import type { DatabaseConnectionConfig } from '../../../../shared/types';
 import type { EvidenceStepPatch } from '../../../../preload/evidenceApi';
-import {
-  acquireEvidenceDisplayStream,
-  DEFAULT_EVIDENCE_VIDEO_QUALITY,
-  evidenceVideoQualityOf,
-  type EvidenceVideoQuality
-} from '../../utils/evidenceCapture';
+import { useEvidenceRecording } from './useEvidenceRecording';
 
 const errorText = (err: unknown): string =>
   err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(err);
@@ -38,11 +33,8 @@ export function useEvidence(isActive: boolean) {
   const [session, setSession] = useState<EvidenceSession | null>(null);
   const [sources, setSources] = useState<EvidenceCaptureSource[]>([]);
   const [sourceId, setSourceId] = useState<string>('');
-  const [recording, setRecording] = useState(false);
-  const [videoQuality, setVideoQuality] = useState<EvidenceVideoQuality>(DEFAULT_EVIDENCE_VIDEO_QUALITY);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
-  const recorderRef = useRef<MediaRecorder | null>(null);
   const sessionRef = useRef<EvidenceSession | null>(null);
   sessionRef.current = session;
 
@@ -267,58 +259,16 @@ export function useEvidence(isActive: boolean) {
   const removeVideo = (stepId: string) => session && run(async () => setSession(await api.evidenceRemoveVideo(session.id, stepId)));
   const deleteStep = (stepId: string) => session && run(async () => setSession(await api.evidenceDeleteStep(session.id, stepId)));
 
-  // A fonte é informada antes do clique: getDisplayMedia exige ativação do usuário e não pode esperar por IPC.
-  useEffect(() => {
-    if (sourceId) void api.evidenceSetRecordingSource(sourceId);
-  }, [api, sourceId]);
-
-  const startRecording = async () => {
-    if (!session || !sourceId || recording) return;
-    try {
-      const quality = evidenceVideoQualityOf(videoQuality);
-      const stream = await acquireEvidenceDisplayStream(navigator.mediaDevices, sourceId, quality.frameRate);
-      const sessionId = session.id;
-      const chunks: Blob[] = [];
-      const preferredMime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) =>
-        typeof MediaRecorder.isTypeSupported === 'function' ? MediaRecorder.isTypeSupported(m) : m === 'video/webm'
-      );
-      const recorderOptions: MediaRecorderOptions = { videoBitsPerSecond: quality.bitsPerSecond };
-      if (preferredMime) recorderOptions.mimeType = preferredMime;
-      const recorder = new MediaRecorder(stream, recorderOptions);
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunks.push(e.data);
-      };
-      recorder.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
-        setRecording(false);
-        void run(async () => {
-          // O formato real é detectado no serviço pelo conteúdo; o tipo aqui é só o que o gravador informou
-          const updated = await api.evidenceSaveVideo(sessionId, await new Blob(chunks, { type: recorder.mimeType || 'video/webm' }).arrayBuffer());
-          if (sessionRef.current?.id === sessionId) setSession(updated);
-          info('Gravação salva na pasta da evidência.');
-          await refreshList();
-        });
-      };
-      recorder.start(1000);
-      recorderRef.current = recorder;
-      setRecording(true);
-      setMessage(null);
-    } catch (err) {
-      const name = err instanceof DOMException ? `[${err.name}] ` : '';
-      setMessage({ kind: 'error', text: `Falha ao gravar a tela: ${name}${errorText(err)}` });
+  const video = useEvidenceRecording({
+    session,
+    sourceId,
+    run,
+    setMessage,
+    onSaved: async (updated) => {
+      if (sessionRef.current?.id === updated.id) setSession(updated);
+      await refreshList();
     }
-  };
-
-  const stopRecording = () => {
-    if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
-  };
-
-  useEffect(
-    () => () => {
-      if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
-    },
-    []
-  );
+  });
 
   const report = (withPdf: boolean, layout: EvidenceReportLayout = 'document', options?: EvidenceReportOptions) =>
     session &&
@@ -470,7 +420,7 @@ export function useEvidence(isActive: boolean) {
     sources,
     sourceId,
     setSourceId,
-    recording,
+    video,
     busy,
     message,
     refreshSources,
@@ -497,10 +447,6 @@ export function useEvidence(isActive: boolean) {
     moveStep,
     removeVideo,
     removeScreenshot,
-    startRecording,
-    stopRecording,
-    videoQuality,
-    setVideoQuality,
     report,
     save,
     previewJira,
