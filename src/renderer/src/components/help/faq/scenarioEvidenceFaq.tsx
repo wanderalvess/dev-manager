@@ -70,7 +70,7 @@ export function getScenarioEvidenceFaq(): FaqItem[] {
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
             Em {strong('Evidências')}, o vídeo vira um passo da evidência aberta. Para guardar só o arquivo, escolha{' '}
-            {strong('Só numa pasta')} em {strong('Salvar vídeo em')}. Em {strong('Servidores (RDP)')}, use as {strong('Opções da gravação')} na
+            {strong('Só numa pasta')} em {strong('Salvar vídeo em')}. Em {strong('Servidores (RDP)')}, use {strong('Onde salvar')} na
             barra de abas.
           </p>
           <p>

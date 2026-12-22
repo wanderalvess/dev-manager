@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { TerminalServer, TerminalServerSaveResult, TerminalServersState } from '../../../../shared/types';
 import { showToast } from '../../components/ToastHost';
+import { withNativeDialog } from '../../utils/nativeDialog';
 
 const EMPTY: TerminalServersState = { groups: [], servers: [] };
 
@@ -49,7 +50,7 @@ export function useTerminalServers() {
 
   /** Lê um arquivo .rdp escolhido no diálogo do sistema; devolve os campos para conferir no cadastro. */
   const importFile = async (): Promise<Partial<TerminalServer> | null> => {
-    const res = await window.electronAPI.importTerminalServerFile();
+    const res = await withNativeDialog(() => window.electronAPI.importTerminalServerFile());
     if (res.success && res.server) return res.server;
     if (!res.canceled) showToast(res.error || 'Não consegui ler o arquivo.', 'error');
     return null;
