@@ -1,22 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { Info, Loader2, RefreshCw } from 'lucide-react';
+import { ChevronRight, Info, Loader2, RefreshCw } from 'lucide-react';
 import type { JiraIssueVersionsResult, JiraVersionMention } from '../../../../../shared/types';
-import { formatAzureBuildDate } from '../../../utils/ccwModalUtils';
+import { MentionGroups } from './MentionGroups';
 import {
   availableFilters,
-  BRANCH_LABEL,
   filterLabel,
   filterMentions,
-  groupByRoutine,
   hasBranches,
   mentionKey,
-  SOURCE_LABEL,
   type BranchFilter
 } from '../../../utils/issueRunVersion';
 
 interface VersionListProps {
   result: JiraIssueVersionsResult | null;
   mentions: JiraVersionMention[];
+  /** Achadas fora do escopo da issue; ficam recolhidas. */
+  others: JiraVersionMention[];
   loading: boolean;
   pickedKey: string | null;
   disabled: boolean;
@@ -27,13 +26,18 @@ interface VersionListProps {
 }
 
 /** Versões citadas na issue (e nas subtarefas/vinculadas), agrupadas por rotina e com filtro por branch. */
-export const VersionList: React.FC<VersionListProps> = ({ result, mentions, loading, pickedKey, disabled, onPick, onReload, onOpenSettings }) => {
+export const VersionList: React.FC<VersionListProps> = ({ result, mentions, others, loading, pickedKey, disabled, onPick, onReload, onOpenSettings }) => {
   const [filter, setFilter] = useState<BranchFilter>('all');
   const filters = availableFilters(mentions);
   const branched = hasBranches(mentions);
-  const groups = groupByRoutine(filterMentions(mentions, filter));
+  const [showOthers, setShowOthers] = useState(false);
+  const list = { branched, pickedKey, disabled, onPick };
 
   useEffect(() => setFilter('all'), [result]);
+  // Abre sozinha se a versão gravada no fluxo é uma delas: a escolha não pode ficar escondida
+  useEffect(() => {
+    if (pickedKey && others.some((m) => mentionKey(m) === pickedKey)) setShowOthers(true);
+  }, [others, pickedKey]);
 
   return (
     <div className="flex flex-col min-h-0 flex-1">
@@ -97,49 +101,35 @@ export const VersionList: React.FC<VersionListProps> = ({ result, mentions, load
       )}
 
       <div className="flex-1 min-h-0 overflow-y-auto space-y-4">
-        {groups.map((group) => (
-          <section key={group.routine ?? 'none'} aria-label={group.routine ? `Rotina ${group.routine}` : 'Rotina não citada'}>
-            <h3 className="mb-1.5 text-sm font-semibold text-foreground">{group.routine ? `Rotina ${group.routine}` : 'Rotina não citada'}</h3>
-            <ul className="space-y-1.5">
-              {group.mentions.map((m) => {
-                const selected = mentionKey(m) === pickedKey;
-                return (
-                  <li key={mentionKey(m)}>
-                    <button
-                      type="button"
-                      disabled={disabled}
-                      aria-pressed={selected}
-                      onClick={() => onPick(m)}
-                      className={`w-full px-4 py-2 rounded-xl border flex items-center gap-4 text-left text-sm cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                        selected ? 'bg-primary/10 border-primary' : 'border-input hover:bg-muted/40'
-                      }`}
-                    >
-                      <span className="font-mono font-bold text-foreground min-w-28 shrink-0">{m.version}</span>
-                      {branched && (
-                        <span className="w-32 shrink-0">
-                          {m.branch && (
-                            <span className="px-2 py-0.5 rounded-full bg-muted text-xs font-medium text-foreground">{BRANCH_LABEL[m.branch]}</span>
-                          )}
-                        </span>
-                      )}
-                      <span className="text-xs text-muted-foreground shrink-0">{formatAzureBuildDate(m.created)}</span>
-                      <span className="text-xs text-muted-foreground truncate ml-auto">
-                        {[m.issueKey, SOURCE_LABEL[m.source], m.author].filter(Boolean).join(' · ')}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+        <MentionGroups {...list} mentions={filterMentions(mentions, filter)} />
+        {!loading && others.length > 0 && (
+          <div className="space-y-3">
+            <button
+              type="button"
+              aria-expanded={showOthers}
+              onClick={() => setShowOthers((open) => !open)}
+              className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <ChevronRight className={`w-4 h-4 transition-transform ${showOthers ? 'rotate-90' : ''}`} aria-hidden />
+              Outras versões encontradas ({others.length})
+            </button>
+            {showOthers && (
+              <>
+                <p className="text-xs text-muted-foreground">
+                  Vêm de issues vinculadas, de outra rotina ou só da descrição. Confira a origem antes de escolher.
+                </p>
+                <MentionGroups {...list} mentions={others} />
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {mentions.length > 0 && (
         <p className="text-xs text-muted-foreground pt-3">
           {branched
-            ? 'Mostra, por rotina, a última build de cada branch citada na issue, nas subtarefas e nas vinculadas.'
-            : 'Mostra, por rotina, a última build de cada ciclo (primeiro número da versão) citado na issue, nas subtarefas e nas vinculadas.'}
+            ? 'Mostra, por rotina, a última build de cada branch citada na issue e nas subtarefas.'
+            : 'Mostra, por rotina, a última build de cada ciclo (primeiro número da versão) citado na issue e nas subtarefas.'}
         </p>
       )}
     </div>

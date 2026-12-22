@@ -39,11 +39,17 @@ export const JiraIssueSearch: React.FC<JiraIssueSearchProps> = ({
 }) => {
   // Filtro por branch: escolher uma já seleciona a última build dela, pronta para baixar
   const [branch, setBranch] = useState<'all' | NonNullable<JiraVersionMention['branch']>>('all');
+  const [showOthers, setShowOthers] = useState(false);
   const versions = result?.versions ?? [];
+  const others = result?.otherVersions ?? [];
   const branches = (Object.keys(BRANCH_LABEL) as (keyof typeof BRANCH_LABEL)[]).filter((b) => versions.some((v) => v.branch === b));
-  const shown = branch === 'all' ? versions : versions.filter((v) => v.branch === branch);
+  const main = branch === 'all' ? versions : versions.filter((v) => v.branch === branch);
+  const shown = showOthers ? [...main, ...others] : main;
 
-  useEffect(() => setBranch('all'), [result]);
+  useEffect(() => {
+    setBranch('all');
+    setShowOthers(false);
+  }, [result]);
 
   const chooseBranch = (next: typeof branch) => {
     setBranch(next);
@@ -132,6 +138,17 @@ export const JiraIssueSearch: React.FC<JiraIssueSearchProps> = ({
               </li>
             ))}
           </ul>
+        )}
+        {others.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={showOthers}
+            title="De issues vinculadas, de outra rotina ou só da descrição"
+            onClick={() => setShowOthers((open) => !open)}
+            className="text-2xs font-medium text-primary hover:underline cursor-pointer"
+          >
+            {showOthers ? 'Esconder outras versões encontradas' : `Mostrar outras versões encontradas (${others.length})`}
+          </button>
         )}
       </div>
     )}

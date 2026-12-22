@@ -102,7 +102,7 @@ function isNewer(a: JiraVersionMention, b: JiraVersionMention): boolean {
  * Dá rotina à citação que não diz qual (a subtarefa costuma trazer só a versão): a única rotina de toda a busca ou,
  * havendo várias, a única que cita a mesma versão. Sem isso a versão aparece duas vezes, com e sem a rotina.
  */
-function fillRoutines(mentions: JiraVersionMention[]): JiraVersionMention[] {
+export function fillRoutines(mentions: JiraVersionMention[]): JiraVersionMention[] {
   const all = new Set(mentions.map((m) => m.routine).filter(Boolean));
   return mentions.map((m) => {
     if (m.routine) return m;

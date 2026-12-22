@@ -5,6 +5,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+### Corrigido
+- **Testar pela issue: "Pular, já está instalada" segue para os casos**: o botão gravava a versão e ficava na mesma tela, parecendo não funcionar.
+- **Testar pela issue: continuar com a versão escolhida**: se a versão marcada na lista não é a gravada no fluxo, **Continuar para os casos** espera você instalar ou pular, em vez de seguir com a antiga.
+- **Versões da issue sem mistura**: a busca pela issue mostra só as versões entregues nela e nas subtarefas, da rotina do título. As de issues vinculadas, de outra rotina ou só da descrição ficam recolhidas em **Outras versões encontradas** e não tomam mais o lugar da versão da issue. Vale também em Rotinas.
 
 ## [1.113.0] - 2026-12-22
 ### Adicionado

@@ -114,6 +114,8 @@ export interface JiraIssueVersionsResult {
   related: JiraIssueRef[];
   /** Versões citadas, da mais recente para a mais antiga. */
   versions: JiraVersionMention[];
+  /** Citadas fora do escopo da issue: em vinculadas, de outra rotina ou só na descrição. */
+  otherVersions?: JiraVersionMention[];
   error?: string;
   message?: string;
 }
