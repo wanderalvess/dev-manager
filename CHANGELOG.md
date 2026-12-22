@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+
+## [1.113.0] - 2026-12-22
 ### Adicionado
 - **Evidências: print num passo que já existe**: o passo sem imagem ganhou **Tirar print neste passo** e uma área para escolher, colar ou arrastar o print. Serve para os passos importados do Zephyr, sem criar outro passo.
 - **Evidências: reenviar só o que faltou ao Zephyr**: a evidência lembra que já foi publicada, avisa antes de publicar de novo e oferece **Reenviar os prints que faltaram** no mesmo resultado.
