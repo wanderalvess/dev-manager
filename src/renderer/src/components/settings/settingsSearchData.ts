@@ -46,7 +46,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { id: 'field-usageImpact', tab: 'usage', label: 'Meu impacto: tempo economizado por automação', keywords: 'impacto tempo economizado horas economia produtividade resultado exportar csv' },
   { id: 'field-usageBaselines', tab: 'usage', label: 'Quanto tempo você levava à mão (linha de base)', keywords: 'linha de base tempo manual levava a mao minutos referencia antes economia padrao estimativa confirmar' },
   { id: 'field-usageSummary', tab: 'usage', label: 'Resumo do meu uso (execuções por módulo e semana)', keywords: 'uso resumo execucoes modulo semana sucesso falha tempo meu uso metricas' },
-  { id: 'field-modules', tab: 'appearance', label: 'Ligar / Desligar Módulos da barra lateral', keywords: 'modulos paginas navegacao menu barra lateral sidebar cabecalho ocultar esconder desligar ligar perfil dev qa operacao' },
+  { id: 'field-modules', tab: 'appearance', label: 'Ligar / Desligar Módulos da barra lateral', keywords: 'modulos paginas navegacao menu barra lateral sidebar cabecalho ocultar esconder desligar ligar perfil dev qa operacao favoritos favoritar estrela mais usadas' },
   { id: 'field-usageReport', tab: 'usage', label: 'Enviar métricas (Portal Tech, JSON compartilhado)', keywords: 'enviar metricas portal tech api chave json pasta compartilhada exportar relatorio adocao equipe' },
   { id: 'field-feedbackWebhookId', tab: 'usage', label: 'Feedback (webhook para receber os comentários)', keywords: 'feedback depoimento avaliacao nota comentario webhook teams slack discord enviar' },
   { id: 'field-userRole', tab: 'appearance', label: 'Seu papel (Dev, QA ou ambos)', keywords: 'papel perfil dev desenvolvedor qa qualidade testador destaque ordem modulos menu' },

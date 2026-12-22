@@ -8,7 +8,7 @@ import {
   preserveIntegrationLayerSecrets,
   sanitizeIntegrationLayers
 } from './config/integrationSecrets';
-import { normalizeDisabledModules } from '../../shared/appModules';
+import { normalizeDisabledModules, normalizeFavoriteModules } from '../../shared/appModules';
 import { toggleFavoriteId } from '../utils/routineCatalogUtils';
 import {
   decryptIntegrationCredentials,
@@ -574,6 +574,7 @@ export class ConfigService {
     const candidate = this.preserveExistingSecrets(settings, current);
     const updated = { ...current, ...candidate };
     if ('disabledModules' in candidate) updated.disabledModules = normalizeDisabledModules(candidate.disabledModules);
+    if ('favoriteModules' in candidate) updated.favoriteModules = normalizeFavoriteModules(candidate.favoriteModules);
     try {
       const forDisk = this.encryptSecretsForDisk(updated);
       // Grava num temporário e renomeia: uma queda no meio da escrita não deixa o config.json truncado.
