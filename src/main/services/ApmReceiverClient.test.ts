@@ -7,14 +7,17 @@ import { ApmService } from './ApmService';
 import { ApmReceiverClient, ApmReceiverUnavailableError } from './ApmReceiverClient';
 import { TraceSpan } from '../../shared/types';
 
+// Lido uma vez só: com dois Date.now() o milissegundo podia virar entre eles e a duração dava 101
+const now = Date.now();
+
 const makeSpan = (partial: Partial<TraceSpan>): TraceSpan => ({
   traceId: 't1',
   spanId: 's1',
   name: 'GET /api',
   kind: 'SERVER',
   serviceName: 'karaf',
-  startTimeUnixMs: Date.now() - 1000,
-  endTimeUnixMs: Date.now() - 900,
+  startTimeUnixMs: now - 1000,
+  endTimeUnixMs: now - 900,
   durationMs: 100,
   statusCode: 'UNSET',
   attributes: {},
