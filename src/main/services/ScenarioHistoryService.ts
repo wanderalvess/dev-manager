@@ -59,7 +59,8 @@ export class ScenarioHistoryService {
 
   private async trySave(record: ScenarioRunRecord): Promise<string | undefined> {
     try {
-      await this.store().save(this.forDisk(record));
+      // O id é gerado pelo Hub e não carrega dado pessoal; a máscara de telefone o estragava (`1234-5678`).
+      await this.store().save({ ...this.forDisk(record), id: record.id });
       return record.id;
     } catch (err: any) {
       console.warn('[ScenarioHistory] execução não entrou no histórico:', err?.message ?? err);

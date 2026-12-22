@@ -87,33 +87,33 @@ export const StartBaselineAsk: React.FC = () => {
         e.preventDefault();
         void save();
       }}
-      className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-card px-3 py-1.5 text-xs"
+      className="w-full rounded-xl border border-primary/25 bg-primary/8 p-3 flex flex-col gap-2.5 text-xs"
     >
-      <Timer className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
-      <span className="text-foreground">
+      <span className="text-foreground leading-relaxed">
+        <Timer className="inline w-3.5 h-3.5 mr-1.5 -mt-0.5 text-primary" aria-hidden="true" />
         Você já usou <strong>{row.label}</strong> {row.okRuns === 1 ? '1 vez' : `${row.okRuns} vezes`}. Quanto tempo levava à mão?
       </span>
-      <span className="inline-flex items-center gap-1">
+      <span className="flex items-center gap-2">
         <input
           type="text"
           inputMode="decimal"
           aria-label={`Minutos que você levava à mão: ${row.label}`}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          className="w-14 px-1.5 py-0.5 rounded-md bg-muted/60 border border-border font-mono text-right text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40"
+          className="w-12 h-7 px-2 rounded-lg bg-card border border-border text-right tabular-nums text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40"
         />
         <span className="text-muted-foreground">min</span>
+        <button
+          type="submit"
+          disabled={minutes === null || saving}
+          className="start-primary-button ml-auto h-7 px-3 rounded-lg font-semibold cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Salvar
+        </button>
+        <button type="button" onClick={dismiss} className="h-7 whitespace-nowrap text-muted-foreground hover:text-foreground cursor-pointer">
+          Agora não
+        </button>
       </span>
-      <button
-        type="submit"
-        disabled={minutes === null || saving}
-        className="font-semibold text-primary hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline"
-      >
-        Salvar
-      </button>
-      <button type="button" onClick={dismiss} className="text-muted-foreground hover:text-foreground cursor-pointer">
-        Agora não
-      </button>
     </form>
   );
 };

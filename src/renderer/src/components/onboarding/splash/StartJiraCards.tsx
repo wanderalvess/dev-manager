@@ -1,10 +1,11 @@
 import React from 'react';
-import { ExternalLink, RotateCw } from 'lucide-react';
+import { CircleDot, ExternalLink, History, RotateCw } from 'lucide-react';
 import type { JiraTodayIssue, JiraTodayReport } from '../../../../../shared/jiraToday';
 import { formatHours, relativeDay, sprintDaysLeft, sprintLeftLabel } from './startHomeUtils';
-import { START_CARD, START_EYEBROW, START_LINK, START_ROW, openExternal } from './startCardStyles';
+import { START_CARD, START_LINK, START_ROW, openExternal } from './startCardStyles';
+import { StartCardHeader } from './StartCardHeader';
 
-const STATUS_PILL = 'shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none';
+const STATUS_PILL = 'shrink-0 px-2 py-1 rounded-full text-2xs font-semibold leading-none';
 
 /** Onde a pessoa parou: a issue do último lançamento de horas (ou a primeira em andamento). */
 export const StartContinueCard: React.FC<{
@@ -15,47 +16,46 @@ export const StartContinueCard: React.FC<{
   if (!last) {
     return (
       <article aria-label="Continuar de onde parou" className={`${START_CARD} ${className}`}>
-        <span className={START_EYEBROW}>Continuar de onde parou</span>
+        <StartCardHeader icon={History} title="Continuar de onde parou" />
         <p className="m-0 text-xs sm:text-sm text-muted-foreground">Nenhuma issue em andamento nem horas lançadas nesta semana.</p>
       </article>
     );
   }
   const { issue } = last;
-  // O número da issue em marca d'água, grande e vazado, ocupa o canto que sobra quando o cartão estica
+  // O número da issue em marca d'água, quase apagado para não disputar com o título
   const issueNumber = issue.key.split('-').pop() ?? '';
   const others = jira.inProgress.filter((i) => i.key !== issue.key).slice(0, 3);
   return (
     <article
       aria-label="Continuar de onde parou"
-      className={`${START_CARD} ${className} border-primary/30 bg-gradient-to-br from-primary/15 via-primary/5 to-card`}
+      className={`${START_CARD} ${className}`}
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -right-3 -bottom-8 font-mono text-[9rem] 2xl:text-[11rem] font-black leading-none tracking-tighter text-transparent [-webkit-text-stroke:1.5px_hsl(var(--primary)/0.16)]"
+        className="pointer-events-none absolute right-4 bottom-10 text-[8rem] font-black leading-none tracking-tighter text-foreground opacity-[0.035]"
       >
         {issueNumber}
       </span>
-      <div className="relative flex items-center justify-between gap-2">
-        <span className={START_EYEBROW}>Continuar de onde parou</span>
-        {issue.status && <span className={`${STATUS_PILL} bg-primary/15 text-primary`}>{issue.status}</span>}
-      </div>
-      <div className="relative flex flex-col gap-1.5 min-w-0">
-        <span className="font-mono text-xs font-bold text-primary">{issue.key}</span>
-        <p className="m-0 text-lg sm:text-xl xl:text-2xl 2xl:text-3xl [@media(max-height:900px)]:xl:text-xl [@media(max-height:900px)]:2xl:text-xl font-extrabold tracking-tight leading-snug line-clamp-3 [@media(max-height:900px)]:line-clamp-2">
+      <StartCardHeader icon={History} title="Continuar de onde parou">
+        {issue.status && <span className={`${STATUS_PILL} bg-primary/10 text-primary`}>{issue.status}</span>}
+      </StartCardHeader>
+      <div className="relative flex flex-col gap-1 min-w-0">
+        <span className="font-mono text-xs font-semibold text-primary">{issue.key}</span>
+        <p className="m-0 text-lg 2xl:text-xl [@media(min-height:900px)]:2xl:text-2xl font-bold tracking-tight leading-snug line-clamp-3 [@media(max-height:800px)]:line-clamp-2">
           {issue.summary}
         </p>
       </div>
       {others.length > 0 && (
-        <div className="relative hidden [@media(min-height:860px)]:flex flex-col gap-1.5 min-w-0">
-          <span className="font-mono text-2xs font-bold tracking-[0.14em] text-muted-foreground uppercase">Também em andamento</span>
-          <ul className="m-0 p-0 list-none flex flex-wrap gap-1.5">
+        <div className="relative flex flex-col gap-1.5 min-w-0">
+          <span className="text-2xs font-medium text-muted-foreground">Também em andamento</span>
+          <ul className="m-0 p-0 list-none flex flex-wrap [@media(max-height:800px)]:flex-nowrap gap-1.5 [@media(max-height:800px)]:[&>li:nth-child(n+3)]:hidden">
             {others.map((o) => (
-              <li key={o.key}>
+              <li key={o.key} className="min-w-0">
                 <button
                   type="button"
                   onClick={() => openExternal(o.url)}
                   title={o.summary}
-                  className="h-7 max-w-52 px-2.5 rounded-lg bg-background/60 border border-border hover:border-primary/50 transition-colors flex items-center gap-1.5 text-xs cursor-pointer"
+                  className="h-7 w-full max-w-60 px-2.5 rounded-lg bg-muted/60 border border-border/70 hover:border-primary/50 hover:bg-primary/5 transition-colors flex items-center gap-1.5 text-xs cursor-pointer"
                 >
                   <span className="font-mono font-bold text-primary shrink-0">{o.key.split('-').pop()}</span>
                   <span className="truncate text-muted-foreground">{o.summary}</span>
@@ -65,19 +65,19 @@ export const StartContinueCard: React.FC<{
           </ul>
         </div>
       )}
-      <div className="relative mt-auto flex flex-wrap items-end justify-between gap-3">
+      <div className="relative mt-auto border-t border-border/60 pt-3 [@media(max-height:800px)]:pt-2.5 flex items-center justify-between gap-3">
         {last.day && last.seconds > 0 ? (
-          <div>
-            <p className="m-0 text-2xs sm:text-xs text-muted-foreground">{relativeDay(last.day, new Date())} você lançou</p>
-            <p className="m-0 text-2xl sm:text-3xl font-extrabold tracking-tight leading-none">{formatHours(last.seconds)}</p>
-          </div>
+          <p className="m-0 min-w-0 text-xs text-muted-foreground">
+            {relativeDay(last.day, new Date())} você lançou{' '}
+            <strong className="text-sm font-bold text-foreground tabular-nums whitespace-nowrap">{formatHours(last.seconds)}</strong>
+          </p>
         ) : (
           <span />
         )}
         <button
           type="button"
           onClick={() => openExternal(issue.url)}
-          className="h-9 px-3.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-sm shadow-primary/30 transition-all hover:-translate-y-0.5"
+          className="start-primary-button shrink-0 h-8 px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
         >
           <ExternalLink className="w-3.5 h-3.5" /> Abrir no Jira
         </button>
@@ -93,7 +93,7 @@ const IssueRow: React.FC<{
 }> = ({ issue, tag, tone }) => (
   <li>
     <button type="button" onClick={() => openExternal(issue.url)} className={`${START_ROW} w-full text-left cursor-pointer`}>
-      <span className="font-mono text-xs font-bold text-muted-foreground shrink-0">{issue.key}</span>
+      <span className="font-mono text-2xs font-semibold text-primary shrink-0">{issue.key}</span>
       <span className="flex-1 min-w-0 truncate text-xs font-medium">{issue.summary}</span>
       <span className={`${STATUS_PILL} ${tone === 'warning' ? 'bg-warning/15 text-warning' : 'bg-info/15 text-info'}`}>{tag}</span>
     </button>
@@ -123,26 +123,24 @@ export const StartJiraCard: React.FC<{
 
   return (
     <article aria-label="Jira hoje" className={`${START_CARD} ${className}`}>
-      <div className="flex items-center justify-between gap-2">
-        <span className={START_EYEBROW}>Jira · hoje</span>
-      </div>
+      <StartCardHeader icon={CircleDot} title="Jira · hoje" />
       {sprint && (
         <div className="flex flex-col gap-1.5">
           <div className="flex items-end justify-between gap-3">
             <div className="min-w-0">
-              <p className="m-0 text-xs sm:text-sm font-bold truncate">{sprint.name}</p>
-              <p className="m-0 font-mono text-2xs text-muted-foreground">
+              <p className="m-0 text-sm font-semibold truncate">{sprint.name}</p>
+              <p className="m-0 text-2xs text-muted-foreground tabular-nums">
                 {sprint.done} de {sprint.total} concluídas
                 {left ? ` · ${left}` : ''}
               </p>
             </div>
-            <span className="shrink-0 text-2xl font-extrabold tracking-tight leading-none tabular-nums">
+            <span className="shrink-0 text-2xl font-bold tracking-tight leading-none tabular-nums">
               {percent}
               <span className="text-sm text-muted-foreground">%</span>
             </span>
           </div>
           <div
-            className="h-2 rounded-full bg-border overflow-hidden"
+            className="h-2 rounded-full bg-muted overflow-hidden"
             role="progressbar"
             aria-valuenow={percent}
             aria-valuemin={0}
@@ -150,7 +148,7 @@ export const StartJiraCard: React.FC<{
             aria-label="Progresso da sprint"
           >
             <div
-              className="h-full rounded-full bg-gradient-to-r from-primary/70 to-primary transition-[width] duration-700"
+              className="h-full rounded-full bg-primary transition-[width] duration-700"
               style={{ width: `${percent}%` }}
             />
           </div>
@@ -159,13 +157,13 @@ export const StartJiraCard: React.FC<{
       {rows.length === 0 ? (
         <p className="m-0 text-xs sm:text-sm text-muted-foreground">Nada em andamento nem com prazo para hoje.</p>
       ) : (
-        <ul className="m-0 p-0 list-none flex flex-col gap-1 min-w-0 [@media(max-height:900px)]:[&>li:nth-child(n+4)]:hidden">
+        <ul className="m-0 p-0 list-none flex flex-col gap-1.5 min-w-0 [@media(max-height:900px)]:[&>li:nth-child(n+4)]:hidden [@media(max-height:800px)]:[&>li:nth-child(n+3)]:hidden">
           {rows.map((r) => (
             <IssueRow key={r.issue.key} {...r} />
           ))}
         </ul>
       )}
-      <p className="m-0 mt-auto pt-1 font-mono text-2xs text-muted-foreground">
+      <p className="m-0 mt-auto border-t border-border/60 pt-3 [@media(max-height:800px)]:pt-2 text-2xs text-muted-foreground tabular-nums">
         <strong className="text-foreground">{jira.inProgress.length}</strong> em andamento ·{' '}
         <strong className={jira.dueSoon.length > 0 ? 'text-warning' : 'text-foreground'}>{jira.dueSoon.length}</strong> com prazo hoje
         {remaining > 0 ? ` · +${remaining} fora da lista` : ''}
@@ -181,7 +179,7 @@ export const StartJiraNotice: React.FC<{
   className?: string;
 }> = ({ jira, onRetry, className = '' }) => (
   <article aria-label="Jira" className={`${START_CARD} ${className}`}>
-    <span className={START_EYEBROW}>Jira</span>
+    <StartCardHeader icon={CircleDot} title="Jira" />
     {jira === null ? (
       <p className="m-0 flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
         <RotateCw className="w-4 h-4 animate-spin" /> Lendo suas issues...

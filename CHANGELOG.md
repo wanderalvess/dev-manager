@@ -9,6 +9,12 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 - **Jira & Zephyr: criar casos e ciclos pelo Hub**: a aba **Publicar no Zephyr** cria os casos de teste de uma issue e o ciclo pelo servidor MCP do Zephyr, com as pastas, as prioridades e os campos que o projeto exige. **Sugerir casos com IA** é opcional e só preenche o rascunho.
 - **Confirmação dos servidores MCP no Hub**: quando um servidor pede autorização, o Hub mostra o que será feito e as opções do próprio servidor, sem nada pré-marcado. Sem a sua resposta, nada é gravado.
 
+### Alterado
+- **Tela de início com novo visual**: a hora, a saudação, o **Voltar ao Hub** e o descanso ficam numa barra à esquerda, e os cartões à direita passam a ser independentes, com espaço entre eles. **Sua semana** separa os números do gráfico, **Este PC** muda de cor acima de 75% e de 90% de uso, e a pergunta sobre o tempo que você levava à mão ganhou destaque. A partir de 1280x720 cabe tudo sem rolar.
+
+### Corrigido
+- **Validação de Cenários: execução que sumia do histórico**: cerca de 1 em cada 3.000 execuções não era guardada, porque a proteção de dados pessoais confundia o identificador interno com um telefone. Agora toda execução entra no histórico.
+
 ## [1.114.0] - 2026-12-22
 ### Adicionado
 - **Zephyr usa o token do Jira como reserva**: no Jira da empresa o token é o mesmo. Se o Zephyr estiver sem token, ou o dele for recusado, o Hub tenta o do Jira, só quando é o mesmo servidor.

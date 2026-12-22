@@ -118,18 +118,18 @@ export const QaPromptPanel: React.FC<{ isActive?: boolean }> = ({ isActive = tru
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
           <div className={LABEL}>Issue (URL ou chave)</div>
-          <input className={INPUT} placeholder="https://jiraproducao.totvs.com.br/browse/DDWMISSI-5712" value={issue} onChange={(e) => setIssue(e.target.value)} />
+          <input className={INPUT} placeholder="https://jira.exemplo.com/browse/PROJ-1234" value={issue} onChange={(e) => setIssue(e.target.value)} />
         </div>
         {kind === 'bug' && (
           <div className="space-y-1">
             <div className={LABEL}>Responsável</div>
-            <input className={INPUT} placeholder="wanderson.alves" value={developer} onChange={(e) => setDeveloper(e.target.value)} />
+            <input className={INPUT} placeholder="nome.sobrenome" value={developer} onChange={(e) => setDeveloper(e.target.value)} />
           </div>
         )}
         {kind === 'automacao' && (
           <div className="space-y-1 col-span-2">
             <div className={LABEL}>Ciclo de teste (URL)</div>
-            <input className={INPUT} placeholder="https://jiraproducao.totvs.com.br/secure/Tests.jspa#/testPlayer/DDWMISSI-5712" value={cycle} onChange={(e) => setCycle(e.target.value)} />
+            <input className={INPUT} placeholder="https://jira.exemplo.com/secure/Tests.jspa#/testPlayer/PROJ-1234" value={cycle} onChange={(e) => setCycle(e.target.value)} />
           </div>
         )}
         {(kind === 'bug' || kind === 'fim-a-fim') && (
