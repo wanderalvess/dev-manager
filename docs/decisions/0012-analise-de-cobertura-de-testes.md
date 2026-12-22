@@ -1,7 +1,7 @@
 # 0012 — Análise de cobertura de testes dentro do Hub
 
 - **Data:** 2026-12-20
-- **Estado:** proposta, **nada implementado**. Nasce de áudios transcritos de forma imperfeita. Hoje a análise é feita
+- **Estado:** entrada definida em 2026-12-22 (ver "Respostas do usuário"), **nada implementado**. Hoje a análise é feita
   num Gem do Gemini (fora do Hub); o prompt desse Gem **não está no repositório** e é a peça que falta.
 
 ## Problema
@@ -52,12 +52,18 @@ Hub: ler a issue e os casos, apontar o que está coberto e o que falta, gerar a 
 - **IA com ferramentas (MCP cliente) lendo Jira/Zephyr sozinha:** o `LlmService` ainda não faz tool use e o pacote
   é pequeno e conhecido; montar o pacote no Hub é mais barato, mais seguro e testável.
 
+## Respostas do usuário (2026-12-22)
+
+- **Requisito:** descrição, subtarefas e comentários da issue, e **o usuário pode ajustar**. O Hub monta o texto, mostra
+  antes de enviar, e o QA tira, corrige ou acrescenta. A análise usa o texto ajustado, que fica salvo com o resultado.
+  Anexos ficam fora da primeira versão.
+- **Casos:** os ligados à issue no Zephyr; se não houver, o QA informa o ciclo ou as chaves (o mesmo caminho da etapa
+  Casos de "Testar pela issue").
+
 ## Perguntas em aberto (precisam do usuário)
 
 - **O prompt do Gem** (texto completo e o que ele devolve hoje). Sem ele eu inventaria a análise; com ele a primeira
   versão reproduz o que o QA já usa.
-- De onde vem o **requisito**: descrição e critérios de aceite da issue, subtarefas, comentários, anexo/PDF?
-- Como os casos se **ligam** à issue: campo "issue" do Zephyr, ciclo, ou o QA informa os casos?
 - **Formato da matriz** (colunas, ordem, exemplo de uma matriz que ele já entrega).
 - O PDF vai para quem (anexo na issue, só download)? Anexar no Jira exigiria confirmação, como a evidência.
 

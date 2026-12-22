@@ -116,8 +116,9 @@ export function useIssueRunVersion(run: IssueRun, onRunChange: (run: IssueRun) =
     onRunChange(updated);
   };
 
-  const install = async () => {
-    if (!targetVersion || !routineCode || phase === 'running') return;
+  /** Instala a rotina testada; devolve se deu certo (as outras marcadas só vêm depois dela). */
+  const install = async (): Promise<boolean> => {
+    if (!targetVersion || !routineCode || phase === 'running') return false;
     setPhase('running');
     setError(null);
     setInstallResult(null);
@@ -127,15 +128,17 @@ export function useIssueRunVersion(run: IssueRun, onRunChange: (run: IssueRun) =
       if (!res.success) {
         setPhase('error');
         setError(res.message || res.error || 'Falha ao instalar a rotina do Azure.');
-        return;
+        return false;
       }
       const version = buildVersion(new Date().toISOString());
       if (version) await save(version);
       setPhase('done');
       loadRoutines();
+      return true;
     } catch (err: any) {
       setPhase('error');
       setError(err?.message || 'Erro inesperado ao instalar a rotina.');
+      return false;
     }
   };
 
@@ -175,6 +178,8 @@ export function useIssueRunVersion(run: IssueRun, onRunChange: (run: IssueRun) =
     targetVersion,
     unsavedChoice: differsFromSaved(run.version, targetVersion, routineCode),
     installedRoutine,
+    routines,
+    loadRoutines,
     phase,
     progress,
     installResult,

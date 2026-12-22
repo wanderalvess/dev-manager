@@ -38,11 +38,18 @@ interface InstallPanelProps {
   installedRoutine?: RoutineItem;
   saved?: IssueRunVersion;
   onInstall: () => void;
+  /** Texto do botão quando há outras rotinas marcadas para ir junto. */
+  installLabel?: string;
+  /** Outra instalação em andamento: trava o botão e os campos. */
+  locked?: boolean;
+  /** Cartão entre a instalação e a versão da máquina. */
+  children?: React.ReactNode;
 }
 
 /** Coluna da direita: versão a instalar, progresso por estágio, versão que está na máquina e o que o fluxo já gravou. */
 export const InstallPanel: React.FC<InstallPanelProps> = (p) => {
   const running = p.phase === 'running';
+  const locked = running || Boolean(p.locked);
   const stages = installStages(p.phase, true, p.installResult?.backupPath);
   const percent = running ? progressPercent(p.progress) : p.phase === 'done' ? 100 : 0;
   const installedVersion = p.installedRoutine?.fileVersion;
@@ -70,7 +77,7 @@ export const InstallPanel: React.FC<InstallPanelProps> = (p) => {
               id="iv-routine"
               type="text"
               value={p.routineInput}
-              disabled={running}
+              disabled={locked}
               placeholder="Ex.: 316"
               onChange={(e) => p.onRoutineInput(e.target.value)}
               className={INPUT}
@@ -82,10 +89,10 @@ export const InstallPanel: React.FC<InstallPanelProps> = (p) => {
         <button
           type="button"
           onClick={p.onInstall}
-          disabled={running || !p.targetVersion || !p.routineCode}
+          disabled={locked || !p.targetVersion || !p.routineCode}
           className="mt-4 w-full h-10 px-4 rounded-[10px] bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Baixar e instalar
+          {running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} {p.installLabel ?? 'Baixar e instalar'}
         </button>
 
         {(running || p.phase === 'done' || p.phase === 'error') && (
@@ -145,7 +152,7 @@ export const InstallPanel: React.FC<InstallPanelProps> = (p) => {
             id="iv-manual"
             type="text"
             value={p.manualVersion}
-            disabled={running}
+            disabled={locked}
             placeholder="Ex.: 38.0.0.172"
             onChange={(e) => p.onManualVersion(e.target.value)}
             aria-invalid={p.manualInvalid}
@@ -154,6 +161,8 @@ export const InstallPanel: React.FC<InstallPanelProps> = (p) => {
           {p.manualInvalid && <p className="text-xs text-danger mt-1.5">Use quatro números separados por ponto, como 38.0.0.172.</p>}
         </div>
       </section>
+
+      {p.children}
 
       <section className={CARD}>
         <p className="text-xs text-muted-foreground mb-2">Instalada hoje nesta máquina</p>
