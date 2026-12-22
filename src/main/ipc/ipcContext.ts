@@ -28,6 +28,7 @@ import type { HttpClientService } from '../services/HttpClientService';
 import type { HttpCollectionService } from '../services/HttpCollectionService';
 import type { UsageMetricsService } from '../services/UsageMetricsService';
 import type { FeedbackService } from '../services/FeedbackService';
+import type { SupportTicketService } from '../services/SupportTicketService';
 import type { UsageReportService } from '../services/UsageReportService';
 import type { DelphiBuildService } from '../services/DelphiBuildService';
 import type { RemoteControlService } from '../services/RemoteControlService';
@@ -69,6 +70,7 @@ export interface IpcContext {
   httpCollectionService: HttpCollectionService;
   usageMetricsService: UsageMetricsService;
   feedbackService: FeedbackService;
+  supportTicketService: SupportTicketService;
   usageReportService: UsageReportService;
   aiUsageService: AiUsageService;
   delphiBuildService: DelphiBuildService;

@@ -22,6 +22,8 @@ export interface HttpRequestOptions {
   headers: Record<string, string>;
   body?: string;
   timeout?: number;
+  /** Exige certificado válido (públicas e as do Windows, ver systemCa). Use quando a URL ou o corpo levam segredo. */
+  verifyTls?: boolean;
   /** Chamado a cada pedaço recebido de uma resposta 2xx; `total` vem do content-length, se informado. Falha aqui não afeta o download. */
   onProgress?: (received: number, total?: number) => void;
 }
@@ -39,7 +41,7 @@ function executeRequest(urlStr: string, options: HttpRequestOptions): Promise<Si
           method: options.method,
           headers: options.headers,
           // Em redes corporativas com proxy SSL inspect, evita erro "self signed certificate in certificate chain"
-          rejectUnauthorized: false,
+          rejectUnauthorized: options.verifyTls === true,
           // Suporte a Happy Eyeballs (IPv6/IPv4) no Node.js 18+ para evitar falha quando localhost resolve pra ::1
           autoSelectFamily: true,
           autoSelectFamilyAttemptTimeout: 250

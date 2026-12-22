@@ -15,6 +15,7 @@ import { evidenceApi } from './evidenceApi';
 import { recordingApi } from './recordingApi';
 import { rdpExtrasApi } from './rdpExtrasApi';
 import { qaMcpApi } from './qaMcpApi';
+import { supportTicketApi } from './supportTicketApi';
 import { issueRunApi } from './issueRunApi';
 import { terminalApi } from './terminalApi';
 import { wshUpdateApi } from './wshUpdateApi';
@@ -421,6 +422,7 @@ const electronAPI = {
   ...recordingApi,
   ...rdpExtrasApi,
   ...qaMcpApi,
+  ...supportTicketApi,
   ...issueRunApi,
   ...terminalApi,
   ...wshUpdateApi,

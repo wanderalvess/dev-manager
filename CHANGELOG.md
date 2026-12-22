@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+### Adicionado
+- **Abrir chamado**: o botão de boia no cabeçalho envia um erro, dúvida ou sugestão direto para quem mantém o Hub, pelo Google Chat. A tela em que você está já vem escolhida, a versão do Hub vai junto se você deixar marcado, e no fim aparece um protocolo.
 
 ## [1.116.0] - 2026-12-22
 ### Adicionado

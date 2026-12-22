@@ -121,6 +121,34 @@ export function getRoleFaq(onNavigate?: (tab: string) => void): FaqItem[] {
       )
     },
     {
+      id: 'support-ticket',
+      question: 'Como abro um chamado sobre o Hub Manager?',
+      category: 'Segurança & Configurações',
+      tags: ['chamado', 'suporte', 'erro', 'bug', 'dúvida', 'sugestão', 'ajuda', 'protocolo', 'google chat'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Clique no ícone de boia no cabeçalho (<strong className="text-foreground">Abrir chamado</strong>), escolha Erro, Dúvida ou
+            Sugestão e conte o que aconteceu. A tela em que você está já vem escolhida.
+          </p>
+          <ul className="list-disc pl-4 space-y-1">
+            <li>
+              <strong className="text-foreground">Para onde vai.</strong> Para o Google Chat de quem mantém o Hub, com seu nome, o contato (se
+              informado) e, se a opção ficar marcada, a versão do Hub e do sistema. Nenhum log ou configuração vai junto.
+            </li>
+            <li>
+              <strong className="text-foreground">Resposta.</strong> Vem por fora do app, no contato que você informar. O Hub mostra um
+              protocolo ao enviar, mas ainda não acompanha o andamento nem aceita anexos.
+            </li>
+            <li>
+              <strong className="text-foreground">Não vejo o botão.</strong> Esta instalação não tem um canal de chamados configurado.
+            </li>
+          </ul>
+          <p>Não cole senhas, tokens nem dados de clientes no chamado.</p>
+        </div>
+      )
+    },
+    {
       id: 'usage-report-send',
       question: 'Como envio minhas métricas de uso para a equipe, e o que vai nesse envio?',
       category: 'Segurança & Configurações',
