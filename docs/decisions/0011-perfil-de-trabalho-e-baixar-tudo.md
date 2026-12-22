@@ -1,8 +1,7 @@
 # 0011 — Perfil de trabalho (QA, rotina, serviço) e "baixar tudo"
 
 - **Data:** 2026-12-20
-- **Estado:** proposta, **nada implementado**. Nasce de áudios transcritos de forma imperfeita; as premissas abaixo
-  precisam de confirmação do usuário antes de código (ver "Perguntas em aberto").
+- **Estado:** direção definida em 2026-12-22 (ver "Respostas do usuário"), **nada implementado**.
 
 ## Problema
 
@@ -47,13 +46,28 @@ e o Hub detectar as dependências e baixar tudo de uma vez.
   complica sem ganho.
 - **Baixar sem prévia:** sobrescreve instalação de trabalho do usuário; contraria o resto do Hub (backup, confirmação).
 
-## Perguntas em aberto (precisam do usuário)
+## Respostas do usuário (2026-12-22)
 
-- "Dependência" no áudio é **outras rotinas**, **banco/WTA** (já coberto) ou **serviços** (WTA, WSH, CH)? Há uma
-  lista pronta em algum lugar (planilha, wiki, o utilitário `downloadRotinas`)?
+- **O que baixar junto: o Hub sugere, a pessoa escolhe.** Quando a issue citar algo além da rotina testada, o Hub
+  avisa. Nada é baixado sem marcação.
+- **Perfil e lista: padrão no Hub, com ajuste de cada pessoa** nas Configurações (confirma os itens 2 e 4).
+
+Como isso muda a proposta:
+
+- A sugestão tem duas fontes, e a tela diz de onde veio cada item: **a issue** (outra rotina citada na issue, nas
+  subtarefas ou nas vinculadas; o Hub já as separa em `otherVersions`, ver `src/shared/jiraIssueVersionScope.ts`) e
+  **a lista conhecida** (mapa padrão mais o ajuste da pessoa).
+- Citação não é prova de dependência: item vindo só da issue aparece **desmarcado**, com a chave da issue de origem.
+  Item da lista conhecida pode vir marcado.
+- Primeira entrega: na etapa Versão de "Testar pela issue", um aviso como "A issue também cita a rotina 2075 (40.0.3.35)"
+  com a opção de incluir no plano. Dependências de banco entram pelo mapa que já existe.
+
+## Perguntas em aberto (não impedem a primeira entrega)
+
+- Existe uma lista pronta de rotinas que andam juntas (planilha, wiki, o utilitário `downloadRotinas`)? Sem ela, o
+  mapa padrão começa vazio e a sugestão vem só da issue.
 - O que o perfil **serviço** instala exatamente? (hoje o Hub troca versão de WTA/WSH em outro fluxo.)
 - No **QA**, "baixar tudo" inclui os `.PC` e a versão de cada ambiente, ou só rotina e banco?
-- Os perfis são do usuário ou compartilhados pelo time (exigiria um arquivo no repositório ou servidor)?
 
 ## Consequências
 
