@@ -9,8 +9,14 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 ## [1.115.0] - 2026-12-22
 ### Adicionado
 - **Testar pela issue: instalar junto as outras rotinas citadas**: quando a issue, as subtarefas ou as vinculadas citam outra rotina no mesmo ciclo, a etapa Versão avisa de onde ela veio e deixa instalar junto ou separado. Nada vem marcado, e o Hub mostra o que será substituído antes de instalar.
+- **Servidores (RDP): opções por servidor**: o cadastro ganhou **Opções avançadas**, com área de transferência, impressoras e unidades de disco na sessão, áudio do servidor, onde valem Alt+Tab e a tecla Windows, e o que fazer se a identidade do servidor não for confirmada. Valem na aba do Hub e ao abrir pelo Windows. Unidades de disco vêm desligadas.
+- **Servidores (RDP): conexão rápida**: o botão de raio na lista abre um servidor numa aba sem cadastrar (aceita `servidor:porta` e `DOMÍNIO\usuário`). **Salvar conexão**, na barra de abas, guarda na lista se você quiser.
+- **Servidores (RDP): importar e exportar `.rdp`**: **Importar arquivo .rdp** preenche o cadastro a partir de um arquivo do Windows, para conferir e salvar; **Exportar .rdp**, ao editar, gera o arquivo sem a senha.
+- **Servidores (RDP): `DOMÍNIO\usuário` no campo Usuário**: colar o login completo preenche o domínio sozinho.
+
 ### Alterado
 - **Tela de início com novo visual**: a hora, a saudação, o **Voltar ao Hub** e o descanso ficam numa barra à esquerda, e os cartões à direita passam a ser independentes, com espaço entre eles. **Sua semana** separa os números do gráfico, **Este PC** muda de cor acima de 75% e de 90% de uso, e a pergunta sobre o tempo que você levava à mão ganhou destaque. A partir de 1280x720 cabe tudo sem rolar.
+- **Servidores (RDP): aviso quando o servidor não é confirmado**: a sessão na aba do Hub conectava sem avisar quando o certificado do servidor não conferia. Agora avisa e pergunta, como o Área de Trabalho Remota do Windows; servidores com certificado próprio passam a mostrar o aviso na primeira conexão. Dá para mudar por servidor em **Opções avançadas**.
 
 ### Corrigido
 - **Validação de Cenários: execução que sumia do histórico**: cerca de 1 em cada 3.000 execuções não era guardada, porque a proteção de dados pessoais confundia o identificador interno com um telefone. Agora toda execução entra no histórico.
@@ -61,13 +67,6 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 ## [1.112.2] - 2026-12-22
 ### Adicionado
 - **Gravação de tela: escolher o que gravar e onde salvar**: em **Servidores (RDP) → Opções da gravação** dá para gravar outro monitor ou uma janela, além do monitor do Hub. Lá e em **Evidências**, **Escolher pasta…** define onde os vídeos ficam, e a gravação ganhou **Pausar/Continuar** e o tempo gravado. Em Evidências, o vídeo pode ir **Só numa pasta**, sem virar passo. A pasta e a qualidade ficam salvas e valem para as duas telas.
-- **Servidores (RDP): opções por servidor**: o cadastro ganhou **Opções avançadas**, com área de transferência, impressoras e unidades de disco na sessão, áudio do servidor, onde valem Alt+Tab e a tecla Windows, e o que fazer se a identidade do servidor não for confirmada. Valem na aba do Hub e ao abrir pelo Windows. Unidades de disco vêm desligadas.
-- **Servidores (RDP): conexão rápida**: o botão de raio na lista abre um servidor numa aba sem cadastrar (aceita `servidor:porta` e `DOMÍNIO\usuário`). **Salvar conexão**, na barra de abas, guarda na lista se você quiser.
-- **Servidores (RDP): importar e exportar `.rdp`**: **Importar arquivo .rdp** preenche o cadastro a partir de um arquivo do Windows, para conferir e salvar; **Exportar .rdp**, ao editar, gera o arquivo sem a senha.
-- **Servidores (RDP): `DOMÍNIO\usuário` no campo Usuário**: colar o login completo preenche o domínio sozinho.
-
-### Alterado
-- **Servidores (RDP): aviso quando o servidor não é confirmado**: a sessão na aba do Hub conectava sem avisar quando o certificado do servidor não conferia. Agora avisa e pergunta, como o Área de Trabalho Remota do Windows; servidores com certificado próprio passam a mostrar o aviso na primeira conexão. Dá para mudar por servidor em **Opções avançadas**.
 
 ### Alterado
 - **Testar pela issue, etapa Casos**: dá para marcar todos de uma vez e clicar em qualquer ponto da linha. O aviso de casos fora do ciclo virou um só, vale apenas para os marcados e segura o **Iniciar execução** antes do clique.
