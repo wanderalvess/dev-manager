@@ -3,6 +3,8 @@ import type {
   QaRegressionTemplate,
   QaStepExecutionResult
 } from '../../../shared/types';
+import { qaStepOutcome } from '../../../shared/qaRegressionOutcome';
+import { autoExtractVariablesFromJson } from './qaRegressionRendererUtils';
 
 export type QaRunnerAssertionStatus = QaStepExecutionResult['assertions'][number]['status'];
 
@@ -16,6 +18,33 @@ export function buildDefaultVariables(template: QaRegressionTemplate): Record<st
   return strMap;
 }
 
+/** O que o QA mudou nos binds: valor digitado, ou null quando ele removeu o bind. */
+export type VariableEdits = Record<string, string | null>;
+
+/** Binds do payload. O mesmo dado pode vir com outro nome (filial, numNota), e aí também vale mais que o exemplo do template. */
+export function variablesFromPayload(rawJson: string): Record<string, string> {
+  const found = autoExtractVariablesFromJson(rawJson);
+  return {
+    ...found,
+    ...(found.codFilial === undefined && found.filial !== undefined ? { codFilial: found.filial } : {}),
+    ...(found.numCupom === undefined && found.numNota !== undefined ? { numCupom: found.numNota } : {})
+  };
+}
+
+/** Binds em uso, do mais fraco ao mais forte: exemplo do template, payload colado e o que o QA digitou. */
+export function resolveRunnerVariables(template: QaRegressionTemplate | null, rawJson: string, edits: VariableEdits): Record<string, string> {
+  const merged: VariableEdits = { ...(template ? buildDefaultVariables(template) : {}), ...variablesFromPayload(rawJson), ...edits };
+  return Object.fromEntries(Object.entries(merged).filter((e): e is [string, string] => e[1] !== null));
+}
+
+/** Junta às edições o que mudou entre a lista mostrada e a nova. */
+export function mergeVariableEdits(edits: VariableEdits, shown: Record<string, string>, next: Record<string, string>): VariableEdits {
+  const out = { ...edits };
+  for (const [key, value] of Object.entries(next)) if (shown[key] !== value) out[key] = value;
+  for (const key of Object.keys(shown)) if (!(key in next)) out[key] = null;
+  return out;
+}
+
 /** Prefere a primeira conexão Oracle; sem Oracle, usa a primeira conexão disponível. */
 export function pickDefaultConnectionId(
   oracleConnections: Array<{ id: string }>,
@@ -26,11 +55,11 @@ export function pickDefaultConnectionId(
   return null;
 }
 
-/** Após a execução, expande só os passos com falha; se não houver falhas, expande todos. */
+/** Após a execução, expande só os passos com falha ou não verificados; se não houver, expande todos. */
 export function computeInitialExpandedSteps(result: QaExecutionResult): Set<string> {
   const failedIds = new Set<string>();
   result.stepResults.forEach((s) => {
-    if (!s.success) failedIds.add(s.stepId);
+    if (qaStepOutcome(s) !== 'passed') failedIds.add(s.stepId);
   });
   return failedIds.size > 0 ? failedIds : new Set(result.stepResults.map((s) => s.stepId));
 }

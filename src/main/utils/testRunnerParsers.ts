@@ -5,8 +5,34 @@ export interface ParsedTestCounts {
   passed: number;
   failed: number;
   skipped: number;
-  status: 'passed' | 'failed' | 'aborted';
+  status: 'passed' | 'failed' | 'aborted' | 'no_tests';
   summaryMessage: string;
+}
+
+/** Resultado de uma contagem encontrada na saída. Só ignorados/pendentes não prova nada: nenhum teste rodou. */
+function fromCounts(exitCode: number, counts: Pick<ParsedTestCounts, 'passed' | 'failed' | 'skipped'>, ok: string, broken: string): ParsedTestCounts {
+  const { passed, failed, skipped } = counts;
+  const total = passed + failed + skipped;
+  if (exitCode === 0 && passed + failed === 0) {
+    return { total, passed, failed, skipped, status: 'no_tests', summaryMessage: `Nenhum teste foi executado (${skipped} ignorados ou pendentes).` };
+  }
+  const isSuccess = exitCode === 0 && failed === 0;
+  return { total, passed, failed, skipped, status: isSuccess ? 'passed' : 'failed', summaryMessage: isSuccess ? ok : broken };
+}
+
+/** Saída sem contagem de testes: com código 0 não há como dizer que passou; com erro, é falha da execução. */
+function withoutCounts(tool: string, exitCode: number): ParsedTestCounts {
+  if (exitCode === 0) {
+    return {
+      total: 0,
+      passed: 0,
+      failed: 0,
+      skipped: 0,
+      status: 'no_tests',
+      summaryMessage: `O ${tool} terminou sem erro, mas a saída não mostra nenhum teste executado.`
+    };
+  }
+  return { total: 1, passed: 0, failed: 1, skipped: 0, status: 'failed', summaryMessage: `Falha na execução do ${tool} (Código de saída ${exitCode}).` };
 }
 
 /**
@@ -20,55 +46,28 @@ export function stripAnsiCodes(text: string): string {
 
 /**
  * Extrai métricas de testes Maven / Surefire / Failsafe.
- * Suporta builds monorepo / multi-módulos somando ocorrências de 'Tests run: X, Failures: Y...'.
+ * O Surefire escreve uma linha por classe (com "Time elapsed") e outra com o total do módulo. Somar as duas dobraria a
+ * contagem: valem os totais, um por módulo; sem nenhum total, valem as linhas por classe.
  */
 export function parseMavenTestOutput(cleanText: string, exitCode: number): ParsedTestCounts {
-  const regex = /Tests run:\s*(\d+),\s*Failures:\s*(\d+),\s*Errors:\s*(\d+),\s*Skipped:\s*(\d+)/gi;
-  let match: RegExpExecArray | null;
-
-  let totalTests = 0;
-  let failures = 0;
-  let errors = 0;
+  const lines = [...cleanText.matchAll(/Tests run:\s*(\d+),\s*Failures:\s*(\d+),\s*Errors:\s*(\d+),\s*Skipped:\s*(\d+)([^\r\n]*)/gi)];
+  const totals = lines.filter((m) => !/Time elapsed/i.test(m[5]));
+  let run = 0;
+  let failed = 0;
   let skipped = 0;
-  let matchFound = false;
-
-  while ((match = regex.exec(cleanText)) !== null) {
-    matchFound = true;
-    totalTests += parseInt(match[1], 10);
-    failures += parseInt(match[2], 10);
-    errors += parseInt(match[3], 10);
-    skipped += parseInt(match[4], 10);
+  for (const m of totals.length > 0 ? totals : lines) {
+    run += Number(m[1]);
+    failed += Number(m[2]) + Number(m[3]);
+    skipped += Number(m[4]);
   }
-
-  const failedCount = failures + errors;
-  const passedCount = Math.max(0, totalTests - failedCount - skipped);
-
-  if (matchFound && totalTests > 0) {
-    const isSuccess = exitCode === 0 && failedCount === 0;
-    return {
-      total: totalTests,
-      passed: passedCount,
-      failed: failedCount,
-      skipped,
-      status: isSuccess ? 'passed' : 'failed',
-      summaryMessage: isSuccess
-        ? `${passedCount} testes Maven passaram com sucesso (${skipped} ignorados).`
-        : `Falha em ${failedCount} testes Maven (${passedCount} passaram, ${skipped} ignorados).`
-    };
-  }
-
-  // Fallback caso Surefire não tenha emitido o sumário padrão
-  const buildSuccess = cleanText.includes('BUILD SUCCESS') && exitCode === 0;
-  return {
-    total: buildSuccess ? 1 : 1,
-    passed: buildSuccess ? 1 : 0,
-    failed: buildSuccess ? 0 : 1,
-    skipped: 0,
-    status: buildSuccess ? 'passed' : 'failed',
-    summaryMessage: buildSuccess
-      ? 'Build e testes Maven executados com sucesso.'
-      : `Falha na execução do Maven (Código de saída ${exitCode}).`
-  };
+  if (run === 0) return withoutCounts('Maven', exitCode);
+  const passed = Math.max(0, run - failed - skipped);
+  return fromCounts(
+    exitCode,
+    { passed, failed, skipped },
+    `${passed} testes Maven passaram com sucesso (${skipped} ignorados).`,
+    `Falha em ${failed} testes Maven (${passed} passaram, ${skipped} ignorados).`
+  );
 }
 
 /**
@@ -103,87 +102,32 @@ export function parsePlaywrightTestOutput(cleanText: string, exitCode: number): 
 
   const total = passed + failed + skipped;
 
-  if (found && total > 0) {
-    const isSuccess = exitCode === 0 && failed === 0;
-    return {
-      total,
-      passed,
-      failed,
-      skipped,
-      status: isSuccess ? 'passed' : 'failed',
-      summaryMessage: isSuccess
-        ? `${passed} cenários Playwright passaram com sucesso (${skipped} ignorados).`
-        : `${failed} cenários Playwright falharam (${passed} passaram, ${skipped} ignorados).`
-    };
-  }
-
-  const isSuccess = exitCode === 0;
-  return {
-    total: 1,
-    passed: isSuccess ? 1 : 0,
-    failed: isSuccess ? 0 : 1,
-    skipped: 0,
-    status: isSuccess ? 'passed' : 'failed',
-    summaryMessage: isSuccess
-      ? 'Playwright finalizado com sucesso.'
-      : `Falha na execução do Playwright (Código de saída ${exitCode}).`
-  };
+  if (!found || total === 0) return withoutCounts('Playwright', exitCode);
+  return fromCounts(
+    exitCode,
+    { passed, failed, skipped },
+    `${passed} cenários Playwright passaram com sucesso (${skipped} ignorados).`,
+    `${failed} cenários Playwright falharam (${passed} passaram, ${skipped} ignorados).`
+  );
 }
 
 /**
  * Extrai métricas de execução do Cypress (ex: "Passing: 12", "Failing: 2", "Pending: 1").
+ * Cada arquivo de spec tem o próprio quadro "(Results)": a contagem é a soma de todos.
  */
 export function parseCypressTestOutput(cleanText: string, exitCode: number): ParsedTestCounts {
-  let passed = 0;
-  let failed = 0;
-  let skipped = 0;
-  let found = false;
-
-  const passingMatch = cleanText.match(/Passing:\s*(\d+)/i);
-  if (passingMatch) {
-    passed = parseInt(passingMatch[1], 10);
-    found = true;
-  }
-
-  const failingMatch = cleanText.match(/Failing:\s*(\d+)/i);
-  if (failingMatch) {
-    failed = parseInt(failingMatch[1], 10);
-    found = true;
-  }
-
-  const pendingMatch = cleanText.match(/(?:Pending|Skipped):\s*(\d+)/i);
-  if (pendingMatch) {
-    skipped = parseInt(pendingMatch[1], 10);
-    found = true;
-  }
-
-  const total = passed + failed + skipped;
-
-  if (found && total > 0) {
-    const isSuccess = exitCode === 0 && failed === 0;
-    return {
-      total,
-      passed,
-      failed,
-      skipped,
-      status: isSuccess ? 'passed' : 'failed',
-      summaryMessage: isSuccess
-        ? `${passed} testes Cypress concluídos com sucesso (${skipped} pendentes).`
-        : `${failed} testes Cypress falharam (${passed} passaram).`
-    };
-  }
-
-  const isSuccess = exitCode === 0;
-  return {
-    total: 1,
-    passed: isSuccess ? 1 : 0,
-    failed: isSuccess ? 0 : 1,
-    skipped: 0,
-    status: isSuccess ? 'passed' : 'failed',
-    summaryMessage: isSuccess
-      ? 'Cypress finalizado com sucesso.'
-      : `Falha na execução do Cypress (Código de saída ${exitCode}).`
-  };
+  const sum = (label: string): number =>
+    [...cleanText.matchAll(new RegExp(`(?:${label}):\\s*(\\d+)`, 'gi'))].reduce((acc, m) => acc + Number(m[1]), 0);
+  const passed = sum('Passing');
+  const failed = sum('Failing');
+  const skipped = sum('Pending|Skipped');
+  if (passed + failed + skipped === 0) return withoutCounts('Cypress', exitCode);
+  return fromCounts(
+    exitCode,
+    { passed, failed, skipped },
+    `${passed} testes Cypress concluídos com sucesso (${skipped} pendentes).`,
+    `${failed} testes Cypress falharam (${passed} passaram).`
+  );
 }
 
 /**
@@ -211,32 +155,14 @@ export function parseNewmanTestOutput(cleanText: string, exitCode: number): Pars
     }
   }
 
-  if (found && total > 0) {
-    const passed = Math.max(0, total - failed);
-    const isSuccess = exitCode === 0 && failed === 0;
-    return {
-      total,
-      passed,
-      failed,
-      skipped: 0,
-      status: isSuccess ? 'passed' : 'failed',
-      summaryMessage: isSuccess
-        ? `${passed} asserções/requisições da coleção Newman passaram com sucesso.`
-        : `${failed} falhas em asserções da coleção Newman (${passed} passaram).`
-    };
-  }
-
-  const isSuccess = exitCode === 0;
-  return {
-    total: 1,
-    passed: isSuccess ? 1 : 0,
-    failed: isSuccess ? 0 : 1,
-    skipped: 0,
-    status: isSuccess ? 'passed' : 'failed',
-    summaryMessage: isSuccess
-      ? 'Coleção Newman executada com sucesso.'
-      : `Falha na coleção Newman (Código de saída ${exitCode}).`
-  };
+  if (!found || total === 0) return withoutCounts('Newman', exitCode);
+  const passed = Math.max(0, total - failed);
+  return fromCounts(
+    exitCode,
+    { passed, failed, skipped: 0 },
+    `${passed} asserções/requisições da coleção Newman passaram com sucesso.`,
+    `${failed} falhas em asserções da coleção Newman (${passed} passaram).`
+  );
 }
 
 /**
@@ -269,13 +195,14 @@ export function parseTestOutput(
       }
       const isSuccess = exitCode === 0;
       return {
-        total: 1,
-        passed: isSuccess ? 1 : 0,
+        // O código de saída decide; sem contagem na saída, não inventa um teste
+        total: isSuccess ? 0 : 1,
+        passed: 0,
         failed: isSuccess ? 0 : 1,
         skipped: 0,
         status: isSuccess ? 'passed' : 'failed',
         summaryMessage: isSuccess
-          ? 'Comando de teste customizado executado com sucesso (Código 0).'
+          ? 'Comando de teste customizado terminou sem erro (Código 0), sem contagem de testes na saída.'
           : `Comando de teste falhou com código de saída ${exitCode}.`
       };
     }

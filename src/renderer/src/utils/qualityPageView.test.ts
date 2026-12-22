@@ -7,6 +7,7 @@ import {
   getCategoryLabel,
   getProgressWidth,
   getReadinessSummary,
+  isReleaseReady,
   getReadinessVerdict,
   applyRunnerResultToItems,
   generateQualityCsv,
@@ -109,6 +110,11 @@ describe('qualityPageView', () => {
     expect(getReadinessSummary(2, 3)).toContain('2 falhas');
     expect(getReadinessSummary(0, 3)).toContain('3 cenários');
     expect(getReadinessSummary(0, 0)).toContain('sucesso');
+    expect(getReadinessSummary(0, 0, 5, 1)).toContain('bloqueado');
+    expect(getReadinessSummary(0, 0, 5, 0, 1)).toContain('em teste');
+    const metrics = { total: 10, passed: 9, failed: 0, blocked: 0, pending: 0, inProgress: 1, passRate: 90, readinessScore: 94 };
+    expect(isReleaseReady(metrics)).toBe(false);
+    expect(isReleaseReady({ ...metrics, passed: 10, inProgress: 0 })).toBe(true);
   });
 
   it('evita divisão por zero na barra de progresso', () => {
@@ -195,6 +201,7 @@ describe('sync de runners com a Matriz', () => {
     expect(mapRunnerStatus('passed')).toBe('passed');
     expect(mapRunnerStatus('failed')).toBe('failed');
     expect(mapRunnerStatus('aborted')).toBe('blocked');
+    expect(mapRunnerStatus('no_tests')).toBe('blocked');
   });
 
   it('atualiza só os cenários vinculados e conta quantos foram', () => {

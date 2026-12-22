@@ -8,7 +8,7 @@ import { QualityAddItemModal } from '../components/quality/page/QualityAddItemMo
 import { useQualityPageSettings } from '../hooks/quality/page/useQualityPageSettings';
 import { useQualityValidation } from '../hooks/quality/page/useQualityValidation';
 import { useQualityAddItemForm } from '../hooks/quality/page/useQualityAddItemForm';
-import type { QualityTabMode } from '../utils/qualityPageView';
+import { isReleaseReady, type QualityTabMode } from '../utils/qualityPageView';
 import { requestSettingsTab } from '../utils/settingsDeepLink';
 
 interface QualityPageProps {
@@ -57,6 +57,7 @@ export const QualityPage: React.FC<QualityPageProps> = ({ onNavigate: navigate, 
         onTabChange={setTabMode}
         itemsCount={items.length}
         readinessScore={metrics.readinessScore}
+        releaseReady={isReleaseReady(metrics)}
         onNavigate={onNavigate}
       />
 

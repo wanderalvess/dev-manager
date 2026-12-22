@@ -29,12 +29,11 @@ describe('testRunnerParsers', () => {
 [INFO] 
 [INFO] BUILD SUCCESS
       `;
-      // Note: parser sums occurrences if multiple. In single run with summary it extracts
+      // A linha da classe e a do total do módulo falam dos mesmos testes: contam uma vez só
       const result = parseMavenTestOutput(output, 0);
       expect(result.status).toBe('passed');
       expect(result.failed).toBe(0);
-      expect(result.skipped).toBeGreaterThanOrEqual(2);
-      expect(result.total).toBeGreaterThanOrEqual(25);
+      expect(result).toMatchObject({ total: 25, passed: 23, skipped: 2 });
     });
 
     it('identifica falhas nos testes Maven', () => {
@@ -51,11 +50,16 @@ describe('testRunnerParsers', () => {
       expect(result.total).toBe(15);
     });
 
-    it('usa fallback de BUILD SUCCESS quando Surefire não emite sumário', () => {
+    it('soma os totais de cada módulo', () => {
+      const module = (n: number) => `Tests run: ${n}, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1 s - in X\nTests run: ${n}, Failures: 0, Errors: 0, Skipped: 0\n`;
+      expect(parseMavenTestOutput(module(3) + module(4), 0)).toMatchObject({ status: 'passed', total: 7 });
+    });
+
+    it('BUILD SUCCESS sem nenhum teste não é aprovação', () => {
       const output = `[INFO] Compiling sources...\n[INFO] BUILD SUCCESS`;
       const result = parseMavenTestOutput(output, 0);
-      expect(result.status).toBe('passed');
-      expect(result.total).toBe(1);
+      expect(result).toMatchObject({ status: 'no_tests', total: 0, passed: 0 });
+      expect(parseMavenTestOutput('[INFO] BUILD FAILURE', 1).status).toBe('failed');
     });
   });
 
@@ -104,6 +108,17 @@ Running 18 tests using 4 workers
     });
   });
 
+  it('Cypress soma o quadro de cada spec', () => {
+    const box = (p: number, f: number) => `│ Passing: ${p} │\n│ Failing: ${f} │\n│ Pending: 0 │\n│ Skipped: 0 │\n`;
+    expect(parseCypressTestOutput(box(5, 0) + box(1, 2), 2)).toMatchObject({ status: 'failed', total: 8, passed: 6, failed: 2 });
+  });
+
+  it('só pendentes ou saída sem contagem não é aprovação', () => {
+    expect(parseCypressTestOutput('Passing: 0\nFailing: 0\nPending: 4', 0)).toMatchObject({ status: 'no_tests', total: 4 });
+    expect(parsePlaywrightTestOutput('ok', 0).status).toBe('no_tests');
+    expect(parseNewmanTestOutput('ok', 0).status).toBe('no_tests');
+  });
+
   describe('parseNewmanTestOutput', () => {
     it('extrai asserções de coleção Newman', () => {
       const output = `
@@ -136,7 +151,7 @@ Running 18 tests using 4 workers
     it('fallback seguro para comando customizado', () => {
       const res = parseTestOutput('custom', 'Custom script ran ok', 0);
       expect(res.status).toBe('passed');
-      expect(res.total).toBe(1);
+      expect(res.total).toBe(0);
     });
   });
 });

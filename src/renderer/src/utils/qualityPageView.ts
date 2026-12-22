@@ -131,6 +131,15 @@ export function getReadinessVerdict(score: number, openIssues = 0, total = 1, st
   };
 }
 
+/** Cenários que ainda impedem dar a release como pronta: falha, bloqueio, pendência ou teste em andamento. */
+export function countOpenIssues(metrics: QualityMetrics): number {
+  return metrics.failed + metrics.blocked + metrics.pending + metrics.inProgress;
+}
+
+export function isReleaseReady(metrics: QualityMetrics): boolean {
+  return metrics.total > 0 && metrics.readinessScore >= 80 && countOpenIssues(metrics) === 0;
+}
+
 const CATEGORY_ORDER: ValidationCategory[] = ['routine', 'service', 'api', 'e2e'];
 
 /** Métricas dos cenários da Matriz agrupadas por categoria (sempre as 4, mesmo vazias). */
@@ -143,7 +152,7 @@ export function calculateCategoryBreakdown(
   }));
 }
 
-export function getReadinessSummary(failed: number, pending: number, total = 1): string {
+export function getReadinessSummary(failed: number, pending: number, total = 1, blocked = 0, inProgress = 0): string {
   if (total === 0) {
     return 'Cadastre cenários na Matriz para calcular a prontidão da release.';
   }
@@ -152,6 +161,12 @@ export function getReadinessSummary(failed: number, pending: number, total = 1):
   }
   if (failed > 0) {
     return `Existem ${failed} falhas registradas que precisam de resolução pela equipe de desenvolvimento antes da entrega.`;
+  }
+  if (blocked > 0) {
+    return `${blocked} ${blocked === 1 ? 'cenário está bloqueado' : 'cenários estão bloqueados'} e ainda não ${blocked === 1 ? 'pôde' : 'puderam'} ser validado${blocked === 1 ? '' : 's'}.`;
+  }
+  if (inProgress > 0) {
+    return `${inProgress} ${inProgress === 1 ? 'cenário ainda está' : 'cenários ainda estão'} em teste${pending > 0 ? ` e ${pending} ${pending === 1 ? 'pendente' : 'pendentes'}` : ''}.`;
   }
   if (pending > 0) {
     return `Restam ${pending} cenários pendentes de execução pela equipe de QA.`;
@@ -188,7 +203,7 @@ export function applyRunnerResultToItem(
 ): QualityValidationItem {
   const runInfo = `[Auto-Runner ${result.runnerName}] Executado em ${new Date(
     result.executedAt
-  ).toLocaleTimeString()} - Status: ${result.status.toUpperCase()} (${result.passedCount} passaram, ${result.failedCount} falharam)`;
+  ).toLocaleString('pt-BR')} - Status: ${result.status.toUpperCase()} (${result.passedCount} passaram, ${result.failedCount} falharam)`;
   return {
     ...item,
     status: newStatus,
@@ -197,10 +212,10 @@ export function applyRunnerResultToItem(
   };
 }
 
-/** Execução abortada não prova falha do cenário: fica bloqueada até nova execução. */
+/** Execução abortada, ou que terminou sem rodar nenhum teste, não prova nada: o cenário fica bloqueado até nova execução. */
 export function mapRunnerStatus(status: TestExecutionResult['status']): ValidationItemStatus {
   if (status === 'passed') return 'passed';
-  if (status === 'aborted') return 'blocked';
+  if (status === 'aborted' || status === 'no_tests') return 'blocked';
   return 'failed';
 }
 

@@ -79,7 +79,7 @@ export const QaRunnerIdleState: React.FC<QaRunnerIdleStateProps> = ({
           <SetupStep done={variablesCount > 0} optional>
             {variablesCount > 0
               ? `${variablesCount} bind(s) prontos para as queries.`
-              : 'Opcional: cole o payload JSON à esquerda e clique em "Mapear Binds" para preencher os parâmetros.'}
+              : 'Opcional: cole o payload JSON à esquerda; os parâmetros são preenchidos com os valores dele.'}
           </SetupStep>
         </ol>
         <button

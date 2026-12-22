@@ -7,6 +7,8 @@ interface QualityPageTabsProps {
   onTabChange: (tab: QualityTabMode) => void;
   itemsCount: number;
   readinessScore: number;
+  /** Sem falha, bloqueio, pendência nem teste em andamento: só assim o selo fica verde. */
+  releaseReady: boolean;
   onNavigate?: (tab: string) => void;
 }
 
@@ -30,6 +32,7 @@ export const QualityPageTabs: React.FC<QualityPageTabsProps> = ({
   onTabChange,
   itemsCount,
   readinessScore,
+  releaseReady,
   onNavigate
 }) => {
   const renderBadge = (id: QualityTabMode, active: boolean): React.ReactNode => {
@@ -41,11 +44,10 @@ export const QualityPageTabs: React.FC<QualityPageTabsProps> = ({
       );
     }
     if (id === 'readiness') {
-      const healthy = readinessScore >= 80;
       return (
         <span
           className={`px-2 rounded-full text-xs font-medium ${
-            healthy ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'
+            releaseReady ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'
           }`}
         >
           {readinessScore}%

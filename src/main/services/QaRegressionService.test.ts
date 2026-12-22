@@ -210,6 +210,22 @@ describe('QaRegressionService', () => {
     expect(res.extractedVariables.numTransVenda).toBe(9999);
   });
 
+  it('usa o cupom do payload, reprova coluna ausente e respeita bind apagado', async () => {
+    mockDatabaseService.executeQuery.mockResolvedValue({ success: true, columns: ['NUMCUPOM'], rows: [{ NUMCUPOM: 9 }], rowCount: 1, executionTimeMs: 1, isQuery: true });
+    const template: QaRegressionTemplate = {
+      id: 't',
+      name: 'T',
+      createdAt: '',
+      updatedAt: '',
+      defaultVariables: { codFilial: '1', numCupom: '4387' },
+      steps: [{ id: 's', title: 'S', enabled: true, query: 'SELECT * FROM X WHERE A = :numCupom AND F = :codFilial', assertions: [{ id: 'a', column: 'NOME_ERRADO', expectedType: 'null', expectedValue: '<N>' }] }]
+    };
+    const res = await service.executeSuite({ template, rawJson: '{"numNota": 9}', variables: { codFilial: '' } });
+    expect(res.extractedVariables).toMatchObject({ numCupom: 9, codFilial: null });
+    expect(res.success).toBe(false);
+    expect(res.stepResults[0].assertions[0].message).toContain('NOME_ERRADO');
+  });
+
   it('deve executar suite com template inline e auto-popular binds a partir de payload JSON', async () => {
     mockDatabaseService.executeQuery.mockResolvedValueOnce({
       success: true,

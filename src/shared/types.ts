@@ -2864,6 +2864,8 @@ export interface QaStepExecutionResult {
 export interface QaExecutionResult {
   templateId: string;
   templateName: string;
+  /** Conexão em que as consultas rodaram: vai para a tela e para a evidência. */
+  connectionName?: string;
   timestamp: string;
   durationMs: number;
   totalAssertions: number;
@@ -2963,7 +2965,8 @@ export interface TestExecutionResult {
   runnerId: string;
   runnerName: string;
   type: TestRunnerType;
-  status: 'passed' | 'failed' | 'aborted';
+  /** `no_tests`: o comando terminou sem erro, mas nenhum teste foi executado (ou a saída não traz o resultado). */
+  status: 'passed' | 'failed' | 'aborted' | 'no_tests';
   exitCode: number;
   totalTests: number;
   passedCount: number;

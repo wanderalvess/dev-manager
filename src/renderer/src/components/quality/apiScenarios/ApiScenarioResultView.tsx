@@ -8,6 +8,8 @@ import { ApiRequestBlock } from './ApiRequestBlock';
 
 interface ApiScenarioResultViewProps {
   result: ApiScenarioRunResult;
+  /** O cenário foi alterado depois desta execução. */
+  outdated?: boolean;
 }
 
 interface SectionProps {
@@ -40,16 +42,22 @@ function Section({ title, action, children }: SectionProps) {
 }
 
 /** O confronto regra a regra (esperado x obtido), a requisição enviada e a resposta que a API devolveu. */
-export const ApiScenarioResultView: React.FC<ApiScenarioResultViewProps> = ({ result }) => {
+export const ApiScenarioResultView: React.FC<ApiScenarioResultViewProps> = ({ result, outdated }) => {
   const passed = result.rules.filter((r) => r.passed).length;
   const leaks = (result.exposure ?? []).filter((f) => f !== 'server-version');
   const r = result.response;
   return (
     <div className="bg-card border border-border rounded-xl">
+      {outdated && (
+        <p role="status" className="px-3 py-2 text-xs text-warning border-b border-border">
+          O cenário mudou depois desta execução. Rode de novo para conferir o que está na tela.
+        </p>
+      )}
       <div className="p-3 border-b border-border flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
           {result.success ? <CheckCircle2 className="w-4 h-4 text-success" /> : <XCircle className="w-4 h-4 text-danger" />}
           <span className="text-sm font-semibold text-foreground">
+            {result.scenarioName ? `${result.scenarioName}: ` : ''}
             {result.error ? 'Não rodou' : result.success ? 'OK' : 'Falhou'}
             {!result.error && ` — ${passed} de ${result.rules.length} regra(s)`}
           </span>

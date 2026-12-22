@@ -1,7 +1,7 @@
 import React from 'react';
 import { Sparkles } from 'lucide-react';
 import type { TestExecutionResult } from '../../../../../shared/types';
-import { formatDurationSeconds } from '../../../utils/testRunnersUtils';
+import { formatDurationSeconds, getExecutionStatusLabel } from '../../../utils/testRunnersUtils';
 import { StatusIcon } from './testRunnersVisuals';
 
 interface ExecutionResultBannerProps {
@@ -14,10 +14,10 @@ export const ExecutionResultBanner: React.FC<ExecutionResultBannerProps> = ({ re
   <div
     className={`px-4 py-2.5 border-b flex items-center justify-between gap-4 shrink-0 font-mono text-xs ${
       result.status === 'passed'
-        ? 'bg-success/40 border-success/60 text-success'
-        : result.status === 'aborted'
-        ? 'bg-warning/40 border-warning/60 text-warning'
-        : 'bg-danger/40 border-danger/60 text-danger'
+        ? 'bg-card border-success/60 text-success'
+        : result.status === 'aborted' || result.status === 'no_tests'
+        ? 'bg-card border-warning/60 text-warning'
+        : 'bg-card border-danger/60 text-danger'
     }`}
   >
     <div className="flex items-center gap-3">
@@ -26,7 +26,7 @@ export const ExecutionResultBanner: React.FC<ExecutionResultBannerProps> = ({ re
         <div className="font-bold flex items-center gap-2">
           <span>{result.runnerName}</span>
           <span className="text-2xs px-1.5 py-0.2 rounded border border-current font-semibold">
-            {result.status.toUpperCase()}
+            {getExecutionStatusLabel(result.status)}
           </span>
           <span className="text-2xs opacity-75">({formatDurationSeconds(result.durationMs)})</span>
         </div>

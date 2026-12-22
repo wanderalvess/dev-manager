@@ -329,7 +329,7 @@ export class TestRunnerService {
       const wasAborted = this.isAborted;
       const parsed = parseTestOutput(runner.type, accumulatedOutput, processResult.code);
 
-      const finalStatus: 'passed' | 'failed' | 'aborted' = wasAborted
+      const finalStatus: TestExecutionResult['status'] = wasAborted
         ? 'aborted'
         : parsed.status;
 
@@ -338,6 +338,8 @@ export class TestRunnerService {
         onChunk(`✅ EXECUÇÃO FINALIZADA COM SUCESSO!\r\n`);
       } else if (finalStatus === 'aborted') {
         onChunk(`⏹ EXECUÇÃO INTERROMPIDA PELO USUÁRIO.\r\n`);
+      } else if (finalStatus === 'no_tests') {
+        onChunk(`⚠ NENHUM TESTE EXECUTADO. ${parsed.summaryMessage}\r\n`);
       } else {
         onChunk(`❌ EXECUÇÃO FINALIZADA COM FALHAS (Código ${processResult.code}).\r\n`);
       }

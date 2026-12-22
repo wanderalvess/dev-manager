@@ -185,12 +185,13 @@ const BlockCard: React.FC<{
         </p>
       )}
       {block.kind !== 'text' && (
-        <input className={`${FIELD} h-7 text-muted-foreground`} defaultValue={block.meta} placeholder="Resumo (status, tempo, linhas)" onBlur={save('meta', block.meta)} />
+        <input key={`meta-${block.meta ?? ''}`} className={`${FIELD} h-7 text-muted-foreground`} defaultValue={block.meta} placeholder="Resumo (status, tempo, linhas)" onBlur={save('meta', block.meta)} />
       )}
       {block.kind !== 'text' && (
-        <textarea className={MONO} rows={3} placeholder={requestLabel} defaultValue={block.request ?? ''} onBlur={save('request', block.request)} />
+        <textarea key={`request-${block.request ?? ''}`} className={MONO} rows={3} placeholder={requestLabel} defaultValue={block.request ?? ''} onBlur={save('request', block.request)} />
       )}
-      <textarea className={MONO} rows={block.kind === 'text' ? 4 : 5} placeholder={responseLabel} defaultValue={block.response ?? ''} onBlur={save('response', block.response)} />
+      {/* A chave leva o valor: ao repetir a chamada, o campo mostra a resposta nova em vez de manter (e regravar) a antiga. */}
+      <textarea key={`response-${block.response ?? ''}`} className={MONO} rows={block.kind === 'text' ? 4 : 5} placeholder={responseLabel} defaultValue={block.response ?? ''} onBlur={save('response', block.response)} />
       {block.kind !== 'text' && (
         <ChecksField
           kind={block.kind}

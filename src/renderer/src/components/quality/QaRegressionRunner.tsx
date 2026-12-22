@@ -30,7 +30,8 @@ export const QaRegressionRunner: React.FC<QaRegressionRunnerProps> = ({
     selectedTemplate,
     selectedConnectionId,
     rawJson: inputs.rawJson,
-    variables
+    variables,
+    removedVariables: inputs.removedVariables
   });
   const { executionResult, isRunning } = exec;
 
@@ -90,6 +91,7 @@ export const QaRegressionRunner: React.FC<QaRegressionRunnerProps> = ({
             <div className="flex-1 flex flex-col overflow-hidden">
               <QaRunnerResultHeader
                 result={executionResult}
+                outdated={exec.isResultOutdated}
                 issueKey={exec.issueKey}
                 onChangeIssueKey={exec.setIssueKey}
                 copiedKey={exec.copiedKey}

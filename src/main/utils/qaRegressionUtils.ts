@@ -5,6 +5,7 @@ import {
   QaExecutionResult,
   QaRegressionAssertion
 } from '../../shared/types';
+import { qaResultOutcome, qaStepOutcome } from '../../shared/qaRegressionOutcome';
 
 /**
  * Normaliza um token ou expressão de asserção vindo da planilha ou do usuário.
@@ -356,6 +357,11 @@ export function extractBindsFromSql(sql: string): string[] {
 /**
  * Localiza case-insensitively uma chave num objeto de linha retornado pelo banco
  */
+export function hasColumn(row: Record<string, any>, colName: string): boolean {
+  const target = colName.toUpperCase();
+  return !!row && Object.keys(row).some((key) => key.toUpperCase() === target);
+}
+
 export function getColumnValueFromRow(row: Record<string, any>, colName: string): any {
   if (!row || typeof row !== 'object') return undefined;
   if (colName in row) return row[colName];
@@ -381,10 +387,10 @@ export function generateMarkdownEvidence(
   const issuePrefix = options?.issueKey ? `[${options.issueKey}] ` : '';
 
   lines.push(`## ${issuePrefix}Evidência de Homologação Regressiva — ${result.templateName}`);
-  lines.push(`**Data de Execução:** ${dt} | **Tempo total:** ${result.durationMs}ms`);
+  lines.push(`**Data de Execução:** ${dt} | **Tempo total:** ${result.durationMs}ms${result.connectionName ? ` | **Banco:** ${result.connectionName}` : ''}`);
   lines.push('');
 
-  const statusBadge = result.success ? '🟢 APROVADO' : '🔴 DIVERGÊNCIA DETECTADA';
+  const statusBadge = { passed: '🟢 APROVADO', failed: '🔴 DIVERGÊNCIA DETECTADA', unverified: '🟡 NÃO VERIFICADO POR COMPLETO' }[qaResultOutcome(result)];
   lines.push(`### Status Geral: ${statusBadge}`);
   lines.push(`- **Total de Asserções:** ${result.totalAssertions}`);
   lines.push(`- **Passaram:** ${result.passedAssertions} ✅`);
@@ -409,7 +415,7 @@ export function generateMarkdownEvidence(
 
   for (const step of result.stepResults) {
     const tableTitle = step.tableName ? `[${step.tableName}] ` : '';
-    const stepIcon = step.success ? '✅' : '❌';
+    const stepIcon = { passed: '✅', failed: '❌', unverified: '⚠️' }[qaStepOutcome(step)];
     lines.push(`#### ${stepIcon} ${tableTitle}${step.stepTitle} (${step.executionTimeMs}ms)`);
 
     if (step.error) {

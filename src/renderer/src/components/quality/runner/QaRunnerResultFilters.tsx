@@ -1,8 +1,9 @@
 import React from 'react';
 import { Search } from 'lucide-react';
 import type { QaStepExecutionResult } from '../../../../../shared/types';
+import { qaStepOutcome, type QaOutcome } from '../../../../../shared/qaRegressionOutcome';
 
-type ResultFilter = 'all' | 'failed' | 'passed';
+type ResultFilter = 'all' | QaOutcome;
 
 interface QaRunnerResultFiltersProps {
   stepResults: QaStepExecutionResult[];
@@ -23,6 +24,7 @@ export const QaRunnerResultFilters: React.FC<QaRunnerResultFiltersProps> = ({
   onExpandAll,
   onCollapseAll
 }) => {
+  const count = (outcome: QaOutcome) => stepResults.filter((s) => qaStepOutcome(s) === outcome).length;
   return (
     <div className="px-4 py-2 border-b border-border bg-card/60 flex items-center justify-between gap-3 shrink-0">
       <div className="flex items-center gap-1">
@@ -46,8 +48,20 @@ export const QaRunnerResultFilters: React.FC<QaRunnerResultFiltersProps> = ({
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
-          Com Divergências ({stepResults.filter((s) => !s.success).length})
+          Com Divergências ({count('failed')})
         </button>
+        {(count('unverified') > 0 || resultFilter === 'unverified') && (
+          <button
+            type="button"
+            title="Passos com alguma regra que não pôde ser conferida"
+            onClick={() => onChangeFilter('unverified')}
+            className={`px-2 py-0.5 rounded text-xs font-semibold transition-colors cursor-pointer ${
+              resultFilter === 'unverified' ? 'bg-warning text-background' : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            Não verificados ({count('unverified')})
+          </button>
+        )}
         <button
           type="button"
           onClick={() => onChangeFilter('passed')}
@@ -57,7 +71,7 @@ export const QaRunnerResultFilters: React.FC<QaRunnerResultFiltersProps> = ({
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
-          Aprovados ({stepResults.filter((s) => s.success).length})
+          Aprovados ({count('passed')})
         </button>
       </div>
 

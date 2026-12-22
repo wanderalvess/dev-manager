@@ -1,6 +1,7 @@
 import React from 'react';
 import { Play, Terminal, Check, Copy } from 'lucide-react';
 import type { TestExecutionResult } from '../../../../../shared/types';
+import { getExecutionStatusLabel } from '../../../utils/testRunnersUtils';
 import { ConsoleBody } from '../../console/ConsoleBody';
 
 interface TautConsoleProps {
@@ -80,6 +81,7 @@ export const TautConsole: React.FC<TautConsoleProps> = ({
     {lastExecutionResult && (
       <div className="px-3 py-2 bg-muted/40 border-t border-border/60 flex items-center justify-between text-xs font-mono shrink-0">
         <div className="flex items-center space-x-3">
+          <strong className="text-foreground">{getExecutionStatusLabel(lastExecutionResult.status)}</strong>
           <span className="flex items-center gap-1">
             <span className="text-muted-foreground">Total:</span>
             <strong>{lastExecutionResult.totalTests}</strong>

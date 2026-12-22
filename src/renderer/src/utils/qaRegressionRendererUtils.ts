@@ -3,6 +3,7 @@ import {
   QaRegressionTemplate,
   QaStepExecutionResult
 } from '../../../shared/types';
+import { qaResultOutcome, qaStepOutcome, type QaOutcome } from '../../../shared/qaRegressionOutcome';
 
 /** Por que a validação ainda não pode rodar (null = pode). Usado no botão da barra e no console vazio. */
 export function getQaRunBlocker(connectionId: string, template: QaRegressionTemplate | null): string | null {
@@ -74,15 +75,14 @@ export function autoExtractVariablesFromJson(rawJson: string): Record<string, st
  */
 export function filterStepResults(
   steps: QaStepExecutionResult[] = [],
-  statusFilter: 'all' | 'failed' | 'passed',
+  statusFilter: 'all' | QaOutcome,
   searchTerm = ''
 ): QaStepExecutionResult[] {
   const term = searchTerm.trim().toLowerCase();
 
   return steps.filter((step) => {
     // Filtro de status
-    if (statusFilter === 'failed' && step.success) return false;
-    if (statusFilter === 'passed' && !step.success) return false;
+    if (statusFilter !== 'all' && qaStepOutcome(step) !== statusFilter) return false;
 
     // Filtro de busca textual
     if (!term) return true;
@@ -114,10 +114,14 @@ export function buildJiraEvidenceClipboardText(
   const issueTag = issueKey ? `[${issueKey.trim().toUpperCase()}] ` : '';
 
   lines.push(`h2. ${issueTag}Evidência Regressiva WinThor: ${result.templateName}`);
-  lines.push(`*Executado em:* ${dt} | *Tempo total:* ${result.durationMs}ms`);
+  lines.push(`*Executado em:* ${dt} | *Tempo total:* ${result.durationMs}ms${result.connectionName ? ` | *Banco:* ${result.connectionName}` : ''}`);
   lines.push(
     `*Status:* ${
-      result.success ? '{color:green}*APROVADO (100% Conforme)*{color}' : '{color:red}*DIVERGÊNCIA ENCONTRADA*{color}'
+      {
+        passed: '{color:green}*APROVADO (100% Conforme)*{color}',
+        failed: '{color:red}*DIVERGÊNCIA ENCONTRADA*{color}',
+        unverified: '{color:orange}*NÃO VERIFICADO POR COMPLETO*{color}'
+      }[qaResultOutcome(result)]
     }`
   );
   lines.push(
@@ -190,10 +194,10 @@ export function generateMarkdownEvidence(
   const issuePrefix = options?.issueKey ? `[${options.issueKey}] ` : '';
 
   lines.push(`## ${issuePrefix}Evidência de Homologação Regressiva — ${result.templateName}`);
-  lines.push(`**Data de Execução:** ${dt} | **Tempo total:** ${result.durationMs}ms`);
+  lines.push(`**Data de Execução:** ${dt} | **Tempo total:** ${result.durationMs}ms${result.connectionName ? ` | **Banco:** ${result.connectionName}` : ''}`);
   lines.push('');
 
-  const statusBadge = result.success ? '🟢 APROVADO' : '🔴 DIVERGÊNCIA DETECTADA';
+  const statusBadge = { passed: '🟢 APROVADO', failed: '🔴 DIVERGÊNCIA DETECTADA', unverified: '🟡 NÃO VERIFICADO POR COMPLETO' }[qaResultOutcome(result)];
   lines.push(`### Status Geral: ${statusBadge}`);
   lines.push(`- **Total de Asserções:** ${result.totalAssertions}`);
   lines.push(`- **Passaram:** ${result.passedAssertions} ✅`);
@@ -218,7 +222,7 @@ export function generateMarkdownEvidence(
 
   for (const step of result.stepResults) {
     const tableTitle = step.tableName ? `[${step.tableName}] ` : '';
-    const stepIcon = step.success ? '✅' : '❌';
+    const stepIcon = { passed: '✅', failed: '❌', unverified: '⚠️' }[qaStepOutcome(step)];
     lines.push(`#### ${stepIcon} ${tableTitle}${step.stepTitle} (${step.executionTimeMs}ms)`);
 
     if (step.error) {

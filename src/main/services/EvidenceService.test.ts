@@ -70,6 +70,20 @@ describe('EvidenceService', () => {
     expect(fixed.steps[0].result).toBe('passed');
   });
 
+  it('editar a prova não desfaz o Reprovado marcado pelo QA', () => {
+    const svc = make();
+    const s = svc.createSession({ task: 'WT-5', kind: 'qa' });
+    const stepId = svc.addStep(s.id, null, 'Tela').steps[0].id;
+    const ok = svc.addBlock(s.id, stepId, { kind: 'api', phase: 'single', meta: '200 OK', checks: 'status 200' });
+    expect(ok.steps[0].result).toBe('passed');
+    const blockId = ok.steps[0].blocks![0].id;
+
+    svc.updateStep(s.id, stepId, { result: 'failed' });
+    expect(svc.updateBlock(s.id, stepId, blockId, { title: 'Consulta' }).steps[0].result).toBe('failed');
+    expect(svc.addBlock(s.id, stepId, { kind: 'text', phase: 'single', response: 'nota' }).steps[0].result).toBe('failed');
+    expect(svc.addBlock(s.id, stepId, { kind: 'api', phase: 'single', meta: '200 OK', checks: 'status 200' }).steps[0].result).toBe('failed');
+  });
+
   it('guarda ações e marcador do passo e cria sessão de reexecução vazia', () => {
     const svc = make();
     const s = svc.createSession({ task: 'WT-3', title: 'Fluxo', kind: 'qa', environment: 'hml' });

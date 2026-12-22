@@ -29,7 +29,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({ history, canSync, onVi
               <StatusIcon status={item.status} />
               <span className="font-bold text-foreground">{item.runnerName}</span>
               <span className="text-2xs text-muted-foreground font-mono">
-                {new Date(item.executedAt).toLocaleTimeString()}
+                {new Date(item.executedAt).toLocaleString('pt-BR')}
               </span>
             </div>
 

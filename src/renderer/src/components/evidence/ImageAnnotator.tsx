@@ -133,6 +133,8 @@ export const ImageAnnotator: React.FC<{
     else if (tool === "crop" && crop && e.buttons) setCrop({ ...crop, to: p });
   };
   const onUp = (): void => {
+    // Clique sem arrastar desfaz a seleção do recorte
+    if (tool === "crop" && !pendingCrop()) setCrop(null);
     if (!draft) return;
     const moved =
       Math.abs(draft.to.x - draft.from.x) +
@@ -142,15 +144,24 @@ export const ImageAnnotator: React.FC<{
     setDraft(null);
   };
 
+  /** Área selecionada, limitada à imagem; null se não há seleção ou se ela é pequena demais. */
+  const pendingCrop = (): { x: number; y: number; w: number; h: number } | null => {
+    const canvas = canvasRef.current;
+    if (!canvas || !crop) return null;
+    const clamp = (v: number, max: number) => Math.round(Math.min(Math.max(v, 0), max));
+    const x = clamp(Math.min(crop.from.x, crop.to.x), canvas.width);
+    const y = clamp(Math.min(crop.from.y, crop.to.y), canvas.height);
+    const w = clamp(Math.max(crop.from.x, crop.to.x), canvas.width) - x;
+    const h = clamp(Math.max(crop.from.y, crop.to.y), canvas.height) - y;
+    return w < 8 || h < 8 ? null : { x, y, w, h };
+  };
+
   const applyCrop = (): void => {
     const canvas = canvasRef.current;
     const base = baseRef.current;
-    if (!canvas || !base || !crop) return;
-    const x = Math.round(Math.min(crop.from.x, crop.to.x));
-    const y = Math.round(Math.min(crop.from.y, crop.to.y));
-    const w = Math.round(Math.abs(crop.to.x - crop.from.x));
-    const h = Math.round(Math.abs(crop.to.y - crop.from.y));
-    if (w < 8 || h < 8) return;
+    const area = pendingCrop();
+    if (!canvas || !base || !area) return;
+    const { x, y, w, h } = area;
     const out = document.createElement("canvas");
     out.width = w;
     out.height = h;
@@ -173,10 +184,13 @@ export const ImageAnnotator: React.FC<{
     if (!canvas || !base) return;
     setSaving(true);
     const out = document.createElement("canvas");
-    out.width = canvas.width;
-    out.height = canvas.height;
+    // Recorte marcado e não aplicado vale ao salvar: o que está escurecido na tela não pode ir para o relatório.
+    const area = pendingCrop() ?? { x: 0, y: 0, w: canvas.width, h: canvas.height };
+    out.width = area.w;
+    out.height = area.h;
     const ctx = out.getContext("2d");
     if (!ctx) return setSaving(false);
+    ctx.translate(-area.x, -area.y);
     ctx.drawImage(base, 0, 0);
     const scale = scaleOf(canvas);
     shapes.forEach((s) => drawShape(ctx, s, scale));
@@ -260,7 +274,7 @@ export const ImageAnnotator: React.FC<{
           />
         </div>
         <p className="text-xs text-muted-foreground">
-          Salvar substitui o print original do passo.
+          Salvar substitui o print original do passo{crop ? " e descarta o que está fora do recorte marcado" : ""}.
         </p>
       </div>
     </Modal>
