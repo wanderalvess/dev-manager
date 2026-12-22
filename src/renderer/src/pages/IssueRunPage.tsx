@@ -23,11 +23,12 @@ const STEPS: Record<IssueRunStage, React.FC<IssueRunStepProps>> = {
 interface IssueRunPageProps {
   isActive?: boolean;
   onOpenAzureSettings?: () => void;
+  onOpenTokenSettings?: () => void;
   settingsVersion?: number;
 }
 
 /** Fluxo guiado Issue → Versão → Casos → Execução → Envio. Fica montada ao trocar de aba, então guarda o fluxo aberto. */
-export const IssueRunPage: React.FC<IssueRunPageProps> = ({ isActive = true, onOpenAzureSettings, settingsVersion }) => {
+export const IssueRunPage: React.FC<IssueRunPageProps> = ({ isActive = true, onOpenAzureSettings, onOpenTokenSettings, settingsVersion }) => {
   const { run, setRun, list, busy, error, setError, create, open, remove, leave, next, back } = useIssueRun(isActive);
 
   const changeRun = (updated: IssueRun) => {
@@ -55,6 +56,7 @@ export const IssueRunPage: React.FC<IssueRunPageProps> = ({ isActive = true, onO
             onBack={run.stage === 'issue' ? undefined : back}
             onNext={next}
             onOpenAzureSettings={onOpenAzureSettings}
+            onOpenTokenSettings={onOpenTokenSettings}
             settingsVersion={settingsVersion}
           />
         </>

@@ -1,5 +1,6 @@
 import fs from 'fs';
 import type { ZephyrAttachmentReport } from '../../../shared/evidenceZephyrAttachments';
+import { describeHtmlPage, isHtmlResponse } from './zephyrHttp';
 import { CLIENT_FALLBACK_USER_AGENTS, isClientBlock } from './clientBlock';
 
 export interface ZephyrAttachmentFile {
@@ -82,6 +83,10 @@ export async function uploadZephyrAttachments(opts: {
         form.append('file', new Blob([new Uint8Array(data)], { type: 'image/png' }), item.name);
         const headers = { ...opts.headers, 'X-Atlassian-Token': 'no-check', ...(agents[agent] ? { 'User-Agent': agents[agent] } : {}) };
         const res = await opts.fetchImpl(opts.url, { method: 'POST', headers, body: form });
+        if (res.ok && isHtmlResponse(res)) {
+          fail(item.name, `${await describeHtmlPage(res)} O print não foi confirmado.`, true);
+          break;
+        }
         if (res.ok) {
           report.attached.push(item.name);
           state.streak = 0;

@@ -11,6 +11,11 @@ export const VersionStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onB
   const running = v.phase === 'running';
   const canSkip = !running && !v.saving && v.targetVersion !== null;
 
+  // "Já está instalada" encerra a etapa: grava e segue, senão o clique parece não fazer nada
+  const skip = async () => {
+    if (await v.skip()) onNext?.();
+  };
+
   return (
     <>
       <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-visible grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-5 px-8 py-5">
@@ -18,6 +23,7 @@ export const VersionStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onB
           <VersionList
             result={v.result}
             mentions={v.mentions}
+            others={v.others}
             loading={v.loading}
             pickedKey={v.pickedKey}
             disabled={running}
@@ -50,16 +56,17 @@ export const VersionStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onB
           <button
             type="button"
             disabled={!canSkip}
-            onClick={() => void v.skip()}
+            onClick={() => void skip()}
             title={v.targetVersion ? undefined : 'Escolha ou digite a versão que está instalada'}
             className="h-10 px-4 border border-border rounded-[10px] bg-card hover:bg-muted text-sm font-medium text-foreground cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Pular, já está instalada
           </button>
         }
+        hint={v.unsavedChoice && !running ? `Instale a ${v.targetVersion} ou use "Pular, já está instalada"` : undefined}
         nextLabel="Continuar para os casos"
         onNext={onNext}
-        nextDisabled={!run.version || running}
+        nextDisabled={!run.version || running || v.unsavedChoice}
       />
     </>
   );

@@ -1,18 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { IssueRunStepProps } from '../stepProps';
-import { StepFooter } from '../StepFooter';
+import { BTN, StepFooter } from '../StepFooter';
 import { CasesTable } from '../cases/CasesTable';
 import { CycleCard } from '../cases/CycleCard';
 import { ManualCases } from '../cases/ManualCases';
+import { OpenTokensButton } from '../../ui/OpenTokensButton';
 import { casesOutsideCycle, errorText, selectableKeys, selectedCases, startLabel, toggledSelection, withSelection } from '../../../utils/issueRunView';
 
 /** Etapa 3: escolher os casos do Zephyr, confirmar o ciclo e iniciar a execução. */
-export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack }) => {
+export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack, onOpenTokenSettings, settingsVersion }) => {
   const api = window.electronAPI;
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Falha na busca não é "nenhum caso vinculado"
+  const [loadFailed, setLoadFailed] = useState(false);
   const selected = selectedCases(run).length;
   const outside = casesOutsideCycle(run).length;
 
@@ -30,13 +33,19 @@ export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBac
     }
   };
 
-  const reload = () => call(async () => onRunChange(await api.issueRunLoadCases(run.id)));
+  const reload = async () => setLoadFailed(!(await call(async () => onRunChange(await api.issueRunLoadCases(run.id)))));
 
   useEffect(() => {
     if (run.cases.length === 0) void reload();
     // Só ao entrar: a lista vazia depois de carregar é um estado válido (a issue pode não ter caso vinculado).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run.id]);
+
+  // Voltou das Configurações com o token corrigido: refaz só a busca que tinha falhado
+  useEffect(() => {
+    if (loadFailed) void reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settingsVersion]);
 
   const select = async (keys: string[]) => {
     const before = run;
@@ -73,6 +82,9 @@ export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBac
           {error && (
             <div role="alert" className="px-3 py-2 rounded-lg border border-danger/40 bg-danger/10 text-sm text-danger whitespace-pre-wrap break-words">
               {error}
+              <div>
+                <OpenTokensButton message={error} onOpen={onOpenTokenSettings} />
+              </div>
             </div>
           )}
           {run.cases.length > 0 ? (
@@ -80,6 +92,13 @@ export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBac
           ) : busy ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground py-6">
               <Loader2 className="w-4 h-4 animate-spin" /> Buscando casos no Zephyr...
+            </div>
+          ) : loadFailed ? (
+            <div className="py-4 flex items-center gap-3 text-sm text-muted-foreground">
+              <p className="flex-1">Não deu para saber quais casos estão vinculados. Tente de novo ou informe as chaves abaixo.</p>
+              <button type="button" onClick={() => void reload()} className={BTN}>
+                Tentar de novo
+              </button>
             </div>
           ) : (
             <div className="py-6 text-sm text-muted-foreground">

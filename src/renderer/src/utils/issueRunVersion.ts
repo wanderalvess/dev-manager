@@ -68,6 +68,18 @@ export const hasBranches = (mentions: JiraVersionMention[]): boolean => mentions
 
 export const mentionKey = (m: JiraVersionMention): string => `${m.issueKey}|${m.version}|${m.routine ?? ''}`;
 
+/** A citação da versão gravada no fluxo; a mesma versão pode existir em duas rotinas. */
+export function findSavedMention(mentions: JiraVersionMention[], saved: IssueRunVersion | undefined): JiraVersionMention | undefined {
+  const same = mentions.filter((m) => m.version === saved?.version);
+  return same.find((m) => m.routine === saved?.routine) ?? same.find((m) => !m.routine || !saved?.routine);
+}
+
+/** Há uma versão gravada e a escolhida agora é outra: seguir usaria a antiga sem avisar. */
+export function differsFromSaved(saved: IssueRunVersion | undefined, target: string | null, routine: string | undefined): boolean {
+  if (!saved || !target) return false;
+  return saved.version !== target || Boolean(saved.routine && routine && saved.routine !== routine);
+}
+
 /** Versão que o fluxo guarda ao escolher uma citação. `routine` é a da citação ou a que o QA informou. */
 export function toRunVersion(m: JiraVersionMention, routine: string | undefined, installedAt?: string, skipped?: boolean): IssueRunVersion {
   const version: IssueRunVersion = { version: m.version, source: m.issueKey };

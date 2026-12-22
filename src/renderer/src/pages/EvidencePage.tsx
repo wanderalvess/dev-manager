@@ -21,11 +21,14 @@ import { StepCard } from '../components/evidence/StepCard';
 import { AFTER_CAPTURE_OPTIONS, type AfterCaptureMode } from '../utils/evidenceAfterCapture';
 import { QualityPageShell } from '../components/quality/page/QualityPageShell';
 import { requestConfirm } from '../components/ui/confirmService';
+import { OpenTokensButton } from '../components/ui/OpenTokensButton';
 import { useEvidence } from '../hooks/evidence/useEvidence';
 import { VideoRecordingControls } from '../components/evidence/VideoRecordingControls';
 
 interface EvidencePageProps {
   isActive?: boolean;
+  /** Abre Configurações › Integrações & Tokens. */
+  onOpenTokenSettings?: () => void;
 }
 
 const BTN =
@@ -68,7 +71,8 @@ const NewSessionForm: React.FC<{
   onImportIssueCases: (issueKey: string, caseKeys: string[], base: { tester?: string; environment?: string }) => Promise<unknown>;
   listProjects: () => Promise<GitProjectInfo[]>;
   devEnvironment: (projectPath?: string) => Promise<{ text: string }>;
-}> = ({ busy, lookupIssue, fetchZephyrCase, onCreate, fetchZephyrCycle, onImportCycle, fetchIssueCases, onImportIssueCases, listProjects, devEnvironment }) => {
+  onOpenTokenSettings?: () => void;
+}> = ({ busy, lookupIssue, fetchZephyrCase, onCreate, fetchZephyrCycle, onImportCycle, fetchIssueCases, onImportIssueCases, listProjects, devEnvironment, onOpenTokenSettings }) => {
   const [task, setTask] = useState('');
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<EvidenceKind>('qa');
@@ -200,6 +204,7 @@ const NewSessionForm: React.FC<{
         </button>
         </div>
         {jiraInfo && <p className={`text-xs ${jiraInfo.kind === 'error' ? 'text-danger' : 'text-muted-foreground'}`}>{jiraInfo.text}</p>}
+        {jiraInfo?.kind === 'error' && <OpenTokensButton message={jiraInfo.text} onOpen={onOpenTokenSettings} />}
         {issueCases.note && <p className="text-xs text-muted-foreground">{issueCases.note}</p>}
         {issueCases.found && !cycle && (
           <ZephyrIssueCases found={issueCases.found} selected={issueCases.selected} busy={busy} onChange={issueCases.setSelected} onCreate={() => void submitIssueCases()} />
@@ -309,7 +314,7 @@ const ReportMenu: React.FC<{ busy: boolean; onReport: (withPdf: boolean, layout:
   );
 };
 
-export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) => {
+export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true, onOpenTokenSettings }) => {
   const ev = useEvidence(isActive);
   const { session } = ev;
   const [replaySettingsOpen, setReplaySettingsOpen] = useState(false);
@@ -393,6 +398,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
             onImportIssueCases={(issueKey, cases, base) => ev.importZephyrIssueCases(issueKey, cases, base)}
             listProjects={ev.listGitProjects}
             devEnvironment={ev.devEnvironment}
+            onOpenTokenSettings={onOpenTokenSettings}
           />
           <div className={`${CARD} self-start`}>
             <div className="flex items-center justify-between mb-3">

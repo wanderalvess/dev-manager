@@ -84,7 +84,7 @@ describe('EvidenceService.fetchZephyrCaseSteps', () => {
 
   it('avisa quando o Zephyr não está configurado', async () => {
     settings = {} as Partial<AppSettings>;
-    await expect(make().fetchZephyrCaseSteps('DDWMISSI-T923')).rejects.toThrow(/Configurações > Tokens/);
+    await expect(make().fetchZephyrCaseSteps('DDWMISSI-T923')).rejects.toThrow(/Configurações › Integrações & Tokens/);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
@@ -215,6 +215,17 @@ describe('EvidenceService.publishZephyrExecution', () => {
     const body = JSON.parse(String(init.body));
     expect(body.status).toBe('Pass');
     expect(body.scriptResults.map((r: { status: string }) => r.status)).toEqual(['Pass', 'Pass']);
+  });
+
+  it('página da web como resposta do envio não conta como publicado nem é repetida', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fetchImpl = vi.fn(async () => new Response('<html><head><title>Login</title></head></html>', { status: 200, headers: { 'content-type': 'text/html' } }));
+    const svc = make();
+    const id = qaSession(svc, ['failed']);
+    await expect(svc.publishZephyrExecution(id, { cycleKey: 'DDWMISSI-C1', caseKey: 'DDWMISSI-T1612', confirmed: true })).rejects.toThrow(/não foi confirmado/);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(svc.get(id).zephyrPublished).toBeUndefined();
+    log.mockRestore();
   });
 
   it('traduz 404 para caso fora do ciclo', async () => {

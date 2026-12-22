@@ -21,7 +21,8 @@ export const TokensTab: React.FC<TokensTabProps> = ({ settings, setSettings, onG
         title="Jira"
         hint="Usado pela tela de início, Evidências (anexar ao Jira), tarefas do Git e indexação de Docs."
         urlPlaceholder="https://empresa.atlassian.net ou https://jira.empresa.com"
-        tokenHelp="Cloud: API token. Server/Data Center: Personal Access Token (seu perfil › Personal Access Tokens)."
+        tokenHelp="Cloud: API token. Server/Data Center: Personal Access Token (seu perfil › Personal Access Tokens). Serve também para o Zephyr."
+        jiraTokenLink
         value={creds?.jira}
         onChange={update('jira')}
       />
@@ -37,9 +38,16 @@ export const TokensTab: React.FC<TokensTabProps> = ({ settings, setSettings, onG
       <SharedCredentialCard
         id="field-tokens-zephyr"
         title="Zephyr"
-        hint="Zephyr Scale/Squad do módulo Qualidade. Fontes de Qualidade sem token próprio herdam este."
-        urlPlaceholder="https://api.zephyrscale.smartbear.com/v2"
-        tokenHelp="Token de API do Zephyr (ou o PAT do Jira Server, no Zephyr Squad)."
+        hint="Usado em Testar pela issue, Evidências e Qualidade. No Jira da empresa, basta o endereço do Jira: o Hub completa com /rest/atm/1.0."
+        urlPlaceholder="https://jira.empresa.com/rest/atm/1.0 ou https://api.zephyrscale.smartbear.com/v2"
+        tokenHelp={
+          <>
+            <strong className="text-foreground">No Jira da empresa é o mesmo token do Jira</strong> (seu perfil › Personal Access Tokens). Se ficar em branco ou for
+            recusado, o Hub usa o do Jira cadastrado acima, desde que seja o mesmo servidor. Zephyr na nuvem: use o token de API do Zephyr.
+          </>
+        }
+        jiraTokenLink
+        optionalToken={!!creds?.jira?.hasToken || !!creds?.jira?.token}
         value={creds?.zephyr}
         onChange={update('zephyr')}
       />
