@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ServiceStatus, GitProjectInfo } from '../../../../shared/types';
+import { runPageRefresh } from '../../utils/pageRefreshBus';
 
 // Após uma falha de rede (ex: backend indisponível), pausa novas tentativas dessa chamada por esse período
 // em vez de tentar de novo a cada poll — evita hammering do processo quando o servidor está fora do ar.
@@ -65,6 +66,16 @@ export function useAppShellData(activeTab: string) {
     }
   }, [fetchServices, fetchProjects]);
 
+  // Botão Recarregar do topo e Ctrl+K: além do geral, relê os dados da tela aberta.
+  const refreshScreen = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await Promise.all([refreshAll(), runPageRefresh(activeTab)]);
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [refreshAll, activeTab]);
+
   const handleSettingsSaved = useCallback(() => {
     refreshAll();
     setSettingsVersion((prev) => prev + 1);
@@ -90,7 +101,7 @@ export function useAppShellData(activeTab: string) {
     isRefreshing,
     fetchServices,
     fetchProjects,
-    refreshAll,
+    refreshScreen,
     handleSettingsSaved
   };
 }

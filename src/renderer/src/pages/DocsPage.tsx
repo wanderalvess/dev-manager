@@ -14,6 +14,7 @@ import { DocsCoveragePanel } from '../components/docs/DocsCoveragePanel';
 import { DocsGeneratePanel } from '../components/docs/DocsGeneratePanel';
 import { DocsTdnPanel } from '../components/docs/DocsTdnPanel';
 import { KbDivergencePanel } from '../components/docs/KbDivergencePanel';
+import { DocsLibraryHeader } from '../components/docs/DocsLibraryHeader';
 import { DocsSearchBar } from '../components/docs/DocsSearchBar';
 import { DocsEmptyIndex } from '../components/docs/DocsEmptyIndex';
 import { DocsSearchResults } from '../components/docs/DocsSearchResults';
@@ -21,6 +22,7 @@ import { DocsModelHelpModal } from '../components/docs/modals/DocsModelHelpModal
 import { DocsSyncModal } from '../components/docs/modals/DocsSyncModal';
 import { useKbChat, type ChatScope } from '../hooks/docs/useKbChat';
 import { useTdnDoc, type TdnDocRequest } from '../hooks/docs/useTdnDoc';
+import { usePageRefresh } from '../hooks/app/usePageRefresh';
 import { useDocsIndex } from '../hooks/docs/useDocsIndex';
 import { useDocsSettings } from '../hooks/docs/useDocsSettings';
 import { useDocsSync } from '../hooks/docs/useDocsSync';
@@ -77,6 +79,12 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
 
   const { status } = index;
   const hasIndex = !!status && status.totalChunks > 0;
+  // Sem índice, a primeira indexação (que baixa o modelo) continua sendo um pedido explícito. Não espera
+  // terminar: pode demorar, e o botão do topo ficaria preso; a própria tela mostra o andamento.
+  usePageRefresh('docs', () => {
+    if (hasIndex) void index.handleReindex();
+    else return Promise.all([loadStatus(), loadDocSettings()]);
+  });
   const filteredFiles = filterDocFiles(status?.files || [], search.sourceFilter, fileFilter);
   const openModelHelp = () => setShowModelHelp(true);
 
@@ -88,13 +96,13 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
 
   const libraryView = (
     <div className="flex-1 min-h-0 flex flex-col gap-3">
-      <div className="shrink-0 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground">Biblioteca</h1>
-          <p className="text-xs text-muted-foreground">Todos os seus documentos, de todas as fontes, em um lugar só.</p>
-        </div>
-        {index.isIndexing && <span className="text-2xs text-muted-foreground">Indexando… {index.progress ? `${index.progress.current}/${index.progress.total}` : ''}</span>}
-      </div>
+      <DocsLibraryHeader
+        hasIndex={hasIndex}
+        lastIndexedAt={status?.lastIndexedAt}
+        isIndexing={index.isIndexing}
+        progress={index.progress}
+        onRefresh={index.handleReindex}
+      />
 
       {index.indexError && (
         <div className="shrink-0 p-3 rounded-xl bg-destructive/10 text-foreground text-xs">

@@ -9,6 +9,7 @@ import type { DetailTab } from '../components/apm/apmTypes';
 import type { TraceSpan } from '../../../shared/types';
 import { DEFAULT_APM_OTLP_PORT } from '../../../shared/types';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
+import { usePageRefresh } from '../hooks/app/usePageRefresh';
 import { useApmReceiverSettings } from '../hooks/apm/useApmReceiverSettings';
 import { useApmTraceController } from '../hooks/apm/useApmTraceController';
 import {
@@ -50,6 +51,7 @@ export const ApmPage: React.FC<ApmPageProps> = ({ isActive = true, onNavigateToD
     isActive,
     filters: { limit, selectedService, searchText, preset: activePreset, sortOrder }
   });
+  usePageRefresh('apm', controller.refreshData);
   const settings = useApmReceiverSettings({ isActive, onRefresh: controller.refreshData });
   const {
     overview, rawTraces, selectedTraceId, traceDetails, selectedSpanId, setSelectedSpanId,

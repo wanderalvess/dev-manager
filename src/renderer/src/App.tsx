@@ -69,7 +69,7 @@ export const App: React.FC = () => {
         activeTab={activeTab}
         setActiveTab={navigate}
         navGroups={modules.navGroups}
-        onRefreshAll={data.refreshAll}
+        onRefreshAll={data.refreshScreen}
         isRefreshing={data.isRefreshing}
         onOpenQuickLauncher={() => setIsQuickLauncherOpen(true)}
         onOpenWhatsNew={onboarding.handleOpenWhatsNew}
@@ -83,7 +83,7 @@ export const App: React.FC = () => {
         onNavigate={navigate}
         disabledModules={modules.disabledModules}
         projects={data.projects}
-        onRefreshAll={data.refreshAll}
+        onRefreshAll={data.refreshScreen}
       />
 
       {/* Conteúdo da Aba Ativa + Painel Lateral do Console Karaf */}

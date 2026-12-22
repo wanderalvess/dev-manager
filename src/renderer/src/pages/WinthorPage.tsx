@@ -11,6 +11,7 @@ import { WinthorGuide } from '../components/winthor/WinthorGuide';
 import { computeWinthorGuide, type GuideActionId } from '../utils/winthorGuide';
 import { onInfrFirstStepsRequested, takePendingInfrFirstSteps } from '../utils/infrDeepLink';
 import { ContainerTopologyBus } from '../components/containers/topology/ContainerTopologyBus';
+import { usePageRefresh } from '../hooks/app/usePageRefresh';
 import { useDockerData } from '../hooks/containers/useDockerData';
 import { useContainerErrors } from '../hooks/containers/useContainerErrors';
 import { useWslDistroControls } from '../hooks/containers/useWslDistroControls';
@@ -55,6 +56,8 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
   const containersSignature = useMemo(() => data.containers.map((c) => `${c.names}:${c.state}`).join('|'), [data.containers]);
   const activeEnv = useActiveEnvironment(data.selectedDistro || data.daemonStatus?.wslDistro || undefined, containersSignature);
   const local = useLocalWinthor(isActive);
+  const refreshData = local.selected ? local.refresh : data.loadDockerData;
+  usePageRefresh('winthor', refreshData);
   const localActions = useLocalWinthorActions(local);
   const [localAssistantOpen, setLocalAssistantOpen] = useState(false);
   // O assistente do ambiente escolhido: a conferência do Windows (Local) ou o dos containers
@@ -123,7 +126,7 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
         onOpenSnapshotsModal={snapshots.openSnapshotsModal}
         onOpenInfrModal={openAssistant}
         isLoading={local.selected ? local.loading : data.isLoading}
-        onRefreshData={local.selected ? local.refresh : data.loadDockerData}
+        onRefreshData={refreshData}
         onOpenTour={tour.open}
         copyWslIp={wsl.copyWslIp}
         wslIpFeedback={wsl.wslIpFeedback}
