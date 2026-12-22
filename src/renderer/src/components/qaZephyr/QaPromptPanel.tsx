@@ -3,7 +3,7 @@ import { Check, Copy, Send } from 'lucide-react';
 import { QA_PROMPT_LABELS, buildQaPrompt, missingQaPromptFields, type QaPromptKind } from '../../../../shared/qaPrompts';
 import type { McpServerView } from '../../../../shared/mcpHub';
 import { COPILOT_CLI_USAGE_WARNING } from '../../../../shared/types';
-import { BTN_PRIMARY, BTN_SECONDARY, CHIP, errorText, INPUT, LABEL, TEXTAREA } from './styles';
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP, errorText, INPUT, LABEL, TEXTAREA } from './styles';
 
 const KINDS: QaPromptKind[] = ['bug', 'casos', 'automacao', 'fim-a-fim'];
 
@@ -74,8 +74,6 @@ export const QaPromptPanel: React.FC<{ isActive?: boolean }> = ({ isActive = tru
     }
   };
 
-  const mcpCount = servers ? servers.length : null;
-
   const prompt = useMemo(() => buildQaPrompt(kind, { issue, developer, description, cycle }), [kind, issue, developer, description, cycle]);
 
   const missing = missingQaPromptFields(kind, { issue, developer, description, cycle });
@@ -88,104 +86,98 @@ export const QaPromptPanel: React.FC<{ isActive?: boolean }> = ({ isActive = tru
   };
 
   return (
-    <div className="space-y-5">
-      <div>
-        <p className="text-sm text-muted-foreground">
-          Monte o prompt e cole no Copilot do VS Code. Os campos entre {'{ }'} são os que faltam preencher.
-        </p>
-        {mcpCount !== null && (
-          <p className="text-xs text-muted-foreground mt-1">
-            {mcpCount > 0
-              ? `${mcpCount} servidor(es) MCP cadastrado(s) em Configurações › Integrações & Tokens.`
-              : 'Nenhum servidor MCP cadastrado. Importe o mcp.json em Configurações › Integrações & Tokens.'}
-          </p>
-        )}
-      </div>
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:h-full lg:min-h-0">
+      <section aria-label="Dados do prompt" className={`${CARD} flex flex-col lg:min-h-0 lg:overflow-y-auto`}>
+        <p className="text-sm text-muted-foreground">Preencha os dados. Os campos entre {'{ }'} no prompt são os que faltam.</p>
 
-      <div className="flex flex-wrap gap-2">
-        {KINDS.map((k) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setKind(k)}
-            className={`${CHIP} ${kind === k ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground'}`}
-          >
-            {QA_PROMPT_LABELS[k]}
-          </button>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1">
-          <div className={LABEL}>Issue (URL ou chave)</div>
-          <input className={INPUT} placeholder="https://jira.exemplo.com/browse/PROJ-1234" value={issue} onChange={(e) => setIssue(e.target.value)} />
+        <div className="flex flex-wrap gap-2">
+          {KINDS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setKind(k)}
+              className={`${CHIP} ${kind === k ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground'}`}
+            >
+              {QA_PROMPT_LABELS[k]}
+            </button>
+          ))}
         </div>
-        {kind === 'bug' && (
+
+        <div className="flex-1 flex flex-col gap-3">
           <div className="space-y-1">
-            <div className={LABEL}>Responsável</div>
-            <input className={INPUT} placeholder="nome.sobrenome" value={developer} onChange={(e) => setDeveloper(e.target.value)} />
+            <div className={LABEL}>Issue (URL ou chave)</div>
+            <input className={INPUT} placeholder="https://jira.exemplo.com/browse/PROJ-1234" value={issue} onChange={(e) => setIssue(e.target.value)} />
           </div>
-        )}
-        {kind === 'automacao' && (
-          <div className="space-y-1 col-span-2">
-            <div className={LABEL}>Ciclo de teste (URL)</div>
-            <input className={INPUT} placeholder="https://jira.exemplo.com/secure/Tests.jspa#/testPlayer/PROJ-1234" value={cycle} onChange={(e) => setCycle(e.target.value)} />
-          </div>
-        )}
-        {(kind === 'bug' || kind === 'fim-a-fim') && (
-          <div className="space-y-1 col-span-2">
-            <div className={LABEL}>{kind === 'bug' ? 'Bugs em linguagem natural' : 'Funcionalidade para o fim a fim'}</div>
-            <textarea className={TEXTAREA} rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
-          </div>
-        )}
-      </div>
-
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <div className={LABEL}>Prompt</div>
-          <button type="button" onClick={() => void copy()} className={BTN_PRIMARY}>
-            {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} {copied ? 'Copiado' : 'Copiar prompt'}
-          </button>
+          {kind === 'bug' && (
+            <div className="space-y-1">
+              <div className={LABEL}>Responsável</div>
+              <input className={INPUT} placeholder="nome.sobrenome" value={developer} onChange={(e) => setDeveloper(e.target.value)} />
+            </div>
+          )}
+          {kind === 'automacao' && (
+            <div className="space-y-1">
+              <div className={LABEL}>Ciclo de teste (URL)</div>
+              <input className={INPUT} placeholder="https://jira.exemplo.com/secure/Tests.jspa#/testPlayer/PROJ-1234" value={cycle} onChange={(e) => setCycle(e.target.value)} />
+            </div>
+          )}
+          {(kind === 'bug' || kind === 'fim-a-fim') && (
+            <div className="flex-1 flex flex-col gap-1">
+              <div className={LABEL}>{kind === 'bug' ? 'Bugs em linguagem natural' : 'Funcionalidade para o fim a fim'}</div>
+              <textarea className={`${TEXTAREA} flex-1 min-h-40`} value={description} onChange={(e) => setDescription(e.target.value)} />
+            </div>
+          )}
         </div>
-        <pre className="whitespace-pre-wrap break-words rounded-[10px] border border-border bg-muted/40 p-4 text-sm text-foreground font-mono">{prompt}</pre>
-      </div>
 
-      <div className="space-y-3 rounded-[14px] border border-border bg-card p-4">
-        <div className={LABEL}>Enviar pelo MCP (o Copilot executa o prompt com as tools escolhidas)</div>
-        {servers && servers.length > 0 ? (
-          <div className="flex flex-wrap gap-2">
-            {servers.map((s) => (
-              <label key={s.id} className={`${CHIP} flex items-center gap-2 cursor-pointer ${selected.has(s.id) ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-card text-muted-foreground'}`}>
-                <input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} />
-                {s.name}
-              </label>
-            ))}
+      </section>
+
+      <div className="flex flex-col gap-4 lg:min-h-0">
+        <section aria-label="Prompt" className={`${CARD} flex flex-col lg:flex-1 lg:min-h-0`}>
+          <div className="flex items-center justify-between">
+            <div className={LABEL}>Prompt</div>
+            <button type="button" onClick={() => void copy()} className={BTN_PRIMARY}>
+              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} {copied ? 'Copiado' : 'Copiar prompt'}
+            </button>
           </div>
-        ) : serversError ? (
-          <p className="text-sm text-danger" role="alert">Não consegui ler os servidores MCP: {serversError}</p>
-        ) : (
-          <p className="text-sm text-muted-foreground">Sem servidor MCP para usar. Importe o mcp.json em Configurações › Integrações & Tokens.</p>
-        )}
-        <p className="text-xs text-warning">{COPILOT_CLI_USAGE_WARNING}</p>
-        <p className="text-xs text-muted-foreground">
-          Zephyr: criar casos e ciclos pede confirmação manual, e no envio automático ela é recusada. Para esses, use a aba "Publicar no Zephyr" ou o Copilot do VS Code.
-        </p>
-        <div className="flex items-center gap-3">
-          <button type="button" className={BTN_PRIMARY} disabled={sending || !!blocker} title={blocker || undefined} onClick={() => void send()}>
-            <Send className="w-3.5 h-3.5" /> {sending ? 'Enviando…' : 'Enviar pelo MCP'}
-          </button>
-          <button type="button" className={BTN_SECONDARY} disabled={sending || !!blocker} title={blocker || undefined} onClick={() => void openInteractive()}>
-            Abrir no Copilot interativo
-          </button>
-          {sending && <span className="text-xs text-muted-foreground">Pode levar alguns minutos.</span>}
-          {!sending && blocker && !!servers?.length && <span className="text-xs text-muted-foreground">{blocker}</span>}
-        </div>
-        {result && (
-          <div className="space-y-1.5">
-            <div className={LABEL}>{result.ok ? 'Resposta do Copilot' : 'Não foi possível enviar'}</div>
-            <pre className={`whitespace-pre-wrap break-words rounded-[10px] border p-4 text-sm font-mono ${result.ok ? 'border-border bg-muted/40 text-foreground' : 'border-danger/40 bg-danger/10 text-danger'}`}>{result.text}</pre>
+          <pre className="lg:flex-1 min-h-24 overflow-y-auto whitespace-pre-wrap break-words rounded-[10px] border border-border bg-muted/40 p-4 text-sm text-foreground font-mono">{prompt}</pre>
+        </section>
+
+        <section aria-label="Enviar pelo MCP" className={`${CARD} shrink-0 lg:max-h-[60%] lg:overflow-y-auto`}>
+          <div className={LABEL}>Enviar pelo MCP (o Copilot executa o prompt com as tools escolhidas)</div>
+          {servers && servers.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {servers.map((s) => (
+                <label key={s.id} className={`${CHIP} flex items-center gap-2 cursor-pointer ${selected.has(s.id) ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-card text-muted-foreground'}`}>
+                  <input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} />
+                  {s.name}
+                </label>
+              ))}
+            </div>
+          ) : serversError ? (
+            <p className="text-sm text-danger" role="alert">Não consegui ler os servidores MCP: {serversError}</p>
+          ) : (
+            <p className="text-sm text-muted-foreground">Sem servidor MCP para usar. Importe o mcp.json em Configurações › Integrações & Tokens.</p>
+          )}
+          <p className="text-xs text-warning">{COPILOT_CLI_USAGE_WARNING}</p>
+          <p className="text-xs text-muted-foreground">
+            Zephyr: criar casos e ciclos pede confirmação manual, e no envio automático ela é recusada. Para esses, use a aba "Publicar no Zephyr" ou o Copilot do VS Code.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className={BTN_PRIMARY} disabled={sending || !!blocker} title={blocker || undefined} onClick={() => void send()}>
+              <Send className="w-3.5 h-3.5" /> {sending ? 'Enviando…' : 'Enviar pelo MCP'}
+            </button>
+            <button type="button" className={BTN_SECONDARY} disabled={sending || !!blocker} title={blocker || undefined} onClick={() => void openInteractive()}>
+              Abrir no Copilot interativo
+            </button>
+            {sending && <span className="text-xs text-muted-foreground">Pode levar alguns minutos.</span>}
+            {!sending && blocker && !!servers?.length && <span className="text-xs text-muted-foreground">{blocker}</span>}
           </div>
-        )}
+          {result && (
+            <div className="space-y-1.5">
+              <div className={LABEL}>{result.ok ? 'Resposta do Copilot' : 'Não foi possível enviar'}</div>
+              <pre className={`whitespace-pre-wrap break-words rounded-[10px] border p-4 text-sm font-mono ${result.ok ? 'border-border bg-muted/40 text-foreground' : 'border-danger/40 bg-danger/10 text-danger'}`}>{result.text}</pre>
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

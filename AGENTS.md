@@ -397,6 +397,12 @@ Além de ser servidor MCP, o Hub é **cliente** dos servidores cadastrados em In
   - Não introduzir elementos ou componentes com estilos desconexos ("AI slop", botões fora do padrão, fontes não mono onde se espera mono, ou quebras de alinhamento).
   - Manter consistência nos ícones (`lucide-react`), densidade de dados, estados de loading, tooltips e feedback sonoro/visual (toasts).
 
+### Largura das páginas
+
+Página ocupa a janela inteira: nada de `max-w-*xl mx-auto` na raiz. Use [PageHeader](src/renderer/src/components/ui/PageHeader.tsx), raiz
+`h-full w-full flex flex-col px-4 py-3 md:px-5 md:py-4` e o conteúdo em colunas com rolagem própria a partir de `lg`. Limite de largura
+só em texto corrido (guias, parágrafos). Confira a tela em cerca de 1660x930 e em 1024x768.
+
 ### Diálogos e feedback
 
 Não use `window.confirm`/`alert`. Confirmar uma ação é `await requestConfirm({ title, message, tone })`
