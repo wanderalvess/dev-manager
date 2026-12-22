@@ -15,7 +15,7 @@ Cada pergunta tem um lugar só. Se a mesma informação estiver em dois, vale o 
 | Por que escolhemos este caminho e não outro? | **Decisão** em [docs/decisions/](decisions/README.md) | Permanente; só é substituída |
 | Quais regras valem para todo o código? | [AGENTS.md](../AGENTS.md) | Sempre atual |
 | Quem responde por cada parte? | [docs/MODULOS.md](MODULOS.md) | Sempre atual |
-| O que mudou para o usuário? | [CHANGELOG.md](../CHANGELOG.md) | Permanente |
+| O que mudou para o usuário? | [changelog/](../changelog/README.md) até a release; depois, [CHANGELOG.md](../CHANGELOG.md) | Permanente |
 
 - **Plano de execução não é documento próprio.** As etapas ficam na seção "Entregas" da spec ou na issue. Não crie
   `docs/plano-*.md`, `docs/proposta-*.md` nem itens novos no `TODO.md`.
@@ -85,7 +85,7 @@ Medido nos últimos 60 PRs mesclados até 2026-12-22. São os pontos de conflito
 
 | Arquivo | PRs | Regra |
 | :--- | :--- | :--- |
-| `CHANGELOG.md` | 54 | Só em `[Não lançado]`, um item por mudança. No conflito, **mantenha os dois lados** e confira se o seu item não foi parar numa versão já lançada |
+| `CHANGELOG.md` | 54 | Não edite: crie um arquivo em [changelog/](../changelog/README.md). Só o PR de release altera o `CHANGELOG.md` |
 | `helpData.tsx` | 33 | Texto de módulo vai no card em `components/help/modules/`; FAQ, em `components/help/faq/` |
 | `src/mcp/index.ts` | 30 | Tool nova nasce em `src/mcp/tools/<assunto>Tools.ts`; aqui, só o registro |
 | `package.json` e lock | 28 | Versão só no PR de release. No conflito do lock, aceite o da `main` e refaça a instalação da dependência |
@@ -116,7 +116,7 @@ Medido nos últimos 60 PRs mesclados até 2026-12-22. São os pontos de conflito
 
 Boa parte do Hub fala com sistemas que o CI não tem (WinThor, Azure, Zephyr, Terminal Server).
 
-**Pronto para o merge:** critérios de aceite atendidos, CI verde, Ajuda e CHANGELOG atualizados.
+**Pronto para o merge:** critérios de aceite atendidos, CI verde, Ajuda atualizada e novidade em `changelog/`.
 
 **Validado:** alguém usou contra o sistema real. Quando isso não aconteceu antes do merge:
 

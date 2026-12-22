@@ -26,7 +26,7 @@
 - [ ] Entrada de caminho, comando ou URL validada com os utilitários de `src/main/utils`
 - [ ] Segredo novo coberto pela criptografia do `config.json`; tool MCP nova classificada em `toolSafety.ts`
 - [ ] Central de Ajuda atualizada (funcionalidade visível ao usuário)
-- [ ] Entrada em `## [Não lançado]` no CHANGELOG, escrita para o usuário
+- [ ] Novidade em `changelog/<assunto>.md`, escrita para o usuário (se ele percebe a mudança)
 - [ ] `docs/MCP_TOOLS.md` atualizado (se mexeu em tool MCP)
 - [ ] Sem URL interna, credencial ou dado real (o repositório é público)
 - [ ] Se mexeu em empacotamento, módulos nativos ou `scripts/`: rodei `npm run pack`
