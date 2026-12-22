@@ -1,5 +1,5 @@
 import path from 'path';
-import { getSharedCredential } from '../../../shared/integrationCredentials';
+import { resolveZephyrAccess } from '../../../shared/zephyrAccess';
 import { buildZephyrExecutionBody } from '../../../shared/evidenceZephyrResult';
 import { buildZephyrAttachmentPlan, type ZephyrAttachmentReport, type ZephyrPublishResult } from '../../../shared/evidenceZephyrAttachments';
 import { htmlToPlainText, zephyrDcStepsToCaseSteps, CYCLE_CASES_MAX, type ZephyrCaseImport, type ZephyrCycleImport, type ZephyrDcTestStep } from '../../../shared/evidenceCaseSteps';
@@ -8,22 +8,26 @@ import { parseZephyrIssueCases, parseZephyrResultId, type ZephyrIssueCases } fro
 import type { EvidenceSessionStore } from './sessionStore';
 import type { EvidenceServiceDeps } from './dependencies';
 import { isSafeUrl } from '../../utils/security';
+import { describeHtmlPage, getZephyr, isHtmlResponse, readZephyrJson } from './zephyrHttp';
 import { uploadZephyrAttachments, type ZephyrAttachmentFile } from './zephyrAttachments';
 
-const NOT_CONFIGURED = 'Zephyr não configurado. Preencha a URL e o token em Configurações > Tokens.';
+const NOT_CONFIGURED = 'Zephyr não configurado. Preencha a URL e o token em Configurações › Integrações & Tokens (no Jira da empresa, é o mesmo token do Jira).';
 
 export class EvidenceZephyrService {
+  /** Token aceito por último: evita repetir a recusa do primeiro em toda chamada. */
+  private acceptedToken = '';
+
   constructor(private readonly sessions: EvidenceSessionStore, private readonly deps: EvidenceServiceDeps) {}
 
   async fetchZephyrCaseSteps(caseKey: string): Promise<ZephyrCaseImport> {
     const key = caseKey.trim().toUpperCase();
     if (!/^[A-Z][A-Z0-9_]*-T\d+$/.test(key)) throw new Error('Chave de caso inválida. Use o formato PROJETO-T123.');
     const res = await this.get(`/testcase/${encodeURIComponent(key)}`);
-    if (res.status === 401) throw new Error('O Zephyr recusou o token (HTTP 401). Atualize o token em Configurações > Tokens.');
+    if (res.status === 401) throw new Error('O Zephyr recusou o token (HTTP 401). Atualize o token em Configurações › Integrações & Tokens.');
     if (res.status === 403) throw new Error(`Sem permissão para ler o caso ${key} no Zephyr (HTTP 403).`);
     if (res.status === 404) throw new Error(`Caso ${key} não encontrado no Zephyr.`);
     if (!res.ok) throw new Error(`O Zephyr respondeu HTTP ${res.status} ao buscar ${key}.`);
-    const body = (await res.json()) as { name?: unknown; objective?: unknown; precondition?: unknown; testScript?: { steps?: ZephyrDcTestStep[] } };
+    const body = (await readZephyrJson(res)) as { name?: unknown; objective?: unknown; precondition?: unknown; testScript?: { steps?: ZephyrDcTestStep[] } };
     const steps = zephyrDcStepsToCaseSteps(Array.isArray(body.testScript?.steps) ? body.testScript.steps : []);
     if (steps.length === 0) throw new Error(`O caso ${key} não tem passos cadastrados no Zephyr.`);
     const plain = (v: unknown) => (typeof v === 'string' ? htmlToPlainText(v).slice(0, 4000) || undefined : undefined);
@@ -35,11 +39,11 @@ export class EvidenceZephyrService {
     const key = cycleKey.trim().toUpperCase();
     if (!/^[A-Z][A-Z0-9_]*-C\d+$/.test(key)) throw new Error('Chave de ciclo inválida. Use o formato PROJETO-C123.');
     const res = await this.get(`/testrun/${encodeURIComponent(key)}`);
-    if (res.status === 401) throw new Error('O Zephyr recusou o token (HTTP 401). Atualize o token em Configurações > Tokens.');
+    if (res.status === 401) throw new Error('O Zephyr recusou o token (HTTP 401). Atualize o token em Configurações › Integrações & Tokens.');
     if (res.status === 403) throw new Error(`Sem permissão para ler o ciclo ${key} no Zephyr (HTTP 403).`);
     if (res.status === 404) throw new Error(`Ciclo ${key} não encontrado no Zephyr.`);
     if (!res.ok) throw new Error(`O Zephyr respondeu HTTP ${res.status} ao buscar ${key}.`);
-    const body = (await res.json()) as { name?: unknown; items?: { testCaseKey?: unknown }[] };
+    const body = (await readZephyrJson(res)) as { name?: unknown; items?: { testCaseKey?: unknown }[] };
     const caseKeys: string[] = [];
     for (const item of Array.isArray(body.items) ? body.items : []) {
       const k = typeof item?.testCaseKey === 'string' ? item.testCaseKey.trim().toUpperCase() : '';
@@ -55,26 +59,28 @@ export class EvidenceZephyrService {
     const key = normalizeJiraKey(issueKey);
     if (!key || zephyrKeyKind(key)) throw new Error('Informe a chave da issue do Jira (ex.: WIN-1234), não a de um caso ou ciclo do Zephyr.');
     const res = await this.get(`/issuelink/${encodeURIComponent(key)}/testcases`);
-    if (res.status === 401) throw new Error('O Zephyr recusou o token (HTTP 401). Atualize o token em Configurações > Tokens.');
+    if (res.status === 401) throw new Error('O Zephyr recusou o token (HTTP 401). Atualize o token em Configurações › Integrações & Tokens.');
     if (res.status === 403) throw new Error(`Sem permissão para ler os casos da issue ${key} no Zephyr (HTTP 403).`);
     if (res.status === 404) throw new Error(`O Zephyr não achou a issue ${key} ou esta versão dele não tem a busca de casos por issue (HTTP 404).`);
     if (!res.ok) throw new Error(`O Zephyr respondeu HTTP ${res.status} ao buscar os casos da issue ${key}.`);
-    return { issueKey: key, cases: parseZephyrIssueCases(await res.json()) };
+    return { issueKey: key, cases: parseZephyrIssueCases(await readZephyrJson(res)) };
   }
 
   /** Credencial compartilhada e cabeçalhos de navegador: o Jira da TOTVS fica atrás de Cloudflare (bloqueia User-Agent de script) e exige Origin/Referer da própria instância. */
-  private request(): { base: string; headers: Record<string, string> } {
-    const cred = getSharedCredential(this.deps.getSettings(), 'zephyr');
-    if (!cred) throw new Error(NOT_CONFIGURED);
-    const base = cred.baseUrl.trim().replace(/\/+$/, '');
+  private request(): { base: string; headers: Record<string, string>; fetchImpl: typeof fetch } {
+    const access = resolveZephyrAccess(this.deps.getSettings());
+    if (!access) throw new Error(NOT_CONFIGURED);
+    const { base, tokens } = access;
     // O token e os prints vão para esta URL: recusa o que não é http(s) ou aponta para metadados de nuvem.
-    if (!isSafeUrl(base)) throw new Error('A URL do Zephyr não é válida. Confira em Configurações > Tokens.');
+    if (!isSafeUrl(base)) throw new Error('A URL do Zephyr não é válida. Confira em Configurações › Integrações & Tokens.');
     const origin = new URL(base).origin;
+    const ordered = [...tokens].sort((a, b) => Number(b === this.acceptedToken) - Number(a === this.acceptedToken));
     return {
       base,
+      fetchImpl: this.withTokens(ordered),
       headers: {
         Accept: 'application/json',
-        Authorization: `Bearer ${cred.token.trim()}`,
+        Authorization: `Bearer ${ordered[0]}`,
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
         Origin: origin,
         Referer: `${origin}/`
@@ -82,9 +88,23 @@ export class EvidenceZephyrService {
     };
   }
 
+  /** Repete com o token seguinte quando o Zephyr recusa o primeiro. Com HTTP 401 nada foi gravado, então vale também para envios. */
+  private withTokens(tokens: string[]): typeof fetch {
+    return (async (url: string, init: RequestInit = {}) => {
+      let res!: Response;
+      for (const token of tokens) {
+        res = await this.deps.fetchImpl(url, { ...init, headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${token}` } });
+        if (res.status === 401) continue;
+        this.acceptedToken = token;
+        break;
+      }
+      return res;
+    }) as typeof fetch;
+  }
+
   private get(endpoint: string): Promise<Response> {
-    const { base, headers } = this.request();
-    return this.deps.fetchImpl(`${base}${endpoint}`, { headers });
+    const { base, headers, fetchImpl } = this.request();
+    return getZephyr(fetchImpl, `${base}${endpoint}`, headers);
   }
 
   /** Prints do plano com o caminho no disco; quem lê o arquivo é o envio, um por vez. */
@@ -109,8 +129,8 @@ export class EvidenceZephyrService {
     const all = !wanted || wanted.includes(undefined);
     const files = this.printsOf(id).filter((p) => all || wanted.includes(stepOf(p.name)));
     if (files.length === 0) return { attached: [], failed: [] };
-    const { base, headers } = this.request();
-    return uploadZephyrAttachments({ fetchImpl: this.deps.fetchImpl, url: `${base}/testresult/${input.resultId}/attachments`, headers, files });
+    const { base, headers, fetchImpl } = this.request();
+    return uploadZephyrAttachments({ fetchImpl, url: `${base}/testresult/${input.resultId}/attachments`, headers, files });
   }
 
   /** Reenvia os prints que faltaram na última publicação, no mesmo resultado, sem criar outro. */
@@ -163,17 +183,19 @@ export class EvidenceZephyrService {
     if (!/^[A-Z][A-Z0-9_]*-C\d+$/.test(cycleKey)) throw new Error('Chave de ciclo inválida. Use o formato PROJETO-C123.');
     if (!/^[A-Z][A-Z0-9_]*-T\d+$/.test(caseKey)) throw new Error('Chave de caso inválida. Use o formato PROJETO-T123.');
     const body = buildZephyrExecutionBody(session.steps);
-    const { base, headers } = this.request();
-    const res = await this.deps.fetchImpl(`${base}/testrun/${encodeURIComponent(cycleKey)}/testcase/${encodeURIComponent(caseKey)}/testresult`, {
+    const { base, headers, fetchImpl } = this.request();
+    const res = await fetchImpl(`${base}/testrun/${encodeURIComponent(cycleKey)}/testcase/${encodeURIComponent(caseKey)}/testresult`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
-    if (res.status === 401) throw new Error('O Zephyr recusou o token (HTTP 401). Atualize o token em Configurações > Tokens.');
+    if (res.status === 401) throw new Error('O Zephyr recusou o token (HTTP 401). Atualize o token em Configurações › Integrações & Tokens.');
     if (res.status === 403) throw new Error(`Sem permissão para registrar resultado em ${cycleKey} (HTTP 403).`);
     if (res.status === 404) throw new Error(`Ciclo ${cycleKey} ou caso ${caseKey} não encontrado, ou o caso não está no ciclo (HTTP 404).`);
     if (res.status === 400 || res.status === 422) throw new Error(`O Zephyr recusou o resultado (HTTP ${res.status}). Confira o status (${body.status}), o ciclo e se o caso está nele.`);
     if (!res.ok) throw new Error(`O Zephyr respondeu HTTP ${res.status} ao publicar o resultado.`);
+    // Página de login ou de bloqueio também vem como sucesso: não é prova de que o resultado foi gravado
+    if (isHtmlResponse(res)) throw new Error(`${await describeHtmlPage(res)} O resultado de ${caseKey} não foi confirmado: confira o ciclo ${cycleKey} no Zephyr antes de enviar de novo.`);
     const resultId = parseZephyrResultId(await res.json().catch(() => null));
     const result: ZephyrPublishResult = { status: body.status, cycleKey, caseKey, ...(resultId ? { resultId } : {}), planned: 0, attachments: { attached: [], failed: [] } };
     if (input.attachPrints === false) return result;
@@ -188,7 +210,7 @@ export class EvidenceZephyrService {
         result.attachments.failed.push(...prints.map((p) => ({ name: p.name, error })));
         return result;
       }
-      result.attachments = await uploadZephyrAttachments({ fetchImpl: this.deps.fetchImpl, url: `${base}/testresult/${resultId}/attachments`, headers, files: prints });
+      result.attachments = await uploadZephyrAttachments({ fetchImpl, url: `${base}/testresult/${resultId}/attachments`, headers, files: prints });
     } catch (err) {
       result.planned = Math.max(result.planned, 1);
       result.attachments.failed.push({ name: 'prints', error: `Não consegui preparar os prints: ${err instanceof Error ? err.message : String(err)}` });

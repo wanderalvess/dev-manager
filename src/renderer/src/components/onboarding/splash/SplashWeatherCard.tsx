@@ -7,14 +7,18 @@ import {
   CloudRain,
   CloudSnow,
   CloudSun,
+  Droplets,
   RotateCw,
   Sun,
+  Thermometer,
+  Wind,
   type LucideIcon
 } from 'lucide-react';
 import type { WeatherIcon } from '../../../../../shared/weather';
 import type { StartScreenData } from './useStartScreenData';
 import { forecastDayLabel } from './startScreenUtils';
-import { START_CARD, START_EYEBROW as EYEBROW } from './startCardStyles';
+import { START_CARD, START_TILE } from './startCardStyles';
+import { StartCardHeader } from './StartCardHeader';
 
 const ICONS: Record<WeatherIcon, LucideIcon> = {
   sun: Sun,
@@ -26,6 +30,13 @@ const ICONS: Record<WeatherIcon, LucideIcon> = {
   snow: CloudSnow,
   storm: CloudLightning
 };
+
+const WeatherPill: React.FC<{ icon: LucideIcon; label: string; value: string }> = ({ icon: Icon, label, value }) => (
+  <li className="px-2 py-1 rounded-full bg-muted/70 flex items-center gap-1 text-2xs leading-none text-muted-foreground tabular-nums whitespace-nowrap">
+    <Icon className="w-3 h-3 text-primary" aria-hidden="true" />
+    {label} <strong className="font-semibold text-foreground">{value}</strong>
+  </li>
+);
 
 /** Clima da cidade em uso (a padrão ou a escolhida). "Trocar cidade" abre o campo; salvar vazio desliga o clima. */
 export const SplashWeatherCard: React.FC<{
@@ -47,7 +58,7 @@ export const SplashWeatherCard: React.FC<{
   if (editing) {
     return (
       <article aria-label="Clima" className={CARD}>
-        <span className={EYEBROW}>CLIMA</span>
+        <StartCardHeader icon={CloudSun} title="Clima" />
         <label htmlFor="start-city" className="text-xs sm:text-sm text-foreground">
           Sua cidade
         </label>
@@ -68,7 +79,7 @@ export const SplashWeatherCard: React.FC<{
           <button
             type="button"
             onClick={() => void save()}
-            className="h-8.5 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-bold cursor-pointer"
+            className="h-8.5 px-3 start-primary-button rounded-lg text-xs font-bold cursor-pointer"
           >
             Salvar
           </button>
@@ -94,19 +105,18 @@ export const SplashWeatherCard: React.FC<{
   const Icon = w?.current ? ICONS[w.current.icon] : Cloud;
   return (
     <article aria-label="Clima" className={CARD}>
-      <div className="flex items-center justify-between gap-2">
-        <span className={EYEBROW}>CLIMA</span>
+      <StartCardHeader icon={CloudSun} title="Clima">
         <button
           type="button"
           onClick={() => {
             setValue(data.city);
             setEditing(true);
           }}
-          className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+          className="shrink-0 text-xs font-semibold text-primary hover:underline cursor-pointer"
         >
           Trocar cidade
         </button>
-      </div>
+      </StartCardHeader>
       {data.weatherLoading && !w && (
         <p className="m-0 flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
           <RotateCw className="w-4 h-4 animate-spin" /> Lendo o clima de {data.city}...
@@ -116,36 +126,31 @@ export const SplashWeatherCard: React.FC<{
       {w?.success && w.current && (
         <>
           <div className="flex items-center gap-3">
-            <Icon className="w-12 h-12 shrink-0 text-primary" strokeWidth={1.5} aria-hidden="true" />
+            <Icon className="w-11 h-11 shrink-0 text-primary" strokeWidth={1.5} aria-hidden="true" />
+            <p className="m-0 text-4xl font-bold tracking-tight leading-none tabular-nums">{w.current.tempC}°</p>
             <div className="min-w-0">
-              <p className="m-0 text-4xl sm:text-5xl font-extrabold tracking-tight leading-none tabular-nums">{w.current.tempC}°</p>
-              <p className="m-0 text-xs sm:text-sm text-foreground truncate mt-1">
-                {w.current.description} · {w.place}
-              </p>
+              <p className="m-0 text-sm font-semibold truncate">{w.current.description}</p>
+              <p className="m-0 text-xs text-muted-foreground truncate">{w.place}</p>
             </div>
           </div>
-          <p className="m-0 text-2xs sm:text-xs text-muted-foreground truncate">
-            {[
-              w.current.feelsC !== undefined ? `sensação ${w.current.feelsC}°` : '',
-              w.current.humidity !== undefined ? `umidade ${w.current.humidity}%` : '',
-              w.current.windKmh !== undefined ? `vento ${w.current.windKmh} km/h` : ''
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
+          <ul className="m-0 p-0 list-none flex flex-wrap gap-1.5">
+            {w.current.feelsC !== undefined && <WeatherPill icon={Thermometer} label="Sensação" value={`${w.current.feelsC}°`} />}
+            {w.current.humidity !== undefined && <WeatherPill icon={Droplets} label="Umidade" value={`${w.current.humidity}%`} />}
+            {w.current.windKmh !== undefined && <WeatherPill icon={Wind} label="Vento" value={`${w.current.windKmh} km/h`} />}
+          </ul>
           {!!w.days?.length && (
-            <ul className="m-0 p-0 list-none grid grid-cols-3 gap-1.5 mt-auto [@media(max-height:760px)]:hidden">
+            <ul className="m-0 p-0 list-none grid grid-cols-3 gap-2 mt-auto [@media(min-height:850px)]:flex-1 [@media(min-height:850px)]:max-h-44">
               {w.days.map((d) => {
                 const DayIcon = ICONS[d.icon];
                 return (
-                  <li key={d.date} className="rounded-xl bg-muted/40 px-1.5 py-2 flex flex-col items-center gap-1 text-2xs">
+                  <li key={d.date} className={`${START_TILE} p-2.5 [@media(max-height:800px)]:p-1.5 flex flex-col items-center justify-center gap-1 [@media(min-height:850px)]:gap-2 [@media(max-height:800px)]:gap-0.5 text-center text-2xs`}>
                     <span className="font-semibold text-foreground">{forecastDayLabel(d.date, new Date())}</span>
-                    <DayIcon className="w-4 h-4 text-muted-foreground" aria-label={d.description} />
-                    <span className="font-mono text-muted-foreground">
+                    <DayIcon className="w-4 h-4 [@media(min-height:850px)]:w-7 [@media(min-height:850px)]:h-7 text-muted-foreground" aria-label={d.description} />
+                    <span className="text-muted-foreground tabular-nums whitespace-nowrap">
                       {d.minC}° / {d.maxC}°
                     </span>
                     {d.rainChance !== undefined && d.rainChance >= 20 && (
-                      <span className="text-info text-[10px]">chuva {d.rainChance}%</span>
+                      <span className="text-info text-2xs leading-tight tabular-nums">chuva {d.rainChance}%</span>
                     )}
                   </li>
                 );

@@ -230,11 +230,12 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
           <IssueRunPage
             isActive={activeTab === 'issue-run'}
             onOpenAzureSettings={() => goSettings('azure')}
+            onOpenTokenSettings={() => goSettings('tokens')}
             settingsVersion={settingsVersion}
           />
         </PageSlot>
         <PageSlot id="evidence" {...slot}>
-          <EvidencePage isActive={activeTab === 'evidence'} />
+          <EvidencePage isActive={activeTab === 'evidence'} onOpenTokenSettings={() => goSettings('tokens')} />
         </PageSlot>
         <PageSlot id="qa-jira-zephyr" {...slot}>
           <QaJiraZephyrPage isActive={activeTab === 'qa-jira-zephyr'} />

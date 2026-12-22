@@ -14,7 +14,8 @@ export function getZephyrEvidenceFaq(): FaqItem[] {
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Pré-requisito: URL e token do Zephyr em {strong('Configurações › Integrações & Tokens')} (o mesmo cadastro do Jira).
+            Pré-requisito: URL e token do Zephyr em {strong('Configurações › Integrações & Tokens')} (no Jira da empresa, é o mesmo token
+            do Jira; sem token próprio, o Hub usa o do Jira do mesmo servidor).
           </p>
           <ol className="list-decimal pl-4 space-y-1.5">
             <li>

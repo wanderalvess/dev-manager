@@ -3,8 +3,10 @@ import type { JiraVersionMention, RoutineItem } from '../../../shared/types';
 import {
   availableFilters,
   compareInstalled,
+  differsFromSaved,
   filterMentions,
   findInstalledRoutine,
+  findSavedMention,
   groupByRoutine,
   hasBranches,
   installStages,
@@ -20,6 +22,24 @@ const mention = (over: Partial<JiraVersionMention>): JiraVersionMention => ({
   source: 'comment',
   branch: 'master',
   ...over
+});
+
+describe('versão gravada no fluxo', () => {
+  it('acha a citação da mesma rotina quando duas rotinas têm a mesma versão', () => {
+    const list = [mention({ routine: '2075' }), mention({ routine: '2030' })];
+    expect(findSavedMention(list, { version: '38.0.0.172', routine: '2030' })?.routine).toBe('2030');
+    expect(findSavedMention(list, { version: '38.0.0.172', routine: '316' })).toBeUndefined();
+    expect(findSavedMention(list, undefined)).toBeUndefined();
+  });
+
+  it('avisa quando a escolha é outra versão ou outra rotina', () => {
+    const saved = { version: '39.0.0.122', routine: '2030' };
+    expect(differsFromSaved(saved, '40.0.0.33', '2030')).toBe(true);
+    expect(differsFromSaved(saved, '39.0.0.122', '2075')).toBe(true);
+    expect(differsFromSaved(saved, '39.0.0.122', '2030')).toBe(false);
+    expect(differsFromSaved(saved, null, undefined)).toBe(false);
+    expect(differsFromSaved(undefined, '39.0.0.122', '2030')).toBe(false);
+  });
 });
 
 const routine = (name: string, fileVersion?: string): RoutineItem => ({

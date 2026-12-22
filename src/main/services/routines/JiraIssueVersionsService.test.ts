@@ -68,6 +68,13 @@ describe('JiraIssueVersionsService.search', () => {
     expect(r.message).toBeUndefined();
   });
 
+  it('versão de issue vinculada volta separada das da issue', async () => {
+    const linked = { key: 'WIN-9', fields: { summary: 'Outra', comment: { comments: [comment('PCSIS132 #38.0.0.999', '2026-12-20T10:00:00.000+0000')] } } };
+    const r = await new JiraIssueVersionsService(settings(), routes({ '/search?': json({ issues: [linked] }) })).search('WIN-1');
+    expect(r.versions.map((v) => v.version)).toEqual(['38.0.0.172']);
+    expect(r.otherVersions?.map((v) => [v.version, v.issueKey])).toEqual([['38.0.0.999', 'WIN-9']]);
+  });
+
   it('manda o token pelo cabeçalho e nunca na URL', async () => {
     const fetchImpl = routes();
     await new JiraIssueVersionsService(settings(), fetchImpl).search('WIN-1');

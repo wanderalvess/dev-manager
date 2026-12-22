@@ -4,7 +4,9 @@ import type { IssueRun, IssueRunVersion } from '../../../../shared/issueRun';
 import type { AzureInstallProgress } from '../../../../shared/azureInstallProgress';
 import { mergeProgress } from '../../utils/issueRunInstallProgress';
 import {
+  differsFromSaved,
   findInstalledRoutine,
+  findSavedMention,
   mentionKey,
   parseRoutineInput,
   parseVersionInput,
@@ -29,6 +31,7 @@ export function useIssueRunVersion(run: IssueRun, onRunChange: (run: IssueRun) =
   const seq = useRef(0);
 
   const mentions = useMemo(() => result?.versions ?? [], [result]);
+  const others = useMemo(() => result?.otherVersions ?? [], [result]);
 
   const load = useCallback(async () => {
     const mine = ++seq.current;
@@ -37,8 +40,8 @@ export function useIssueRunVersion(run: IssueRun, onRunChange: (run: IssueRun) =
       const res = await window.electronAPI.searchJiraIssueVersions(run.issueKey);
       if (mine !== seq.current) return;
       setResult(res);
-      const saved = run.version?.version;
-      const match = saved ? res.versions.find((m) => m.version === saved) : undefined;
+      const saved = run.version;
+      const match = saved ? findSavedMention([...res.versions, ...(res.otherVersions ?? [])], run.version) : undefined;
       if (match) setPickedKey(mentionKey(match));
     } catch (err: any) {
       if (mine === seq.current) {
@@ -72,7 +75,7 @@ export function useIssueRunVersion(run: IssueRun, onRunChange: (run: IssueRun) =
     return () => unsubscribe?.();
   }, [phase]);
 
-  const picked: JiraVersionMention | undefined = useMemo(() => mentions.find((m) => mentionKey(m) === pickedKey), [mentions, pickedKey]);
+  const picked: JiraVersionMention | undefined = useMemo(() => [...mentions, ...others].find((m) => mentionKey(m) === pickedKey), [mentions, others, pickedKey]);
   const manualParsed = parseVersionInput(manualVersion);
   const targetVersion = manualVersion.trim() ? manualParsed : picked?.version ?? null;
   // A rotina da citação; sem ela (a issue não diz), o QA informa: nunca adivinhar
@@ -136,15 +139,18 @@ export function useIssueRunVersion(run: IssueRun, onRunChange: (run: IssueRun) =
     }
   };
 
-  const skip = async () => {
+  /** Grava a versão como já instalada; devolve se gravou (a tela então segue para os casos). */
+  const skip = async (): Promise<boolean> => {
     const version = buildVersion(undefined, true);
-    if (!version || saving) return;
+    if (!version || saving) return false;
     setSaving(true);
     setError(null);
     try {
       await save(version);
+      return true;
     } catch (err: any) {
       setError(err?.message || 'Não foi possível gravar a versão no fluxo.');
+      return false;
     } finally {
       setSaving(false);
     }
@@ -153,6 +159,7 @@ export function useIssueRunVersion(run: IssueRun, onRunChange: (run: IssueRun) =
   return {
     result,
     mentions,
+    others,
     loading,
     reload: load,
     picked,
@@ -166,6 +173,7 @@ export function useIssueRunVersion(run: IssueRun, onRunChange: (run: IssueRun) =
     routineCode,
     needsRoutine,
     targetVersion,
+    unsavedChoice: differsFromSaved(run.version, targetVersion, routineCode),
     installedRoutine,
     phase,
     progress,

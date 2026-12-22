@@ -12,6 +12,8 @@ export interface IssueRunStepProps {
   onNext?: () => void;
   /** Abre Configurações › Azure (ciclos de cada branch). */
   onOpenAzureSettings?: () => void;
-  /** Muda quando as Configurações são salvas: a etapa Versão refaz a busca. */
+  /** Abre Configurações › Integrações & Tokens. */
+  onOpenTokenSettings?: () => void;
+  /** Muda quando as Configurações são salvas: as etapas Versão e Casos refazem a busca. */
   settingsVersion?: number;
 }

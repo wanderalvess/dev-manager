@@ -1,25 +1,36 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
+import { clipSegments, parseJiraMarkup } from '../../../../../shared/jiraMarkup';
 import type { IssueRun } from '../../../../../shared/issueRun';
 
 const COLLAPSED_LIMIT = 400;
 
-/** Descrição (texto simples, "ver mais") e subtarefas da issue; some em fluxos antigos que não guardaram esses dados. */
+/** Descrição (sem a marcação do Jira, com "ver mais") e subtarefas da issue; some em fluxos antigos que não guardaram esses dados. */
 export const IssueDetails: React.FC<{ run: IssueRun }> = ({ run }) => {
   const [expanded, setExpanded] = useState(false);
-  const description = run.issueDescription?.trim();
+  const segments = useMemo(() => parseJiraMarkup(run.issueDescription ?? ''), [run.issueDescription]);
   const subtasks = run.issueSubtasks ?? [];
-  if (!description && subtasks.length === 0) return null;
-  const long = !!description && description.length > COLLAPSED_LIMIT;
-  const shown = description && long && !expanded ? `${description.slice(0, COLLAPSED_LIMIT).trimEnd()}…` : description;
+  if (segments.length === 0 && subtasks.length === 0) return null;
+  const short = clipSegments(segments, COLLAPSED_LIMIT);
+  const shown = expanded ? segments : short.segments;
 
   return (
     <div className="mt-4 flex flex-col gap-4">
-      {shown && (
+      {shown.length > 0 && (
         <div>
           <h3 className="text-xs font-medium text-muted-foreground mb-1.5">Descrição</h3>
-          <p className="text-sm text-foreground whitespace-pre-wrap break-words">{shown}</p>
-          {long && (
+          <p className="text-sm text-foreground whitespace-pre-wrap break-words">
+            {shown.map((s, i) =>
+              s.style === 'bold' ? (
+                <strong key={i} className="font-semibold">{s.text}</strong>
+              ) : s.style === 'code' ? (
+                <code key={i} className="px-1 rounded bg-muted font-mono text-xs">{s.text}</code>
+              ) : (
+                s.text
+              )
+            )}
+          </p>
+          {short.clipped && (
             <button type="button" onClick={() => setExpanded((v) => !v)} className="mt-1 text-xs font-semibold text-primary hover:underline cursor-pointer">
               {expanded ? 'ver menos' : 'ver mais'}
             </button>

@@ -68,8 +68,11 @@ export function useSettingsDraft(onSettingsSaved?: () => void) {
     setIsSaving(true);
     setSaveError(null);
     try {
-      await api.saveSettings(settings);
-      setSavedSnapshot(JSON.stringify(settings));
+      const saved = await api.saveSettings(settings);
+      // O main pode ter descartado um token (servidor trocado): o selo "token salvo" segue o que ficou gravado
+      const next = saved?.integrationCredentials ? { ...settings, integrationCredentials: saved.integrationCredentials } : settings;
+      setSettings((prev) => (prev === settings ? next : prev));
+      setSavedSnapshot(JSON.stringify(next));
       setSavedSuccess(true);
       window.setTimeout(() => setSavedSuccess(false), 2500);
       onSettingsSaved?.();
