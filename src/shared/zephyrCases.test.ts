@@ -27,7 +27,19 @@ describe('zephyrCases', () => {
   it('liga criados e falhas aos casos da tela e recusa resposta estranha', () => {
     const cases = [makeCase(), makeCase({ id: 'b', name: 'Troca' })];
     const r = parsePublishResult({ created: [{ index: 2, item: 'Caso 2', key: 'PROJ-T9' }], failed: [{ index: 1, error: 'HTTP 500' }] }, cases);
-    expect(r).toEqual({ created: [{ id: 'b', key: 'PROJ-T9', name: 'Troca' }], failed: [{ id: 'a', name: 'Venda', error: 'HTTP 500' }], warnings: [] });
+    expect(r).toEqual({ success: true, created: [{ id: 'b', key: 'PROJ-T9', name: 'Troca' }], failed: [{ id: 'a', name: 'Venda', error: 'HTTP 500' }], warnings: [] });
     expect(() => parsePublishResult({}, cases)).toThrow(/Confira no Zephyr/);
+  });
+
+  it('sem a posição, liga pelo nome; sem resposta, manda conferir antes de reenviar', () => {
+    const cases = [makeCase(), makeCase({ id: 'b', name: 'Troca' })];
+    const r = parsePublishResult({ created: [{ item: 'Troca', key: 'PROJ-T9' }, { key: 'PROJ-T10' }] }, cases);
+    expect(r.created).toEqual([{ id: 'b', key: 'PROJ-T9', name: 'Troca' }]);
+    expect(r.failed).toEqual([{ id: 'a', name: 'Venda', error: expect.stringMatching(/Confira no Zephyr/) }]);
+    expect(r.warnings).toEqual([expect.stringContaining('PROJ-T10')]);
+  });
+
+  it('nenhum caso criado conta como falha no uso', () => {
+    expect(parsePublishResult({ created: [], failed: [{ index: 1, error: 'HTTP 500' }] }, [makeCase()]).success).toBe(false);
   });
 });

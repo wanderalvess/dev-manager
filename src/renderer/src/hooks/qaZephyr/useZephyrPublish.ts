@@ -121,7 +121,7 @@ export function useZephyrPublish(isActive: boolean) {
       setCycleKeys((prev) => [prev.trim(), ...keys].filter(Boolean).join('\n'));
       setMessage({
         ok: res.failed.length === 0,
-        text: [`${res.created.length} caso(s) criado(s)${keys.length ? `: ${keys.join(', ')}` : ''}.`, res.failed.length ? `${res.failed.length} falhou(aram) e continuam na tela para reenviar.` : '', ...res.warnings].filter(Boolean).join(' ')
+        text: [`${res.created.length} caso(s) criado(s)${keys.length ? `: ${keys.join(', ')}` : ''}.`, res.failed.length ? `${res.failed.length} não confirmado(s): veja o motivo em cada caso antes de reenviar.` : '', ...res.warnings].filter(Boolean).join(' ')
       });
     });
 

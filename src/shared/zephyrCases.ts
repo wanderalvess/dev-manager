@@ -62,6 +62,8 @@ export interface ZephyrPublishInput extends ZephyrTarget {
 }
 
 export interface ZephyrPublishResult {
+  /** Falso quando nenhum caso foi criado: a contagem de uso lê este campo. */
+  success: boolean;
   created: { id: string; key: string; name: string }[];
   failed: { id: string; name: string; error: string }[];
   warnings: string[];
@@ -203,14 +205,22 @@ export function parsePublishResult(raw: unknown, cases: readonly ZephyrCaseDraft
   if (!isRaw(raw) || !Array.isArray(raw.created)) {
     throw new Error('O servidor MCP respondeu num formato que o Hub não reconhece. Confira no Zephyr se os casos foram criados antes de enviar de novo.');
   }
-  const caseOf = (item: Raw): ZephyrCaseDraft | undefined => cases[Number(item.index) - 1];
-  const created = raw.created.filter(isRaw).flatMap((i) => {
+  const caseOf = (item: Raw): ZephyrCaseDraft | undefined => cases[Number(item.index) - 1] ?? cases.find((c) => c.name.trim() === str(item.item));
+  const warnings = Array.isArray(raw.warnings) ? raw.warnings.map(String) : [];
+  const createdItems = raw.created.filter(isRaw);
+  const created = createdItems.flatMap((i) => {
     const c = caseOf(i);
+    if (!c) warnings.push(`O Zephyr criou ${str(i.key) || 'um caso'}, mas o Hub não identificou qual caso da tela é.`);
     return c ? [{ id: c.id, key: str(i.key), name: c.name }] : [];
   });
   const failed = (Array.isArray(raw.failed) ? raw.failed : []).filter(isRaw).flatMap((i) => {
     const c = caseOf(i);
     return c ? [{ id: c.id, name: c.name, error: str(i.error) || 'O Zephyr recusou o caso.' }] : [];
   });
-  return { created, failed, warnings: Array.isArray(raw.warnings) ? raw.warnings.map(String) : [] };
+  // Caso sem resposta pode ter sido criado: reenviar sem conferir duplicaria
+  const answered = new Set([...created, ...failed].map((r) => r.id));
+  for (const c of cases) {
+    if (!answered.has(c.id)) failed.push({ id: c.id, name: c.name, error: 'O servidor não disse se este caso foi criado. Confira no Zephyr antes de enviar de novo.' });
+  }
+  return { success: createdItems.length > 0, created, failed, warnings };
 }
