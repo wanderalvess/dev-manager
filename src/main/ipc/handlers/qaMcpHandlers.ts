@@ -1,12 +1,13 @@
 import { dialog, ipcMain } from 'electron';
 import os from 'os';
 import path from 'path';
-import type { McpElicitationRequest, McpServerConfig } from '../../../shared/mcpHub';
-import { MCP_ELICITATION_EVENT } from '../../../shared/mcpHub';
+import type { McpServerConfig } from '../../../shared/mcpHub';
+import { MCP_ELICITATION_CLOSED_EVENT, MCP_ELICITATION_EVENT, sanitizeElicitationAnswer, type McpElicitationAnswer } from '../../../shared/mcpElicitation';
 import { McpClientService } from '../../services/mcp/McpClientService';
 import { openCopilotInteractive, runCopilotWithMcp } from '../../services/copilotCli';
 import { safeSend } from '../../utils/ipcSend';
 import type { IpcContext } from '../ipcContext';
+import { registerZephyrCasesHandlers } from './zephyrCasesHandlers';
 
 /** Jira e Zephyr via servidores MCP cadastrados no Hub. Canais: qa-mcp:* */
 export function registerQaMcpHandlers(ctx: IpcContext): void {
@@ -14,19 +15,32 @@ export function registerQaMcpHandlers(ctx: IpcContext): void {
   const service = new McpClientService(path.join(path.dirname(configService.getConfigFilePath()), 'mcp-servers.json'));
 
   // Confirmação que o servidor MCP pede (ex.: Zephyr antes de criar caso): a resposta volta pelo canal de resposta.
-  const pending = new Map<string, (ok: boolean) => void>();
-  service.setElicitationAsker((req: McpElicitationRequest) =>
-    new Promise<boolean>((resolve) => {
-      pending.set(req.requestId, resolve);
+  const pending = new Map<string, (answer: McpElicitationAnswer) => void>();
+  service.setElicitationAsker((req, signal) =>
+    new Promise<McpElicitationAnswer>((resolve) => {
+      if (signal.aborted) return resolve({ action: 'cancel' });
+      const onAbort = () => {
+        pending.delete(req.requestId);
+        safeSend(mainWindow, MCP_ELICITATION_CLOSED_EVENT, req.requestId);
+        resolve({ action: 'cancel' });
+      };
+      signal.addEventListener('abort', onAbort, { once: true });
+      pending.set(req.requestId, (answer) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(answer);
+      });
       safeSend(mainWindow, MCP_ELICITATION_EVENT, req);
     })
   );
-  ipcMain.handle('qa-mcp:elicitation-answer', (_, requestId: string, ok: boolean) => {
+  // Falso = o pedido já tinha expirado: a tela avisa que a resposta não valeu.
+  ipcMain.handle('qa-mcp:elicitation-answer', (_, requestId: string, answer: unknown) => {
     const done = pending.get(requestId);
     pending.delete(requestId);
-    done?.(ok === true);
-    return true;
+    done?.(sanitizeElicitationAnswer(answer));
+    return !!done;
   });
+
+  registerZephyrCasesHandlers(ctx, service);
 
   ipcMain.handle('qa-mcp:list', () => service.list());
 

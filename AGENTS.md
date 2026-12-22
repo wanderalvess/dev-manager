@@ -371,6 +371,15 @@ reinicia o serviço e espera o login responder (POST com credencial inválida; u
 Tudo depende do banco responder: WTA e WSH só são instalados com o banco no host e porta informados (ou no alias do
 `tnsnames.ora`), e o formulário do WSH sugere o banco do `core.data.json` do WTA instalado.
 
+## Servidores MCP externos (Jira & Zephyr)
+
+Além de ser servidor MCP, o Hub é **cliente** dos servidores cadastrados em Integrações & Tokens (`McpClientService`). A tela
+**Jira & Zephyr** publica casos e ciclos chamando as tools direto. O pedido de autorização do servidor (elicitação) aparece em
+`McpElicitationHost`, montado uma vez em `AppGlobalModals`: nunca responda por código nem pré-selecione opção. Teste com
+`src/main/services/mcp/testing/fakeZephyrServer.mjs`, nunca contra o Zephyr real. Decisões e armadilhas do SDK em
+[docs/decisions/0014](docs/decisions/0014-casos-e-ciclos-do-zephyr-pelo-mcp.md). O guia de uso existe na Ajuda
+(`zephyrGuideData.ts`) e em [docs/guia-jira-zephyr.md](docs/guia-jira-zephyr.md): mude os dois juntos.
+
 ## Proibição de Caminhos Hardcoded & Nomes Genéricos
 
 - **Nunca chumbar caminhos absolutos ou específicos de usuário no código**: Caminhos de diretórios, pastas de projetos ou executáveis informados pelo usuário no chat (ex: `C:\Users\...\`) são de seu ambiente pessoal.

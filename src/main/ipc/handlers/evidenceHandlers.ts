@@ -29,6 +29,7 @@ import { InputReplayer, computeClickMarker, isClickOnOwnApp, startClickWatcher, 
 import { safeSend } from '../../utils/ipcSend';
 import type { IpcContext } from '../ipcContext';
 import { registerIssueRunHandlers } from './issueRunHandlers';
+import { registerZephyrSuggestHandler } from './zephyrCasesHandlers';
 
 async function renderPdf(htmlPath: string): Promise<Buffer> {
   const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
@@ -112,6 +113,7 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
 
   // O fluxo "Testar pela issue" cria e publica evidências: usa a mesma instância do serviço.
   registerIssueRunHandlers(ctx, service);
+  registerZephyrSuggestHandler(ctx, service);
 
   let activeSessionId: string | null = null;
   let activeSourceId: string | undefined;
