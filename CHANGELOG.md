@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+### Adicionado
+- **Jira & Zephyr: criar casos e ciclos pelo Hub**: a aba **Publicar no Zephyr** cria os casos de teste de uma issue e o ciclo pelo servidor MCP do Zephyr, com as pastas, as prioridades e os campos que o projeto exige. **Sugerir casos com IA** é opcional e só preenche o rascunho.
+- **Confirmação dos servidores MCP no Hub**: quando um servidor pede autorização, o Hub mostra o que será feito e as opções do próprio servidor, sem nada pré-marcado. Sem a sua resposta, nada é gravado.
 
 ## [1.114.0] - 2026-12-22
 ### Adicionado

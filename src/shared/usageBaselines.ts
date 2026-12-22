@@ -34,6 +34,8 @@ export const USAGE_BASELINE_DEFINITIONS: readonly UsageBaselineDefinition[] = [
   { key: 'qa/api-evidence-export', module: 'qa', label: 'Montar à mão a evidência da execução da API', defaultMinutes: 5 },
   { key: 'qa/issue-run-start', module: 'qa', label: 'Montar à mão a execução dos casos do Zephyr de uma issue', defaultMinutes: 10 },
   { key: 'qa/issue-run-send', module: 'qa', label: 'Enviar à mão o resultado de cada caso ao Zephyr e ao Jira', defaultMinutes: 15 },
+  { key: 'qa/zephyr-cases-publish', module: 'qa', label: 'Cadastrar à mão os casos de teste no Zephyr', defaultMinutes: 15 },
+  { key: 'qa/zephyr-cases-cycle', module: 'qa', label: 'Criar à mão o ciclo de teste no Zephyr', defaultMinutes: 5 },
   { key: 'qa/auth-lockout-run', module: 'qa', label: 'Testar à mão o bloqueio de login do WinThor e conferir os logs', defaultMinutes: 60 },
   { key: 'git/create-task-branch', module: 'git', label: 'Criar branch da tarefa', defaultMinutes: 3 },
   { key: 'integration/readiness-check', module: 'integration', label: 'Conferir à mão as camadas da integração (WinThor, WSH, CH e PDV)', defaultMinutes: 10 },

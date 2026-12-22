@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { ToastHost } from '../ToastHost';
 import { ConfirmHost } from '../ui/ConfirmHost';
+import { McpElicitationHost } from '../mcp/McpElicitationHost';
 import { UpdateNotifier } from './UpdateNotifier';
 import { OnboardingTour } from '../onboarding/OnboardingTour';
 import { SplashScreen } from '../onboarding/SplashScreen';
@@ -75,6 +76,7 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
   <>
     <ToastHost />
     <ConfirmHost />
+    <McpElicitationHost />
     <UpdateNotifier />
 
     <SplashScreen
