@@ -12,6 +12,7 @@ import { apiScenarioApi } from './apiScenarioApi';
 import { scenarioHistoryApi } from './scenarioHistoryApi';
 import { evidenceApi } from './evidenceApi';
 import { recordingApi } from './recordingApi';
+import { rdpExtrasApi } from './rdpExtrasApi';
 import { qaMcpApi } from './qaMcpApi';
 import { issueRunApi } from './issueRunApi';
 import { terminalApi } from './terminalApi';
@@ -416,6 +417,7 @@ const electronAPI = {
   ...scenarioHistoryApi,
   ...evidenceApi,
   ...recordingApi,
+  ...rdpExtrasApi,
   ...qaMcpApi,
   ...issueRunApi,
   ...terminalApi,

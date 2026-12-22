@@ -1,3 +1,5 @@
+import { splitRdpLogin } from './rdpFile';
+import { normalizeRdpOptions, rdpOptionLines } from './rdpOptions';
 import type { TerminalServer, TerminalServerGroup } from './terminalServerTypes';
 
 export const DEFAULT_RDP_PORT = 3389;
@@ -37,8 +39,10 @@ export function normalizeServerInput(input: Partial<TerminalServer>): ServerInpu
   if (!isValidRdpHost(host)) return { ok: false, error: 'Servidor inválido: use o nome DNS ou o IP, sem espaços nem porta (a porta é outro campo).' };
   const port = input.port === undefined || input.port === null || (input.port as unknown) === '' ? undefined : Number(input.port);
   if (port !== undefined && !isValidRdpPort(port)) return { ok: false, error: 'Porta inválida (1 a 65535).' };
-  const username = (input.username ?? '').trim();
-  const domain = (input.domain ?? '').trim();
+  // "DOMÍNIO\usuário" colado no campo do usuário vira as duas partes (o domínio informado à parte tem prioridade)
+  const login = splitRdpLogin(input.username ?? '');
+  const username = login.username;
+  const domain = (input.domain ?? '').trim() || login.domain;
   if (username && !isValidLoginPart(username)) return { ok: false, error: 'Usuário inválido.' };
   if (domain && !isValidLoginPart(domain)) return { ok: false, error: 'Domínio inválido.' };
   const password = input.password ?? '';
@@ -55,7 +59,8 @@ export function normalizeServerInput(input: Partial<TerminalServer>): ServerInpu
       domain: domain || undefined,
       password: password || undefined,
       groupId: input.groupId || undefined,
-      notes: notes || undefined
+      notes: notes || undefined,
+      options: normalizeRdpOptions(input.options)
     }
   };
 }
@@ -90,7 +95,7 @@ export function buildRdpFileContent(server: TerminalServer): string {
     'promptcredentialonce:i:1',
     'autoreconnection enabled:i:1',
     'autoreconnect max retries:i:20',
-    'redirectclipboard:i:1',
+    ...rdpOptionLines(server.options),
     'screen mode id:i:1',
     'smart sizing:i:1',
     'session bpp:i:32'

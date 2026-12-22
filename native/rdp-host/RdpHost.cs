@@ -9,7 +9,8 @@
 // com /codepage:65001 (este arquivo é UTF-8).
 //
 // Comandos (campos separados por TAB):
-//   connect host port user domain password width height   (texto em Base64; password pode ser vazio)
+//   connect host port user domain password width height clipboard printers drives audio keyboard auth
+//           (texto em Base64; password pode ser vazio; as seis opções são números, ver src/shared/rdpOptions.ts)
 //   bounds x y w h visible                                (pixels físicos, relativos à janela do Hub)
 //   reconnect | disconnect | focus | exit
 // Eventos: ready | state <connecting|connected|disconnected> | disconnected <código> <extendido> <texto> | error <texto>
@@ -209,6 +210,7 @@ namespace HubRdpHost
         {
             string[] p = lastConnect;
             Setup(FromB64(p[1]), int.Parse(p[2]), FromB64(p[3]), FromB64(p[4]), FromB64(p[5]), int.Parse(p[6]), int.Parse(p[7]));
+            ApplyOptions(Opt(p, 8, 1) == 1, Opt(p, 9, 0) == 1, Opt(p, 10, 0) == 1, Opt(p, 11, 0), Opt(p, 12, 1), Opt(p, 13, 2));
             SetState("connecting");
             ocx.Connect();
         }
@@ -227,14 +229,30 @@ namespace HubRdpHost
             TrySet(delegate { ocx.AdvancedSettings9.EnableAutoReconnect = true; });
             TrySet(delegate { ocx.AdvancedSettings9.MaxReconnectAttempts = 20; });
             TrySet(delegate { ocx.AdvancedSettings9.EnableCredSspSupport = true; });
-            TrySet(delegate { ocx.AdvancedSettings9.RedirectClipboard = true; });
             TrySet(delegate { ocx.AdvancedSettings9.PromptForCredentials = string.IsNullOrEmpty(password); });
             TrySet(delegate { ocx.AdvancedSettings9.ConnectionBarShowMinimizeButton = false; });
-            TrySet(delegate { ocx.SecuredSettings3.KeyboardHookMode = 1; });
             if (!string.IsNullOrEmpty(password))
             {
                 ((IMsTscNonScriptable)site.Ocx).put_ClearTextPassword(password);
             }
+        }
+
+        static int Opt(string[] p, int index, int fallback)
+        {
+            int value;
+            return p.Length > index && int.TryParse(p[index], out value) ? value : fallback;
+        }
+
+        // Recursos locais, teclado e autenticação do servidor. Sem isto o controle conecta sem avisar quando o
+        // certificado do servidor não confere (AuthenticationLevel 0); o padrão do Hub é avisar (2), como o mstsc.
+        void ApplyOptions(bool clipboard, bool printers, bool drives, int audio, int keyboard, int auth)
+        {
+            TrySet(delegate { ocx.AdvancedSettings9.RedirectClipboard = clipboard; });
+            TrySet(delegate { ocx.AdvancedSettings9.RedirectPrinters = printers; });
+            TrySet(delegate { ocx.AdvancedSettings9.RedirectDrives = drives; });
+            TrySet(delegate { ocx.SecuredSettings3.AudioRedirectionMode = audio; });
+            TrySet(delegate { ocx.SecuredSettings3.KeyboardHookMode = keyboard; });
+            TrySet(delegate { ocx.AdvancedSettings9.AuthenticationLevel = (uint)auth; });
         }
 
         static void TrySet(Action set) { try { set(); } catch (Exception) { } }

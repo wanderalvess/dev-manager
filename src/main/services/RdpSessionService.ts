@@ -1,5 +1,7 @@
-import type { RdpBounds, RdpSession, RdpSessionResult, TerminalServer } from '../../shared/types';
-import { DEFAULT_RDP_PORT, normalizeServerInput } from '../../shared/terminalServers';
+import crypto from 'crypto';
+import type { RdpBounds, RdpQuickConnectInput, RdpSession, RdpSessionResult, TerminalServer } from '../../shared/types';
+import { parseRdpAddress } from '../../shared/rdpFile';
+import { DEFAULT_RDP_PORT, normalizeServerInput, rdpAddress } from '../../shared/terminalServers';
 import type { ConfigService } from './ConfigService';
 import { LineBuffer, boundsCommand, connectCommand, desktopSize, fallbackReason, isNormalEnd, parseHostEvent, simpleCommand } from './rdpHost/protocol';
 import type { HostEvent } from './rdpHost/protocol';
@@ -42,6 +44,8 @@ const fail = (error: string): RdpSessionResult => ({ success: false, error });
  */
 export class RdpSessionService {
   private readonly live = new Map<string, Live>();
+  /** Conexões rápidas (sem cadastro): só em memória, com a senha, até a aba fechar. */
+  private readonly quick = new Map<string, TerminalServer>();
   private bounds: RdpBounds | null = null;
   private activeId: string | null = null;
 
@@ -61,7 +65,7 @@ export class RdpSessionService {
   /** Abre a sessão do servidor (ou volta para a que já existe). */
   public async open(serverId: string, bounds: RdpBounds | null): Promise<RdpSessionResult> {
     if (!this.isSupported()) return fail('A sessão embutida só funciona no Windows.');
-    const server = (this.configService.getSettings().terminalServers ?? []).find((s) => s.id === serverId);
+    const server = this.quick.get(serverId) ?? (this.configService.getSettings().terminalServers ?? []).find((s) => s.id === serverId);
     if (!server || !SAFE_ID.test(server.id)) return fail('Servidor não encontrado.');
     // Revalida o que veio do disco: um config.json editado à mão não pode virar argumento do auxiliar
     const checked = normalizeServerInput(server);
@@ -74,12 +78,41 @@ export class RdpSessionService {
       if (existing.session.status === 'disconnected') this.send(existing, simpleCommand('reconnect'));
       return { success: true, session: existing.session };
     }
-    const entry: Live = existing ?? { session: { id: server.id, name: server.name, status: 'starting' }, closing: false };
+    const entry: Live = existing ?? { session: { id: server.id, name: server.name, status: 'starting', ...(this.quick.has(server.id) ? { quick: true } : {}) }, closing: false };
     this.live.set(server.id, entry);
     entry.starting = this.start(entry, { ...server, ...checked.server, id: server.id }).finally(() => {
       entry.starting = undefined;
     });
     return entry.starting;
+  }
+
+  /** Abre uma sessão sem cadastrar o servidor. O endereço aceita "servidor:porta" e o usuário, "DOMÍNIO\usuário". */
+  public async openQuick(input: RdpQuickConnectInput, bounds: RdpBounds | null): Promise<RdpSessionResult> {
+    if (!this.isSupported()) return fail('A sessão embutida só funciona no Windows.');
+    const address = parseRdpAddress(String(input?.host ?? ''));
+    const checked = normalizeServerInput({
+      name: address.host || 'Conexão rápida',
+      host: address.host,
+      port: address.port,
+      username: typeof input?.username === 'string' ? input.username : '',
+      password: typeof input?.password === 'string' ? input.password : ''
+    });
+    if (!checked.ok) return fail(checked.error);
+    const id = `quick-${crypto.randomUUID()}`;
+    this.quick.set(id, { ...checked.server, id, name: rdpAddress(checked.server) });
+    // Se o auxiliar não subir, a aba fica com o motivo e o Reconectar, como nos servidores salvos
+    return this.open(id, bounds);
+  }
+
+  /** Dados de uma conexão rápida aberta, para salvá-la na lista. */
+  public quickServer(id: string): TerminalServer | undefined {
+    return this.quick.get(id);
+  }
+
+  /** A conexão rápida foi salva na lista: a aba deixa de oferecer o salvar. */
+  public markQuickSaved(id: string): void {
+    const entry = this.live.get(id);
+    if (entry?.session.quick) this.update(entry, { quick: false });
   }
 
   /** Define qual sessão aparece (as outras ficam escondidas) e onde: pixels físicos da área útil do Hub. */
@@ -120,6 +153,7 @@ export class RdpSessionService {
     if (!entry) return { success: true };
     entry.closing = true;
     this.live.delete(id);
+    this.quick.delete(id);
     if (this.activeId === id) this.activeId = null;
     const proc = entry.proc;
     if (proc) {
@@ -182,7 +216,8 @@ export class RdpSessionService {
         domain: server.domain ?? '',
         password: server.password ?? '',
         width: size.width,
-        height: size.height
+        height: size.height,
+        options: server.options
       })
     );
     this.update(entry, { status: 'connecting' });

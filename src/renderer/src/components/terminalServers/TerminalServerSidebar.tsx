@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, FolderPlus, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileUp, FolderPlus, Pencil, Plus, Search, Trash2, Zap } from 'lucide-react';
 import type { RdpSessionStatus, TerminalServer, TerminalServerGroup } from '../../../../shared/types';
 import type { ServerGroupView } from '../../../../shared/terminalServers';
 import { TerminalServerItem } from './TerminalServerItem';
@@ -19,6 +19,10 @@ interface TerminalServerSidebarProps {
   onDelete: (server: TerminalServer) => void;
   onNewServer: (groupId?: string) => void;
   onNewGroup: () => void;
+  /** Abrir uma sessão sem cadastrar; ausente onde não há sessão embutida. */
+  onQuickConnect?: () => void;
+  /** Criar um servidor a partir de um arquivo .rdp; ausente fora do app desktop. */
+  onImport?: () => void;
   onEditGroup: (group: TerminalServerGroup) => void;
   onDeleteGroup: (group: TerminalServerGroup) => void;
 }
@@ -28,7 +32,7 @@ const iconButton =
 
 /** Lista lateral de conexões, em grupos recolhíveis, com busca e criação. */
 export const TerminalServerSidebar: React.FC<TerminalServerSidebarProps> = ({
-  views, hasAny, query, onQuery, statusOf, selectedId, launchingId, onSelect, onConnect, onEdit, onDelete, onNewServer, onNewGroup, onEditGroup, onDeleteGroup
+  views, hasAny, query, onQuery, statusOf, selectedId, launchingId, onSelect, onConnect, onEdit, onDelete, onNewServer, onNewGroup, onQuickConnect, onImport, onEditGroup, onDeleteGroup
 }) => {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const searching = query.trim() !== '';
@@ -47,6 +51,16 @@ export const TerminalServerSidebar: React.FC<TerminalServerSidebarProps> = ({
           <button type="button" onClick={() => onNewServer()} className="px-2.5 py-1.5 bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer">
             <Plus className="w-3.5 h-3.5" /> Nova
           </button>
+          {onQuickConnect && (
+            <button type="button" onClick={onQuickConnect} className={iconButton} aria-label="Conexão rápida" title="Conexão rápida: abre um servidor sem cadastrar">
+              <Zap className="w-4 h-4" />
+            </button>
+          )}
+          {onImport && (
+            <button type="button" onClick={onImport} className={iconButton} aria-label="Importar arquivo .rdp" title="Importar arquivo .rdp">
+              <FileUp className="w-4 h-4" />
+            </button>
+          )}
           <button type="button" onClick={onNewGroup} className={iconButton} aria-label="Novo grupo" title="Novo grupo">
             <FolderPlus className="w-4 h-4" />
           </button>

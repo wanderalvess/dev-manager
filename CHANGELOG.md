@@ -7,6 +7,13 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 ## [Não lançado]
 ### Adicionado
 - **Gravação de tela: escolher o que gravar e onde salvar**: em **Servidores (RDP) → Opções da gravação** dá para gravar outro monitor ou uma janela, além do monitor do Hub. Lá e em **Evidências**, **Escolher pasta…** define onde os vídeos ficam, e a gravação ganhou **Pausar/Continuar** e o tempo gravado. Em Evidências, o vídeo pode ir **Só numa pasta**, sem virar passo. A pasta e a qualidade ficam salvas e valem para as duas telas.
+- **Servidores (RDP): opções por servidor**: o cadastro ganhou **Opções avançadas**, com área de transferência, impressoras e unidades de disco na sessão, áudio do servidor, onde valem Alt+Tab e a tecla Windows, e o que fazer se a identidade do servidor não for confirmada. Valem na aba do Hub e ao abrir pelo Windows. Unidades de disco vêm desligadas.
+- **Servidores (RDP): conexão rápida**: o botão de raio na lista abre um servidor numa aba sem cadastrar (aceita `servidor:porta` e `DOMÍNIO\usuário`). **Salvar conexão**, na barra de abas, guarda na lista se você quiser.
+- **Servidores (RDP): importar e exportar `.rdp`**: **Importar arquivo .rdp** preenche o cadastro a partir de um arquivo do Windows, para conferir e salvar; **Exportar .rdp**, ao editar, gera o arquivo sem a senha.
+- **Servidores (RDP): `DOMÍNIO\usuário` no campo Usuário**: colar o login completo preenche o domínio sozinho.
+
+### Alterado
+- **Servidores (RDP): aviso quando o servidor não é confirmado**: a sessão na aba do Hub conectava sem avisar quando o certificado do servidor não conferia. Agora avisa e pergunta, como o Área de Trabalho Remota do Windows; servidores com certificado próprio passam a mostrar o aviso na primeira conexão. Dá para mudar por servidor em **Opções avançadas**.
 
 ### Corrigido
 - **Evidências podia gravar a tela errada**: depois de uma gravação em Servidores (RDP), Evidências usava a tela escolhida lá. E, se a janela escolhida tivesse sido fechada, o Hub gravava um monitor no lugar; agora ele avisa e pede outra.

@@ -1,5 +1,9 @@
 // Servidores de Terminal Server (RDP) organizados em grupos, com login salvo, abertos com um clique.
 
+import type { TerminalServerOptions } from './rdpOptions';
+
+export type { TerminalServerOptions } from './rdpOptions';
+
 export interface TerminalServerGroup {
   id: string;
   name: string;
@@ -24,6 +28,8 @@ export interface TerminalServer {
   /** Grupo da lista; ausente = "Sem grupo". */
   groupId?: string;
   notes?: string;
+  /** Recursos locais, teclado e autenticação; ausente = tudo no padrão. */
+  options?: TerminalServerOptions;
 }
 
 export interface TerminalServersState {
@@ -57,6 +63,21 @@ export interface RdpSession {
   reasonCode?: number;
   /** Verdadeiro quando a sessão acabou por escolha (desconectar, logoff), e não por erro. */
   endedNormally?: boolean;
+  /** Conexão rápida: aberta sem cadastro; some ao fechar a aba, a menos que seja salva. */
+  quick?: boolean;
+}
+
+/** Dados de uma conexão rápida (sem cadastro). `host` aceita "servidor:porta" e `username`, "DOMÍNIO\usuário". */
+export interface RdpQuickConnectInput {
+  host: string;
+  username?: string;
+  password?: string;
+}
+
+export interface TerminalServerImportResult extends TerminalServerActionResult {
+  /** Campos lidos do arquivo, para conferir e salvar. */
+  server?: Partial<TerminalServer>;
+  canceled?: boolean;
 }
 
 /** Retângulo da área da aba em pixels físicos, a partir do canto da área útil da janela do Hub. */

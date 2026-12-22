@@ -84,7 +84,7 @@ describe('RdpSessionService', () => {
     expect(JSON.stringify(spawned)).not.toContain('segredo');
     expect(hosts[0].writes).toEqual([
       'bounds\t300\t60\t1000\t700\t1\n',
-      ['connect', b64('qa38.local'), '3389', b64('ana'), b64('EMP'), b64('segredo'), '1000', '700'].join('\t') + '\n'
+      ['connect', b64('qa38.local'), '3389', b64('ana'), b64('EMP'), b64('segredo'), '1000', '700', '1', '0', '0', '0', '1', '2'].join('\t') + '\n'
     ]);
   });
 
@@ -177,5 +177,46 @@ describe('RdpSessionService', () => {
     service.closeAll();
     expect(service.list()).toEqual([]);
     expect(hosts.every((h) => h.writes.at(-1) === 'exit\n')).toBe(true);
+  });
+
+  describe('conexão rápida', () => {
+    it('abre sem cadastrar, separando porta e domínio, e não grava nada na config', async () => {
+      const { service, hosts } = make();
+      const res = await service.openQuick({ host: 'srv-x:3390', username: 'SP01\\ana', password: 'p' }, area);
+      expect(res.session).toMatchObject({ name: 'srv-x:3390', quick: true });
+      const connect = hosts[0].writes.find((w) => w.startsWith('connect'))!.trimEnd().split('\t');
+      expect(connect.slice(1, 6)).toEqual([b64('srv-x'), '3390', b64('ana'), b64('SP01'), b64('p')]);
+      expect(config.getSettings().terminalServers).toHaveLength(2);
+      expect(JSON.stringify(config.getSettings())).not.toContain('srv-x');
+    });
+
+    it('recusa endereço inválido sem abrir processo', async () => {
+      const { service, hosts } = make();
+      expect((await service.openQuick({ host: 'srv x; calc' }, area)).success).toBe(false);
+      expect(hosts).toHaveLength(0);
+    });
+
+    it('fechar a aba esquece o servidor e a senha', async () => {
+      const { service } = make();
+      const id = (await service.openQuick({ host: 'srv-x', password: 'p' }, area)).session!.id;
+      expect(service.quickServer(id)?.password).toBe('p');
+      service.close(id);
+      expect(service.quickServer(id)).toBeUndefined();
+      expect((await service.open(id, area)).success).toBe(false);
+    });
+
+    it('depois de salva, a aba deixa de ser rápida', async () => {
+      const { service, events } = make();
+      const id = (await service.openQuick({ host: 'srv-x' }, area)).session!.id;
+      service.markQuickSaved(id);
+      expect(events[events.length - 1]).toMatchObject({ id, quick: false });
+    });
+  });
+
+  it('leva as opções do servidor ao auxiliar', async () => {
+    config.saveSettings({ terminalServers: [{ id: 'rdp-9', name: 'Opt', host: 'opt.local', options: { drives: true, authentication: 'connect' } }] });
+    const { service, hosts } = make();
+    await service.open('rdp-9', area);
+    expect(hosts[0].writes.find((w) => w.startsWith('connect'))!.trimEnd().split('\t').slice(8)).toEqual(['1', '0', '1', '0', '1', '0']);
   });
 });

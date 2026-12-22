@@ -3,6 +3,7 @@ import type {
   RdpSessionResult,
   TerminalServer,
   TerminalServerActionResult,
+  TerminalServerImportResult,
   TerminalServerSaveResult,
   TerminalServersState
 } from '../../../../shared/types';
@@ -37,6 +38,10 @@ export function createTerminalServersApi({ apiFetch }: BridgeDeps) {
     rdpCloseSession: async (): Promise<RdpSessionResult> => ({ success: true }),
     rdpFocusSession: async (): Promise<void> => undefined,
     rdpSetFullScreen: async (): Promise<void> => undefined,
+    rdpOpenQuickSession: desktopOnly as () => Promise<RdpSessionResult>,
+    rdpSaveQuickSession: desktopOnly as () => Promise<TerminalServerSaveResult>,
+    importTerminalServerFile: async (): Promise<TerminalServerImportResult> => ({ success: false, error: 'Importar .rdp só existe no app desktop.' }),
+    exportTerminalServerFile: async (): Promise<TerminalServerActionResult> => ({ success: false, error: 'Exportar .rdp só existe no app desktop.' }),
     onRdpSessionEvent: () => () => undefined
   } satisfies Partial<ElectronAPI>;
 }

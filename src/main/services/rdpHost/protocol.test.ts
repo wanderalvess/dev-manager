@@ -8,8 +8,13 @@ describe('protocolo do auxiliar RDP', () => {
     const line = connectCommand({ host: 'qa38.local', port: 3390, user: 'ana', domain: 'EMP', password: 'sén\tha', width: 1280, height: 800 });
     expect(line.endsWith('\n')).toBe(true);
     const parts = line.trimEnd().split('\t');
-    expect(parts).toEqual(['connect', b64('qa38.local'), '3390', b64('ana'), b64('EMP'), b64('sén\tha'), '1280', '800']);
+    expect(parts).toEqual(['connect', b64('qa38.local'), '3390', b64('ana'), b64('EMP'), b64('sén\tha'), '1280', '800', '1', '0', '0', '0', '1', '2']);
     expect(line).not.toContain('sén');
+  });
+
+  it('connect leva as opções do servidor como números, na ordem que o auxiliar lê', () => {
+    const line = connectCommand({ host: 'a', port: 3389, user: '', domain: '', password: '', width: 800, height: 600, options: { clipboard: false, printers: true, drives: true, audio: 'none', keyboard: 'local', authentication: 'block' } });
+    expect(line.trimEnd().split('\t').slice(8)).toEqual(['0', '1', '1', '2', '0', '1']);
   });
 
   it('bounds arredonda, limita e marca a visibilidade', () => {

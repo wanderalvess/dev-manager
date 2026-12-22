@@ -129,4 +129,38 @@ describe('TerminalServerService', () => {
     expect(run).not.toHaveBeenCalled();
     expect(launch).not.toHaveBeenCalled();
   });
+
+  describe('arquivo .rdp', () => {
+    it('importa um .rdp em UTF-16 (como o mstsc grava) sem gravar nada', () => {
+      const { service } = make();
+      const file = path.join(tmpDir, 'Homologação.rdp');
+      fs.writeFileSync(file, Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('full address:s:srv-h:3390\r\nusername:s:SP01\\ana\r\n', 'utf16le')]));
+      expect(service.importRdpFile(file)).toEqual({ success: true, server: { name: 'Homologação', host: 'srv-h', port: 3390, username: 'ana', domain: 'SP01', options: undefined } });
+      expect(service.getState().servers).toHaveLength(0);
+    });
+
+    it('recusa arquivo sem endereço, grande demais ou inexistente', () => {
+      const { service } = make();
+      const empty = path.join(tmpDir, 'vazio.rdp');
+      fs.writeFileSync(empty, 'screen mode id:i:2');
+      expect(service.importRdpFile(empty).error).toContain('full address');
+      const big = path.join(tmpDir, 'grande.rdp');
+      fs.writeFileSync(big, Buffer.alloc(300 * 1024, 0x61));
+      expect(service.importRdpFile(big).success).toBe(false);
+      expect(service.importRdpFile(path.join(tmpDir, 'nao-existe.rdp')).success).toBe(false);
+    });
+
+    it('exporta sem a senha e sugere um nome de arquivo válido', () => {
+      const { service } = make();
+      const saved = service.saveServer({ name: 'QA: 38/app', host: 'qa38.local', username: 'ana', password: 'segredo', options: { printers: true } }).server!;
+      expect(service.rdpFileName(saved.id)).toBe('QA 38 app.rdp');
+      const out = path.join(tmpDir, 'saida.rdp');
+      expect(service.exportRdpFile(saved.id, out).success).toBe(true);
+      const text = fs.readFileSync(out, 'utf-8');
+      expect(text).toContain('full address:s:qa38.local');
+      expect(text).toContain('redirectprinters:i:1');
+      expect(text).not.toContain('segredo');
+      expect(service.exportRdpFile('nao-existe', out).success).toBe(false);
+    });
+  });
 });

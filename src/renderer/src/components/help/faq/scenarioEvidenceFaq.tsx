@@ -83,6 +83,25 @@ export function getScenarioEvidenceFaq(): FaqItem[] {
           </p>
         </div>
       )
+    },
+    {
+      id: 'rdp-certificate-warning',
+      question: 'Por que a sessão em Servidores (RDP) passou a mostrar um aviso de certificado?',
+      category: 'Segurança & Configurações',
+      tags: ['rdp', 'servidores', 'terminal server', 'certificado', 'identidade', 'aviso', 'autenticação', 'opções avançadas'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            O Hub agora avisa quando não consegue confirmar a identidade do servidor, como o Área de Trabalho Remota do Windows faz. É comum
+            em servidor interno com certificado próprio. Confira o nome do servidor no aviso e aceite; o Windows oferece não perguntar de novo.
+          </p>
+          <p>
+            Para mudar só naquele servidor, edite-o e abra {strong('Opções avançadas')}: em{' '}
+            {strong('Se a identidade do servidor não for confirmada')} escolha {strong('Conectar sem avisar')} ou {strong('Não conectar')}. Sem o
+            aviso, um servidor falso no mesmo endereço receberia o seu login.
+          </p>
+        </div>
+      )
     }
   ];
 }

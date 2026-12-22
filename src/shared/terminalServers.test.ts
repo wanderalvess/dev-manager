@@ -101,3 +101,25 @@ describe('searchServers e groupServers', () => {
     expect(views[3].servers.map((s) => s.name)).toEqual(['Solto']);
   });
 });
+
+describe('login e opções no cadastro', () => {
+  it('DOMÍNIO\\usuário no campo do usuário vira domínio e usuário', () => {
+    const r = normalizeServerInput({ name: 'a', host: 'srv', username: 'SP01\\wanderson' });
+    expect(r.ok && r.server).toMatchObject({ username: 'wanderson', domain: 'SP01' });
+  });
+
+  it('o domínio informado à parte tem prioridade', () => {
+    const r = normalizeServerInput({ name: 'a', host: 'srv', username: 'SP01\\wanderson', domain: 'CORP' });
+    expect(r.ok && r.server.domain).toBe('CORP');
+  });
+
+  it('guarda as opções fora do padrão e as leva ao .rdp', () => {
+    const r = normalizeServerInput({ name: 'a', host: 'srv', options: { drives: true, clipboard: true } });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.server.options).toEqual({ drives: true });
+    const rdp = buildRdpFileContent(r.server);
+    expect(rdp).toContain('drivestoredirect:s:*');
+    expect(rdp).toContain('authentication level:i:2');
+    expect(rdp.match(/redirectclipboard/g)).toHaveLength(1);
+  });
+});
