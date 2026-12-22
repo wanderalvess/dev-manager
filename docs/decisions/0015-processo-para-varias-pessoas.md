@@ -63,3 +63,5 @@ Fora desta decisão. Cada uma vira issue se for aceita.
 | 2 | Versão lida do `package.json` na Ajuda e no MCP, sem número fixo no código | Tira 5 edições manuais de cada release. **Feito** |
 | 3 | `check:file-size` falhar para arquivo novo acima de 300 linhas | A regra hoje só avisa |
 | 4 | Decompor `src/mcp/index.ts` por assunto | Terceiro arquivo mais disputado |
+
+A melhoria 3 foi descartada pelo mantenedor em 2026-12-22: as 300 linhas são recomendação, não bloqueio.

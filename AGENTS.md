@@ -219,17 +219,19 @@ para uma versão que embuta `dompurify` ≥3.4.16.
   as linhas ao redor do trecho editado para garantir que nenhuma propriedade duplicada, fechamento
   extra ou fragmento antigo tenha ficado órfão no arquivo antes de finalizar a resposta.
 
-## Limite de Linhas e Componentização Estrita (Máximo 300 Linhas)
+## Tamanho dos Arquivos e Componentização (recomendado: até 300 linhas)
 
-**Regra mandatória do projeto: nenhum arquivo de código novo ou alterado deve ultrapassar 300 linhas.**
+**Recomendação: mantenha cada arquivo de código em até 300 linhas.** Arquivo menor é mais fácil de ler e revisar, e o
+assistente de IA consegue analisá-lo inteiro de uma vez. Não é bloqueio: o CI só avisa, e passar um pouco é aceitável
+quando dividir deixaria o código pior.
 
-> Dívida conhecida (arquivos que ainda passam do teto e devem ser decompostos ao serem tocados, não de uma vez):
+> Dívida conhecida (arquivos que passam muito dessa medida; divida aos poucos, quando for mexer neles):
 > `src/mcp/index.ts`, `src/shared/types.ts`, `src/server/index.ts`, `src/preload/index.ts`,
 > `helpData.tsx` e os serviços `RoutinesService`, `WindowsService`, `BackupService`, `WslService`, `ConfigService`.
-> O `npm run check:file-size` só avisa. Não acrescente código novo nesses arquivos sem extrair o que for novo para um módulo próprio.
+> Prefira pôr o que for novo num módulo próprio, em vez de aumentar esses arquivos.
 
 Ao criar arquivos novos ou refatorar componentes e serviços existentes:
-- **Teto rígido de 300 linhas por arquivo**: caso um arquivo comece a crescer e se aproximar de ~250–300 linhas, ele **deve** ser imediatamente decomposto em subcomponentes ou submódulos menores para garantir legibilidade, manutenibilidade e agilidade na revisão de código.
+- **Perto de 300 linhas**: procure uma divisão natural em subcomponentes ou submódulos. Divida por assunto, não só para cumprir o número.
 - **Páginas e Telas**: Devem atuar prioritariamente como orquestradoras leves de alto nível (composição de layout e coordenação de fluxo), delegando abas, barras de ferramentas, tabelas, listas e painéis para subcomponentes dedicados em pastas específicas (ex: `src/renderer/src/components/{modulo}/`).
 - **Modais e Drawers**: Nunca declarar modais complexos inline no mesmo arquivo da página consumidora. Cada modal deve residir em seu próprio arquivo isolado (`modals/`) e ser importado sob demanda.
 - **Extração de Lógica Pura**: Regras de negócio, cálculos analíticos, mapeamentos de dados, parsers e formatações devem ser extraídos para arquivos auxiliares em `utils/` ou `hooks/`, liberando o JSX dos componentes visuais e permitindo cobertura por testes unitários puros.
