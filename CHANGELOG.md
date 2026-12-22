@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+
+## [1.112.0] - 2026-12-22
 ### Adicionado
 - **Buscar de novo a atualização**: no quadro **Versão do Aplicativo**, o botão continua disponível depois que uma versão é encontrada ou baixada, para pegar uma que tenha saído em seguida.
 - **Módulos favoritos**: em **Configurações → Navegação & aparência**, a estrela ao lado de cada módulo o leva para o grupo **Favoritos**, no topo do menu.
