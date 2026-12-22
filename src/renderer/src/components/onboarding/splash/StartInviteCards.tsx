@@ -1,10 +1,11 @@
 import React from 'react';
-import { ArrowRight, CloudSun, Timer, X } from 'lucide-react';
+import { ArrowRight, CircleDot, CloudSun, Timer, X } from 'lucide-react';
 import { DEFAULT_START_CITY } from '../../../../../shared/weather';
 import { requestSettingsTab } from '../../../utils/settingsDeepLink';
 import type { StartScreenData } from './useStartScreenData';
 import { automationSuggestions } from './startEmptyUtils';
-import { START_CARD, START_EYEBROW, START_LINK, START_ROW } from './startCardStyles';
+import { START_CARD, START_LINK, START_ROW } from './startCardStyles';
+import { StartCardHeader } from './StartCardHeader';
 
 const JIRA_GAINS = ['A issue em que você parou', 'Sprint e prazos de hoje', 'Horas lançadas na semana'];
 
@@ -15,8 +16,7 @@ export const StartJiraInvite: React.FC<{ onOpenTab: (tab: string) => void; onDis
   className = ''
 }) => (
   <article aria-label="Ligar o Jira" className={`${START_CARD} ${className}`}>
-    <div className="flex items-center justify-between gap-2">
-      <span className={START_EYEBROW}>Jira · opcional</span>
+    <StartCardHeader icon={CircleDot} title="Jira · opcional">
       <button
         type="button"
         onClick={onDismiss}
@@ -26,7 +26,7 @@ export const StartJiraInvite: React.FC<{ onOpenTab: (tab: string) => void; onDis
       >
         <X className="w-3.5 h-3.5" />
       </button>
-    </div>
+    </StartCardHeader>
     <p className="m-0 text-sm font-semibold">Veja seu dia aqui.</p>
     <ul className="m-0 p-0 list-none flex flex-col gap-1 text-xs text-muted-foreground">
       {JIRA_GAINS.map((gain) => (
@@ -70,7 +70,7 @@ export const StartWeekSuggestions: React.FC<{ disabledModules: readonly string[]
                 <button type="button" onClick={() => onOpenTab(item.tab)} className={`${START_ROW} group w-full text-left cursor-pointer`}>
                   <Timer className="w-3.5 h-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                   <span className="flex-1 min-w-0 truncate text-xs font-semibold">{item.title}</span>
-                  <span className="shrink-0 font-mono text-2xs text-muted-foreground">~{item.minutes} min</span>
+                  <span className="shrink-0 text-2xs text-muted-foreground tabular-nums">~{item.minutes} min</span>
                   <ArrowRight className="w-3.5 h-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
                 </button>
               </li>

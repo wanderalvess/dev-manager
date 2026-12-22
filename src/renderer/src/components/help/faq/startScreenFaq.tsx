@@ -11,7 +11,7 @@ export function getStartScreenFaq(): FaqItem[] {
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Ao abrir o Hub você vê a saudação com o resumo do dia e os cartões: <strong className="text-foreground">Continuar de onde parou</strong>,{' '}
+            Ao abrir o Hub você vê, à esquerda, a hora e a saudação com o resumo do dia e, à direita, os cartões: <strong className="text-foreground">Continuar de onde parou</strong>,{' '}
             <strong className="text-foreground">Jira · hoje</strong>, <strong className="text-foreground">Ambientes</strong>,{' '}
             <strong className="text-foreground">Sua semana</strong>, <strong className="text-foreground">Este PC</strong> e{' '}
             <strong className="text-foreground">Clima</strong>, além da faixa de novidades da versão. A tela acompanha o tema escolhido (claro ou escuro)

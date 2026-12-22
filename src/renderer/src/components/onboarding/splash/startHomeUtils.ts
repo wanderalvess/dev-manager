@@ -43,6 +43,14 @@ export function sprintLeftLabel(days: number | null): string {
   return days === 1 ? 'falta 1 dia' : `faltam ${days} dias`;
 }
 
+export type GaugeTone = 'normal' | 'warning' | 'danger';
+
+/** Cor do medidor de processador e memória: atenção acima de 75%, crítico acima de 90%. */
+export function gaugeTone(percent: number): GaugeTone {
+  if (percent > 90) return 'danger';
+  return percent > 75 ? 'warning' : 'normal';
+}
+
 export interface WeekBar {
   day: string;
   label: string;

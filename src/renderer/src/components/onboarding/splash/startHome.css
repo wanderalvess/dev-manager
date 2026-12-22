@@ -1,0 +1,54 @@
+/* Tela de início em Bento Grid. As cores saem do tema; no Nordic Frost claro a paleta é a do desenho aprovado. */
+.start-home {
+  --start-gauge-warning: hsl(45 93% 47%);
+  --start-gauge-danger: hsl(349 89% 62%);
+  --start-bar-past: hsl(var(--primary) / 0.45);
+  --start-shadow: 0 4px 20px -4px rgb(0 0 0 / 0.3);
+}
+
+html:not(.dark) .start-home {
+  --start-gauge-warning: #d97706;
+  --start-gauge-danger: #dc2626;
+  --start-shadow: 0 4px 20px -4px rgb(15 23 42 / 0.05);
+}
+
+.start-home-bg {
+  background: linear-gradient(135deg, hsl(var(--primary) / 0.1), hsl(var(--primary) / 0.04) 50%, transparent);
+}
+
+html.theme-nordic:not(.dark) .start-home-bg {
+  background: linear-gradient(135deg, #e3eef2, #edf3f6 50%, #f5f8fa);
+}
+
+/* O Tailwind resolve --color-* na raiz: para valer só aqui, a troca é nas --color-*, não nas variáveis do tema */
+html.theme-nordic:not(.dark) .start-home {
+  --color-primary: #0d6e82;
+  --color-foreground: #0f172a;
+  --color-card: #ffffff;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #5b6b80;
+  --color-border: #e2e8f0;
+  --start-bar-past: #9ccad6;
+}
+
+.start-primary-button {
+  background-color: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+
+.start-primary-button:hover {
+  background-color: color-mix(in srgb, var(--color-primary) 84%, black);
+}
+
+html.theme-nordic:not(.dark) .start-primary-button:hover {
+  background-color: #095869;
+}
+
+/* Janela do Electron: a faixa do topo arrasta; o que é clicável nunca arrasta */
+.start-drag-strip {
+  -webkit-app-region: drag;
+}
+
+.start-home :is(button, a, input, select, label) {
+  -webkit-app-region: no-drag;
+}
