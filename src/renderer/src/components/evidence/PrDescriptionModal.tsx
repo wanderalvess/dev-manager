@@ -23,6 +23,8 @@ export const PrDescriptionModal: React.FC<{ session: EvidenceSession; onClose: (
     <Modal
       open
       onClose={onClose}
+      closeOnEscape={false}
+      closeOnBackdrop={false}
       size="xl"
       title="Descrição do pull request"
       description={`Resumo para o revisor saber o que foi feito, no limite de ${PR_DESCRIPTION_MAX_CHARS} caracteres. Edite se quiser e cole no campo Descrição do PR.`}

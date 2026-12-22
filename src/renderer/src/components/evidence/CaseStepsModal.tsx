@@ -13,7 +13,7 @@ export const CaseStepsModal: React.FC<{
   busy: boolean;
   onClose: () => void;
   /** fromCase: caso do Zephyr de onde vieram os passos (objetivo e pré-condição), quando o texto não foi alterado. */
-  onCreate: (steps: EvidenceCaseStep[], fromCase?: ZephyrCaseImport) => Promise<unknown>;
+  onCreate: (steps: EvidenceCaseStep[], fromCase?: ZephyrCaseImport) => Promise<boolean>;
   /** Busca o caso no Zephyr pela chave (credencial compartilhada). Sem ela, o botão não aparece. */
   onFetchZephyr?: (key: string) => Promise<ZephyrCaseImport>;
 }> = ({ busy, onClose, onCreate, onFetchZephyr }) => {
@@ -52,14 +52,16 @@ export const CaseStepsModal: React.FC<{
   };
 
   const create = async () => {
-    await onCreate(steps, fromCase);
-    onClose();
+    // Se falhar, o texto colado continua na janela
+    if (await onCreate(steps, fromCase)) onClose();
   };
 
   return (
     <Modal
       open
       onClose={onClose}
+      closeOnEscape={false}
+      closeOnBackdrop={false}
       size="xl"
       title="Passos do caso de teste"
       description="Cole os passos do caso (do Zephyr ou de qualquer lista): um por linha. Com colunas separadas por Tab ou por |, viram Passo, Dados de teste e Resultado esperado."

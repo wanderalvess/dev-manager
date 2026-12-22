@@ -16,6 +16,7 @@ import {
   type EvidenceHttpMethod,
   type EvidencePhase
 } from '../../../../shared/evidenceTypes';
+import { requestConfirm } from '../ui/confirmService';
 import type { HttpEnvironment, HttpMethod } from '../../../../shared/httpClientTypes';
 import type { DatabaseConnectionConfig } from '../../../../shared/types';
 
@@ -175,7 +176,7 @@ const BlockCard: React.FC<{
             <Repeat className="w-3.5 h-3.5" /> {rerunning ? 'Executando…' : 'Rodar como Depois'}
           </button>
         )}
-        <button type="button" title="Excluir prova" className="p-1.5 rounded-[8px] text-muted-foreground hover:text-red-600 hover:bg-muted cursor-pointer" onClick={() => void api.deleteBlock(block.id)}>
+        <button type="button" title="Excluir prova" className="p-1.5 rounded-[8px] text-muted-foreground hover:text-red-600 hover:bg-muted cursor-pointer" onClick={() => void requestConfirm({ title: 'Excluir esta prova?', message: 'A requisição, a resposta e as regras saem do passo. Não dá para desfazer.', confirmLabel: 'Excluir prova', tone: 'danger' }).then((ok) => ok && api.deleteBlock(block.id))}>
           <Trash2 className="w-3.5 h-3.5" />
         </button>
       </div>

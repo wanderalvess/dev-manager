@@ -5,6 +5,7 @@ import { StepActions } from './StepActions';
 import { StepBlocks, type ApiSuggestion, type ComposeRequest, type StepBlocksApi } from './StepBlocks';
 import { StepImage, type StepImageProps } from './StepImage';
 import { StepVideo } from './StepVideo';
+import { requestConfirm } from '../ui/confirmService';
 import type { EvidenceStepPatch } from '../../../../preload/evidenceApi';
 import { autoProofKinds, type AfterCaptureMode } from '../../utils/evidenceAfterCapture';
 
@@ -107,6 +108,12 @@ export interface StepCardProps {
 
 export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onDuplicate, onOpenBug, onAttachDevProof, onMove, isFirst, isLast, qa, onRemoveScreenshot, onRemoveVideo, onSetActions, proofRequest, onProofHandled }) => {
   const [open, setOpen] = useState(fresh);
+  /** Passo vazio sai direto; com qualquer coisa registrada, pergunta antes. */
+  const askDelete = async () => {
+    const hasContent = !!(blocks.length || actions.length || step.screenshot || step.video || step.testData || step.expected || step.actual || step.bugKey || step.result !== 'pending');
+    if (hasContent && !(await requestConfirm({ title: `Excluir o passo ${index + 1}?`, message: `"${step.title}" sai da evidência com print, provas, roteiro e textos. Não dá para desfazer.`, confirmLabel: 'Excluir passo', tone: 'danger' }))) return;
+    onDelete();
+  };
   const [request, setRequest] = useState<ComposeRequest | null>(null);
   const blocks = step.blocks ?? [];
   const actions = step.actions ?? [];
@@ -203,7 +210,7 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
         <button type="button" title="Duplicar passo (copia print, roteiro e requisições; as respostas são limpas para rodar de novo)" aria-label={`Duplicar o passo ${index + 1}`} className={ICON_BTN} onClick={onDuplicate}>
           <Copy className="w-4 h-4" />
         </button>
-        <button type="button" title="Excluir passo" aria-label={`Excluir o passo ${index + 1}`} className={`${ICON_BTN} hover:text-red-600`} onClick={() => (blocks.length === 0 && !step.screenshot && !step.video) || window.confirm(`Excluir o passo ${index + 1} com print/provas?`) ? onDelete() : undefined}>
+        <button type="button" title="Excluir passo" aria-label={`Excluir o passo ${index + 1}`} className={`${ICON_BTN} hover:text-red-600`} onClick={() => void askDelete()}>
           <Trash2 className="w-4 h-4" />
         </button>
       </div>

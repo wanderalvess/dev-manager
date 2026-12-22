@@ -213,8 +213,11 @@ export function useEvidence(isActive: boolean) {
     files.length > 0 &&
     run(async () => {
       let updated = session;
-      for (const file of files) updated = await api.evidenceAddImage(session.id, await toPngDataUrl(file), file instanceof File && file.name && !/^image\.\w+$/i.test(file.name) ? file.name.replace(/\.[^.]+$/, '') : undefined);
-      setSession(updated);
+      for (const file of files) {
+        updated = await api.evidenceAddImage(session.id, await toPngDataUrl(file), file instanceof File && file.name && !/^image\.\w+$/i.test(file.name) ? file.name.replace(/\.[^.]+$/, '') : undefined);
+        // A cada imagem: se a próxima falhar, as que já entraram aparecem
+        setSession(updated);
+      }
       info(files.length === 1 ? 'Imagem adicionada como passo.' : `${files.length} imagens adicionadas como passos.`);
     });
   const addNote = (title?: string) => session && run(async () => setSession(await api.evidenceAddNote(session.id, title)));
@@ -225,6 +228,7 @@ export function useEvidence(isActive: boolean) {
     run(async () => {
       setSession(await api.evidenceAddCaseSteps(session.id, steps));
       info(`${steps.length} ${steps.length === 1 ? 'passo criado' : 'passos criados'} a partir do caso de teste.`);
+      return true;
     });
   /** Lê os passos de um caso no Zephyr (sem gravar): o QA confere antes de criar. */
   const fetchZephyrCase = (key: string) => api.evidenceFetchZephyrCase(key);

@@ -662,7 +662,8 @@ export class TautAutomationService {
           commandArgs,
           timeoutSeconds: 3600
         },
-        onChunk
+        onChunk,
+        'taut'
       );
     }
 
@@ -690,7 +691,8 @@ export class TautAutomationService {
         commandArgs,
         timeoutSeconds: 900
       },
-      onChunk
+      onChunk,
+      'taut'
     );
   }
 
@@ -698,6 +700,6 @@ export class TautAutomationService {
    * Cancela a execução ativa do runner.
    */
   public abortExecution(): boolean {
-    return this.testRunnerService.abortExecution();
+    return this.testRunnerService.abortExecution('taut');
   }
 }

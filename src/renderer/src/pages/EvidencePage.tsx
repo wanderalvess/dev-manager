@@ -20,6 +20,7 @@ import { SessionDetails } from '../components/evidence/SessionDetails';
 import { StepCard } from '../components/evidence/StepCard';
 import { AFTER_CAPTURE_OPTIONS, type AfterCaptureMode } from '../utils/evidenceAfterCapture';
 import { QualityPageShell } from '../components/quality/page/QualityPageShell';
+import { requestConfirm } from '../components/ui/confirmService';
 import { useEvidence } from '../hooks/evidence/useEvidence';
 import { VideoRecordingControls } from '../components/evidence/VideoRecordingControls';
 
@@ -85,6 +86,8 @@ const NewSessionForm: React.FC<{
   // Casos do Zephyr vinculados à issue do Jira digitada: o QA marca quais executar, um por evidência.
   const issueCases = useZephyrIssueCases(fetchIssueCases);
   const zephyrKind = zephyrKeyKind(task);
+  // Chave do Zephyr ainda não buscada: criar agora faria uma evidência sem os passos. Se o caso falhou na busca, dá para seguir sem eles.
+  const zephyrPending = zephyrKind === 'cycle' ? !cycle : !!zephyrKind && !jiraInfo;
 
   const errorText = (err: unknown) => (err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(err));
 
@@ -128,8 +131,14 @@ const NewSessionForm: React.FC<{
     const key = guessJiraKey(task);
     if (!key || looking) return;
     setLooking(true);
-    const res = await lookupIssue(key);
-    setLooking(false);
+    let res: EvidenceJiraIssue;
+    try {
+      res = await lookupIssue(key);
+    } catch (err) {
+      return setJiraInfo({ kind: 'error', text: errorText(err) });
+    } finally {
+      setLooking(false);
+    }
     if (!res.success) return setJiraInfo({ kind: 'error', text: res.error ?? 'Falha ao consultar o Jira.' });
     setTask(res.issueKey ?? key);
     if (res.summary && !title.trim()) setTitle(res.summary);
@@ -251,8 +260,8 @@ const NewSessionForm: React.FC<{
       </div>
         </>
       )}
-      <button type="button" className={`${BTN_PRIMARY} w-full`} disabled={busy || (cycle !== null && cycleSelected.length === 0)} onClick={() => void submit()}>
-        {cycle ? `Criar ${cycleSelected.length} ${cycleSelected.length === 1 ? 'evidência' : 'evidências'} do ciclo` : 'Iniciar evidência'}
+      <button type="button" className={`${BTN_PRIMARY} w-full`} disabled={busy || looking || zephyrPending || (cycle !== null && cycleSelected.length === 0)} title={zephyrPending && !looking ? 'Use "Buscar" para trazer os passos do Zephyr antes' : undefined} onClick={() => void submit()}>
+        {looking ? 'Buscando…' : cycle ? `Criar ${cycleSelected.length} ${cycleSelected.length === 1 ? 'evidência' : 'evidências'} do ciclo` : 'Iniciar evidência'}
       </button>
     </div>
   );
@@ -408,7 +417,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     title="Excluir evidência"
                     aria-label={`Excluir a evidência ${s.title}`}
                     className="p-1 rounded-[8px] text-muted-foreground hover:text-red-600 hover:bg-muted cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={() => window.confirm(`Excluir "${s.title}" e todos os arquivos?`) && void ev.remove(s.id)}
+                    onClick={() => void requestConfirm({ title: 'Excluir evidência?', message: `"${s.title}" e todos os arquivos dela serão apagados.`, confirmLabel: 'Excluir', tone: 'danger' }).then((ok) => (ok ? ev.remove(s.id) : undefined))}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -452,7 +461,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     </p>
                   </div>
                   {qa && <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${RESULT_STYLE[summary.verdict]}`}>{RESULT_LABEL[summary.verdict]}</span>}
-                  <button type="button" className={BTN} title="Fecha esta evidência e volta para a lista" onClick={ev.close}>
+                  <button type="button" className={BTN} disabled={ev.video.recording || ev.recordingClicks} title={ev.video.recording || ev.recordingClicks ? 'Pare a gravação antes de voltar' : 'Fecha esta evidência e volta para a lista'} onClick={ev.close}>
                     <ArrowLeft className="w-3.5 h-3.5" /> Voltar à lista
                   </button>
                 </div>
@@ -558,9 +567,12 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                       : 'Repete os cliques e digitações do roteiro e tira novos prints em uma nova evidência'
                   }
                   onClick={() =>
-                    window.confirm(
-                      'O Hub vai minimizar e controlar o mouse e o teclado para repetir o roteiro, em uma nova evidência.\n\nNão mexa no computador durante a execução. Para interromper, use Ctrl+Shift+Q.\n\nContinuar?'
-                    ) && void ev.replay()
+                    void requestConfirm({
+                      title: 'Reexecutar o roteiro?',
+                      message: 'O Hub vai minimizar e controlar o mouse e o teclado para repetir o roteiro, em uma nova evidência.\n\nNão mexa no computador durante a execução. Para interromper, use Ctrl+Shift+Q.',
+                      confirmLabel: 'Reexecutar',
+                      tone: 'warning'
+                    }).then((ok) => (ok ? (ev.replay() ?? undefined) : undefined))
                   }
                 >
                   <Play className="w-3.5 h-3.5" /> Reexecutar roteiro
@@ -661,13 +673,14 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
               )}
 
               {caseSteps && <CaseStepsModal busy={ev.busy} onClose={() => setCaseSteps(false)} onCreate={async (steps, fromCase) => {
-                    await ev.addCaseSteps(steps);
+                    if (!(await ev.addCaseSteps(steps))) return false;
                     // Objetivo e pré-condição do caso só preenchem o que ainda está vazio: não sobrescreve o que o QA escreveu.
                     const patch = {
                       ...(fromCase?.objective && !session.objective?.trim() ? { objective: fromCase.objective } : {}),
                       ...(fromCase?.precondition && !session.precondition?.trim() ? { precondition: fromCase.precondition } : {})
                     };
                     if (Object.keys(patch).length) await ev.updateSession(patch);
+                    return true;
                   }} onFetchZephyr={(key) => ev.fetchZephyrCase(key)} />}
 
               {prDescription && <PrDescriptionModal session={session} onClose={() => setPrDescription(false)} />}

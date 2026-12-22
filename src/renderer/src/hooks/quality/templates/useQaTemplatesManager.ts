@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import type {
   QaRegressionAssertion,
   QaRegressionStep,
@@ -48,12 +48,34 @@ export function useQaTemplatesManager() {
     loadTemplates();
   }, [loadTemplates]);
 
+  // Como o template estava ao abrir a edição, para saber se há algo a perder
+  const pristineRef = useRef('');
+
   const startEditing = (tmpl: QaRegressionTemplate) => {
+    pristineRef.current = JSON.stringify(tmpl);
     setEditingTemplate(tmpl);
     setActiveStepIndex(0);
   };
 
-  const handleCreateNewTemplate = () => startEditing(createBlankTemplate());
+  /** Pergunta antes de sair da edição com alterações não salvas. */
+  const confirmDiscard = async (): Promise<boolean> =>
+    !editingTemplate ||
+    JSON.stringify(editingTemplate) === pristineRef.current ||
+    requestConfirm({
+      title: 'Descartar alterações?',
+      message: `As alterações em "${editingTemplate.name || 'template sem nome'}" não foram salvas.`,
+      confirmLabel: 'Descartar',
+      cancelLabel: 'Continuar editando',
+      tone: 'warning'
+    });
+
+  const cancelEditing = async () => {
+    if (await confirmDiscard()) setEditingTemplate(null);
+  };
+
+  const handleCreateNewTemplate = async () => {
+    if (await confirmDiscard()) startEditing(createBlankTemplate());
+  };
 
   const handleDuplicateTemplate = (tmpl: QaRegressionTemplate) =>
     startEditing(duplicateTemplate(tmpl));
@@ -206,6 +228,8 @@ export function useQaTemplatesManager() {
     isHelpModalOpen,
     setIsHelpModalOpen,
     startEditing,
+    confirmDiscard,
+    cancelEditing,
     handleCreateNewTemplate,
     handleDuplicateTemplate,
     handleDeleteTemplate,

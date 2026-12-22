@@ -6,7 +6,7 @@ import { showToast } from '../../../components/ToastHost';
 import { exportTemplateAsJsonFile } from '../../../utils/qaTemplateExportUtils';
 import { mergeVariableEdits, pickDefaultConnectionId, resolveRunnerVariables, variablesFromPayload, type VariableEdits } from '../../../utils/qaRunnerUtils';
 
-export function useQaRunnerInputs(settings: AppSettings | null) {
+export function useQaRunnerInputs(settings: AppSettings | null, templatesVersion = 0) {
   const [templates, setTemplates] = useState<QaRegressionTemplate[]>([]);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
   const [selectedConnectionId, setSelectedConnectionId] = useState<string>('');
@@ -26,18 +26,17 @@ export function useQaRunnerInputs(settings: AppSettings | null) {
       if (api?.qaListTemplates) {
         const list = await api.qaListTemplates();
         setTemplates(list);
-        if (list.length > 0 && !selectedTemplateId) {
-          setSelectedTemplateId(list[0].id);
-        }
+        // Mantém o escolhido; se ele foi excluído, cai no primeiro
+        setSelectedTemplateId((prev) => (list.some((t) => t.id === prev) ? prev : list[0]?.id ?? ''));
       }
     } catch (err: any) {
       console.warn('Falha ao listar templates de regressivo:', err);
     }
-  }, [selectedTemplateId]);
+  }, []);
 
   useEffect(() => {
     loadTemplates();
-  }, [loadTemplates]);
+  }, [loadTemplates, templatesVersion]);
 
   const selectedTemplate = useMemo(() => {
     return templates.find((t) => t.id === selectedTemplateId) || null;

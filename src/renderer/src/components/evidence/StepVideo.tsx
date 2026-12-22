@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Trash2, Video } from 'lucide-react';
+import { requestConfirm } from '../ui/confirmService';
 import { api } from '../../services/apiBridge';
 
 export interface StepVideoProps {
@@ -43,7 +44,7 @@ export const StepVideo: React.FC<StepVideoProps> = ({ sessionId, name, onRemove 
             title="Remover vídeo"
             aria-label="Remover vídeo"
             className="shrink-0 p-1.5 rounded-[8px] text-muted-foreground hover:text-red-600 hover:bg-muted cursor-pointer"
-            onClick={() => window.confirm(`Remover a gravação ${name}? O arquivo é apagado; o passo e as provas continuam.`) && onRemove()}
+            onClick={() => void requestConfirm({ title: 'Remover a gravação?', message: `O arquivo ${name} é apagado; o passo e as provas continuam.`, confirmLabel: 'Remover gravação', tone: 'danger' }).then((ok) => ok && onRemove())}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>

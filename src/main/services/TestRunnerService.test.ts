@@ -126,6 +126,19 @@ describe('TestRunnerService', () => {
       expect(chunks.join('')).not.toContain('DISPARANDO');
     });
 
+    it('recusa a segunda execução da mesma origem e a interrupção não cruza com o TAUT', async () => {
+      const script = `node -e "setTimeout(()=>{},20000)"`;
+      const long = (id: string): TestRunnerConfig => ({ id, name: id, type: 'custom', workingDir: process.cwd(), customCommand: script });
+      const runner = service.executeRunner(long('A'));
+      await expect(service.executeRunner(long('B'))).rejects.toThrow(/Já existe uma execução em andamento: "A"/);
+      const taut = service.executeRunner(long('T'), () => {}, 'taut');
+      expect(service.abortExecution('taut')).toBe(true);
+      expect((await taut).status).toBe('aborted');
+      expect(service.abortExecution()).toBe(true);
+      expect((await runner).status).toBe('aborted');
+      expect(service.abortExecution()).toBe(false);
+    }, 20000);
+
     it('aceita runner que aponta de propósito para a pasta do app', async () => {
       const chunks: string[] = [];
       await service.executeRunner(runnerIn(process.cwd()), (c) => chunks.push(c));
