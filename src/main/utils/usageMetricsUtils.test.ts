@@ -173,11 +173,14 @@ describe('usageMetricsUtils', () => {
       expect(resultIndicatesFailure({ success: false, message: 'x' })).toBe(true);
       expect(resultIndicatesFailure({ ok: false })).toBe(true);
       expect(resultIndicatesFailure({ isError: true, content: [] })).toBe(true);
+      expect(resultIndicatesFailure({ error: 'Cenário não encontrado.' })).toBe(true);
     });
 
     it('trata o resto como sucesso', () => {
       expect(resultIndicatesFailure({ success: true })).toBe(false);
       expect(resultIndicatesFailure({ rows: [] })).toBe(false);
+      expect(resultIndicatesFailure({ rows: [], error: 'aviso' })).toBe(false);
+      expect(resultIndicatesFailure({ error: '' })).toBe(false);
       expect(resultIndicatesFailure('texto')).toBe(false);
       expect(resultIndicatesFailure(undefined)).toBe(false);
       expect(resultIndicatesFailure(null)).toBe(false);

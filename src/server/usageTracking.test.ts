@@ -18,6 +18,7 @@ beforeEach(async () => {
 
   app.post('/api/db/backup', (_req, res) => res.json({ success: true }));
   app.post('/api/db/restore', (_req, res) => res.status(500).json({ error: 'falhou' }));
+  app.post('/api/api-scenarios/run', (_req, res) => res.json({ error: 'Cenário não encontrado.' }));
   app.get('/api/network/ips', (_req, res) => res.json([]));
   app.get('/api/docs/search', (_req, res) => res.json([]));
 
@@ -54,6 +55,14 @@ describe('createUsageTrackingMiddleware', () => {
     await call('POST', '/api/db/restore');
     await settle();
     expect(record.mock.calls[0][0]).toMatchObject({ module: 'database', action: 'restore', ok: false });
+  });
+
+  it('resposta 200 só com { error } conta como falha e chega inteira', async () => {
+    const res = await call('POST', '/api/api-scenarios/run');
+    await settle();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ error: 'Cenário não encontrado.' });
+    expect(record.mock.calls[0][0]).toMatchObject({ module: 'qa', action: 'api-scenario-run', ok: false });
   });
 
   it('rota dentro de um router usa baseUrl + caminho', async () => {

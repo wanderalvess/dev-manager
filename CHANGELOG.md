@@ -10,6 +10,7 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 
 ### Corrigido
 - **Validação de Cenários: execução que sumia do histórico**: cerca de 1 em cada 3.000 execuções não era guardada, porque a proteção de dados pessoais confundia o identificador interno com um telefone. Agora toda execução entra no histórico.
+- **Meu uso: cenário que nem rodou contava como sucesso**: um cenário de API inválido ou não encontrado somava um uso e aumentava o tempo economizado. Agora conta como falha. Pelo navegador e pela API do Hub, as ações que respondem com erro também deixam de contar como sucesso. O que já foi contado não muda.
 
 ## [1.114.0] - 2026-12-22
 ### Adicionado

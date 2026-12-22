@@ -90,12 +90,13 @@ export function mergeDays(target: UsageDays, source: UsageDays): void {
 /**
  * Decide se o retorno de uma ação conta como falha sem lançar erro. Vários handlers respondem
  * `{ success: false }` ou `{ ok: false }` em vez de lançar; tratar isso como sucesso inflaria o
- * "ok" das métricas.
+ * "ok" das métricas. Uma resposta só com `{ error }` também é falha: a ação nem chegou a rodar.
  */
 export function resultIndicatesFailure(result: unknown): boolean {
   if (!result || typeof result !== 'object') return false;
   const r = result as Record<string, unknown>;
-  return r.success === false || r.ok === false || r.isError === true;
+  const onlyError = typeof r.error === 'string' && r.error !== '' && Object.keys(r).length === 1;
+  return r.success === false || r.ok === false || r.isError === true || onlyError;
 }
 
 export function hasAnyDay(days: UsageDays): boolean {
