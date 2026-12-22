@@ -20,7 +20,7 @@ export const InfrVerifyNode: React.FC<{ c: InfrContainerCheck; selected: boolean
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className={`flex-1 min-w-[12rem] flex flex-col gap-1.5 p-4 rounded-xl border bg-card text-left transition cursor-pointer hover:bg-muted/30 ${t.box} ${
+      className={`flex-1 min-w-[10rem] flex flex-col gap-1.5 p-4 rounded-xl border bg-card text-left transition cursor-pointer hover:bg-muted/30 ${t.box} ${
         selected ? 'ring-2 ring-warning/60 border-warning' : ''
       }`}
     >

@@ -32,7 +32,7 @@ export const InfrFirstStepsTab: React.FC<{ f: InfrFirstStepsState; onGoTo: (tab:
 
   return (
     <div className="flex-1 min-w-0 overflow-auto scrollbar-thin">
-      <div className="max-w-6xl mx-auto px-5 md:px-6 py-7 space-y-6">
+      <div className="px-5 md:px-6 py-6 space-y-6">
         <div className="flex flex-wrap items-end gap-3">
           <p className="flex-1 min-w-[16rem] text-sm text-foreground/80">
             O Hub confere cada etapa sozinho, a cada 20 s, e traz o comando pronto.
@@ -80,61 +80,66 @@ export const InfrFirstStepsTab: React.FC<{ f: InfrFirstStepsState; onGoTo: (tab:
           </section>
         )}
 
-        {current && (
-          <section aria-label="Etapa atual" className="space-y-4">
-            <div>
-              <p className="text-2xs font-bold uppercase tracking-wider text-warning">
-                {allOk ? 'Tudo pronto' : `Etapa ${currentIndex + 1} de ${steps.length}`}
-              </p>
-              <h2 className="mt-1 text-2xl font-bold text-foreground tracking-tight">{allOk ? `O ambiente ${f.version} está pronto` : current.title}</h2>
-              <p className="mt-1.5 text-sm text-foreground/80 leading-relaxed break-words">{current.detail}</p>
-            </div>
-            <div className="p-4 md:p-5 rounded-xl border border-warning/40 bg-card space-y-3">
-              <InfrFirstStepBody step={current} f={f} />
-            </div>
-            {allOk && (
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => onGoTo('verify')} className={FS_BTN}>
-                  Verificar ambiente
-                </button>
-                <button type="button" onClick={() => onGoTo('newVersion')} className={FS_BTN}>
-                  Nova versão a partir deste
-                </button>
+        {/* Tela larga: a etapa da vez na área principal e as próximas ao lado */}
+        <div className={current ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_28rem] gap-6 items-start' : undefined}>
+          {current && (
+            <section aria-label="Etapa atual" className="min-w-0 space-y-4">
+              <div>
+                <p className="text-2xs font-bold uppercase tracking-wider text-warning">
+                  {allOk ? 'Tudo pronto' : `Etapa ${currentIndex + 1} de ${steps.length}`}
+                </p>
+                <h2 className="mt-1 text-2xl font-bold text-foreground tracking-tight">{allOk ? `O ambiente ${f.version} está pronto` : current.title}</h2>
+                <p className="mt-1.5 text-sm text-foreground/80 leading-relaxed break-words">{current.detail}</p>
               </div>
+              <div className="p-4 md:p-5 rounded-xl border border-warning/40 bg-card space-y-3">
+                <InfrFirstStepBody step={current} f={f} />
+              </div>
+              {allOk && (
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => onGoTo('verify')} className={FS_BTN}>
+                    Verificar ambiente
+                  </button>
+                  <button type="button" onClick={() => onGoTo('newVersion')} className={FS_BTN}>
+                    Nova versão a partir deste
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+
+          <div className="min-w-0 space-y-6">
+            {rest.length > 0 && (
+              <section aria-label="Próximas etapas" className="space-y-2">
+                <h3 className="text-xs font-semibold text-muted-foreground">Depois desta</h3>
+                <ol className="space-y-2">
+                  {rest.map((s) => (
+                    <InfrFirstStepRow key={s.id} step={s} index={steps.indexOf(s)}>
+                      {s.status !== 'blocked' ? <InfrFirstStepBody step={s} f={f} /> : undefined}
+                    </InfrFirstStepRow>
+                  ))}
+                </ol>
+              </section>
             )}
-          </section>
-        )}
 
-        {rest.length > 0 && (
-          <section aria-label="Próximas etapas" className="space-y-2">
-            <h3 className="text-xs font-semibold text-muted-foreground">Depois desta</h3>
-            <ol className="space-y-2">
-              {rest.map((s) => (
-                <InfrFirstStepRow key={s.id} step={s} index={steps.indexOf(s)}>
-                  {s.status !== 'blocked' ? <InfrFirstStepBody step={s} f={f} /> : undefined}
-                </InfrFirstStepRow>
-              ))}
-            </ol>
-          </section>
-        )}
+            {f.message && (
+              <p className="text-xs text-foreground/80 p-3 rounded-xl border border-border bg-muted/30 break-words" role="status">
+                {f.message}
+              </p>
+            )}
 
-        {f.message && (
-          <p className="text-xs text-foreground/80 p-3 rounded-xl border border-border bg-muted/30 break-words" role="status">
-            {f.message}
-          </p>
-        )}
-
-        <div className="p-4 rounded-xl bg-muted/40 text-xs text-foreground/80 leading-relaxed space-y-1.5">
-          <p>
-            <strong className="text-foreground">Fica com você:</strong> instalar o WSL pela primeira vez (administrador e um reinício), o login no Drive do time e
-            no Azure DevOps, o acesso ao Nexus (o build da imagem do WTA baixa de lá), o dump da loja e a configuração inicial do WTA, uma vez.
-          </p>
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <button type="button" onClick={() => f.openUrl(INFR_REPO_URL)} className="inline-flex items-center gap-1 text-primary hover:underline cursor-pointer">
-              <ExternalLink className="w-3.5 h-3.5" /> Repositório INFR-Docker
-            </button>
-            <span className="text-muted-foreground">Passo a passo manual: MANUAL_INSTALACAO.md, na raiz do INFR-Docker.</span>
-          </p>
+            <div className="p-4 rounded-xl bg-muted/40 text-xs text-foreground/80 leading-relaxed space-y-1.5">
+              <p>
+                <strong className="text-foreground">Fica com você:</strong> instalar o WSL pela primeira vez (administrador e um reinício), o login no Drive do time e
+                no Azure DevOps, o acesso ao Nexus (o build da imagem do WTA baixa de lá), o dump da loja e a configuração inicial do WTA, uma vez.
+              </p>
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <button type="button" onClick={() => f.openUrl(INFR_REPO_URL)} className="inline-flex items-center gap-1 text-primary hover:underline cursor-pointer">
+                  <ExternalLink className="w-3.5 h-3.5" /> Repositório INFR-Docker
+                </button>
+                <span className="text-muted-foreground">Passo a passo manual: MANUAL_INSTALACAO.md, na raiz do INFR-Docker.</span>
+              </p>
+            </div>
+          </div>
         </div>
       </div>
     </div>

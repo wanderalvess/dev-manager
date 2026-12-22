@@ -5,6 +5,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+### Alterado
+- **Ambientes WinThor em largura total**: o assistente ocupa a janela, sem a coluna estreita no meio. Em telas
+  largas, o **Início** mostra os ambientes com as tarefas ao lado; **Nova versão**, o formulário com **Antes de
+  criar** ao lado; **Montar do zero**, a etapa da vez com as próximas ao lado; e **Verificar**, o estado com o log
+  na altura da janela. Em telas menores, continua tudo empilhado.
 
 ## [1.117.0] - 2026-12-22
 ### Adicionado

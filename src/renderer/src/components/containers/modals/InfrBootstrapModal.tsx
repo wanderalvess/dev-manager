@@ -105,7 +105,7 @@ export const InfrBootstrapModal: React.FC<InfrBootstrapModalProps> = ({
       open
       onClose={onClose}
       bare
-      panelClassName="bg-background border border-border/80 rounded-xl shadow-lg w-full max-w-[min(1440px,96vw)] h-[92vh] flex flex-col overflow-hidden animate-fade-in"
+      panelClassName="bg-background border border-border/80 rounded-xl shadow-lg w-full max-w-[96vw] h-[94vh] flex flex-col overflow-hidden animate-fade-in"
       closeOnBackdrop={false}
       closeOnEscape={false}
     >
@@ -156,7 +156,7 @@ export const InfrBootstrapModal: React.FC<InfrBootstrapModalProps> = ({
           <InfrVerifyTab v={verify} ai={ai} diag={diag} envNames={envs?.environments.map((e) => e.name) ?? []} onNewVersion={copyFrom} />
         ) : (
           <div className="flex-1 min-w-0 overflow-auto scrollbar-thin">
-            <div className="max-w-6xl mx-auto px-5 md:px-6 py-8 space-y-4">
+            <div className="px-5 md:px-6 py-6 space-y-4">
               {view !== 'scripts' && <InfrVersionField version={state.winthorVersion} onChange={state.setWinthorVersion} />}
 
               {view === 'oracle' && (
