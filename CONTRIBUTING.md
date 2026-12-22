@@ -116,11 +116,13 @@ memória entre processos, streaming no MCP, modo single-tenant) em [AGENTS.md](A
 
 ### Tamanho e componentização
 
-- **Teto de 300 linhas por arquivo** de código novo ou alterado. Chegando em ~250, decomponha.
+- **Recomendado: até 300 linhas por arquivo.** Facilita a leitura, a revisão e a análise por assistentes de IA. O CI só
+  avisa; divida por assunto, não só para cumprir o número.
 - Página é orquestradora: abas, tabelas, barras e painéis vão para subcomponentes em `components/<módulo>/`.
 - Cada modal no seu arquivo (`modals/`), partindo de `components/ui/Modal.tsx`.
-- Arquivos que já passam do teto (lista no [AGENTS.md](AGENTS.md#limite-de-linhas-e-componentização-estrita-máximo-300-linhas))
-  não recebem código novo: extraia o que for novo para um módulo próprio.
+- Nos arquivos que já passam muito disso (lista no
+  [AGENTS.md](AGENTS.md#tamanho-dos-arquivos-e-componentização-recomendado-até-300-linhas)), prefira pôr o que for novo num
+  módulo próprio.
 
 ### Lógica pura e testes
 
@@ -275,7 +277,7 @@ isso no PR.
 ### Revisão
 
 Quem revisa confere, além do código: lógica no service (não no transporte), validação de entrada com os
-utilitários existentes, segredos cobertos pela criptografia, arquivo acima de 300 linhas, Ajuda e CHANGELOG
+utilitários existentes, segredos cobertos pela criptografia, arquivo grande que poderia ser dividido, Ajuda e CHANGELOG
 atualizados, textos em português e sem dado interno.
 
 ---

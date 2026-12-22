@@ -22,7 +22,7 @@
 - [ ] `npm run lint`, `npm run typecheck`, `npm test` e `npm run build` passam localmente
 - [ ] O PR faz uma coisa só e respeita o escopo da spec e as decisões do módulo
 - [ ] Lógica nova está no service / em função pura, com teste ao lado
-- [ ] Nenhum arquivo alterado passou de 300 linhas (`npm run check:file-size`)
+- [ ] Arquivos com até 300 linhas, quando possível (recomendação; `npm run check:file-size` mostra os maiores)
 - [ ] Entrada de caminho, comando ou URL validada com os utilitários de `src/main/utils`
 - [ ] Segredo novo coberto pela criptografia do `config.json`; tool MCP nova classificada em `toolSafety.ts`
 - [ ] Central de Ajuda atualizada (funcionalidade visível ao usuário)
