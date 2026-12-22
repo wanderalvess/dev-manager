@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyJiraToday, type JiraTodayIssue } from '../../../../../shared/jiraToday';
 import type { InfrEnvironment } from '../../../../../shared/infrWinthorVersion';
-import { formatHours, heroSummary, relativeDay, sprintDaysLeft, sprintLeftLabel, weekBars, weekShortcuts } from './startHomeUtils';
+import { formatHours, gaugeTone, heroSummary, relativeDay, sprintDaysLeft, sprintLeftLabel, weekBars, weekShortcuts } from './startHomeUtils';
 
 const wed = new Date(2026, 10, 4, 9);
 const issue = (key: string): JiraTodayIssue => ({ key, summary: key, status: '', statusCategory: '', url: '' });
@@ -100,5 +100,11 @@ describe('heroSummary', () => {
   it('sem dados, fica vazia', () => {
     expect(heroSummary(null, null, wed)).toBe('');
     expect(heroSummary(emptyJiraToday(), [], wed)).toBe('');
+  });
+});
+
+describe('gaugeTone', () => {
+  it('atenção acima de 75% e crítico acima de 90%', () => {
+    expect([0, 75, 76, 90, 91, 100].map(gaugeTone)).toEqual(['normal', 'normal', 'warning', 'warning', 'danger', 'danger']);
   });
 });

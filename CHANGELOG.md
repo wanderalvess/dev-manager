@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+### Alterado
+- **Tela de início com novo visual**: a hora, a saudação, o **Voltar ao Hub** e o descanso ficam numa barra à esquerda, e os cartões à direita passam a ser independentes, com espaço entre eles. **Sua semana** separa os números do gráfico, **Este PC** muda de cor acima de 75% e de 90% de uso, e a pergunta sobre o tempo que você levava à mão ganhou destaque. A partir de 1280x720 cabe tudo sem rolar.
 
 ## [1.114.0] - 2026-12-22
 ### Adicionado

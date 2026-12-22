@@ -73,22 +73,27 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       ariaLabel="Abertura do Hub Manager"
       panelClassName="fixed inset-0 bg-background text-foreground overflow-hidden select-none flex flex-col"
     >
-      {/* Fundo da tela seguinte: pontos finos e uma luz da cor do tema, parados (a abertura tem o seu próprio fundo) */}
-      {done && (
+      {/* Fundo da tela de início: degradê frio do tema. A faixa do topo, acima do conteúdo, arrasta a janela */}
+      {home && (
+        <>
+          <div aria-hidden="true" className="start-home-bg pointer-events-none absolute inset-0" />
+          <div aria-hidden="true" className="start-drag-strip absolute inset-x-0 top-0 h-3" />
+        </>
+      )}
+      {/* Fundo do primeiro acesso: pontos finos e uma luz da cor do tema, parados (a abertura tem o seu próprio fundo) */}
+      {done && !home && (
         <>
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 splash-dot-grid" />
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.18)_0%,transparent_62%)] ${
-              home ? '-left-72 top-1/2 -mt-[26rem] w-[64rem] h-[52rem]' : '-left-64 top-1/2 -mt-[30rem] w-[70rem] h-[60rem]'
-            }`}
+            className="pointer-events-none absolute -left-64 top-1/2 -mt-[30rem] w-[70rem] h-[60rem] bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.18)_0%,transparent_62%)]"
           />
         </>
       )}
 
       {done &&
         (home ? (
-          <main className="relative flex-1 min-h-0 overflow-y-auto flex flex-col px-3 sm:px-5 lg:px-7 xl:px-9 2xl:px-12 py-4 [@media(max-height:900px)]:py-3">
+          <main className="relative flex-1 min-h-0 overflow-y-auto flex flex-col px-4 xl:px-5 2xl:px-6 py-5 [@media(max-height:800px)]:py-4">
             <StartHome
               data={start}
               news={showNews ? news : null}

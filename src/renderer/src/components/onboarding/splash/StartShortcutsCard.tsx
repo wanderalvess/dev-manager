@@ -9,10 +9,12 @@ import {
   FileText,
   GitBranch,
   Globe,
+  History,
   LayoutGrid,
   Layers,
   Monitor,
   ScrollText,
+  Sparkles,
   Terminal,
   Workflow,
   type LucideIcon
@@ -20,7 +22,8 @@ import {
 import type { StartScreenData } from './useStartScreenData';
 import { weekShortcuts } from './startHomeUtils';
 import { changesLabel, resumeRepos } from './startEmptyUtils';
-import { START_CARD, START_EYEBROW, START_ROW } from './startCardStyles';
+import { START_CARD, START_ROW } from './startCardStyles';
+import { StartCardHeader } from './StartCardHeader';
 
 // O que cada módulo faz, em poucas palavras: o atalho diz para onde leva e por quê
 const SHORTCUT_META: Readonly<Record<string, { icon: LucideIcon; hint: string }>> = {
@@ -55,7 +58,7 @@ export const StartShortcutsCard: React.FC<{ data: StartScreenData; onOpenTab: (t
     <article aria-label="Retomar e atalhos" className={`${START_CARD} ${className}`}>
       {repos.length > 0 && (
         <>
-          <span className={START_EYEBROW}>Retomar</span>
+          <StartCardHeader icon={History} title="Retomar" />
           <ul className="m-0 p-0 list-none flex flex-col gap-1 min-w-0 [@media(max-height:900px)]:[&>li:nth-child(n+3)]:hidden">
             {repos.map((repo) => (
               <li key={repo.path}>
@@ -77,7 +80,7 @@ export const StartShortcutsCard: React.FC<{ data: StartScreenData; onOpenTab: (t
           </ul>
         </>
       )}
-      <span className={START_EYEBROW}>{suggested ? 'Começar por' : 'Mais usados na semana'}</span>
+      <StartCardHeader icon={Sparkles} title={suggested ? 'Começar por' : 'Mais usados na semana'} />
       <ul className="m-0 p-0 list-none grid grid-cols-1 sm:grid-cols-2 gap-2 content-start">
         {items.map((item) => {
           const meta = SHORTCUT_META[item.tab];
@@ -87,7 +90,7 @@ export const StartShortcutsCard: React.FC<{ data: StartScreenData; onOpenTab: (t
               <button
                 type="button"
                 onClick={() => onOpenTab(item.tab)}
-                className="group w-full min-h-14 px-3 py-2 rounded-xl border border-border bg-muted/40 flex items-center gap-3 text-left cursor-pointer transition-colors hover:border-primary hover:bg-primary/5"
+                className="group w-full min-h-14 [@media(max-height:800px)]:min-h-12 px-3 py-2 [@media(max-height:800px)]:py-1 rounded-xl border border-border/60 bg-muted/50 flex items-center gap-3 text-left cursor-pointer transition-colors hover:border-primary hover:bg-primary/5"
               >
                 <span className="w-8 h-8 shrink-0 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                   <Icon className="w-4 h-4" aria-hidden="true" />
