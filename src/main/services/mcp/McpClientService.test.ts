@@ -31,6 +31,19 @@ describe('McpClientService', () => {
     expect(saved.headers?.Authorization).toBe('Bearer abc');
   });
 
+  it('editar um importado mantém a origem e a pasta de trabalho, e importar de novo não duplica', async () => {
+    const { dir, svc } = make();
+    const file = path.join(dir, 'mcp.json');
+    fs.writeFileSync(file, JSON.stringify({ servers: { zephyr: { command: 'node', args: ['a.js'], cwd: 'C:\\mcp' } } }));
+    const [imported] = svc.importFile(file);
+    // O formulário da tela não envia origin nem cwd.
+    const [edited] = await svc.save({ id: imported.id, name: 'zephyr', transport: 'stdio', command: 'node', args: ['b.js'], enabled: true });
+    expect(edited).toMatchObject({ origin: file, cwd: 'C:\\mcp', args: ['b.js'] });
+    const again = svc.importFile(file);
+    expect(again).toHaveLength(1);
+    expect(again[0].id).toBe(imported.id);
+  });
+
   it('recusa servidor inválido e remove', async () => {
     const { svc } = make();
     await expect(svc.save({ id: 'x', name: 'A', transport: 'http', url: 'ftp://x', enabled: true })).rejects.toThrow();
