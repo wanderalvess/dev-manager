@@ -21,6 +21,7 @@ import { HelpShortcutsTab } from '../components/help/tabs/HelpShortcutsTab';
 import { HelpGuidesTab } from '../components/help/tabs/HelpGuidesTab';
 import { HelpFaqTab } from '../components/help/tabs/HelpFaqTab';
 import { HelpAboutTab } from '../components/help/tabs/HelpAboutTab';
+import { BUNDLED_APP_VERSION } from '../utils/bundledVersion';
 
 interface HelpPageProps {
   onNavigate?: (tab: string) => void;
@@ -120,7 +121,7 @@ export const HelpPage: React.FC<HelpPageProps> = ({
 
   const badges: Partial<Record<HelpCategory, string>> = {
     faq: String(faqList.length),
-    about: `v${appInfo?.appVersion || '1.77.0'}`
+    about: `v${appInfo?.appVersion || BUNDLED_APP_VERSION}`
   };
 
   // Trocar de seção volta o conteúdo ao topo (abrir uma pergunta rola até ela depois disso)

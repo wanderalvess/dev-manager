@@ -328,8 +328,8 @@ Evite: `- Corrigido bug no RollbackModal (estado resetado no useEffect).`
 
 Resumo (detalhes, verificação e plano B em [docs/RELEASE.md](docs/RELEASE.md)):
 
-1. PR `release/X.Y.Z`: sobe a versão, reúne as novidades com `npm run changelog:release`, alinha os
-   fallbacks de versão e o catálogo MCP. Commit `chore(release): X.Y.Z`.
+1. PR `release/X.Y.Z`: sobe a versão, reúne as novidades com `npm run changelog:release`, confere o
+   catálogo MCP. Commit `chore(release): X.Y.Z`.
 2. CI verde → merge na `main`.
 3. Tag anotada no commit da `main` e push da tag. O workflow [release.yml](.github/workflows/release.yml)
    confere tag × `package.json` × CHANGELOG × `main`, compila no Windows e publica instalador, portátil e

@@ -323,8 +323,8 @@ zero ([src/shared/usageImpact.ts](src/shared/usageImpact.ts)). Ao mexer em autom
 
 O modal de **"Novidades da Versão"** que o usuário vê ao abrir o app após um update
 ([useAppShellOnboarding.ts](src/renderer/src/hooks/app/useAppShellOnboarding.ts)) consome diretamente a seção mais
-recente de [CHANGELOG.md](CHANGELOG.md). Portanto, **manter o CHANGELOG, o `package.json`,
-o catálogo de tools e os fallbacks sincronizados é obrigatório a cada fechamento de
+recente de [CHANGELOG.md](CHANGELOG.md). Portanto, **manter o CHANGELOG, o `package.json`
+e o catálogo de tools sincronizados é obrigatório a cada fechamento de
 versão ou entrega de funcionalidade relevante.**
 
 Mudança que o usuário percebe ganha um arquivo próprio em [changelog/](changelog/README.md), no mesmo PR; **não edite o
@@ -345,9 +345,10 @@ Checklist automático a cada ciclo de versão / release:
 3. **Catálogo de Ferramentas MCP (`docs/MCP_TOOLS.md`)**:
    - Se tools MCP foram criadas ou alteradas, atualizar a contagem total no texto (ex: `123 ferramentas`)
      e incluir a tool com título, descrição resumida e exemplo prático de prompt entre aspas (`> "..."`).
-4. **Fallbacks de Versão no Código**:
-   - Alinhar os fallbacks fixos `'X.Y.Z'` na Central de Ajuda ([helpData.tsx](src/renderer/src/components/help/helpData.tsx))
-     e no servidor MCP ([src/mcp/index.ts](src/mcp/index.ts)) com o novo número de versão.
+4. **Versão no código**:
+   - Vem do `package.json`; não há número para alinhar. Nunca escreva a versão do Hub no código: na interface use
+     `BUNDLED_APP_VERSION` ([bundledVersion.ts](src/renderer/src/utils/bundledVersion.ts)); no servidor e no MCP,
+     `readPackageVersion` ([packageVersion.ts](src/main/utils/packageVersion.ts)).
 5. **Tags Git e Commits**:
    - Manter a tag correspondente (`vX.Y.Z`) criada no commit que introduz a versão, garantindo
      que não existam versões no CHANGELOG sem tag no Git ou tags órfãs sem seção no changelog.
@@ -356,8 +357,6 @@ Armadilhas já vistas no fechamento de versão:
 
 - No `package-lock.json` mude só as linhas 3 e 9 (a versão do app). Substituir o número no arquivo inteiro
   altera dependências com a mesma versão (o `mime-db`, por exemplo).
-- A versão aparece também em [helpData.tsx](src/renderer/src/components/help/helpData.tsx) (3 lugares) e em
-  [src/mcp/index.ts](src/mcp/index.ts) (2 lugares).
 - Ordem: PR com CI verde → merge → tag em `origin/main` (`git tag -a vX.Y.Z -m "vX.Y.Z"` + `git push origin vX.Y.Z`).
   O [release.yml](.github/workflows/release.yml) roda sozinho no push da tag: confere tag × `package.json` × CHANGELOG × `main`,
   roda `npm run build:electron` e `npm run release:publish` num runner Windows. Conferir com `gh release view` (instalador,
