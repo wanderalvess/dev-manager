@@ -8,6 +8,9 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 ### Alterado
 - **Tela de início com novo visual**: a hora, a saudação, o **Voltar ao Hub** e o descanso ficam numa barra à esquerda, e os cartões à direita passam a ser independentes, com espaço entre eles. **Sua semana** separa os números do gráfico, **Este PC** muda de cor acima de 75% e de 90% de uso, e a pergunta sobre o tempo que você levava à mão ganhou destaque. A partir de 1280x720 cabe tudo sem rolar.
 
+### Corrigido
+- **Validação de Cenários: execução que sumia do histórico**: cerca de 1 em cada 3.000 execuções não era guardada, porque a proteção de dados pessoais confundia o identificador interno com um telefone. Agora toda execução entra no histórico.
+
 ## [1.114.0] - 2026-12-22
 ### Adicionado
 - **Zephyr usa o token do Jira como reserva**: no Jira da empresa o token é o mesmo. Se o Zephyr estiver sem token, ou o dele for recusado, o Hub tenta o do Jira, só quando é o mesmo servidor.
