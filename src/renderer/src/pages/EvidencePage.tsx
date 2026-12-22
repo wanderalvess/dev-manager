@@ -21,7 +21,7 @@ import { StepCard } from '../components/evidence/StepCard';
 import { AFTER_CAPTURE_OPTIONS, type AfterCaptureMode } from '../utils/evidenceAfterCapture';
 import { QualityPageShell } from '../components/quality/page/QualityPageShell';
 import { useEvidence } from '../hooks/evidence/useEvidence';
-import { EVIDENCE_VIDEO_QUALITY_OPTIONS, type EvidenceVideoQuality } from '../utils/evidenceCapture';
+import { VideoRecordingControls } from '../components/evidence/VideoRecordingControls';
 
 interface EvidencePageProps {
   isActive?: boolean;
@@ -514,34 +514,9 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                         <Square className="w-3.5 h-3.5" /> Parar cliques
                       </button>
                     ) : (
-                      <button type="button" className={BTN_SM} disabled={ev.busy || ev.recording} title="Cada clique fora do Hub vira um passo com print e fica no roteiro" onClick={() => void ev.startClickRecording()}>
+                      <button type="button" className={BTN_SM} disabled={ev.busy || ev.video.recording} title="Cada clique fora do Hub vira um passo com print e fica no roteiro" onClick={() => void ev.startClickRecording()}>
                         <MousePointerClick className="w-3.5 h-3.5" /> Gravar cliques
                       </button>
-                    )}
-                    {ev.recording ? (
-                      <button type="button" className={`${BTN_SM} !bg-red-600 !text-white !border-red-600`} onClick={ev.stopRecording}>
-                        <Square className="w-3.5 h-3.5" /> Parar gravação
-                      </button>
-                    ) : (
-                      <>
-                        <button type="button" className={BTN_SM} disabled={!ev.sourceId || ev.busy} title={!ev.sourceId ? 'Escolha a tela ou janela em "Capturar de" para gravar' : 'Grava a tela escolhida até você clicar em Parar gravação'} onClick={() => void ev.startRecording()}>
-                          <Video className="w-3.5 h-3.5" /> Gravar vídeo
-                        </button>
-                        <select
-                          aria-label="Qualidade da gravação de vídeo"
-                          title="Qualidade da gravação: afeta o tamanho do arquivo e a fluidez"
-                          className={`${INPUT} !h-8 !text-xs w-[190px]`}
-                          value={ev.videoQuality}
-                          disabled={ev.busy}
-                          onChange={(e) => ev.setVideoQuality(e.target.value as EvidenceVideoQuality)}
-                        >
-                          {EVIDENCE_VIDEO_QUALITY_OPTIONS.map((o) => (
-                            <option key={o.value} value={o.value}>
-                              {o.label}
-                            </option>
-                          ))}
-                        </select>
-                      </>
                     )}
                     <div className="ml-auto flex items-center gap-2">
                       <label className="text-xs text-muted-foreground" htmlFor="evidence-after-capture" title="O que o Hub abre ou sugere logo depois de um print ou vídeo: prova por API, por banco, pelos dois ou só a mídia">
@@ -557,12 +532,9 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     </div>
                   </div>
 
-                  {(ev.recording || ev.recordingClicks) && (
-                    <p className="text-xs text-red-600 font-medium">
-                      {ev.recording && '● Gravando a tela…'}
-                      {ev.recordingClicks && '● Registrando cliques… (cliques no Hub não contam)'}
-                    </p>
-                  )}
+                  <VideoRecordingControls video={ev.video} hasSource={Boolean(ev.sourceId)} busy={ev.busy} />
+
+                  {ev.recordingClicks && <p className="text-xs text-red-600 font-medium">● Registrando cliques… (cliques no Hub não contam)</p>}
                 </div>
               </div>
 

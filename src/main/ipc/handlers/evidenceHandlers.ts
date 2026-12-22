@@ -128,7 +128,8 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     desktopCapturer
       .getSources({ types: wantsWindow ? ['screen', 'window'] : ['screen'], thumbnailSize: { width: 0, height: 0 } })
       .then((sources) => {
-        const source = sources.find((s) => s.id === recordingSourceId) ?? sources[0];
+        // Fonte escolhida que sumiu (janela fechada) recusa a captura: gravar outra tela no lugar exporia o que não foi pedido
+        const source = recordingSourceId ? sources.find((s) => s.id === recordingSourceId) : sources[0];
         if (!source) console.warn('[evidence] nenhuma fonte de tela encontrada');
         callback(source ? { video: source } : {});
       })
@@ -137,9 +138,13 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
         callback({});
       });
   });
-  ipcMain.handle('evidence:set-recording-source', (_, sourceId: string | null) => {
+  // Devolve se a fonte ainda existe, para a tela avisar antes de tentar gravar.
+  ipcMain.handle('evidence:set-recording-source', async (_, sourceId: string | null): Promise<boolean> => {
     recordingSourceId = typeof sourceId === 'string' && sourceId ? sourceId : null;
-    return true;
+    if (!recordingSourceId) return true;
+    const wanted = recordingSourceId;
+    const sources = await desktopCapturer.getSources({ types: wanted.startsWith('screen:') ? ['screen'] : ['window'], thumbnailSize: { width: 0, height: 0 } });
+    return sources.some((s) => s.id === wanted);
   });
 
   const requireId = (id: unknown): string => {

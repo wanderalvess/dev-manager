@@ -34,6 +34,9 @@ abas à direita, que é como se trabalha com vários servidores. A tela do Hub f
   "Gravação NN" de uma evidência existente. As opções ficam numa faixa abaixo da barra, não num menu flutuante, porque o
   que flutuasse sobre a área da sessão ficaria atrás da janela nativa. Conferido no Hub real: o MP4 sai com a sessão, a
   barra de tarefas e notificações de outros programas; o aviso de que grava o monitor inteiro está na tela.
+  **Atualização (2026-12-22):** o monitor do Hub segue como padrão, mas as opções permitem outro monitor ou uma janela, e
+  a pasta de destino pode ser trocada (`gravacoes-rdp` continua a padrão). Gravador, pasta e qualidade são os mesmos de
+  Evidências (`useScreenRecorder`, `recordingPreferences`). Fonte que sumiu recusa a gravação em vez de cair em outra tela.
 - **Alternativa:** se o auxiliar não puder ser usado (não é Windows, `csc.exe` ausente, modo web), conectar volta ao
   fluxo `mstsc` da 0010.
 

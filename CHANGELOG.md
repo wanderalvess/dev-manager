@@ -5,6 +5,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+### Adicionado
+- **Gravação de tela: escolher o que gravar e onde salvar**: em **Servidores (RDP) → Opções da gravação** dá para gravar outro monitor ou uma janela, além do monitor do Hub. Lá e em **Evidências**, **Escolher pasta…** define onde os vídeos ficam, e a gravação ganhou **Pausar/Continuar** e o tempo gravado. Em Evidências, o vídeo pode ir **Só numa pasta**, sem virar passo. A pasta e a qualidade ficam salvas e valem para as duas telas.
+
+### Corrigido
+- **Evidências podia gravar a tela errada**: depois de uma gravação em Servidores (RDP), Evidências usava a tela escolhida lá. E, se a janela escolhida tivesse sido fechada, o Hub gravava um monitor no lugar; agora ele avisa e pede outra.
+- **Gravação não se perde se o destino falhar**: se a evidência ou a pasta escolhida não puder receber o vídeo, ele vai para a pasta de gravações do Hub, com aviso.
 
 ## [1.112.1] - 2026-12-22
 ### Alterado

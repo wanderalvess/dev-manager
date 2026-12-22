@@ -60,6 +60,29 @@ export function getScenarioEvidenceFaq(): FaqItem[] {
           </p>
         </div>
       )
+    },
+    {
+      id: 'screen-recording-where-saved',
+      question: 'Onde ficam os vídeos gravados e como mudo a pasta?',
+      category: 'Qualidade & Homologação',
+      tags: ['gravação', 'gravar', 'vídeo', 'tela', 'monitor', 'janela', 'pasta', 'evidências', 'rdp', 'pausar'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Em {strong('Evidências')}, o vídeo vira um passo da evidência aberta. Para guardar só o arquivo, escolha{' '}
+            {strong('Só numa pasta')} em {strong('Salvar vídeo em')}. Em {strong('Servidores (RDP)')}, use as {strong('Opções da gravação')} na
+            barra de abas.
+          </p>
+          <p>
+            {strong('Escolher pasta…')} troca o destino e {strong('Usar a padrão')} volta para a pasta de gravações do Hub. A pasta e a qualidade
+            ficam salvas neste computador e valem para as duas telas. Pasta de rede ({code('\\\\servidor')}) não é aceita.
+          </p>
+          <p>
+            Se a pasta escolhida ou a evidência não puder receber o vídeo, o Hub tenta salvar na pasta padrão e avisa o caminho. Se a janela
+            escolhida foi fechada ou minimizada antes de gravar, ele pede outra em vez de gravar outra tela.
+          </p>
+        </div>
+      )
     }
   ];
 }

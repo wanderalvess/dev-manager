@@ -37,9 +37,6 @@ export function createTerminalServersApi({ apiFetch }: BridgeDeps) {
     rdpCloseSession: async (): Promise<RdpSessionResult> => ({ success: true }),
     rdpFocusSession: async (): Promise<void> => undefined,
     rdpSetFullScreen: async (): Promise<void> => undefined,
-    rdpRecordingSource: async (): Promise<string | null> => null,
-    rdpSaveRecording: desktopOnly as () => Promise<string>,
-    rdpOpenRecordingsFolder: async (): Promise<boolean> => false,
     onRdpSessionEvent: () => () => undefined
   } satisfies Partial<ElectronAPI>;
 }

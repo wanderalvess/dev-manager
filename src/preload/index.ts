@@ -11,6 +11,7 @@ import { knowledgeBaseApi } from './knowledgeBaseApi';
 import { apiScenarioApi } from './apiScenarioApi';
 import { scenarioHistoryApi } from './scenarioHistoryApi';
 import { evidenceApi } from './evidenceApi';
+import { recordingApi } from './recordingApi';
 import { qaMcpApi } from './qaMcpApi';
 import { issueRunApi } from './issueRunApi';
 import { terminalApi } from './terminalApi';
@@ -414,6 +415,7 @@ const electronAPI = {
   ...apiScenarioApi,
   ...scenarioHistoryApi,
   ...evidenceApi,
+  ...recordingApi,
   ...qaMcpApi,
   ...issueRunApi,
   ...terminalApi,
@@ -538,9 +540,6 @@ const electronAPI = {
   rdpCloseSession: (id: string): Promise<RdpSessionResult> => ipcRenderer.invoke('rdp:session-close', id),
   rdpFocusSession: (id: string): Promise<void> => ipcRenderer.invoke('rdp:session-focus', id),
   rdpSetFullScreen: (on: boolean): Promise<void> => ipcRenderer.invoke('rdp:session-fullscreen', on),
-  rdpRecordingSource: (): Promise<string | null> => ipcRenderer.invoke('rdp:recording-source'),
-  rdpSaveRecording: (data: ArrayBuffer, name: string): Promise<string> => ipcRenderer.invoke('rdp:recording-save', data, name),
-  rdpOpenRecordingsFolder: (): Promise<boolean> => ipcRenderer.invoke('rdp:recording-open-folder'),
   onRdpSessionEvent: (callback: (session: RdpSession) => void) => {
     const subscription = (_: unknown, session: RdpSession) => callback(session);
     ipcRenderer.on('rdp:session-event', subscription);
