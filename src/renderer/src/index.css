@@ -838,6 +838,17 @@
   color: #be123c;
 }
 
+/*
+  Botão principal desabilitado: neutro e legível. A opacidade sobre a cor do tema deixava o texto ilegível no escuro.
+  O filtro por disabled:opacity pega só botões de ação; opção selecionada (abas, filtros) continua na cor do tema.
+*/
+button.bg-primary.text-primary-foreground[class*="disabled:opacity"]:disabled {
+  background-color: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
+  box-shadow: inset 0 0 0 1px hsl(var(--border));
+  opacity: 1;
+}
+
 /* Foco de teclado visível em todo o app (só aparece em navegação por Tab, não no clique do mouse). */
 @layer base {
   :focus-visible:not(input, textarea, select) {
