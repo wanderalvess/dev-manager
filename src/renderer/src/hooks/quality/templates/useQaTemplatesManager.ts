@@ -17,9 +17,10 @@ import {
   createNewAssertion,
   createNewStep,
   duplicateTemplate,
-  isValidImportedTemplate,
+  parseImportedTemplates,
   replaceAssertionAt,
-  replaceStepAt
+  replaceStepAt,
+  templateFileId
 } from '../../../utils/qaTemplatesManagerUtils';
 
 export function useQaTemplatesManager() {
@@ -143,19 +144,26 @@ export function useQaTemplatesManager() {
     const reader = new FileReader();
     reader.onload = async (event) => {
       try {
-        const text = event.target?.result as string;
-        const parsed = JSON.parse(text) as QaRegressionTemplate;
-        if (!isValidImportedTemplate(parsed)) {
-          showToast('Arquivo JSON de template inválido ou incompatível.', 'error');
+        const incoming = parseImportedTemplates(event.target?.result as string);
+        const existing = new Set(templates.map((t) => templateFileId(t.id)));
+        const replaced = incoming.filter((t) => existing.has(templateFileId(t.id)));
+        if (
+          replaced.length &&
+          !(await requestConfirm({
+            title: replaced.length === 1 ? 'Substituir o template?' : `Substituir ${replaced.length} templates?`,
+            message: `Já existe template com o mesmo identificador: ${replaced.map((t) => t.name).join(', ')}. A versão do arquivo entra no lugar da atual.`,
+            confirmLabel: 'Substituir',
+            tone: 'warning'
+          }))
+        )
           return;
-        }
-        if (api?.qaSaveTemplate) {
-          await api.qaSaveTemplate(parsed);
-          showToast(`Template "${parsed.name}" importado com sucesso!`, 'success');
-          loadTemplates();
-        }
+        if (!api?.qaSaveTemplate) return;
+        for (const template of incoming) await api.qaSaveTemplate(template);
+        showToast(incoming.length === 1 ? `Template "${incoming[0].name}" importado com sucesso!` : `${incoming.length} templates importados com sucesso!`, 'success');
+        loadTemplates();
       } catch (err: any) {
-        showToast(`Erro ao importar template JSON: ${err.message}`, 'error');
+        showToast(`Não consegui importar. ${err.message}`, 'error');
+        loadTemplates();
       }
     };
     reader.readAsText(file);

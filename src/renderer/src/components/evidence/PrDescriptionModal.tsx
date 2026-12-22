@@ -54,10 +54,10 @@ export const PrDescriptionModal: React.FC<{ session: EvidenceSession; onClose: (
           }}
         />
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className={over ? 'text-red-600 font-medium' : 'text-muted-foreground'}>
+          <span className={over ? 'text-danger font-medium' : 'text-muted-foreground'}>
             {text.length}/{PR_DESCRIPTION_MAX_CHARS} caracteres{over ? `: passou ${text.length - PR_DESCRIPTION_MAX_CHARS}, o PR vai recusar` : ''}
           </span>
-          {copied === 'fail' && <span className="text-red-600">Não consegui copiar; selecione o texto e use Ctrl+C.</span>}
+          {copied === 'fail' && <span className="text-danger">Não consegui copiar; selecione o texto e use Ctrl+C.</span>}
         </div>
       </div>
     </Modal>

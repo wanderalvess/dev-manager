@@ -104,6 +104,7 @@ export function useTautRunner() {
     selectedTags,
     customSpecInput,
     setCustomSpecInput,
+    customTagInput,
     setCustomTagInput,
     apiUrlMode,
     setApiUrlMode,

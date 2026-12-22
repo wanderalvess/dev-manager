@@ -1,19 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, Bug, Check, ChevronDown, ChevronRight, Copy, Database, FileText, Globe, ImageIcon, ListOrdered, StickyNote, Trash2, Video, X } from 'lucide-react';
+import { ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, Bug, Camera, Check, ChevronDown, ChevronRight, Copy, Database, FileText, Globe, ImageIcon, ListOrdered, StickyNote, Trash2, Video, X } from 'lucide-react';
 import { RESULT_LABEL, type EvidenceAction, type EvidenceBlockKind, type EvidenceMoveDirection, type EvidenceResult, type EvidenceStep } from '../../../../shared/evidenceTypes';
 import { StepActions } from './StepActions';
 import { StepBlocks, type ApiSuggestion, type ComposeRequest, type StepBlocksApi } from './StepBlocks';
 import { StepImage, type StepImageProps } from './StepImage';
 import { StepVideo } from './StepVideo';
+import { imageFilesOf } from '../../utils/evidenceImagePaste';
+import { PrintDropSlot } from '../issueRun/run/StepPrint';
 import { requestConfirm } from '../ui/confirmService';
 import type { EvidenceStepPatch } from '../../../../preload/evidenceApi';
 import { autoProofKinds, type AfterCaptureMode } from '../../utils/evidenceAfterCapture';
 
 const INPUT = 'h-10 px-3 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full';
-const TEXTAREA = 'px-3 py-2 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full resize-y';
+const TEXTAREA = 'px-3 py-2 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full resize-y field-sizing-content min-h-14 max-h-96';
 const LABEL = 'text-xs font-medium text-muted-foreground';
-const STEP_BORDER: Record<EvidenceResult, string> = { pending: 'border-l-border', passed: 'border-l-green-600', failed: 'border-l-red-600', blocked: 'border-l-amber-600' };
-const CHIP_ON: Record<EvidenceResult, string> = { pending: 'bg-muted text-foreground', passed: 'bg-green-600 text-white', failed: 'bg-red-600 text-white', blocked: 'bg-amber-600 text-white' };
+const STEP_BORDER: Record<EvidenceResult, string> = { pending: 'border-l-border', passed: 'border-l-success', failed: 'border-l-danger', blocked: 'border-l-warning' };
+const CHIP_ON: Record<EvidenceResult, string> = { pending: 'bg-muted text-foreground', passed: 'bg-success/15 text-success', failed: 'bg-danger/15 text-danger', blocked: 'bg-warning/15 text-warning' };
 const PROOF_BTN =
   'h-9 px-3 border border-border rounded-[10px] bg-card hover:bg-muted text-sm font-medium text-foreground flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
 /** Botão só de ícone do cabeçalho do passo: alvo de toque de 36px e anel de foco visível para teclado. */
@@ -44,7 +46,7 @@ const ResultChips: React.FC<{ value: EvidenceResult; onChange: (r: EvidenceResul
 const AfterCapturePrompt: React.FC<{ hasShot: boolean; hasVideo: boolean; hasLastApi: boolean; onPick: (kind: EvidenceBlockKind) => void; onSkip: () => void }> = ({ hasShot, hasVideo, hasLastApi, onPick, onSkip }) => (
   <div className="rounded-[10px] border border-primary/30 bg-primary/5 p-3 space-y-2.5">
     <div className="flex items-start gap-2">
-      <Check className="w-4 h-4 mt-0.5 text-green-600 shrink-0" />
+      <Check className="w-4 h-4 mt-0.5 text-success shrink-0" />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-semibold text-foreground">{hasShot ? 'Print salvo neste passo.' : hasVideo ? 'Vídeo salvo neste passo.' : 'Passo criado.'}</p>
         <p className="text-xs text-muted-foreground">Quer provar também com um dado? A resposta da API ou o resultado do SQL entra no relatório junto do passo.</p>
@@ -98,6 +100,9 @@ export interface StepCardProps {
   qa: boolean;
   isLast: boolean;
   onRemoveScreenshot: () => void;
+  /** Print neste passo, sem criar outro: captura da origem escolhida ou imagem escolhida, colada ou arrastada. */
+  onCapture: () => void;
+  onSetImage: (file: Blob) => void;
   onRemoveVideo: () => void;
   onSetActions: (actions: EvidenceAction[]) => void;
   /** Pedido da barra da tela ("Prova de API", "Prova de banco"): abre o passo e o compositor na prova escolhida. */
@@ -106,7 +111,7 @@ export interface StepCardProps {
   onProofHandled?: () => void;
 }
 
-export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onDuplicate, onOpenBug, onAttachDevProof, onMove, isFirst, isLast, qa, onRemoveScreenshot, onRemoveVideo, onSetActions, proofRequest, onProofHandled }) => {
+export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, sessionId, fresh, suppressPrompt, suggestion, image, blocksApi, onDismissFresh, onUpdate, onDelete, onDuplicate, onOpenBug, onAttachDevProof, onMove, isFirst, isLast, qa, onRemoveScreenshot, onCapture, onSetImage, onRemoveVideo, onSetActions, proofRequest, onProofHandled }) => {
   const [open, setOpen] = useState(fresh);
   /** Passo vazio sai direto; com qualquer coisa registrada, pergunta antes. */
   const askDelete = async () => {
@@ -210,7 +215,7 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
         <button type="button" title="Duplicar passo (copia print, roteiro e requisições; as respostas são limpas para rodar de novo)" aria-label={`Duplicar o passo ${index + 1}`} className={ICON_BTN} onClick={onDuplicate}>
           <Copy className="w-4 h-4" />
         </button>
-        <button type="button" title="Excluir passo" aria-label={`Excluir o passo ${index + 1}`} className={`${ICON_BTN} hover:text-red-600`} onClick={() => void askDelete()}>
+        <button type="button" title="Excluir passo" aria-label={`Excluir o passo ${index + 1}`} className={`${ICON_BTN} hover:text-danger`} onClick={() => void askDelete()}>
           <Trash2 className="w-4 h-4" />
         </button>
       </div>
@@ -218,6 +223,24 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
       {open && (
         <div className="px-4 pb-4 pt-1 space-y-4">
           {step.screenshot && <StepImage {...image} name={step.screenshot} sessionId={sessionId} marker={step.marker} onRemove={onRemoveScreenshot} />}
+          {!step.screenshot && (
+            <div
+              className="flex flex-wrap items-center gap-3"
+              onPaste={(e) => {
+                const [file] = imageFilesOf(e.clipboardData);
+                if (!file) return;
+                // Sem isto a página também trataria o Ctrl+V e criaria um passo novo
+                e.preventDefault();
+                e.stopPropagation();
+                onSetImage(file);
+              }}
+            >
+              <PrintDropSlot label={`passo ${index + 1}`} selected={false} onFile={onSetImage} />
+              <button type="button" className={PROOF_BTN} title="Tira o print da tela ou janela escolhida em Capturar de e põe neste passo" onClick={onCapture}>
+                <Camera className="w-4 h-4" /> Tirar print neste passo
+              </button>
+            </div>
+          )}
           {step.video && <StepVideo sessionId={sessionId} name={step.video} onRemove={onRemoveVideo} />}
 
           {showPrompt && <AfterCapturePrompt hasShot={!!step.screenshot} hasVideo={!!step.video} hasLastApi={!!suggestion} onPick={pick} onSkip={onDismissFresh} />}
@@ -239,12 +262,12 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
             {!qa &&
               (step.bugKey ? (
                 <p className="text-xs text-foreground flex items-center gap-1.5">
-                  <Bug className="w-3.5 h-3.5 text-red-600" /> Bug aberto: <span className="font-mono">{step.bugKey}</span>
+                  <Bug className="w-3.5 h-3.5 text-danger" /> Bug aberto: <span className="font-mono">{step.bugKey}</span>
                 </p>
               ) : (
                 onOpenBug && (
                   <button type="button" className={PROOF_BTN} onClick={onOpenBug}>
-                    <Bug className="w-4 h-4 text-red-600" /> Abrir bug no Jira
+                    <Bug className="w-4 h-4 text-danger" /> Abrir bug no Jira
                   </button>
                 )
               ))}
@@ -260,13 +283,13 @@ export const StepCard: React.FC<StepCardProps> = ({ afterCapture, step, index, s
               </div>
               {step.bugKey ? (
                 <p className="text-xs text-foreground flex items-center gap-1.5">
-                  <Bug className="w-3.5 h-3.5 text-red-600" /> Bug aberto: <span className="font-mono">{step.bugKey}</span>
+                  <Bug className="w-3.5 h-3.5 text-danger" /> Bug aberto: <span className="font-mono">{step.bugKey}</span>
                 </p>
               ) : (
                 step.result === 'failed' &&
                 onOpenBug && (
                   <button type="button" className={PROOF_BTN} onClick={onOpenBug}>
-                    <Bug className="w-4 h-4 text-red-600" /> Abrir bug no Jira
+                    <Bug className="w-4 h-4 text-danger" /> Abrir bug no Jira
                   </button>
                 )
               )}

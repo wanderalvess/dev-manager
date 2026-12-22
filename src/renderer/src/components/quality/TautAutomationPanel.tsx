@@ -64,6 +64,7 @@ export const TautAutomationPanel: React.FC<TautAutomationPanelProps> = ({
             selectedTags={runner.selectedTags}
             onToggleTag={runner.toggleTag}
             effectiveTagsString={runner.effectiveTagsString}
+            customTagInput={runner.customTagInput}
             onCustomTagChange={runner.setCustomTagInput}
             customSpecInput={runner.customSpecInput}
             onCustomSpecChange={runner.setCustomSpecInput}

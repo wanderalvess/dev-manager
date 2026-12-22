@@ -22,6 +22,17 @@ export const QA_PROMPT_LABELS: Record<QaPromptKind, string> = {
 
 const SKILL = 'skills\\gerar-caso-teste\\SKILL.md';
 
+/** Campos que ainda viram marcador {…} no prompt: enviado assim, o Copilot criaria itens com o marcador no texto. */
+export function missingQaPromptFields(kind: QaPromptKind, input: QaPromptInput): string[] {
+  const needs: Record<QaPromptKind, [string, string | undefined][]> = {
+    bug: [['Issue', input.issue], ['Responsável', input.developer], ['Bugs em linguagem natural', input.description]],
+    casos: [['Issue', input.issue]],
+    automacao: [['Ciclo de teste', input.cycle]],
+    'fim-a-fim': [['Issue', input.issue], ['Funcionalidade', input.description]]
+  };
+  return needs[kind].filter(([, value]) => !value?.trim()).map(([label]) => label);
+}
+
 /** Monta o prompt. Campos vazios viram marcadores {…} para o QA completar antes de colar. */
 export function buildQaPrompt(kind: QaPromptKind, input: QaPromptInput): string {
   const issue = input.issue.trim() || '{ISSUE}';

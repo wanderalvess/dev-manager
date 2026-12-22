@@ -120,9 +120,9 @@ export const JiraPublishModal: React.FC<JiraPublishModalProps> = ({ session, onC
             Tarefa do Jira
           </label>
           <input id="jira-publish-key" data-autofocus className={`${INPUT} max-w-[220px]`} placeholder="Ex.: WT-123" value={key} onChange={(e) => setKey(e.target.value)} />
-          {normalized && issue && <p className={`text-xs ${issue.ok ? 'text-muted-foreground' : 'text-amber-700'}`}>{issue.text}</p>}
+          {normalized && issue && <p className={`text-xs ${issue.ok ? 'text-muted-foreground' : 'text-warning'}`}>{issue.text}</p>}
           {!normalized && key.trim() && (
-            <p className="text-xs text-red-600">
+            <p className="text-xs text-danger">
               {zephyrKind
                 ? `${key.trim().toUpperCase()} é ${zephyrKind === 'case' ? 'um caso de teste' : 'um ciclo'} do Zephyr, não uma issue do Jira. Aqui vai a issue (ex.: DDWMISSI-6147); para registrar o resultado no caso/ciclo use "Publicar no Zephyr".`
                 : 'Chave inválida (ex.: WT-123).'}
@@ -132,7 +132,7 @@ export const JiraPublishModal: React.FC<JiraPublishModalProps> = ({ session, onC
         </div>
 
         {warnings.length > 0 && (
-          <p className="text-xs rounded-[10px] border border-amber-500/40 bg-amber-500/10 text-amber-800 px-3 py-2">Atenção: {warnings.join(' e ')}. {session.kind === 'qa' ? `O comentário vai mostrar o resultado como ${RESULT_LABEL[summary.verdict]}.` : ''}</p>
+          <p className="text-xs rounded-[10px] border border-warning/40 bg-warning/10 text-warning px-3 py-2">Atenção: {warnings.join(' e ')}. {session.kind === 'qa' ? `O comentário vai mostrar o resultado como ${RESULT_LABEL[summary.verdict]}.` : ''}</p>
         )}
 
         <div className="space-y-1.5">
@@ -184,7 +184,7 @@ export const JiraPublishModal: React.FC<JiraPublishModalProps> = ({ session, onC
 
         {error && (
           <div className="space-y-2">
-            <p className="text-xs text-red-600 select-text break-words">{error}</p>
+            <p className="text-xs text-danger select-text break-words">{error}</p>
             <button type="button" className={BTN} onClick={() => void copyText(error).then((ok) => { if (!ok) return; setCopied(true); window.setTimeout(() => setCopied(false), 1500); })}>
               <Copy className="w-3.5 h-3.5" /> {copied ? 'Copiado' : 'Copiar erro'}
             </button>

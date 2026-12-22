@@ -94,8 +94,8 @@ export const CaseStepsModal: React.FC<{
               </button>
             </div>
             {fetchedName && <p className="text-xs text-success">Carregado: {fetchedName}. Confira os passos abaixo antes de criar.</p>}
-            {fetched && !fromCase && <p className="text-xs text-amber-700">Texto alterado: os passos serão criados como texto livre, sem vínculo com os passos do Zephyr (o resultado não será publicado por passo).</p>}
-            {fetchError && <p className="text-xs text-red-600" role="alert">{fetchError}</p>}
+            {fetched && !fromCase && <p className="text-xs text-warning">Texto alterado: os passos serão criados como texto livre, sem vínculo com os passos do Zephyr (o resultado não será publicado por passo).</p>}
+            {fetchError && <p className="text-xs text-danger" role="alert">{fetchError}</p>}
           </div>
         )}
         <textarea

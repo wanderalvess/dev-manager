@@ -56,7 +56,7 @@ export const StepImage: React.FC<StepImageProps> = ({ name, sessionId, getImage,
           <button
             type="button"
             title="Remove só o print; o passo e as provas continuam"
-            className="inline-flex items-center gap-1 hover:text-red-600 cursor-pointer"
+            className="inline-flex items-center gap-1 hover:text-danger cursor-pointer"
             onClick={() => void requestConfirm({ title: 'Remover o print?', message: 'O passo, as provas e o roteiro continuam.', confirmLabel: 'Remover print', tone: 'danger' }).then((ok) => ok && onRemove())}
           >
             <ImageOff className="w-3.5 h-3.5" /> Remover print

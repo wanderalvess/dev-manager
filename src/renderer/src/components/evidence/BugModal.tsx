@@ -150,7 +150,7 @@ export const BugModal: React.FC<BugModalProps> = ({ session, step, onClose, bugC
     >
       <div className="space-y-4 pb-2">
         {result?.bugKey && (
-          <div className="rounded-[10px] border border-green-600/40 bg-green-600/10 px-3 py-2 text-sm text-foreground">
+          <div className="rounded-[10px] border border-success/40 bg-success/10 px-3 py-2 text-sm text-foreground">
             Bug <b>{result.bugKey}</b> criado.{' '}
             {result.url && (
               <a className="underline inline-flex items-center gap-1" href={result.url} target="_blank" rel="noreferrer">
@@ -158,17 +158,17 @@ export const BugModal: React.FC<BugModalProps> = ({ session, step, onClose, bugC
               </a>
             )}
             {result.attached && result.attached.length > 0 && <span className="text-muted-foreground"> · anexos: {result.attached.join(', ')}</span>}
-            {result.error && <p className="text-xs text-amber-700 mt-1">{result.error}</p>}
+            {result.error && <p className="text-xs text-warning mt-1">{result.error}</p>}
           </div>
         )}
-        {result && !result.bugKey && result.error && <p className="text-xs rounded-[10px] border border-red-600/40 bg-red-600/10 text-red-700 px-3 py-2" role="alert">{result.error}</p>}
+        {result && !result.bugKey && result.error && <p className="text-xs rounded-[10px] border border-danger/40 bg-danger/10 text-danger px-3 py-2" role="alert">{result.error}</p>}
 
         {results.length > 0 && (
           <ul className="rounded-[10px] border border-border px-3 py-2 text-sm space-y-1">
             {results.map(({ stepId, result: r }) => {
               const st = chosen.find((s) => s.id === stepId) ?? session.steps.find((s) => s.id === stepId);
               return (
-                <li key={stepId} className={r.bugKey ? 'text-foreground' : 'text-red-700'}>
+                <li key={stepId} className={r.bugKey ? 'text-foreground' : 'text-danger'}>
                   {r.bugKey ? (
                     <>
                       <b>{r.bugKey}</b> · {st?.title}
@@ -177,7 +177,7 @@ export const BugModal: React.FC<BugModalProps> = ({ session, step, onClose, bugC
                           abrir <ExternalLink className="w-3 h-3" />
                         </a>
                       )}
-                      {r.error && <span className="block text-xs text-amber-700">{r.error}</span>}
+                      {r.error && <span className="block text-xs text-warning">{r.error}</span>}
                     </>
                   ) : (
                     <>Não criado · {st?.title}: {r.error}</>
@@ -214,7 +214,7 @@ export const BugModal: React.FC<BugModalProps> = ({ session, step, onClose, bugC
                 </label>
               </div>
             )}
-            {chosen.length === 0 && <p className="text-xs text-red-600">Marque pelo menos um passo.</p>}
+            {chosen.length === 0 && <p className="text-xs text-danger">Marque pelo menos um passo.</p>}
           </div>
         )}
 
@@ -224,8 +224,8 @@ export const BugModal: React.FC<BugModalProps> = ({ session, step, onClose, bugC
             <input id="bug-parent" data-autofocus className={INPUT} placeholder="Ex.: DDWMISSI-6147" value={parent} disabled={sending || !!result?.bugKey} onChange={(e) => setParent(e.target.value)} />
             {loading && <p className="text-xs text-muted-foreground">Consultando o Jira…</p>}
             {!loading && ctx?.success && <p className="text-xs text-muted-foreground">{ctx.parentKey}: {ctx.parentSummary}</p>}
-            {!loading && ctx && !ctx.success && <p className="text-xs text-red-600">{ctx.error}</p>}
-            {!parentKey && parent.trim() && <p className="text-xs text-red-600">Chave inválida (ex.: DDWMISSI-6147).</p>}
+            {!loading && ctx && !ctx.success && <p className="text-xs text-danger">{ctx.error}</p>}
+            {!parentKey && parent.trim() && <p className="text-xs text-danger">Chave inválida (ex.: DDWMISSI-6147).</p>}
           </div>
           <div className="space-y-1.5">
             <label htmlFor="bug-type" className={LABEL}>Tipo da subtarefa</label>
@@ -282,7 +282,7 @@ export const BugModal: React.FC<BugModalProps> = ({ session, step, onClose, bugC
             ))}
         </div>
         {unsupported.length > 0 && (
-          <p className="text-xs rounded-[10px] border border-amber-500/40 bg-amber-500/10 text-amber-800 px-3 py-2">
+          <p className="text-xs rounded-[10px] border border-warning/40 bg-warning/10 text-warning px-3 py-2">
             O Jira exige campos que o Hub ainda não sabe preencher: {unsupported.map((f) => f.name).join(', ')}. Crie este bug direto no Jira ou peça para tornar o campo opcional na subtarefa.
           </p>
         )}
@@ -303,7 +303,7 @@ export const BugModal: React.FC<BugModalProps> = ({ session, step, onClose, bugC
           </div>
         )}
         {session.kind === 'qa' && chosen.some((c) => !c.actual?.trim()) && (
-          <p className="text-xs text-amber-700">
+          <p className="text-xs text-warning">
             {chosen.length === 1 ? 'O passo não tem' : 'Há passo sem'} "O que aconteceu". Descreva o resultado obtido no passo antes de abrir o bug{separate ? '' : ' ou aqui na descrição'}.
           </p>
         )}

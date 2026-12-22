@@ -35,7 +35,7 @@ const BTN_SM =
 const BTN_PRIMARY =
   'h-10 px-4 rounded-[10px] bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 const INPUT = 'h-10 px-3 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full';
-const TEXTAREA = 'px-3 py-2 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full resize-y';
+const TEXTAREA = 'px-3 py-2 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full resize-y field-sizing-content min-h-14 max-h-96';
 const CARD = 'border border-border rounded-[14px] bg-card p-4 shadow-xs';
 const LABEL = 'text-xs font-medium text-muted-foreground';
 /** Última requisição de API da sessão, para o próximo passo já vir preenchido. */
@@ -52,9 +52,9 @@ function lastApiSuggestion(session: EvidenceSession): ApiSuggestion | undefined 
 
 const RESULT_STYLE: Record<EvidenceResult, string> = {
   pending: 'bg-muted text-muted-foreground',
-  passed: 'bg-green-600 text-white',
-  failed: 'bg-red-600 text-white',
-  blocked: 'bg-amber-600 text-white'
+  passed: 'bg-success/15 text-success',
+  failed: 'bg-danger/15 text-danger',
+  blocked: 'bg-warning/15 text-warning'
 };
 
 const NewSessionForm: React.FC<{
@@ -199,7 +199,7 @@ const NewSessionForm: React.FC<{
           {looking ? 'Buscando…' : 'Buscar'}
         </button>
         </div>
-        {jiraInfo && <p className={`text-xs ${jiraInfo.kind === 'error' ? 'text-red-600' : 'text-muted-foreground'}`}>{jiraInfo.text}</p>}
+        {jiraInfo && <p className={`text-xs ${jiraInfo.kind === 'error' ? 'text-danger' : 'text-muted-foreground'}`}>{jiraInfo.text}</p>}
         {issueCases.note && <p className="text-xs text-muted-foreground">{issueCases.note}</p>}
         {issueCases.found && !cycle && (
           <ZephyrIssueCases found={issueCases.found} selected={issueCases.selected} busy={busy} onChange={issueCases.setSelected} onCreate={() => void submitIssueCases()} />
@@ -416,7 +416,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     type="button"
                     title="Excluir evidência"
                     aria-label={`Excluir a evidência ${s.title}`}
-                    className="p-1 rounded-[8px] text-muted-foreground hover:text-red-600 hover:bg-muted cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="p-1 rounded-[8px] text-muted-foreground hover:text-danger hover:bg-muted cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                     onClick={() => void requestConfirm({ title: 'Excluir evidência?', message: `"${s.title}" e todos os arquivos dela serão apagados.`, confirmLabel: 'Excluir', tone: 'danger' }).then((ok) => (ok ? ev.remove(s.id) : undefined))}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -543,7 +543,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
 
                   <VideoRecordingControls video={ev.video} hasSource={Boolean(ev.sourceId)} busy={ev.busy} />
 
-                  {ev.recordingClicks && <p className="text-xs text-red-600 font-medium">● Registrando cliques… (cliques no Hub não contam)</p>}
+                  {ev.recordingClicks && <p className="text-xs text-danger font-medium">● Registrando cliques… (cliques no Hub não contam)</p>}
                 </div>
               </div>
 
@@ -556,7 +556,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     Executando passo {ev.replayProgress.done}/{ev.replayProgress.total}…
                   </span>
                 )}
-                {ev.replayProgress?.error && ev.replayProgress.sessionId === session.id && <span className="text-xs text-red-600">{ev.replayProgress.error}</span>}
+                {ev.replayProgress?.error && ev.replayProgress.sessionId === session.id && <span className="text-xs text-danger">{ev.replayProgress.error}</span>}
                 <button
                   type="button"
                   className={BTN}
@@ -607,6 +607,8 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     qa={session.kind === 'qa'}
                     isFirst={i === 0}
                     isLast={i === session.steps.length - 1}
+                    onCapture={() => void ev.captureStep(step.id)}
+                    onSetImage={(file) => void ev.setStepImage(step.id, file)}
                     onRemoveScreenshot={() => void ev.removeScreenshot(step.id)}
                     onRemoveVideo={() => void ev.removeVideo(step.id)}
                     onSetActions={(next) => void ev.setActions(step.id, next)}

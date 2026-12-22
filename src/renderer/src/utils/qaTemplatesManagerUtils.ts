@@ -100,6 +100,24 @@ export function clampActiveIndex(activeIndex: number, remainingCount: number): n
   return activeIndex >= remainingCount ? Math.max(0, remainingCount - 1) : activeIndex;
 }
 
+/** Nome do arquivo que o serviço usa para o id: dois ids com o mesmo nome se sobrescrevem. */
+export const templateFileId = (id: string): string => id.replace(/[^a-zA-Z0-9_-]/g, '');
+
+/** Templates de um arquivo importado: um só ou a lista do "Exportar Todos". Lança quando algum não serve, sem importar pela metade. */
+export function parseImportedTemplates(text: string): QaRegressionTemplate[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error('O arquivo não é um JSON válido.');
+  }
+  const list = (Array.isArray(parsed) ? parsed : [parsed]) as Partial<QaRegressionTemplate>[];
+  if (!list.length) throw new Error('O arquivo não tem nenhum template.');
+  const bad = list.findIndex((t) => !t || typeof t.id !== 'string' || !templateFileId(t.id) || !isValidImportedTemplate(t));
+  if (bad >= 0) throw new Error(list.length === 1 ? 'O arquivo não é um template de regressivo (faltam id, nome ou passos).' : `O item ${bad + 1} do arquivo não é um template válido (faltam id, nome ou passos). Nada foi importado.`);
+  return list as QaRegressionTemplate[];
+}
+
 export function isValidImportedTemplate(value: Partial<QaRegressionTemplate>): boolean {
   return Boolean(value.id && value.name && Array.isArray(value.steps));
 }

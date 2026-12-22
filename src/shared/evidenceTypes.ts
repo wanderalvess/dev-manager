@@ -388,6 +388,7 @@ export const EVIDENCE_HOTKEY = 'CommandOrControl+Shift+E';
 export const EVIDENCE_HOTKEY_EVENT = 'evidence:hotkey-capture';
 /** Atalho com destino fixo (print do passo selecionado, no fluxo "Testar pela issue"): evento próprio, para não virar passo novo. */
 export const EVIDENCE_HOTKEY_STEP_EVENT = 'evidence:hotkey-step-capture';
+export type EvidenceHotkeyResult = EvidenceSession | { error: string };
 export type EvidenceHotkeyStepResult = { session: EvidenceSession; stepId: string } | { error: string };
 /** Vídeos maiores que isso ficam só no disco: o Jira costuma recusar anexos grandes. */
 export const EVIDENCE_JIRA_MAX_VIDEO_BYTES = 50 * 1024 * 1024;

@@ -74,15 +74,16 @@ export function useEvidence(isActive: boolean) {
   useEffect(
     () =>
       api.onEvidenceHotkey((updated) => {
+        if ('error' in updated) return fail(`O atalho não tirou o print. ${updated.error}`);
         if (updated.id === sessionRef.current?.id) setSession(updated);
         info('Print capturado pelo atalho.');
       }),
-    [api, info]
+    [api, info, fail]
   );
 
   useEffect(() => {
-    void api.evidenceSetActive(session?.id ?? null);
-  }, [api, session?.id]);
+    void api.evidenceSetActive(session?.id ?? null, sourceId || undefined);
+  }, [api, session?.id, sourceId]);
 
   const [recordingClicks, setRecordingClicks] = useState(false);
   const [replayProgress, setReplayProgress] = useState<EvidenceReplayProgress | null>(null);
@@ -199,6 +200,12 @@ export function useEvidence(isActive: boolean) {
       setSession(await api.evidenceCapture(session.id, sourceId || undefined, title));
       void refreshList();
     });
+
+  /** Print num passo que já existe (ex.: importado do Zephyr), sem criar outro. */
+  const captureStep = (stepId: string) =>
+    session && run(async () => setSession(await api.evidenceCapture(session.id, sourceId || undefined, undefined, stepId)));
+  const setStepImage = (stepId: string, file: Blob) =>
+    session && run(async () => setSession(await api.evidenceSetStepImage(session.id, stepId, await toPngDataUrl(file))));
 
   const updateSession = (patch: Partial<EvidenceSessionInput>) =>
     session &&
@@ -449,6 +456,8 @@ export function useEvidence(isActive: boolean) {
     busy,
     message,
     refreshSources,
+    captureStep,
+    setStepImage,
     create,
     open,
     remove,
