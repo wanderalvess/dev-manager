@@ -66,6 +66,6 @@ export const TOUR_STEPS: TourStep[] = [
   {
     target: 'refresh',
     title: 'Atualizar Tudo',
-    desc: 'Recarrega de uma vez o status de serviços, portas e repositórios Git.'
+    desc: 'Recarrega os dados da tela aberta, o status dos serviços e os repositórios Git. Em Documentação, procura arquivos novos nas pastas.'
   }
 ];

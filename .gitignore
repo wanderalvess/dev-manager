@@ -70,3 +70,6 @@ setup-commits.*
 docs/mapeamento/
 # Chave de API local (não versionar)
 api_chave_agile.txt
+
+# Saída do scripts/collect-integration-env.ps1: descreve a máquina de quem coletou
+coleta-ambiente*.txt

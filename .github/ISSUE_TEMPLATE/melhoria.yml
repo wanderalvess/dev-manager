@@ -1,0 +1,48 @@
+name: Melhoria ou funcionalidade
+description: Algo novo ou que poderia funcionar melhor
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **O repositório é público.** Não inclua URL interna, credencial, nome de cliente nem dado real.
+  - type: textarea
+    id: problema
+    attributes:
+      label: Problema
+      description: Quem sofre com isso, em que situação, e o que faz hoje para contornar. Deixe a solução para o próximo campo.
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Proposta
+      description: Como você imagina que deveria funcionar.
+  - type: input
+    id: modulo
+    attributes:
+      label: Módulo
+      description: Nome como aparece no menu do Hub (veja docs/MODULOS.md).
+    validations:
+      required: true
+  - type: textarea
+    id: aceite
+    attributes:
+      label: Critérios de aceite
+      description: Como outra pessoa confere que ficou pronto.
+      placeholder: "- [ ] Dado <situação>, quando <ação>, então <resultado>."
+    validations:
+      required: true
+  - type: checkboxes
+    id: gatilhos
+    attributes:
+      label: Precisa de spec?
+      description: Se marcar algum item, a spec vem antes do código (docs/PROCESSO.md).
+      options:
+        - label: Cria tela, aba ou módulo
+        - label: Mexe na regra de negócio de mais de um módulo
+        - label: Muda contrato (config.json, rota REST, tool MCP, JSON de uso)
+        - label: Executa comando, grava em banco ou escreve em sistema externo de um jeito novo
+        - label: Guarda ou transmite credencial
+        - label: Traz dependência nova ou módulo nativo
+        - label: Não cabe em um PR revisável de uma vez

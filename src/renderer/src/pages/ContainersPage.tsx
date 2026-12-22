@@ -5,6 +5,7 @@ import { CONTAINERS_TOUR_STEPS, CONTAINERS_TOUR_STORAGE_KEY } from '../component
 import { ContainersHeader } from '../components/containers/ContainersHeader';
 import { ContainersMainArea } from '../components/containers/ContainersMainArea';
 import { ContainersModals } from '../components/containers/ContainersModals';
+import { usePageRefresh } from '../hooks/app/usePageRefresh';
 import { useDockerData } from '../hooks/containers/useDockerData';
 import { useContainerErrors } from '../hooks/containers/useContainerErrors';
 import { useWslDistroControls } from '../hooks/containers/useWslDistroControls';
@@ -39,6 +40,7 @@ export const ContainersPage: React.FC<ContainersPageProps> = ({ isActive, settin
   const tools = useContainerToolModals(data, errors);
   const compose = useDockerCompose(data);
   useContainersSettingsSync(settingsVersion, data, compose, envs.loadEnvironments);
+  usePageRefresh('containers', data.loadDockerData);
 
   const stoppedCount = useMemo(() => data.containers.filter((c) => c.state !== 'running').length, [data.containers]);
 

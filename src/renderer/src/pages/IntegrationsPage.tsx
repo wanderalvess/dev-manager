@@ -13,6 +13,7 @@ import {
   type IntegrationItem,
   type IntegrationLiveState
 } from '../utils/integrationsStatus';
+import { usePageRefresh } from '../hooks/app/usePageRefresh';
 import { requestSettingsTab } from '../utils/settingsDeepLink';
 import type { SettingsTab } from '../components/settings/settingsSearchData';
 
@@ -72,6 +73,7 @@ export const IntegrationsPage: React.FC<IntegrationsPageProps> = ({
   }, [settingsVersion, reloadKey]);
 
   const refresh = useCallback(() => setReloadKey((k) => k + 1), []);
+  usePageRefresh('integrations', refresh);
 
   const items = useMemo(() => buildIntegrations(settings, projects, live), [settings, projects, live]);
   const counts = useMemo(() => countIntegrationsByFilter(items), [items]);

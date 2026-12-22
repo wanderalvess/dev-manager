@@ -772,7 +772,7 @@ export function getFaqList({
       id: 'docs-rag-search',
       question: 'O que é a aba de Documentação (RAG) e para que serve a vetorização de documentos?',
       category: 'Documentação & RAG',
-      tags: ['rag', 'docs', 'documentacao', 'vetorizacao', 'embeddings', 'busca semantica', 'fastembed', 'offline', 'ia'],
+      tags: ['rag', 'docs', 'documentacao', 'atualizar', 'recarregar', 'arquivo novo', 'vetorizacao', 'embeddings', 'busca semantica', 'fastembed', 'offline', 'ia'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
@@ -789,6 +789,9 @@ export function getFaqList({
               </li>
             </ul>
           </div>
+          <p>
+            <strong className="text-foreground">Colocou arquivos novos na pasta e eles não aparecem?</strong> Clique em <strong className="text-foreground">Atualizar</strong>, na Biblioteca, ou em recarregar, no topo. Só o que mudou é processado. Para não precisar clicar, ligue <strong className="text-foreground">Reindexar sozinho quando um arquivo mudar</strong>, em Fontes &amp; índice.
+          </p>
         </div>
       )
     },

@@ -288,8 +288,8 @@ export function buildQuickLauncherActions({
     {
       id: 'act-refresh',
       category: 'action',
-      title: 'Recarregar Status Geral',
-      subtitle: 'Atualizar portas, serviços e repositórios em tempo real',
+      title: 'Recarregar esta tela',
+      subtitle: 'Atualizar os dados da tela aberta, serviços e repositórios',
       icon: RefreshCw,
       onSelect: () => {
         onRefreshAll();

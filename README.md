@@ -287,6 +287,7 @@ Além de buscar trechos manualmente, o desenvolvedor pode interagir com o **Assi
 * **Catálogo de Documentos Indexados:**
   * Visão tabular em grid de todos os arquivos catalogados com identificador de fonte (`sourceLabel`), quantidade de trechos indexados e caminho relativo.
   * Filtro rápido por nome de documento em tempo real.
+  * Botão **Atualizar** (e o recarregar do topo, com a tela aberta): procura arquivos novos, alterados ou apagados e refaz a lista.
 * **Leitor Embutido (MarkdownReader Modal):**
   * Visualização moderna e responsiva sem necessidade de abrir softwares externos.
   * Suporte a Markdown estendido (GFM): tabelas, listas de tarefas, blocos de código com destaque de sintaxe e citações.

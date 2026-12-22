@@ -214,7 +214,7 @@ export const Header: React.FC<HeaderProps> = ({
           data-tour="refresh"
           onClick={onRefreshAll}
           disabled={isRefreshing}
-          label="Recarregar status de serviços, portas e repositórios"
+          label="Recarregar os dados desta tela, serviços e repositórios"
           icon={<RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-primary' : ''}`} />}
         />
       </div>
