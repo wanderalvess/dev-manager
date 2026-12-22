@@ -5,6 +5,7 @@ import { buildZephyrAttachmentPlan, type ZephyrAttachmentReport, type ZephyrPubl
 import { htmlToPlainText, zephyrDcStepsToCaseSteps, CYCLE_CASES_MAX, type ZephyrCaseImport, type ZephyrCycleImport, type ZephyrDcTestStep } from '../../../shared/evidenceCaseSteps';
 import { isValidEvidenceFileName, normalizeJiraKey, zephyrKeyKind } from '../../../shared/evidenceTypes';
 import { parseZephyrIssueCases, parseZephyrResultId, type ZephyrIssueCases } from '../../../shared/zephyrIssueCases';
+import { resolveZephyrApiBase } from '../../../shared/zephyrBaseUrl';
 import type { EvidenceSessionStore } from './sessionStore';
 import type { EvidenceServiceDeps } from './dependencies';
 import { isSafeUrl } from '../../utils/security';
@@ -67,7 +68,7 @@ export class EvidenceZephyrService {
   private request(): { base: string; headers: Record<string, string> } {
     const cred = getSharedCredential(this.deps.getSettings(), 'zephyr');
     if (!cred) throw new Error(NOT_CONFIGURED);
-    const base = cred.baseUrl.trim().replace(/\/+$/, '');
+    const base = resolveZephyrApiBase(cred.baseUrl);
     // O token e os prints vão para esta URL: recusa o que não é http(s) ou aponta para metadados de nuvem.
     if (!isSafeUrl(base)) throw new Error('A URL do Zephyr não é válida. Confira em Configurações > Tokens.');
     const origin = new URL(base).origin;

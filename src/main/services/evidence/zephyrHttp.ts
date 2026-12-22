@@ -20,7 +20,7 @@ export async function describeHtmlPage(res: ZephyrResponse): Promise<string> {
 }
 
 const READ_HINT =
-  'Costuma ser token vencido, tela de login ou manutenção do Jira. Confira o token do Zephyr em Configurações › Integrações & Tokens e tente de novo.';
+  'Costuma ser endereço errado, tela de login ou manutenção do Jira. Confira a URL e o token do Zephyr em Configurações › Integrações & Tokens e tente de novo.';
 
 /** Lê o JSON da resposta; página HTML ou texto solto viram uma explicação, não um erro de sintaxe. */
 export async function readZephyrJson<T>(res: ZephyrResponse): Promise<T> {

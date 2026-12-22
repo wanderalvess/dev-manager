@@ -37,6 +37,11 @@ describe('EvidenceService: casos do Zephyr pela issue', () => {
 
   const page = () => new Response('<html> <head><title>Log in - Jira</title></head></html>', { status: 200, headers: { 'content-type': 'text/html' } });
 
+  it('URL só com o endereço do Jira é completada', async () => {
+    await make({ integrationCredentials: { zephyr: { baseUrl: 'https://jiraproducao.totvs.com.br', token: 'TOKEN-TESTE' } } } as Partial<AppSettings>).fetchZephyrIssueCases('WIN-1');
+    expect(callsOf(fetchImpl)[0][0]).toBe(`${BASE}/issuelink/WIN-1/testcases`);
+  });
+
   it('página da web no lugar dos dados: repete sem cabeçalhos de navegador e usa a segunda resposta', async () => {
     fetchImpl = vi.fn().mockResolvedValueOnce(page()).mockResolvedValueOnce(reply([{ key: 'WIN-T101', name: 'Pedido' }]));
     expect((await make().fetchZephyrIssueCases('WIN-1')).cases).toHaveLength(1);
@@ -48,7 +53,7 @@ describe('EvidenceService: casos do Zephyr pela issue', () => {
   it('página da web nas duas tentativas vira explicação com o título, não erro de sintaxe', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     fetchImpl = vi.fn(async () => page());
-    await expect(make().fetchZephyrIssueCases('WIN-1')).rejects.toThrow(/página da web.*Log in - Jira.*token do Zephyr/s);
+    await expect(make().fetchZephyrIssueCases('WIN-1')).rejects.toThrow(/página da web.*Log in - Jira.*URL e o token do Zephyr/s);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(JSON.stringify(log.mock.calls)).not.toContain('TOKEN-TESTE');
     log.mockRestore();

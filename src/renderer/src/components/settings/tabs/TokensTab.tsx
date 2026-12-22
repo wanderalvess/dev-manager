@@ -37,8 +37,8 @@ export const TokensTab: React.FC<TokensTabProps> = ({ settings, setSettings, onG
       <SharedCredentialCard
         id="field-tokens-zephyr"
         title="Zephyr"
-        hint="Zephyr Scale/Squad do módulo Qualidade. Fontes de Qualidade sem token próprio herdam este."
-        urlPlaceholder="https://api.zephyrscale.smartbear.com/v2"
+        hint="Usado em Testar pela issue, Evidências e Qualidade. No Jira da empresa, basta o endereço do Jira: o Hub completa com /rest/atm/1.0."
+        urlPlaceholder="https://jira.empresa.com/rest/atm/1.0 ou https://api.zephyrscale.smartbear.com/v2"
         tokenHelp="Token de API do Zephyr (ou o PAT do Jira Server, no Zephyr Squad)."
         value={creds?.zephyr}
         onChange={update('zephyr')}

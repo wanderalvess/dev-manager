@@ -6,6 +6,7 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 
 ## [Não lançado]
 ### Corrigido
+- **Zephyr: basta o endereço do Jira**: com a URL sem o final `/rest/atm/1.0`, toda busca e envio do Zephyr falhava com "Unexpected token '<'", porque o Jira devolvia a tela de login. O Hub agora completa o endereço, inclusive quando é o link copiado de uma tela do Jira.
 - **Zephyr: página da web no lugar dos dados**: quando o servidor devolve uma página (login, bloqueio ou manutenção), o Hub tenta de novo de outra forma e, se não resolver, diz o que veio, em vez de mostrar "Unexpected token '<'". A tela Casos não afirma mais que a issue não tem caso vinculado quando a busca falhou.
 - **Zephyr: envio não confirmado não aparece como enviado**: se a resposta do envio do resultado ou do print for uma página da web, o Hub avisa para conferir o ciclo, em vez de marcar como enviado.
 - **Testar pela issue: descrição legível**: a descrição não mostra mais a marcação do Jira (`*{*}`, crases, `h3.`); negrito e código aparecem formatados.
