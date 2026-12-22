@@ -5,7 +5,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+
+## [1.115.0] - 2026-12-22
 ### Adicionado
+- **Testar pela issue: instalar junto as outras rotinas citadas**: quando a issue, as subtarefas ou as vinculadas citam outra rotina no mesmo ciclo, a etapa Versão avisa de onde ela veio e deixa instalar junto ou separado. Nada vem marcado, e o Hub mostra o que será substituído antes de instalar.
 - **Servidores (RDP): opções por servidor**: o cadastro ganhou **Opções avançadas**, com área de transferência, impressoras e unidades de disco na sessão, áudio do servidor, onde valem Alt+Tab e a tecla Windows, e o que fazer se a identidade do servidor não for confirmada. Valem na aba do Hub e ao abrir pelo Windows. Unidades de disco vêm desligadas.
 - **Servidores (RDP): conexão rápida**: o botão de raio na lista abre um servidor numa aba sem cadastrar (aceita `servidor:porta` e `DOMÍNIO\usuário`). **Salvar conexão**, na barra de abas, guarda na lista se você quiser.
 - **Servidores (RDP): importar e exportar `.rdp`**: **Importar arquivo .rdp** preenche o cadastro a partir de um arquivo do Windows, para conferir e salvar; **Exportar .rdp**, ao editar, gera o arquivo sem a senha.
