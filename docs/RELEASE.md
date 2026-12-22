@@ -6,7 +6,7 @@ no [CONTRIBUTING.md](../CONTRIBUTING.md#7-versionamento). Só mantenedores com p
 Visão geral:
 
 ```
-PRs de funcionalidade (entradas em [Não lançado])
+PRs de funcionalidade (um arquivo em changelog/)
         │
         ▼
 PR release/X.Y.Z  ──CI verde──►  merge na main  ──►  tag vX.Y.Z  ──►  release.yml  ──►  GitHub Releases
@@ -21,7 +21,8 @@ com CI verde.
 
 ## 1. Escolher o número
 
-Olhe a seção `## [Não lançado]` do [CHANGELOG.md](../CHANGELOG.md):
+Olhe os arquivos de [changelog/](../changelog/README.md) e, se houver, a seção `## [Não lançado]` do
+[CHANGELOG.md](../CHANGELOG.md):
 
 - Só `### Corrigido` / ajustes → **PATCH** (1.106.0 → 1.106.1)
 - Tem `### Adicionado` → **MINOR** (1.106.0 → 1.107.0)
@@ -49,7 +50,7 @@ O `--no-git-tag-version` é obrigatório: a tag é criada depois, no commit da `
 
 | Arquivo | O que mudar |
 | :--- | :--- |
-| `CHANGELOG.md` | `## [Não lançado]` vira `## [1.107.0] - AAAA-MM-DD` (data de hoje). Crie um `## [Não lançado]` vazio acima, se preferir |
+| `CHANGELOG.md` | Rode `npm run changelog:release`, depois do passo 3: ele cria `## [1.107.0] - AAAA-MM-DD` e apaga os arquivos de `changelog/`. Reordene ou ajuste o texto se precisar |
 | `src/mcp/index.ts` | 2 fallbacks `'X.Y.Z'` perto do topo (usados quando o MCP não acha o `package.json`) |
 | `src/renderer/src/components/help/helpData.tsx` | 3 fallbacks `appInfo?.appVersion \|\| 'X.Y.Z'` |
 | `docs/MCP_TOOLS.md` | Se entrou ou mudou tool MCP: contagem total e entrada da tool |
@@ -84,7 +85,7 @@ npm run pack
 Commit e PR:
 
 ```powershell
-git add package.json package-lock.json CHANGELOG.md src/mcp/index.ts src/renderer/src/components/help/helpData.tsx docs/MCP_TOOLS.md
+git add package.json package-lock.json CHANGELOG.md changelog src/mcp/index.ts src/renderer/src/components/help/helpData.tsx docs/MCP_TOOLS.md
 git commit -m "chore(release): 1.107.0"
 git push -u origin release/1.107.0
 gh pr create --base main --title "chore(release): 1.107.0" --body "Fecha a versão 1.107.0. Notas: seção [1.107.0] do CHANGELOG."
@@ -180,9 +181,9 @@ auto-update imediatamente, edite a release ruim para não ser a `Latest` e marqu
 
 ## Checklist rápido
 
-- [ ] Número escolhido pelo conteúdo de `[Não lançado]`
+- [ ] Número escolhido pelo conteúdo de `changelog/`
 - [ ] `npm version X.Y.Z --no-git-tag-version`
-- [ ] CHANGELOG com `## [X.Y.Z] - AAAA-MM-DD`, texto para o usuário
+- [ ] `npm run changelog:release`, com o texto relido como usuário
 - [ ] Fallbacks em `src/mcp/index.ts` (2) e `helpData.tsx` (3)
 - [ ] `docs/MCP_TOOLS.md`, se mudou tool
 - [ ] `git grep` da versão anterior limpo

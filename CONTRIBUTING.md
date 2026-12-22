@@ -62,6 +62,8 @@ sem mexer na sua configuração real, aponte `CONFIG_DIR` para uma pasta vazia a
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Vitest (`vitest run`) |
 | `npm run build` | `tsc && vite build`: typecheck + bundle. É o que o CI roda por último |
+| `npm run changelog:check` | Confere o formato das novidades em `changelog/`. O CI também roda |
+| `npm run changelog:release` | Reúne as novidades no `CHANGELOG.md` (só no PR de release) |
 | `npm run check:file-size` | Aponta arquivos alterados acima de 300 linhas (só avisa) |
 | `npm run build:electron` | Build + instalador NSIS + portátil + pasta `release/` completa |
 | `npm run build:portable` | Build + só o portátil |
@@ -257,7 +259,7 @@ Regras:
 4. Descreva o **comportamento** que mudou e como verificar, não a lista de arquivos. O que não foi validado
    (por exemplo, "não testado contra o Azure real") é dito explicitamente.
 5. Tela nova ou alterada: anexe print do tema claro e do escuro.
-6. Adicione sua entrada em `## [Não lançado]` no CHANGELOG (ver seção 8). **Não suba a versão no PR de
+6. Se o usuário percebe a mudança, crie `changelog/<assunto>.md` (ver seção 8). Não edite o `CHANGELOG.md`. **Não suba a versão no PR de
    funcionalidade**: isso evita conflito entre PRs paralelos; quem fecha a versão é o PR de release.
 
 ### CI
@@ -299,7 +301,10 @@ Cada versão no CHANGELOG tem uma tag `vX.Y.Z` no Git, e cada tag tem sua seçã
 só registro: a seção mais recente vira o modal **"Novidades da versão"** dentro do app e as notas da release
 no GitHub. Escreva para o usuário do Hub, não para o desenvolvedor.
 
-- Mudanças ainda não lançadas ficam em `## [Não lançado]`, no topo.
+- Cada PR cria **um arquivo próprio** em [changelog/](changelog/README.md), como `changelog/rollback-mensagem.md`, para não
+  disputar o mesmo trecho com os outros. Confira com `npm run changelog:check`.
+- O `CHANGELOG.md` só é alterado no PR de release, por `npm run changelog:release`, ou para corrigir o texto de uma versão
+  antiga. Item que já está em `[Não lançado]` pode ficar: o comando o aproveita.
 - Subseções, nesta ordem e só as que tiverem itens: `### Adicionado`, `### Alterado`, `### Corrigido`,
   `### Segurança` (e `### Removido` quando algo sair).
 - Um item por mudança percebida: **negrito curto** com o assunto, depois o que mudou, **onde fica na tela**
@@ -323,7 +328,7 @@ Evite: `- Corrigido bug no RollbackModal (estado resetado no useEffect).`
 
 Resumo (detalhes, verificação e plano B em [docs/RELEASE.md](docs/RELEASE.md)):
 
-1. PR `release/X.Y.Z`: sobe a versão, transforma `[Não lançado]` em `[X.Y.Z] - AAAA-MM-DD`, alinha os
+1. PR `release/X.Y.Z`: sobe a versão, reúne as novidades com `npm run changelog:release`, alinha os
    fallbacks de versão e o catálogo MCP. Commit `chore(release): X.Y.Z`.
 2. CI verde → merge na `main`.
 3. Tag anotada no commit da `main` e push da tag. O workflow [release.yml](.github/workflows/release.yml)

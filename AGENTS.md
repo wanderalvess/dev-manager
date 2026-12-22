@@ -327,7 +327,8 @@ recente de [CHANGELOG.md](CHANGELOG.md). Portanto, **manter o CHANGELOG, o `pack
 o catálogo de tools e os fallbacks sincronizados é obrigatório a cada fechamento de
 versão ou entrega de funcionalidade relevante.**
 
-PRs de funcionalidade só escrevem em `## [Não lançado]`; a versão sobe num PR `release/X.Y.Z` (ou no próprio PR
+Mudança que o usuário percebe ganha um arquivo próprio em [changelog/](changelog/README.md), no mesmo PR; **não edite o
+`CHANGELOG.md` fora da release**. A versão sobe num PR `release/X.Y.Z` (ou no próprio PR
 de um fix urgente). Comandos e plano B em [docs/RELEASE.md](docs/RELEASE.md).
 
 Checklist automático a cada ciclo de versão / release:
@@ -336,7 +337,8 @@ Checklist automático a cada ciclo de versão / release:
    - Incrementar a versão seguindo SemVer (`patch` para correções/ajustes internos,
      `minor` para features novas, `major` para mudanças que quebrem compatibilidade).
 2. **`CHANGELOG.md`**:
-   - Inserir a nova seção no topo no formato Keep a Changelog: `## [X.Y.Z] - AAAA-MM-DD`.
+   - Depois de subir a versão, rodar `npm run changelog:release`: cria a seção `## [X.Y.Z] - AAAA-MM-DD` com os arquivos
+     de `changelog/` e os apaga. Não montar a seção à mão.
    - Utilizar as subseções padrão: `### Adicionado`, `### Alterado`, `### Corrigido` e `### Segurança`.
    - Redigir em português claro com foco no benefício para o desenvolvedor/usuário final
      (o que mudou, onde acessar na interface e como utilizar).
@@ -355,7 +357,7 @@ Armadilhas já vistas no fechamento de versão:
 - No `package-lock.json` mude só as linhas 3 e 9 (a versão do app). Substituir o número no arquivo inteiro
   altera dependências com a mesma versão (o `mime-db`, por exemplo).
 - A versão aparece também em [helpData.tsx](src/renderer/src/components/help/helpData.tsx) (3 lugares) e em
-  [src/mcp/index.ts](src/mcp/index.ts) (2 lugares); a seção `[Não lançado]` do CHANGELOG vira `[X.Y.Z] - data`.
+  [src/mcp/index.ts](src/mcp/index.ts) (2 lugares).
 - Ordem: PR com CI verde → merge → tag em `origin/main` (`git tag -a vX.Y.Z -m "vX.Y.Z"` + `git push origin vX.Y.Z`).
   O [release.yml](.github/workflows/release.yml) roda sozinho no push da tag: confere tag × `package.json` × CHANGELOG × `main`,
   roda `npm run build:electron` e `npm run release:publish` num runner Windows. Conferir com `gh release view` (instalador,

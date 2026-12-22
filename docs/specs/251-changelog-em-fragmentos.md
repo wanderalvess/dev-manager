@@ -1,7 +1,7 @@
 # Cada PR escreve sua novidade sem conflitar com os outros
 
 - **Issue:** [#251](https://github.com/wanderalvess/dev-manager/issues/251)
-- **Estado:** Em andamento (aceita em 2026-12-22)
+- **Estado:** Entregue (aceita em 2026-12-22); falta validar na primeira release
 - **Autor:** @wanderalvess
 - **Módulos:** base compartilhada (build e release)
 - **Decisões relacionadas:** [0015](../decisions/0015-processo-para-varias-pessoas.md)
