@@ -1,8 +1,8 @@
 # 0015 — Spec antes do código e responsável por módulo
 
 - **Data:** 2026-12-22
-- **Estado:** Proposta
-- **Implementação:** parcial (documentos e modelos prontos; proteção da `main` e responsáveis pendentes)
+- **Estado:** Aceita
+- **Implementação:** parcial (documentos, modelos e proteção da `main` prontos; responsáveis e ritmo de release pendentes)
 - **Validação:** pendente (nenhuma mudança passou pelo fluxo ainda)
 - **Decisores:** mantenedor
 
@@ -39,13 +39,18 @@ em 2026-12-22:
 - Com módulos vagos, o mantenedor é o gargalo da revisão. Distribuir responsáveis é o que destrava.
 - Rever em três meses: se as specs estiverem sendo escritas depois do código, os gatilhos estão errados.
 
+## Proteção da `main`
+
+Ativa desde 2026-12-22 (regra "Proteger main" no GitHub): PR obrigatório, uma aprovação, check `verify` verde, sem
+force-push nem exclusão. Administradores podem mesclar um PR sem aprovação, porque o GitHub não aceita aprovar o próprio
+PR e hoje há um só mantenedor; push direto é bloqueado até para eles. Colaborador novo entra com o papel *Write*.
+
 ## Pendente do mantenedor
 
-1. **Proteger a `main`**: exigir PR, o check `verify`, revisão de code owner e bloquear force-push. Enquanto houver um só
-   mantenedor, deixe-o com permissão de bypass, porque o GitHub não aceita aprovar o próprio PR.
-2. **Nomear responsáveis**, começando por Rotinas, Ambiente WinThor e Evidências, os mais movimentados.
-3. **Escolher um ritmo de release** (por exemplo, duas por semana). Hoje sai uma versão por funcionalidade, com vários
+1. **Nomear responsáveis**, começando por Rotinas, Ambiente WinThor e Evidências, os mais movimentados.
+2. **Escolher um ritmo de release** (por exemplo, duas por semana). Hoje sai uma versão por funcionalidade, com vários
    PRs disputando número de versão no mesmo dia.
+3. **Exigir a revisão de code owner** na regra da `main`, quando houver outros responsáveis.
 
 ## Melhorias candidatas
 
