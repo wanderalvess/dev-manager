@@ -8,6 +8,8 @@ Leitura complementar, na ordem:
 | Documento | O que tem |
 | :--- | :--- |
 | [README.md](README.md) | O que o produto faz, instalação para usuários, build do instalador em detalhe |
+| [docs/PROCESSO.md](docs/PROCESSO.md) | Da ideia ao merge: quando precisa de spec, quem decide, como trabalhar em paralelo |
+| [docs/MODULOS.md](docs/MODULOS.md) | Os módulos, onde ficam e quem responde por cada um |
 | [AGENTS.md](AGENTS.md) | Arquitetura e decisões técnicas a fundo (vale para pessoas e para assistentes de IA) |
 | [docs/RELEASE.md](docs/RELEASE.md) | Passo a passo de versão e release, com os comandos |
 | [docs/decisions/](docs/decisions/README.md) | Registro de decisões de produto e arquitetura (uma por arquivo) |
@@ -177,6 +179,9 @@ equivalente manual, entra em `USAGE_BASELINE_DEFINITIONS`. Regras em
 
 ## 4. Branches
 
+Antes de criar a branch, veja o [nível da mudança](docs/PROCESSO.md#2-qual-caminho-seguir): a partir do nível 2, a spec é
+aceita antes do código.
+
 - `main` é a única branch de longa duração e está sempre publicável. **Ninguém faz commit direto na `main`**:
   tudo entra por PR.
 - Crie a branch a partir da `main` atualizada, com prefixo pelo tipo e nome curto em português, kebab-case:
@@ -332,6 +337,8 @@ assinatura de código estão no [README](README.md#-como-gerar-o-executável-de-
 
 ## 10. Decisões e documentação
 
+- O que é issue, spec e decisão, e quando cada uma é obrigatória: [docs/PROCESSO.md](docs/PROCESSO.md). Specs ficam em
+  [docs/specs/](docs/specs/README.md), a partir do modelo.
 - Decisão de produto ou arquitetura que outra pessoa precisaria conhecer para não desfazê-la ganha um arquivo
   em `docs/decisions/NNNN-titulo.md` (próximo número livre) e uma linha na tabela do
   [README das decisões](docs/decisions/README.md): contexto, decisão, alternativas descartadas e o que ainda

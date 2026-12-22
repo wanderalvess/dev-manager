@@ -1,0 +1,24 @@
+# Quem revisa o quê. Vale a ÚLTIMA regra que casar com o arquivo.
+# O mapa de módulos e como assumir um deles: docs/MODULOS.md
+
+* @wanderalvess
+
+# --- Módulos ---------------------------------------------------------------
+# Ao assumir um módulo, acrescente aqui as pastas dele. Exemplo:
+# /src/main/services/evidence/                @usuario
+# /src/renderer/src/components/evidence/      @usuario
+
+# --- Base compartilhada: sempre com o mantenedor (manter no fim) -----------
+/.github/                                     @wanderalvess
+/AGENTS.md                                    @wanderalvess
+/docs/PROCESSO.md                             @wanderalvess
+/docs/decisions/                              @wanderalvess
+/package.json                                 @wanderalvess
+/package-lock.json                            @wanderalvess
+/electron-builder.json5                       @wanderalvess
+/scripts/                                     @wanderalvess
+/src/main/utils/                              @wanderalvess
+/src/main/services/ConfigService.ts           @wanderalvess
+/src/main/services/config/                    @wanderalvess
+/src/server/httpSecurity.ts                   @wanderalvess
+/src/mcp/toolSafety.ts                        @wanderalvess

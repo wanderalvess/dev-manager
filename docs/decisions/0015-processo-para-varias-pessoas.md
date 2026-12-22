@@ -1,0 +1,59 @@
+# 0015 — Spec antes do código e responsável por módulo
+
+- **Data:** 2026-12-22
+- **Estado:** Proposta
+- **Implementação:** parcial (documentos e modelos prontos; proteção da `main` e responsáveis pendentes)
+- **Validação:** pendente (nenhuma mudança passou pelo fluxo ainda)
+- **Decisores:** mantenedor
+
+## Problema
+
+O Hub foi feito por uma pessoa com assistentes de IA, e muitas pessoas vão passar a contribuir ao mesmo tempo. Situação
+em 2026-12-22:
+
+- Specs, planos e propostas estavam em quatro lugares, sem índice e com estados que não batiam com o código.
+- O guia exigia PR e revisão, mas a `main` não tinha nenhuma proteção no GitHub.
+- Não havia responsável por módulo nem regra de quem aceita o quê.
+- Dos últimos 60 PRs mesclados, 54 alteraram o `CHANGELOG.md` e 33 o `helpData.tsx`.
+
+## Decisão
+
+1. Quatro níveis de mudança. Spec só a partir do nível 2, por gatilhos objetivos ([PROCESSO.md](../PROCESSO.md)).
+2. Spec aceita num PR próprio, antes do código, com o número da issue no nome.
+3. Issue para o andamento, spec para o escopo, decisão para o porquê. Planos soltos deixam de ser criados.
+4. Cada módulo tem um responsável ([MODULOS.md](../MODULOS.md)); a base compartilhada fica com o mantenedor.
+5. "Implementado" e "validado no sistema real" são registrados separadamente.
+
+## Alternativas descartadas
+
+| Alternativa | Por que não |
+| :--- | :--- |
+| Spec para toda mudança | Trava correção pequena, e as pessoas passam a contornar o processo |
+| Só issues, sem spec no repositório | O assistente de IA lê o repositório, e a revisão do texto linha a linha se perde |
+| Branch `develop` | Mais um lugar para divergir; a `main` já é publicável e a release sai por tag |
+| Mover os documentos antigos para `docs/specs/` | Quebra links em código, decisões e histórico, sem ganho; foram indexados |
+
+## Consequências
+
+- Mudança grande demora mais para começar. Em troca, o desacordo aparece antes do código.
+- Com módulos vagos, o mantenedor é o gargalo da revisão. Distribuir responsáveis é o que destrava.
+- Rever em três meses: se as specs estiverem sendo escritas depois do código, os gatilhos estão errados.
+
+## Pendente do mantenedor
+
+1. **Proteger a `main`**: exigir PR, o check `verify`, revisão de code owner e bloquear force-push. Enquanto houver um só
+   mantenedor, deixe-o com permissão de bypass, porque o GitHub não aceita aprovar o próprio PR.
+2. **Nomear responsáveis**, começando por Rotinas, Ambiente WinThor e Evidências, os mais movimentados.
+3. **Escolher um ritmo de release** (por exemplo, duas por semana). Hoje sai uma versão por funcionalidade, com vários
+   PRs disputando número de versão no mesmo dia.
+
+## Melhorias candidatas
+
+Fora desta decisão. Cada uma vira issue se for aceita.
+
+| Prioridade | Melhoria | Ganho |
+| :--- | :--- | :--- |
+| 1 | CHANGELOG em fragmentos: um arquivo por PR, reunidos na release | Acaba com o conflito mais frequente |
+| 2 | Versão lida do `package.json` na Ajuda e no MCP, sem número fixo no código | Tira 5 edições manuais de cada release |
+| 3 | `check:file-size` falhar para arquivo novo acima de 300 linhas | A regra hoje só avisa |
+| 4 | Decompor `src/mcp/index.ts` por assunto | Terceiro arquivo mais disputado |

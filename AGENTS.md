@@ -13,6 +13,20 @@ para o histórico. O fluxo de contribuição (ambiente, branches, commits, PR, C
 [CONTRIBUTING.md](CONTRIBUTING.md) e o passo a passo de versão e release, em [docs/RELEASE.md](docs/RELEASE.md). Este arquivo cobre **arquitetura e decisões**, não features. Decisões de
 produto ficam registradas uma por arquivo em [docs/decisions/](docs/decisions/README.md).
 
+## Antes de escrever código (várias pessoas no mesmo repositório)
+
+O processo completo está em [docs/PROCESSO.md](docs/PROCESSO.md) e o mapa de responsáveis, em [docs/MODULOS.md](docs/MODULOS.md).
+
+1. **Classifique a mudança.** Tela ou módulo novo, mais de um módulo, contrato (`config.json`, REST, tool MCP, JSON de uso),
+   comando ou escrita nova em banco ou sistema externo, credencial, dependência nova ou trabalho que não cabe em um PR
+   exige spec aceita em [docs/specs/](docs/specs/README.md). Sem ela, escreva a spec e pare para o aceite.
+2. **Leia as decisões do módulo.** Não contrarie uma decisão aceita: proponha outra que a substitua.
+3. **Fique no escopo.** Problema visto fora da tarefa vira issue, não alteração no mesmo PR.
+4. **Não aumente os arquivos disputados** (`src/mcp/index.ts`, `src/shared/types.ts`, `src/preload/index.ts`,
+   `src/server/index.ts`, `helpData.tsx`): o que é novo nasce em arquivo do assunto, e neles fica só o registro.
+5. **Não crie `docs/plano-*.md` nem `docs/proposta-*.md`.** Etapas ficam na spec ou na issue.
+6. **O aceite é de uma pessoa.** Não marque spec ou decisão como "Aceita" por conta própria.
+
 ## Arquitetura: três transportes, uma única camada de serviços
 
 A regra mais importante do projeto: **Electron, o servidor Express/WS e o servidor MCP não são
