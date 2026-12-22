@@ -22,7 +22,7 @@ Spec entregue não é reescrita para acompanhar o código: mudança posterior é
 
 | Issue | Spec | Módulo | Estado |
 | :--- | :--- | :--- | :--- |
-| | *Nenhuma no formato novo ainda* | | |
+| [#251](https://github.com/wanderalvess/dev-manager/issues/251) | [Cada PR escreve sua novidade sem conflitar](251-changelog-em-fragmentos.md) | Base compartilhada (release) | Rascunho |
 
 ## Documentos anteriores a este formato
 
