@@ -168,11 +168,11 @@ export const KNOWN_FAILURES: KnownFailure[] = [
     id: 19,
     name: 'WTA subiu antes do Oracle aceitar conexões',
     symptom:
-      'no começo do log do WTA, "Exception during pool initialization" com "java.sql.SQLRecoverableException: ... The Network Adapter could not establish the connection" e "Caused by: java.net.ConnectException: Connection refused" (sem ORA-); "Falha ao criar Pool de Conexões para o tenant \'OracleDatabase [hostname=..., port=1521...]\'"; depois vários "Application context initialization for <bundle> has timed out waiting for ..." (winthor-venda, produto-domain, rca-domain, financeiro-domain...) e o login do WinThor não sobe.',
+      'no começo do log do WTA, "Exception during pool initialization" com "java.sql.SQLRecoverableException: ... The Network Adapter could not establish the connection" ou ORA-12514/ORA-12541/ORA-01033 (também "[WARN] Falha ao atualizar parametros" do entrypoint); "Falha ao criar Pool de Conexões para o tenant \'OracleDatabase [hostname=..., port=1521...]\'"; depois vários "Application context initialization for <bundle> has timed out waiting for ..." (winthor-venda, produto-domain, rca-domain, financeiro-domain...) e o login do WinThor não sobe.',
     cause:
       'o WTA tentou abrir o pool na subida e nada atendia no host e porta do Oracle (listener ou banco ainda subindo, parado, ou porta errada). Os contextos Spring esperaram os serviços que dependem do pool, estouraram o tempo e ficam quebrados: o pool que abre depois não os recupera. Os erros de bundle são consequência.',
     fix: 'ver a primeira linha do erro: o hostname e a porta do tenant. Conferir que o Oracle do mesmo ambiente está no ar e saudável (docker ps) e que aceita conexão naquela porta; só depois reiniciar o WTA (docker restart wta-<nome>, ou parar e ligar o serviço no modo local no Windows). Reiniciar o WTA com o Oracle ainda fora repete o erro. Se for no Windows (modo local), o host do banco vem da configuração do WTA em C:\\pcsist, e o serviço do Oracle ou o listener tem que estar de pé antes do serviço do WTA.',
-    pattern: /Network Adapter could not establish the connection|Connection refused: connect/i
+    pattern: /Network Adapter could not establish|ORA-(?:12505|12514|12526|12528|12537|12541|01033|01034|01109)/i
   }
 ];
 

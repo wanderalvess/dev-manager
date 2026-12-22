@@ -27,7 +27,10 @@ describe('catálogo de falhas conhecidas', () => {
 
   it('falha 19: Oracle recusou a conexão na subida do WTA (sem ORA-), com os bundles em timeout como consequência', () => {
     expect(ids('java.sql.SQLRecoverableException: Erro de ES: The Network Adapter could not establish the connection')).toContain(19);
-    expect(ids('Caused by: java.net.ConnectException: Connection refused: connect')).toContain(19);
+    expect(ids('ORA-12514, TNS:listener does not currently know of service requested in connect descriptor')).toContain(19);
+    // Senha errada não é "subiu antes", e conexão recusada sozinha pode ser de outro serviço
+    expect(ids('ORA-01017: invalid username/password; logon denied')).not.toContain(19);
+    expect(ids('Caused by: java.net.ConnectException: Connection refused: connect')).not.toContain(19);
     expect(ids("Application context initialization for 'winthor-venda' has timed out waiting for (objectClass=x)")).toContain(13);
     expect(ids("Application context initialization for 'winthor-venda' has timed out waiting for (objectClass=x)")).not.toContain(19);
   });

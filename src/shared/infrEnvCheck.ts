@@ -3,6 +3,7 @@
  * container (oracle/wta/wsh-<nome>), as últimas linhas do log, se o WTA responde e os mesmos testes
  * como comandos para copiar ou abrir no terminal.
  */
+import { oracleBootFailure } from './infrOracleBoot';
 import type { BuildLogReport } from './infrBuildLog';
 import type { InfrHttpProbe, InfrPostItem } from './infrPostCheck';
 import { isValidEnvName } from './infrWinthorVersion';
@@ -41,6 +42,8 @@ export interface InfrContainerCheck {
   logTail: string[];
   /** Linhas (com a hora, docker logs --timestamps) do log inteiro que mostram o Karaf travado: bundles que estouraram o tempo, pacotes em transição */
   stuck?: string[];
+  /** Primeiras linhas (com a hora) da subida atual do WTA com erro do Oracle; ver infrOracleBoot.ts */
+  dbErrors?: string[];
 }
 
 export type InfrEnvStatus = 'ok' | 'starting' | 'fail' | 'missing';
@@ -150,15 +153,15 @@ export function wtaHostPort(ports: string[]): number | undefined {
  * docker inspect (`estado|health|reinícios|início|imagem|saída|OOM|fim|erro` ou MISSING), `@@ports` e `@@logs`.
  */
 export function parseEnvCheckOutput(output: string, name: string): InfrContainerCheck[] {
-  type Block = { inspect: string; ports: string[]; logs: string[]; stuck: string[]; entry: string[]; level: string[]; owners: string[] };
+  type Block = { inspect: string; ports: string[]; logs: string[]; stuck: string[]; db: string[]; entry: string[]; level: string[]; owners: string[] };
   const blocks = new Map<string, Block>();
   let current: Block | null = null;
-  let section: 'inspect' | 'ports' | 'logs' | 'stuck' | 'entry' | 'level' | 'owners' = 'inspect';
+  let section: 'inspect' | 'ports' | 'logs' | 'stuck' | 'db' | 'entry' | 'level' | 'owners' = 'inspect';
   for (const raw of output.split(/\r?\n/)) {
     const line = raw.replace(/\x1b\[[0-9;]*m/g, ''); // eslint-disable-line no-control-regex
     const head = /^@@c (\S+)$/.exec(line.trim());
     if (head) {
-      current = { inspect: '', ports: [], logs: [], stuck: [], entry: [], level: [], owners: [] };
+      current = { inspect: '', ports: [], logs: [], stuck: [], db: [], entry: [], level: [], owners: [] };
       blocks.set(head[1], current);
       section = 'inspect';
       continue;
@@ -167,6 +170,7 @@ export function parseEnvCheckOutput(output: string, name: string): InfrContainer
     if (line.trim() === '@@ports') section = 'ports';
     else if (line.trim() === '@@logs') section = 'logs';
     else if (line.trim() === '@@stuck') section = 'stuck';
+    else if (line.trim() === '@@db') section = 'db';
     else if (line.trim() === '@@entry') section = 'entry';
     else if (line.trim() === '@@level') section = 'level';
     else if (line.trim() === '@@owners') section = 'owners';
@@ -174,6 +178,7 @@ export function parseEnvCheckOutput(output: string, name: string): InfrContainer
     else if (section === 'ports' && line.trim()) current.ports.push(line.trim());
     else if (section === 'logs' && line.trim()) current.logs.push(line.trimEnd());
     else if (section === 'stuck' && line.trim()) current.stuck.push(line.trimEnd());
+    else if (section === 'db' && line.trim()) current.db.push(line.trimEnd());
     else if (section === 'entry' && line.trim()) current.entry.push(line.trimEnd());
     else if (section === 'level' && line.trim()) current.level.push(line.trim());
     else if (section === 'owners' && line.trim()) current.owners.push(line.trim());
@@ -205,7 +210,8 @@ export function parseEnvCheckOutput(output: string, name: string): InfrContainer
       ...(b.owners.length ? { portOwners: b.owners.slice(0, 5) } : {}),
       ports: b.ports,
       logTail: b.logs.slice(-30),
-      ...(b.stuck.length ? { stuck: b.stuck.slice(-40) } : {})
+      ...(b.stuck.length ? { stuck: b.stuck.slice(-40) } : {}),
+      ...(b.db.length ? { dbErrors: b.db.slice(0, 6) } : {})
     };
   });
 }
@@ -235,25 +241,6 @@ export function stuckBundles(c: InfrContainerCheck): string[] {
     if (m) names.add(m[1]);
   }
   return [...names];
-}
-
-/**
- * O Oracle recusou a conexão do WTA na subida atual ("The Network Adapter could not establish the connection" / "Connection
- * refused: connect" / "Falha ao criar Pool de Conexões"). É a causa de fundo mais comum dos bundles que estouram o tempo: o pool
- * não abre, os contextos Spring esperam por serviços que dependem dele e, passado o timeout, ficam quebrados mesmo que o
- * Oracle volte depois. Devolve a primeira linha (sem a hora) como evidência, ou undefined.
- */
-export function oracleRefusedAtBoot(c: InfrContainerCheck): string | undefined {
-  const since = c.startedAt ? Date.parse(c.startedAt) : NaN;
-  for (const line of c.stuck ?? []) {
-    if (!/Network Adapter could not establish|Connection refused: connect|Falha ao criar Pool de Conex/i.test(line)) continue;
-    if (Number.isFinite(since)) {
-      const at = Date.parse(/^(\S+)\s/.exec(line)?.[1] ?? '');
-      if (!Number.isFinite(at) || at < since) continue;
-    }
-    return line.replace(/^\S+\s+/, '').trim();
-  }
-  return undefined;
 }
 
 /** Resumo: no ar (os três rodando e o WTA respondendo), subindo, falhou ou não existe. */
@@ -310,16 +297,9 @@ export function summarizeEnvCheck(containers: InfrContainerCheck[], wtaHttp?: In
   const stuck = wtaC?.exists && wtaC.state === 'running' ? stuckBundles(wtaC) : [];
   if (stuck.length > 0) {
     const bundles = `${stuck.length > 1 ? `${stuck.length} bundles estouraram` : '1 bundle estourou'} o tempo de inicialização esperando outros serviços: ${stuck.slice(0, 4).join(', ')}${stuck.length > 4 ? ` e mais ${stuck.length - 4}` : ''}.`;
-    // Com o Oracle recusando a conexão na subida a causa é o banco, não os bundles: reiniciar o WTA só adianta com o Oracle de pé
-    if (wtaC && oracleRefusedAtBoot(wtaC)) {
-      return {
-        status: 'fail',
-        title: 'O WTA subiu antes do Oracle aceitar conexões',
-        detail:
-          `O Oracle recusou a conexão do WTA na subida (${oracleRefusedAtBoot(wtaC)}) e ${bundles} ` +
-          'Os bundles são consequência: depois do tempo limite ficam quebrados mesmo que o Oracle volte. Confira que o container do Oracle está no ar e saudável (e que a porta e o serviço do DB_HOST estão certos) e então reinicie o WTA (docker restart).'
-      };
-    }
+    // Com erro do Oracle na subida a causa é o banco, não os bundles
+    const db = wtaC && oracleBootFailure(wtaC);
+    if (db) return { status: 'fail', title: db.title, detail: `Na subida do WTA o banco respondeu "${db.line}". ${db.next} Como consequência, ${bundles}` };
     return {
       status: 'fail',
       title: 'O WTA não termina de subir',

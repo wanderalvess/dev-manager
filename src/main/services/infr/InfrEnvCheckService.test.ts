@@ -35,6 +35,17 @@ describe('InfrEnvCheckService', () => {
   };
   const NO_CONTAINERS = '@@c oracle-a\nMISSING\n@@ports\n@@logs\n@@c wta-a\nMISSING\n@@c wsh-a\nMISSING\n';
 
+  it('o script dos containers vai em base64 e lê o erro do Oracle só da subida atual do WTA', async () => {
+    execFileAsync.mockResolvedValue({ stdout: NO_CONTAINERS });
+    await service.check(undefined, 'a');
+    const args = execFileAsync.mock.calls.map((call: unknown[]) => (call[1] as string[]).at(-1) as string);
+    const raw = args.find((arg) => scriptOf(arg).includes('@@c wta-a')) as string;
+    expect(raw).not.toContain('$');
+    const script = scriptOf(raw);
+    expect(script.match(/@@db/g)).toHaveLength(1);
+    expect(script).toContain(`--since "$(docker inspect -f '{{.State.StartedAt}}' wta-a 2>/dev/null)" wta-a`);
+  });
+
   it('sem container e com o log do build falhando, o resumo é a causa do build', async () => {
     execFileAsync.mockImplementation(async (_c: string, args: string[]) => {
       const script = scriptOf(args.at(-1) as string);
@@ -66,9 +77,9 @@ describe('InfrEnvCheckService', () => {
   });
 
   it('o roteiro do log não leva $ nem aspas soltas para o wsl.exe: vai em base64 e só olha o arquivo do ambiente', async () => {
-    execFileAsync.mockImplementation(async (_c: string, args: string[]) => ((args.at(-1) as string).includes('base64') ? { stdout: '@@semlog\n' } : { stdout: NO_CONTAINERS }));
+    execFileAsync.mockImplementation(async (_c: string, args: string[]) => (scriptOf(args.at(-1) as string).includes('hub-nova-versao') ? { stdout: '@@semlog\n' } : { stdout: NO_CONTAINERS }));
     await service.check(undefined, 'a');
-    const raw = execFileAsync.mock.calls.map((c) => c[1].at(-1) as string).find((s) => s.includes('base64')) ?? '';
+    const raw = execFileAsync.mock.calls.map((c) => c[1].at(-1) as string).find((s) => scriptOf(s).includes('hub-nova-versao')) ?? '';
     expect(raw).not.toContain('$');
     expect(scriptOf(raw)).toContain("f='/tmp/hub-nova-versao-a.log'");
   });
