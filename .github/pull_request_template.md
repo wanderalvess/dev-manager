@@ -4,7 +4,10 @@
 
 ## Por quê
 
-<!-- Problema ou pedido que motivou. Link da issue, se houver (Refs #123). -->
+<!-- Problema ou pedido que motivou. "Closes #123" se este PR encerra a issue, "Refs #123" se é só uma parte. -->
+
+- Nível ([PROCESSO.md](https://github.com/wanderalvess/dev-manager/blob/main/docs/PROCESSO.md#2-qual-caminho-seguir)): <!-- 0 ajuste, 1 melhoria, 2 spec, 3 spec e decisão -->
+- Spec ou decisão: <!-- link, obrigatório nos níveis 2 e 3 -->
 
 ## Como testar
 
@@ -17,6 +20,7 @@
 ## Checklist
 
 - [ ] `npm run lint`, `npm run typecheck`, `npm test` e `npm run build` passam localmente
+- [ ] O PR faz uma coisa só e respeita o escopo da spec e as decisões do módulo
 - [ ] Lógica nova está no service / em função pura, com teste ao lado
 - [ ] Nenhum arquivo alterado passou de 300 linhas (`npm run check:file-size`)
 - [ ] Entrada de caminho, comando ou URL validada com os utilitários de `src/main/utils`

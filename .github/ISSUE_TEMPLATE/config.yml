@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Como uma mudança entra no projeto
+    url: https://github.com/wanderalvess/dev-manager/blob/main/docs/PROCESSO.md
+    about: Níveis, specs, decisões e quem aprova

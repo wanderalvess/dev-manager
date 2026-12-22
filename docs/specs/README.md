@@ -1,0 +1,46 @@
+# Specs
+
+Uma spec diz **o que será construído, o que fica de fora e como saber que está pronto**. É escrita e aceita antes do
+código. Quando ela é necessária: [PROCESSO.md](../PROCESSO.md#2-qual-caminho-seguir).
+
+## Criar
+
+1. Copie o [_modelo.md](_modelo.md) para `<número da issue>-titulo-curto.md` (ex.: `251-perfis-de-trabalho.md`). O número
+   da issue evita que duas pessoas peguem o mesmo.
+2. Abra um PR só com a spec e a linha dela na tabela abaixo.
+3. Aceita no PR, o estado vira **Aceita** e o código pode começar.
+
+Procure caber em duas páginas. Se não couber, provavelmente são duas specs.
+
+## Estados
+
+`Rascunho` → `Aceita` → `Em andamento` → `Entregue`. Saídas: `Descartada` (com o motivo) e `Substituída por <spec>`.
+
+Spec entregue não é reescrita para acompanhar o código: mudança posterior é outra issue, com outra spec se for o caso.
+
+## Specs atuais
+
+| Issue | Spec | Módulo | Estado |
+| :--- | :--- | :--- | :--- |
+| | *Nenhuma no formato novo ainda* | | |
+
+## Documentos anteriores a este formato
+
+Ficam onde estão, para não quebrar links. Os marcados com **Rever** têm um estado que não confere com o código e precisam
+de alguém que conheça o assunto: ou o que falta vira issue, ou o documento é dado como entregue ou descartado.
+
+| Documento | Estado | O que falta |
+| :--- | :--- | :--- |
+| [Chamados no Jira](../plano-chamados-jira.md) | Pendente | Projeto no Jira onde todos possam criar itens |
+| [Tela Containers](../plano-tela-containers.md) | Em andamento | Terminal interativo (C5) |
+| [Database Studio](../superpowers/plans/2026-10-06-database-studio-evolucao.md) | Em andamento | B7 e o que a tabela de fases do documento listar |
+| [Queda do WTA no INFR](../plano-diagnostico-queda-wta-infr.md) | Entregue no Hub | Fase 4, no repositório INFR-Docker |
+| [CA do proxy no INFR-Docker](../plano-infr-docker-ca-e-entrypoint.md) | Entregue no Hub | Teste contra o proxy real e envio do commit ao INFR-Docker |
+| [Execução de QA pela issue](../proposta-execucao-qa-pela-issue.md) | Entregue | Validação no Jira e no Zephyr reais |
+| [Evidências de QA e chat com MCP](../plano-qa-zephyr-e-chat-mcp.md) | **Rever** | Diz "nada implementado", mas já há importação do Zephyr em Evidências |
+| [Matriz de Homologação e Zephyr](../superpowers/plans/2026-10-06-quality-zephyr-sync.md) | **Rever** | Diz "nada implementado"; conferir se a decisão 0014 a substitui |
+| [Coleta da integração](../roteiro-coleta-integracao.md) | **Rever** | Conferir o que já foi coletado para a decisão 0003 |
+| [Arquivos grandes](../superpowers/specs/2026-10-01-large-files-ai-review-design.md) | Entregue | |
+| [Evidência de execução da API](../superpowers/specs/2026-12-08-api-run-evidence-design.md) | Entregue | |
+| [Autenticação WTA no MCP HTTP](../superpowers/specs/2026-12-08-http-settings-auth-design.md) | Entregue | |
+| [TODO.md](../../TODO.md) (rotina 814) | Entregue | Validação no WTA real |
