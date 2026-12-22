@@ -5,7 +5,7 @@ import type { RdpBounds } from '../../../shared/types';
 import { RdpSessionService, type RdpHostProcess } from '../../services/RdpSessionService';
 import { ensureRdpHostBinary } from '../../services/rdpHost/rdpHostBinary';
 import type { IpcContext } from '../ipcContext';
-import { registerRdpRecordingHandlers } from './rdpRecordingHandlers';
+import { registerRecordingHandlers } from './recordingHandlers';
 
 /** O handle (HWND) da janela do Hub, como texto decimal, para o auxiliar ser "dono" dela. */
 function windowHandle(ctx: IpcContext): string | null {
@@ -70,5 +70,5 @@ export function registerRdpSessionHandlers(ctx: IpcContext): void {
   ipcMain.handle('rdp:session-fullscreen', async (_, on: boolean) => {
     if (!ctx.mainWindow.isDestroyed()) ctx.mainWindow.setFullScreen(Boolean(on));
   });
-  registerRdpRecordingHandlers(ctx);
+  registerRecordingHandlers(ctx);
 }

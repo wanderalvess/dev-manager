@@ -35,8 +35,8 @@ export const TerminalServersModuleCard: React.FC<ModuleCardProps> = ({ onNavigat
       </span>
       <span>
         <strong>Gravar a tela:</strong> o botão de câmera na barra de abas grava o <em>monitor inteiro</em> em que o Hub está
-        (a sessão é uma janela do Windows sobre a página). Em <em>Opções da gravação</em> escolha a qualidade e se o vídeo vai
-        para a pasta de gravações do Hub ou para uma evidência.
+        (a sessão é uma janela do Windows sobre a página), com <em>Pausar</em> e <em>Parar</em>. Em <em>Opções da gravação</em>
+        escolha outro monitor ou uma janela, a qualidade e onde salvar: numa pasta (<em>Escolher pasta…</em>) ou numa evidência.
       </span>
     </ModuleBullets>
   </ModuleCardShell>

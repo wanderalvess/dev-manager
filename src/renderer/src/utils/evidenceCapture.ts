@@ -28,6 +28,28 @@ export function evidenceVideoQualityOf(value: EvidenceVideoQuality): (typeof EVI
   return EVIDENCE_VIDEO_QUALITY_OPTIONS.find((o) => o.value === value) ?? EVIDENCE_VIDEO_QUALITY_OPTIONS[1];
 }
 
+/** Limita a espera pela captura: se o Windows não responder, rejeita e descarta o stream que chegar atrasado. */
+export function withCaptureTimeout(pending: Promise<MediaStream>, ms: number): Promise<MediaStream> {
+  return new Promise((resolve, reject) => {
+    let expired = false;
+    const timer = setTimeout(() => {
+      expired = true;
+      reject(new Error('o Windows não liberou a captura a tempo. Tente gravar de novo.'));
+    }, ms);
+    pending.then(
+      (stream) => {
+        clearTimeout(timer);
+        if (expired) stream.getTracks().forEach((t) => t.stop());
+        else resolve(stream);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 export async function acquireEvidenceDisplayStream(
   devices: DisplayMediaDevices,
   sourceId: string,
