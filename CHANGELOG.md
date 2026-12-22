@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+
+## [1.112.2] - 2026-12-22
 ### Alterado
 - **Testar pela issue, etapa Casos**: dá para marcar todos de uma vez e clicar em qualquer ponto da linha. O aviso de casos fora do ciclo virou um só, vale apenas para os marcados e segura o **Iniciar execução** antes do clique.
 - **Testar pela issue, etapa Execução**: os campos do passo crescem com o texto, sem cortar o resultado esperado. Enquanto faltam passos, o destaque fica em **Próximo caso**, e não em **Ir para o envio**.
