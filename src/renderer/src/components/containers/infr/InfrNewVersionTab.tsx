@@ -48,32 +48,37 @@ export const InfrNewVersionTab: React.FC<{ s: InfrNewVersionState; ai: InfrAiGui
   return (
     <div className="flex-1 min-h-0 flex flex-col">
       <div className="flex-1 min-h-0 overflow-auto scrollbar-thin">
-        <div className="max-w-6xl mx-auto px-5 md:px-6 py-8 space-y-6">
+        <div className="px-5 md:px-6 py-6 space-y-6">
           <InfrAiGuideLine ai={ai} blocked={s.origin.blocked && !!s.origin.result} />
-          <section aria-label="O ambiente novo" className="space-y-6">
-            <InfrNewVersionOrigin s={s} filled={ai.filled} onEdited={ai.unmark} />
-            <InfrNewVersionMode s={s} />
-            <InfrNewVersionFields s={s} filled={ai.filled} onEdited={ai.unmark} />
-            <p className="text-xs text-muted-foreground">
-              O Hub monta o ambiente novo ao lado, com banco, WTA e WSH próprios, a partir de um que já funciona. A origem não é alterada.
-            </p>
-            <InfrNewVersionAdjust s={s} open={adjustOpen} onToggle={() => setAdjustOpen((o) => !o)} />
-          </section>
+          {/* Tela larga: o formulário de um lado e a conferência do outro */}
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-6 items-start">
+            <section aria-label="O ambiente novo" className="min-w-0 space-y-6">
+              <InfrNewVersionOrigin s={s} filled={ai.filled} onEdited={ai.unmark} />
+              <InfrNewVersionMode s={s} />
+              <InfrNewVersionFields s={s} filled={ai.filled} onEdited={ai.unmark} />
+              <p className="text-xs text-muted-foreground">
+                O Hub monta o ambiente novo ao lado, com banco, WTA e WSH próprios, a partir de um que já funciona. A origem não é alterada.
+              </p>
+              <InfrNewVersionAdjust s={s} open={adjustOpen} onToggle={() => setAdjustOpen((o) => !o)} />
+            </section>
 
-          <InfrNewVersionChecks s={s} distro={distro} />
+            <div className="min-w-0 space-y-6">
+              <InfrNewVersionChecks s={s} distro={distro} />
 
-          {s.message && (
-            <div ref={messageRef} className="space-y-3 p-3 rounded-xl bg-muted/40">
-              <p className="text-xs text-foreground/80 break-words">{s.message}</p>
-              {/* Gerar que não abriu ou deu erro: o relatório leva a mensagem, o comando e o registro da leitura */}
-              <InfrDiagnosticButton
-                diag={diag}
-                name={s.form.name}
-                version={s.form.version}
-                notes={[`Mensagem da criação: ${s.message}`, s.command ? `Comando: ${s.command}` : '', s.preview?.log?.length ? `Registro da leitura:\n${s.preview.log.join('\n')}` : ''].filter(Boolean).join('\n\n')}
-              />
+              {s.message && (
+                <div ref={messageRef} className="space-y-3 p-3 rounded-xl bg-muted/40">
+                  <p className="text-xs text-foreground/80 break-words">{s.message}</p>
+                  {/* Gerar que não abriu ou deu erro: o relatório leva a mensagem, o comando e o registro da leitura */}
+                  <InfrDiagnosticButton
+                    diag={diag}
+                    name={s.form.name}
+                    version={s.form.version}
+                    notes={[`Mensagem da criação: ${s.message}`, s.command ? `Comando: ${s.command}` : '', s.preview?.log?.length ? `Registro da leitura:\n${s.preview.log.join('\n')}` : ''].filter(Boolean).join('\n\n')}
+                  />
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </div>
       </div>
 

@@ -9,6 +9,10 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 - **Documentação: botão Atualizar na Biblioteca**: procura arquivos novos, alterados ou apagados nas suas fontes e refaz a lista na hora. Só o que mudou é processado. Ao lado aparece há quanto tempo o índice foi atualizado.
 
 ### Alterado
+- **Ambientes WinThor em largura total**: o assistente ocupa a janela, sem a coluna estreita no meio. Em telas
+  largas, o **Início** mostra os ambientes com as tarefas ao lado; **Nova versão**, o formulário com **Antes de
+  criar** ao lado; **Montar do zero**, a etapa da vez com as próximas ao lado; e **Verificar**, o estado com o log
+  na altura da janela. Em telas menores, continua tudo empilhado.
 - **Jira & Zephyr em largura total**: a tela deixou de ser uma coluna estreita. Em **Prompt para o Copilot**, os dados ficam à esquerda e o prompt com o envio à direita. Em **Publicar no Zephyr**, os casos ocupam a área principal, e a publicação e o ciclo ficam sempre à vista, ao lado.
 - **Recarregar do topo vale para a tela aberta**: além de serviços e repositórios, o botão (e o **Recarregar esta tela** do `Ctrl+K`) relê os dados de Documentação, Docker, WinThor, Rotinas, APM e Integrações.
 
