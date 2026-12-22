@@ -1,6 +1,9 @@
+import { execFileSync } from 'child_process';
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
-import { buildCopilotPrompt, copilotEntry, copilotArgs, runCopilotCli, COPILOT_PROMPT_MAX } from './copilotCli';
+import { buildCopilotPrompt, buildInteractiveScript, copilotConsoleCommand, copilotEntry, copilotArgs, runCopilotCli, COPILOT_PROMPT_MAX } from './copilotCli';
 
 describe('copilotCli', () => {
   it('monta o prompt com papéis e preserva a ordem', () => {
@@ -41,4 +44,38 @@ describe('copilotCli', () => {
     expect(copilotEntry({ APPDATA: appdata, PATH: '/x' }, (p) => p === loader || p.startsWith('/x'))).toBe(loader);
     expect(copilotEntry({ PATH: '' }, () => false)).toBeNull();
   });
+});
+
+describe('Copilot interativo', () => {
+  it('usa o copilot.exe de console do pacote e cai para o Node do PATH, nunca o executável do Hub', () => {
+    const entry = path.join('npm', '@github', 'copilot', 'npm-loader.js');
+    const nested = path.join('npm', '@github', 'copilot', 'node_modules', '@github', 'copilot-win32-x64', 'copilot.exe');
+    const sibling = path.join('npm', '@github', 'copilot-win32-x64', 'copilot.exe');
+    expect(copilotConsoleCommand(entry, 'x64', (p) => p === nested)).toEqual([nested]);
+    expect(copilotConsoleCommand(entry, 'x64', (p) => p === sibling)).toEqual([sibling]);
+    expect(copilotConsoleCommand(entry, 'x64', () => false)).toEqual(['node.exe', entry]);
+  });
+
+  it.runIf(process.platform === 'win32')('só apaga a pasta depois de o programa ler a configuração, e o prompt chega inteiro', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-copilot-test-'));
+    try {
+      const dir = path.join(root, 'tmp');
+      fs.mkdirSync(dir);
+      const [configFile, promptFile, script] = ['mcp.json', 'prompt.txt', 'run.ps1'].map((n) => path.join(dir, n));
+      const [fake, out] = [path.join(root, 'fake.cjs'), path.join(root, 'out.json')];
+      const prompt = 'Bug na "rotina 2030"\nem C:\\pasta "x\\" ação C:\\fim\\';
+      fs.writeFileSync(configFile, '{"ok":true}');
+      fs.writeFileSync(promptFile, prompt);
+      // Lê a configuração com atraso, como o Copilot ao subir.
+      fs.writeFileSync(fake, `const fs=require('fs');setTimeout(()=>{const a=process.argv.slice(2);fs.writeFileSync(${JSON.stringify(out)},JSON.stringify({a,cfg:fs.readFileSync(a[2].split('=@')[1],'utf8')}))},700)`);
+      fs.writeFileSync(script, buildInteractiveScript({ command: [process.execPath, fake], dir, configFile, promptFile, model: 'auto' }));
+      execFileSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script], { windowsHide: true });
+      const got = JSON.parse(fs.readFileSync(out, 'utf-8'));
+      expect(got.a[1]).toBe(prompt);
+      expect(got.cfg).toBe('{"ok":true}');
+      expect(fs.existsSync(dir)).toBe(false);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 30_000);
 });

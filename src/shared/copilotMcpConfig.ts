@@ -13,7 +13,7 @@ export function buildCopilotMcpConfig(servers: readonly McpServerConfig[]): Copi
   for (const s of servers) {
     if (!s.enabled) continue;
     if (s.transport === 'stdio') {
-      mcpServers[s.name] = { type: 'local', command: s.command, args: s.args ?? [], env: s.env ?? {}, tools: ['*'] };
+      mcpServers[s.name] = { type: 'local', command: s.command, args: s.args ?? [], env: s.env ?? {}, ...(s.cwd ? { cwd: s.cwd } : {}), tools: ['*'] };
     } else {
       mcpServers[s.name] = { type: s.transport, url: s.url, headers: s.headers ?? {}, tools: ['*'] };
     }
