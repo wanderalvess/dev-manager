@@ -35,6 +35,25 @@ describe('EvidenceService: casos do Zephyr pela issue', () => {
     expect(found).toEqual({ issueKey: 'WIN-1234', cases: [{ key: 'WIN-T101', name: 'Pedido com desconto' }, { key: 'WIN-T102', name: 'Cancelar pedido' }] });
   });
 
+  const page = () => new Response('<html> <head><title>Log in - Jira</title></head></html>', { status: 200, headers: { 'content-type': 'text/html' } });
+
+  it('página da web no lugar dos dados: repete sem cabeçalhos de navegador e usa a segunda resposta', async () => {
+    fetchImpl = vi.fn().mockResolvedValueOnce(page()).mockResolvedValueOnce(reply([{ key: 'WIN-T101', name: 'Pedido' }]));
+    expect((await make().fetchZephyrIssueCases('WIN-1')).cases).toHaveLength(1);
+    const second = callsOf(fetchImpl)[1][1];
+    expect(second.headers).toEqual({ Accept: 'application/json', Authorization: 'Bearer TOKEN-TESTE' });
+    expect(second.credentials).toBe('omit');
+  });
+
+  it('página da web nas duas tentativas vira explicação com o título, não erro de sintaxe', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fetchImpl = vi.fn(async () => page());
+    await expect(make().fetchZephyrIssueCases('WIN-1')).rejects.toThrow(/página da web.*Log in - Jira.*token do Zephyr/s);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(log.mock.calls)).not.toContain('TOKEN-TESTE');
+    log.mockRestore();
+  });
+
   it('issue sem caso vinculado devolve lista vazia, não erro', async () => {
     fetchImpl = vi.fn(async () => reply([]));
     expect((await make().fetchZephyrIssueCases('WIN-1')).cases).toEqual([]);

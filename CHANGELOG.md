@@ -6,6 +6,9 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 
 ## [Não lançado]
 ### Corrigido
+- **Zephyr: página da web no lugar dos dados**: quando o servidor devolve uma página (login, bloqueio ou manutenção), o Hub tenta de novo de outra forma e, se não resolver, diz o que veio, em vez de mostrar "Unexpected token '<'". A tela Casos não afirma mais que a issue não tem caso vinculado quando a busca falhou.
+- **Zephyr: envio não confirmado não aparece como enviado**: se a resposta do envio do resultado ou do print for uma página da web, o Hub avisa para conferir o ciclo, em vez de marcar como enviado.
+- **Testar pela issue: descrição legível**: a descrição não mostra mais a marcação do Jira (`*{*}`, crases, `h3.`); negrito e código aparecem formatados.
 - **Testar pela issue: "Pular, já está instalada" segue para os casos**: o botão gravava a versão e ficava na mesma tela, parecendo não funcionar.
 - **Testar pela issue: continuar com a versão escolhida**: se a versão marcada na lista não é a gravada no fluxo, **Continuar para os casos** espera você instalar ou pular, em vez de seguir com a antiga.
 - **Versões da issue sem mistura**: a busca pela issue mostra só as versões entregues nela e nas subtarefas, da rotina do título. As de issues vinculadas, de outra rotina ou só da descrição ficam recolhidas em **Outras versões encontradas** e não tomam mais o lugar da versão da issue. Vale também em Rotinas.

@@ -8,6 +8,7 @@ import { parseZephyrIssueCases, parseZephyrResultId, type ZephyrIssueCases } fro
 import type { EvidenceSessionStore } from './sessionStore';
 import type { EvidenceServiceDeps } from './dependencies';
 import { isSafeUrl } from '../../utils/security';
+import { describeHtmlPage, getZephyr, isHtmlResponse, readZephyrJson } from './zephyrHttp';
 import { uploadZephyrAttachments, type ZephyrAttachmentFile } from './zephyrAttachments';
 
 const NOT_CONFIGURED = 'Zephyr não configurado. Preencha a URL e o token em Configurações > Tokens.';
@@ -23,7 +24,7 @@ export class EvidenceZephyrService {
     if (res.status === 403) throw new Error(`Sem permissão para ler o caso ${key} no Zephyr (HTTP 403).`);
     if (res.status === 404) throw new Error(`Caso ${key} não encontrado no Zephyr.`);
     if (!res.ok) throw new Error(`O Zephyr respondeu HTTP ${res.status} ao buscar ${key}.`);
-    const body = (await res.json()) as { name?: unknown; objective?: unknown; precondition?: unknown; testScript?: { steps?: ZephyrDcTestStep[] } };
+    const body = (await readZephyrJson(res)) as { name?: unknown; objective?: unknown; precondition?: unknown; testScript?: { steps?: ZephyrDcTestStep[] } };
     const steps = zephyrDcStepsToCaseSteps(Array.isArray(body.testScript?.steps) ? body.testScript.steps : []);
     if (steps.length === 0) throw new Error(`O caso ${key} não tem passos cadastrados no Zephyr.`);
     const plain = (v: unknown) => (typeof v === 'string' ? htmlToPlainText(v).slice(0, 4000) || undefined : undefined);
@@ -39,7 +40,7 @@ export class EvidenceZephyrService {
     if (res.status === 403) throw new Error(`Sem permissão para ler o ciclo ${key} no Zephyr (HTTP 403).`);
     if (res.status === 404) throw new Error(`Ciclo ${key} não encontrado no Zephyr.`);
     if (!res.ok) throw new Error(`O Zephyr respondeu HTTP ${res.status} ao buscar ${key}.`);
-    const body = (await res.json()) as { name?: unknown; items?: { testCaseKey?: unknown }[] };
+    const body = (await readZephyrJson(res)) as { name?: unknown; items?: { testCaseKey?: unknown }[] };
     const caseKeys: string[] = [];
     for (const item of Array.isArray(body.items) ? body.items : []) {
       const k = typeof item?.testCaseKey === 'string' ? item.testCaseKey.trim().toUpperCase() : '';
@@ -59,7 +60,7 @@ export class EvidenceZephyrService {
     if (res.status === 403) throw new Error(`Sem permissão para ler os casos da issue ${key} no Zephyr (HTTP 403).`);
     if (res.status === 404) throw new Error(`O Zephyr não achou a issue ${key} ou esta versão dele não tem a busca de casos por issue (HTTP 404).`);
     if (!res.ok) throw new Error(`O Zephyr respondeu HTTP ${res.status} ao buscar os casos da issue ${key}.`);
-    return { issueKey: key, cases: parseZephyrIssueCases(await res.json()) };
+    return { issueKey: key, cases: parseZephyrIssueCases(await readZephyrJson(res)) };
   }
 
   /** Credencial compartilhada e cabeçalhos de navegador: o Jira da TOTVS fica atrás de Cloudflare (bloqueia User-Agent de script) e exige Origin/Referer da própria instância. */
@@ -84,7 +85,7 @@ export class EvidenceZephyrService {
 
   private get(endpoint: string): Promise<Response> {
     const { base, headers } = this.request();
-    return this.deps.fetchImpl(`${base}${endpoint}`, { headers });
+    return getZephyr(this.deps.fetchImpl, `${base}${endpoint}`, headers);
   }
 
   /** Prints do plano com o caminho no disco; quem lê o arquivo é o envio, um por vez. */
@@ -174,6 +175,8 @@ export class EvidenceZephyrService {
     if (res.status === 404) throw new Error(`Ciclo ${cycleKey} ou caso ${caseKey} não encontrado, ou o caso não está no ciclo (HTTP 404).`);
     if (res.status === 400 || res.status === 422) throw new Error(`O Zephyr recusou o resultado (HTTP ${res.status}). Confira o status (${body.status}), o ciclo e se o caso está nele.`);
     if (!res.ok) throw new Error(`O Zephyr respondeu HTTP ${res.status} ao publicar o resultado.`);
+    // Página de login ou de bloqueio também vem como sucesso: não é prova de que o resultado foi gravado
+    if (isHtmlResponse(res)) throw new Error(`${await describeHtmlPage(res)} O resultado de ${caseKey} não foi confirmado: confira o ciclo ${cycleKey} no Zephyr antes de enviar de novo.`);
     const resultId = parseZephyrResultId(await res.json().catch(() => null));
     const result: ZephyrPublishResult = { status: body.status, cycleKey, caseKey, ...(resultId ? { resultId } : {}), planned: 0, attachments: { attached: [], failed: [] } };
     if (input.attachPrints === false) return result;

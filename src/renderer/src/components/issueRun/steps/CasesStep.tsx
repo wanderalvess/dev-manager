@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { IssueRunStepProps } from '../stepProps';
-import { StepFooter } from '../StepFooter';
+import { BTN, StepFooter } from '../StepFooter';
 import { CasesTable } from '../cases/CasesTable';
 import { CycleCard } from '../cases/CycleCard';
 import { ManualCases } from '../cases/ManualCases';
@@ -13,6 +13,8 @@ export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBac
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Falha na busca não é "nenhum caso vinculado"
+  const [loadFailed, setLoadFailed] = useState(false);
   const selected = selectedCases(run).length;
   const outside = casesOutsideCycle(run).length;
 
@@ -30,7 +32,7 @@ export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBac
     }
   };
 
-  const reload = () => call(async () => onRunChange(await api.issueRunLoadCases(run.id)));
+  const reload = async () => setLoadFailed(!(await call(async () => onRunChange(await api.issueRunLoadCases(run.id)))));
 
   useEffect(() => {
     if (run.cases.length === 0) void reload();
@@ -80,6 +82,13 @@ export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBac
           ) : busy ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground py-6">
               <Loader2 className="w-4 h-4 animate-spin" /> Buscando casos no Zephyr...
+            </div>
+          ) : loadFailed ? (
+            <div className="py-4 flex items-center gap-3 text-sm text-muted-foreground">
+              <p className="flex-1">Não deu para saber quais casos estão vinculados. Tente de novo ou informe as chaves abaixo.</p>
+              <button type="button" onClick={() => void reload()} className={BTN}>
+                Tentar de novo
+              </button>
             </div>
           ) : (
             <div className="py-6 text-sm text-muted-foreground">
