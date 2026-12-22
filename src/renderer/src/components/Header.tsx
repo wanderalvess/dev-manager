@@ -9,6 +9,7 @@ import { StatusPopover } from './header/StatusPopover';
 import { QuickSearchButton } from './header/QuickSearchButton';
 import { IconButton } from './ui/IconButton';
 import { requestFeedbackModal } from './feedback/feedbackBus';
+import { SupportTicketButton } from './support/SupportTicketButton';
 import { useKarafConsole } from '../hooks/karafConsole/KarafConsoleContext';
 
 interface HeaderProps {
@@ -183,6 +184,8 @@ export const Header: React.FC<HeaderProps> = ({
             icon={<Home className="w-4 h-4" />}
           />
         )}
+
+        <SupportTicketButton currentPage={activeTab} />
 
         <IconButton onClick={requestFeedbackModal} label="Enviar feedback sobre o Hub Manager" icon={<MessageSquareText className="w-4 h-4" />} />
 

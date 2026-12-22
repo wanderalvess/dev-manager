@@ -115,6 +115,9 @@ O push da tag dispara o [release.yml](../.github/workflows/release.yml), num run
 3. Confere que o commit da tag está na `main`.
 4. `npm ci --onnxruntime-node-install-cuda=skip`
 5. `npm run build:electron -- --publish never` (instalador NSIS, portátil, pasta `release/`, MCP).
+   O segredo `SUPPORT_CHAT_WEBHOOK_URL` do repositório (webhook do Google Chat que recebe os chamados) entra aqui; sem ele,
+   o botão **Abrir chamado** não aparece. A URL fica dentro do instalador, que é público: se chegar spam, apague o webhook no
+   espaço, crie outro, troque o segredo e publique uma versão.
 6. `npm run release:publish`: cria a release `vX.Y.Z` com as notas do CHANGELOG e envia
    `HubManager-Setup-X.Y.Z.exe`, o `.blockmap`, o `latest.yml` e `HubManager-Portable-X.Y.Z.exe`.
 

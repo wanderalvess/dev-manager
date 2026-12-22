@@ -79,6 +79,8 @@ import { createDelphiRouter } from './routes/delphiRoutes';
 import { createKarafStreamRouter } from './routes/karafStreamRoutes';
 import { createKarafInstallRouter, createLocalWinthorRouter } from './routes/karafInstallRoutes';
 import { createDeployWorkspaceRouter } from './routes/deployWorkspaceRoutes';
+import { createSupportTicketRouter } from './routes/supportTicketRoutes';
+import { SupportTicketService } from '../main/services/SupportTicketService';
 import { PomGraphService } from '../main/services/PomGraphService';
 import { DelphiBuildService } from '../main/services/DelphiBuildService';
 import { AzurePipelineService } from '../main/services/AzurePipelineService';
@@ -2605,6 +2607,7 @@ app.use('/api/scenario-history', createScenarioHistoryRouter(new ScenarioHistory
 app.use('/api/api-scenarios', createApiScenarioRouter(new ApiScenarioService(configService, databaseService), broadcastWs));
 app.use('/api/auth-lockout', createAuthLockoutRouter(new AuthLockoutTestService(configService), broadcastWs, usageMetricsService));
 app.use('/api/knowledge-base', createKnowledgeBaseRouter(new KnowledgeBaseService(configService, llmService), broadcastWs));
+app.use('/api/support-ticket', createSupportTicketRouter(new SupportTicketService({ appVersion })));
 app.use('/api/terminal', createTerminalRouter(new TerminalSessionService(), broadcastWs, configService));
 
 // Servir Frontend SPA estático se compilado
