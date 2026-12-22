@@ -12,7 +12,7 @@ um caminho foi escolhido; o que será construído fica na [spec](../specs/README
 
 Três informações separadas:
 
-- **Estado:** Proposta, Aceita, Substituída por NNNN ou Descartada. Só o mantenedor aceita, aprovando o PR.
+- **Estado:** Proposta, Aceita, Substituída por NNNN ou Descartada. Só o mantenedor aceita, por escrito, no PR.
 - **Implementação:** não iniciada, parcial ou feita.
 - **Validação:** pendente, simulada (só com dublês), parcial ou real.
 

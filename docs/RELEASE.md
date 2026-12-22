@@ -95,7 +95,7 @@ gh pr create --base main --title "chore(release): 1.107.0" --body "Fecha a vers�
 
 ## 6. Merge e tag
 
-Com o CI verde e o PR aprovado, faça o merge. Depois, **a partir da `main` atualizada**:
+Com o CI verde, faça o merge. Depois, **a partir da `main` atualizada**:
 
 ```powershell
 git switch main
