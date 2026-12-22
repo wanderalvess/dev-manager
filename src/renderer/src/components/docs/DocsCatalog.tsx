@@ -30,14 +30,14 @@ export const DocsCatalog: React.FC<DocsCatalogProps> = ({
       <div className="flex items-center gap-2">
         <FileText className="w-4 h-4 text-primary" />
         <h3 className="text-xs font-bold text-foreground">
-          Documentos Indexados ({files.length})
+          {files.length} {files.length === 1 ? 'documento' : 'documentos'}
         </h3>
       </div>
       <div className={`relative ${compact ? 'w-full max-w-[16rem]' : 'w-72'}`}>
         <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-2.5" />
         <input
           type="text"
-          placeholder="Filtrar documentos por nome..."
+          placeholder="Filtrar por nome…"
           value={fileFilter}
           onChange={(e) => onFileFilterChange(e.target.value)}
           className="w-full bg-card border border-border rounded-xl pl-8 pr-7 py-1.5 text-2xs text-foreground placeholder-muted-foreground focus:outline-hidden focus:border-primary"

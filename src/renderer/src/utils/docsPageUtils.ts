@@ -48,3 +48,14 @@ export function groupFilesByFolder(files: DocFileInfo[]): Array<{ folder: string
     return a.folder.localeCompare(b.folder);
   });
 }
+
+/** Arquivo do disco (o id é um caminho); página do Confluence e issue do Jira não têm o que abrir no editor. */
+export function isLocalDoc(id: string): boolean {
+  return /[\\/]/.test(id);
+}
+
+/** Texto a mostrar no leitor. `null` é falha de leitura, e não arquivo vazio. */
+export function describeDocContent(text: string | null): string {
+  if (text === null) return 'Não foi possível ler este documento no Hub. Se for um arquivo, ele pode ter sido movido ou apagado: clique em Atualizar. Se for do Confluence ou do Jira, confira a conexão em Configurar.';
+  return text || '(Arquivo vazio)';
+}

@@ -255,7 +255,7 @@ O módulo agrega dados de múltiplos pontos de origem em um único índice unifi
   * Botão de teste de conexão instantâneo.
 
 #### 🤖 3. Assistente IA Integrado com Síntese RAG (BYOK - Bring Your Own Key)
-Além de buscar trechos manualmente, o desenvolvedor pode interagir com o **Assistente IA Integrado** através do botão **"Perguntar à IA"**:
+Além de buscar trechos manualmente, o desenvolvedor pode interagir com o **Assistente IA Integrado** na área **Perguntar** (ou pelo botão **"Perguntar à IA"** em Documentos):
 * **Arquitetura RAG Precisa:**
   * A dúvida do usuário recupera os trechos mais relevantes do índice local (Top-K) e os injeta como contexto factual estrito para o modelo de linguagem.
   * A IA sintetiza a resposta com fundamentação técnica sólida, eliminando alucinações sobre tabelas, rotinas WinThor e regras de negócio.

@@ -7,7 +7,7 @@ import { friendlyKbError } from '../../utils/knowledgeBaseView';
 import { CodeDocsSkillsHint } from './CodeDocsSkillsHint';
 import { DocsReviewPane } from './DocsReviewPane';
 import { OpenWikiBanner } from './OpenWikiBanner';
-import type { DocsSection } from './DocsSidebar';
+import type { DocsSection } from '../../utils/docsAreas';
 
 const errorText = (e: unknown): string => friendlyKbError(e instanceof Error ? e.message : String(e));
 const OTHER = '__other__';
@@ -22,7 +22,7 @@ const STATUS_TONE: Record<KbGeneratedDoc['status'], string> = {
 };
 
 /**
- * Gerar do código: usa a pasta `openwiki/` que a esteira de CI gera no repositório; sem ela, mapeia os controllers Spring
+ * A partir do código: usa a pasta `openwiki/` que a esteira de CI gera no repositório; sem ela, mapeia os controllers Spring
  * (um rascunho por endpoint) ou importa uma pasta de Markdown pronto. Tudo passa pela revisão antes de publicar.
  */
 interface DocsGeneratePanelProps {
@@ -155,9 +155,9 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
   return (
     <div className="@container flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto pr-1">
       <div className="shrink-0">
-        <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground">Gerar do código</h1>
+        <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground">Documentar a partir do código</h1>
         <p className="text-xs text-muted-foreground">
-          Usa a documentação que a esteira de CI gera na pasta <code className="font-mono">openwiki/</code> do repositório. Sem ela, mapeia os controllers Spring de um projeto Java ou importa uma pasta de Markdown pronto (ex.: saída das skills). Nada é publicado sem você revisar e aprovar.
+          Escolha um projeto. O Hub usa a documentação que já existe nele ou monta um rascunho por endpoint Java. Nada é publicado sem você revisar.
         </p>
       </div>
 
@@ -166,7 +166,7 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
           const state = i < step ? 'done' : i === step ? 'now' : 'next';
           return (
             <li key={label} className={`flex items-center gap-2 font-semibold ${state === 'next' ? 'text-muted-foreground' : 'text-foreground'}`}>
-              <span className={`w-5 h-5 rounded-full border text-[11px] flex items-center justify-center ${state === 'done' ? 'border-success text-success' : state === 'now' ? 'border-primary text-primary' : 'border-border'}`}>
+              <span className={`w-5 h-5 rounded-full border text-2xs flex items-center justify-center ${state === 'done' ? 'border-success text-success' : state === 'now' ? 'border-primary text-primary' : 'border-border'}`}>
                 {state === 'done' ? '✓' : i + 1}
               </span>
               {label}
@@ -191,6 +191,10 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
             <FolderOpen className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{customPath ? folderName(customPath) : 'Escolher pasta'}</span>
           </button>
         )}
+        <label className="flex flex-col gap-1 text-2xs text-muted-foreground">
+          Módulo (opcional)
+          <input aria-label="Módulo" value={module} onChange={(e) => setModule(e.target.value)} placeholder="nome da pasta do projeto" className={`${field} w-56`} />
+        </label>
       </div>
 
       {openWiki && scan?.source !== 'openwiki' && (
@@ -198,10 +202,6 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
       )}
 
       <div className="shrink-0 flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-2xs text-muted-foreground">
-          Módulo (opcional)
-          <input aria-label="Módulo" value={module} onChange={(e) => setModule(e.target.value)} placeholder="nome da pasta do projeto" className={`${field} w-56`} />
-        </label>
         <button type="button" onClick={() => void runScan()} disabled={!projectPath || busy !== null} className={`h-9 inline-flex items-center gap-1.5 rounded-lg px-4 text-xs font-semibold disabled:opacity-50 cursor-pointer ${openWiki ? 'border border-border text-foreground' : 'bg-primary text-primary-foreground'}`}>
           {busy === 'scan' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />} Mapear projeto
         </button>
@@ -266,7 +266,7 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
                       </>
                     )}
                   </button>
-                  <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-md shrink-0 ${STATUS_TONE[d.status]}`}>{d.status === 'unknown' ? '—' : DOC_STATUS_LABEL[d.status]}</span>
+                  <span className={`text-2xs font-semibold px-2 py-0.5 rounded-md shrink-0 ${STATUS_TONE[d.status]}`}>{d.status === 'unknown' ? '—' : DOC_STATUS_LABEL[d.status]}</span>
                 </div>
               ))}
             </div>

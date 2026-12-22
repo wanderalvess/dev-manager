@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLocalSearchMessage, scopeSource, trimSnippet } from './useKbChat';
+import { buildLocalSearchMessage, loadChatScope, saveChatScope, scopeSource, trimSnippet } from './useKbChat';
 import type { DocSearchResult } from '../../../../shared/types';
 
 describe('trimSnippet', () => {
@@ -54,5 +54,19 @@ describe('buildLocalSearchMessage', () => {
 
   it('prefixa o aviso quando informado', () => {
     expect(buildLocalSearchMessage(2, 'x', [result('/d/a.md', 'um')], '> aviso').content.startsWith('> aviso')).toBe(true);
+  });
+});
+
+describe('onde procurar', () => {
+  it('começa pelos documentos do usuário e lembra a última escolha', () => {
+    const data = new Map<string, string>();
+    const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+    expect(loadChatScope(storage)).toBe('mine');
+    saveChatScope('tdn', storage);
+    expect(loadChatScope(storage)).toBe('tdn');
+  });
+
+  it('ignora valor desconhecido', () => {
+    expect(loadChatScope({ getItem: () => 'antigo' })).toBe('mine');
   });
 });

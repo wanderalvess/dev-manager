@@ -1,13 +1,14 @@
 import React, { useMemo, useState } from 'react';
-import { Loader2, RefreshCw } from 'lucide-react';
-import { useKbLinks } from '../../hooks/docs/useKbLinks';
+import { Loader2 } from 'lucide-react';
+import type { KbLinksState } from '../../hooks/docs/useKbLinks';
 import { buildCoverage } from '../../utils/kbCoverageView';
 import { buildLinkRows, countLinkRows } from '../../utils/kbLinksView';
 import { clearUnanswered, loadUnanswered } from '../../utils/unansweredQuestions';
 import { SCOPE_LABEL, type ChatScope } from '../../hooks/docs/useKbChat';
-import type { DocsSection } from './DocsSidebar';
+import type { DocsSection } from '../../utils/docsAreas';
 
 interface DocsCoveragePanelProps {
+  links: KbLinksState;
   onGo: (section: DocsSection) => void;
 }
 
@@ -19,12 +20,11 @@ const Kpi: React.FC<{ label: string; value: string; hint: string; tone?: string 
   </div>
 );
 
-const th = 'px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground border-b border-border';
+const th = 'px-3 py-2 text-2xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border';
 const td = 'px-3 py-2.5 text-xs border-b border-border';
 
-/** Cobertura: quanto do código tem página do TDN ligada, onde a documentação diverge e o que falta fazer. */
-export const DocsCoveragePanel: React.FC<DocsCoveragePanelProps> = ({ onGo }) => {
-  const links = useKbLinks();
+/** Resumo: quanto do código tem página do TDN ligada, onde a documentação diverge e o que falta fazer. */
+export const DocsCoveragePanel: React.FC<DocsCoveragePanelProps> = ({ links, onGo }) => {
   const coverage = useMemo(() => buildCoverage(links.report), [links.report]);
   const pending = useMemo(() => countLinkRows(buildLinkRows(links.report, links.map?.links ?? {})).pending, [links.report, links.map]);
   const worst = coverage.modules.find((m) => m.unlinked > 0);
@@ -32,24 +32,6 @@ export const DocsCoveragePanel: React.FC<DocsCoveragePanelProps> = ({ onGo }) =>
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-1">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div className="min-w-[260px] flex-1">
-          <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground">Cobertura</h1>
-          <p className="text-xs text-muted-foreground">
-            Quanto da documentação do código tem página do TDN ligada, e onde as duas discordam. Conta o que o servidor já importou.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void links.reload()}
-          disabled={links.isLoading}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-foreground cursor-pointer disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${links.isLoading ? 'animate-spin' : ''}`} /> Atualizar
-        </button>
-      </div>
-
-      {links.reportError && <div className="rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-xs text-destructive">{links.reportError}</div>}
       {links.isLoading && !links.report && (
         <div className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Calculando…</div>
       )}
@@ -57,23 +39,23 @@ export const DocsCoveragePanel: React.FC<DocsCoveragePanelProps> = ({ onGo }) =>
       {links.report && (
         <>
           <div className="flex flex-wrap gap-3">
-            <Kpi label="Cobertura" value={`${coverage.percent}%`} hint={`${coverage.linked} de ${coverage.total} documentos de código com TDN`} tone="text-primary" />
+            <Kpi label="Com página do TDN" value={`${coverage.percent}%`} hint={`${coverage.linked} de ${coverage.total} documentos de código`} tone="text-primary" />
             <Kpi label="Divergem" value={String(coverage.diverges)} hint={`${coverage.review} a revisar · ${coverage.aligned} alinhados`} tone={coverage.diverges > 0 ? 'text-warning' : 'text-foreground'} />
-            <Kpi label="Sem página do TDN" value={String(coverage.unlinked)} hint="nada a comparar" />
- <Kpi label="Sem resposta no chat" value={String(unanswered.length)} hint="perguntas que a base não soube responder" tone={unanswered.length > 0 ? 'text-warning' : 'text-foreground'} />
-            <Kpi label="A importar" value={String(pending)} hint="vínculos só no mapa local" tone={pending > 0 ? 'text-primary' : 'text-foreground'} />
+            <Kpi label="Sem página do TDN" value={String(coverage.unlinked)} hint="falta ligar ou escrever" />
+            <Kpi label="Sem resposta no chat" value={String(unanswered.length)} hint="perguntas que a base não soube responder" tone={unanswered.length > 0 ? 'text-warning' : 'text-foreground'} />
+            <Kpi label="A importar" value={String(pending)} hint="ligações ainda não enviadas ao servidor" tone={pending > 0 ? 'text-primary' : 'text-foreground'} />
           </div>
 
           <div className="flex flex-col lg:flex-row gap-4">
             <section className="flex-[2] min-w-0 space-y-2" aria-label="Cobertura por módulo">
-              <h2 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Por módulo</h2>
+              <h2 className="text-2xs font-bold uppercase tracking-wider text-muted-foreground">Por módulo</h2>
               <div className="overflow-x-auto rounded-xl border border-border bg-card">
                 <table className="w-full text-left">
                   <thead>
                     <tr>
                       <th scope="col" className={th}>Módulo</th>
                       <th scope="col" className={`${th} text-right`}>Documentos</th>
-                      <th scope="col" className={`${th} w-[30%]`}>Cobertura</th>
+                      <th scope="col" className={`${th} w-[30%]`}>Com TDN</th>
                       <th scope="col" className={`${th} text-right`}>Divergem</th>
                       <th scope="col" className={`${th} text-right`}>Revisar</th>
                     </tr>
@@ -109,7 +91,7 @@ export const DocsCoveragePanel: React.FC<DocsCoveragePanelProps> = ({ onGo }) =>
             </section>
 
             <aside className="flex-1 min-w-[260px] space-y-2" aria-label="O que fazer agora">
-              <h2 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">O que fazer agora</h2>
+              <h2 className="text-2xs font-bold uppercase tracking-wider text-muted-foreground">O que fazer agora</h2>
               {coverage.diverges > 0 && (
                 <div className="rounded-xl border border-border bg-card px-4 py-3 space-y-1">
                   <div className="text-2xs font-bold text-warning">Divergência</div>
@@ -119,17 +101,17 @@ export const DocsCoveragePanel: React.FC<DocsCoveragePanelProps> = ({ onGo }) =>
               )}
               {coverage.unlinked > 0 && (
                 <div className="rounded-xl border border-border bg-card px-4 py-3 space-y-1">
-                  <div className="text-2xs font-bold text-primary">Sem vínculo</div>
+                  <div className="text-2xs font-bold text-primary">Sem página do TDN</div>
                   <div className="text-xs text-foreground">
                     {coverage.unlinked} documento(s) de código sem página do TDN{worst ? `, ${worst.unlinked} deles em ${worst.module}` : ''}.
                   </div>
-                  <button type="button" onClick={() => onGo('links')} className="text-xs font-semibold text-primary hover:underline cursor-pointer">Vincular →</button>
+                  <button type="button" onClick={() => onGo('links')} className="text-xs font-semibold text-primary hover:underline cursor-pointer">Ligar páginas →</button>
                 </div>
               )}
               {pending > 0 && (
                 <div className="rounded-xl border border-border bg-card px-4 py-3 space-y-1">
                   <div className="text-2xs font-bold text-primary">A importar</div>
-                  <div className="text-xs text-foreground">{pending} vínculo(s) novos ainda não chegaram ao servidor.</div>
+                  <div className="text-xs text-foreground">{pending} ligação(ões) ainda não chegaram ao servidor.</div>
                   <button type="button" onClick={() => onGo('links')} className="text-xs font-semibold text-primary hover:underline cursor-pointer">Importar →</button>
                 </div>
               )}

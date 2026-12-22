@@ -48,16 +48,17 @@ export function useDocsSettings() {
     }
   };
 
-  const handleAddFolder = async () => {
-    if (!window.electronAPI?.selectDirectory) return;
+  /** Devolve `true` quando uma pasta nova entrou. */
+  const handleAddFolder = async (): Promise<boolean> => {
+    if (!window.electronAPI?.selectDirectory) return false;
     const selected = await window.electronAPI.selectDirectory();
-    if (!selected) return;
-    if (docFolders.some((f) => f.path === selected)) return;
+    if (!selected || docFolders.some((f) => f.path === selected)) return false;
     setIsAddingFolder(true);
     try {
       const updated = [...docFolders, { path: selected, label: deriveDocFolderLabel(selected) }];
       await window.electronAPI.saveSettings({ docFolders: updated });
       setDocFolders(updated);
+      return true;
     } finally {
       setIsAddingFolder(false);
     }

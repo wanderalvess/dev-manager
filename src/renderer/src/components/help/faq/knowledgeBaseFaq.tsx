@@ -20,7 +20,7 @@ export function getKnowledgeBaseFaq(): FaqItem[] {
       answer: (
         <div className={BODY}>
           <p>
-            Em <B>Documentação → Gerar para o TDN</B>, informe a chave da issue. Ou, em <B>Testar pela issue</B>, clique em{' '}
+            Em <B>Documentação → Escrever → A partir de uma issue</B>, informe a chave da issue. Ou, em <B>Testar pela issue</B>, clique em{' '}
             <B>Gerar documentação TDN</B>. O Hub lê a issue no Jira e monta quatro blocos: título, situação/requisito, solução e rótulos.
           </p>
           <p>
@@ -46,11 +46,11 @@ export function getKnowledgeBaseFaq(): FaqItem[] {
           </p>
           <ul className="list-disc pl-4 space-y-1.5">
             <li>
-              <B>Chat no Hub</B>: <B>Documentação → Perguntar</B>. Você pergunta e a resposta cita as fontes{' '}
+              <B>Chat no Hub</B>: <B>Documentação → Perguntar</B>, com <B>Base compartilhada</B> escolhida. Você pergunta e a resposta cita as fontes{' '}
               <C>[n]</C>.
             </li>
             <li>
-              <B>Divergências</B>: <B>Documentação → Divergências</B>. Mostra onde o código e o TDN falam de coisas diferentes.
+              <B>Divergências</B>: <B>Documentação → Código × TDN → Divergências</B>. Mostra onde o código e o TDN falam de coisas diferentes.
             </li>
             <li>
               <B>Seu assistente de IA (Copilot, Claude Code...)</B>: pelas tools MCP <C>kb_search</C>, <C>kb_ask_context</C> e{' '}
@@ -150,7 +150,7 @@ export function getKnowledgeBaseFaq(): FaqItem[] {
               <B>Cite a rota</B> (por exemplo <C>PUT /embalagem/salvar</C>) ou o nome da API: é o que mais ajuda a busca a achar o documento certo.
             </li>
             <li>
-              Use o filtro <B>Código e TDN / Só código / Só TDN</B> ao lado do campo para restringir a origem.
+              Em <B>Procurar em</B>, no alto, escolha <B>Meus documentos</B> ou <B>Base compartilhada</B>. Na base, dá para restringir a <B>Só código</B> ou <B>Só TDN</B>. O Hub lembra a sua escolha.
             </li>
             <li>
               A resposta cita as fontes <C>[1]</C>, <C>[2]</C>... Abaixo dela estão os documentos, com módulo, origem e um link <B>abrir</B> para a página do TDN.
@@ -182,7 +182,7 @@ export function getKnowledgeBaseFaq(): FaqItem[] {
       answer: (
         <div className={BODY}>
           <p>
-            Em <B>Documentação → Divergências</B> cada linha é um documento de código ligado a uma página do TDN. Os pares aparecem do
+            Em <B>Documentação → Código × TDN → Divergências</B> cada linha é um documento de código ligado a uma página do TDN. Os pares aparecem do
             mais divergente ao mais alinhado, e dá para filtrar por status.
           </p>
           <ul className="list-disc pl-4 space-y-1.5">
@@ -204,7 +204,7 @@ export function getKnowledgeBaseFaq(): FaqItem[] {
             </li>
           </ul>
           <p>
-            Para ligar um documento de código a uma página do TDN, inclua o par em <C>docs/related-map.yml</C> no repositório prompt-hub e importe de novo.
+            Para ligar um documento de código a uma página do TDN, use a aba <B>Ligar páginas</B> e clique em <B>Importar agora</B>.
             Confira sempre os itens apontados antes de concluir que algo está errado.
           </p>
         </div>

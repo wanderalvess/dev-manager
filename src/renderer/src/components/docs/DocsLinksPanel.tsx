@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link2, Loader2, RefreshCw, Search, Unlink, Upload } from 'lucide-react';
+import { Link2, Loader2, Search, Unlink, Upload } from 'lucide-react';
 import type { KbSearchResponse } from '../../../../shared/knowledgeBaseTypes';
-import { useKbLinks } from '../../hooks/docs/useKbLinks';
+import type { KbLinksState } from '../../hooks/docs/useKbLinks';
 import { DIVERGENCE_STATUS_LABEL, formatSimilarity } from '../../utils/kbDivergenceView';
 import { buildLinkRows, countLinkRows, filterLinkRows, suggestTdnQuery, tdnName, type LinkRow, type LinksFilter } from '../../utils/kbLinksView';
 
 const TABS: Array<{ id: LinksFilter; label: string }> = [
   { id: 'linked', label: 'Ligados' },
-  { id: 'unlinked', label: 'Sem vínculo' },
+  { id: 'unlinked', label: 'Sem página' },
   { id: 'pending', label: 'A importar' }
 ];
 
@@ -60,13 +60,13 @@ const Detail: React.FC<{
   return (
     <article className="rounded-[14px] border border-border bg-card p-4 space-y-4" aria-label={`Vínculos de ${row.title}`}>
       <header>
-        <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Código</div>
+        <div className="text-2xs font-bold uppercase tracking-wider text-muted-foreground">Código</div>
         <h2 className="text-sm font-bold text-foreground">{row.title}</h2>
         <div className="text-2xs font-mono text-muted-foreground break-all">{row.code}</div>
       </header>
 
       <section className="space-y-2">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Páginas do TDN ligadas</div>
+        <div className="text-2xs font-bold uppercase tracking-wider text-muted-foreground">Páginas do TDN ligadas</div>
         {row.tdnLocal.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma. Procure uma página abaixo para ligar.</p>}
         {row.tdnLocal.map((id) => {
           const pair = row.pairs.find((p) => p.tdn.externalId === id);
@@ -93,7 +93,7 @@ const Detail: React.FC<{
       </section>
 
       <section className="space-y-2">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Ligar a uma página do TDN</div>
+        <div className="text-2xs font-bold uppercase tracking-wider text-muted-foreground">Ligar a uma página do TDN</div>
         <form onSubmit={search} className="flex items-center gap-2">
           <label className="flex-1 flex items-center gap-2 rounded-lg border border-border bg-card px-3 h-9 text-muted-foreground">
             <Search className="w-3.5 h-3.5" />
@@ -136,8 +136,7 @@ const Detail: React.FC<{
 };
 
 /** Vínculos código ↔ TDN: quais páginas do TDN documentam cada documento de código. Grava no `related-map.yml` do prompt-hub. */
-export const DocsLinksPanel: React.FC<{ onNavigateToSettings?: () => void }> = ({ onNavigateToSettings }) => {
-  const links = useKbLinks();
+export const DocsLinksPanel: React.FC<{ links: KbLinksState; onNavigateToSettings?: () => void }> = ({ links, onNavigateToSettings }) => {
   const [tab, setTab] = useState<LinksFilter>('linked');
   const [filter, setFilter] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
@@ -152,23 +151,6 @@ export const DocsLinksPanel: React.FC<{ onNavigateToSettings?: () => void }> = (
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3">
-      <div className="shrink-0 flex flex-wrap items-end justify-between gap-2">
-        <div className="min-w-[260px] flex-1">
-          <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground">Vínculos código ↔ TDN</h1>
-          <p className="text-xs text-muted-foreground">
-            Diga qual página do TDN documenta cada documento de código. As divergências comparam só o que está ligado aqui.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void links.reload()}
-          disabled={links.isLoading}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs text-foreground cursor-pointer disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${links.isLoading ? 'animate-spin' : ''}`} /> Atualizar
-        </button>
-      </div>
-
       {links.mapError && (
         <div className="shrink-0 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-xs text-foreground">
           {links.mapError}{' '}
@@ -179,12 +161,10 @@ export const DocsLinksPanel: React.FC<{ onNavigateToSettings?: () => void }> = (
           )}
         </div>
       )}
-      {links.reportError && <div className="shrink-0 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-xs text-destructive">{links.reportError}</div>}
-
       {counts.pending > 0 && (
         <div className="shrink-0 flex flex-wrap items-center gap-3 rounded-xl border border-primary/40 bg-primary/5 px-4 py-3 text-xs text-foreground">
           <span className="flex-1 min-w-[240px]">
-            <strong>{counts.pending}</strong> alteração(ões) só no mapa local{links.map?.path ? <> (<code className="font-mono">{links.map.path}</code>)</> : null}. Importe para o
+            <strong>{counts.pending}</strong> alteração(ões) ainda só neste computador{links.map?.path ? <> (<code className="font-mono">{links.map.path}</code>)</> : null}. Importe para o
             servidor comparar e atualizar as divergências.
           </span>
           <button

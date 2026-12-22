@@ -19,6 +19,7 @@ import { DocSource } from './docSources/DocSource';
 import { LocalFolderSource, DOC_EXTENSIONS, IGNORED_DIR_NAMES } from './docSources/LocalFolderSource';
 import { ConfluenceSource } from './docSources/ConfluenceSource';
 import { JiraSource } from './docSources/JiraSource';
+import { readFromSource, readLocalDocument } from './docSources/readIndexedDocument';
 import { httpRequest } from '../utils/httpRequest';
 
 // Tempo de espera após o último evento de arquivo antes de disparar reindex — evita
@@ -405,6 +406,22 @@ export class DocsIndexService {
     }
 
     return sources;
+  }
+
+  /** Texto de um documento para o leitor, seja arquivo, página do Confluence ou issue do Jira. `null` se não der para ler. */
+  public async readDocument(entryId: string): Promise<string | null> {
+    const settings = this.configService.getSettings();
+    const dirs = [settings.projectsPath, ...(settings.docFolders || []).map((f) => f.path)].filter(Boolean) as string[];
+    try {
+      const local = await readLocalDocument(entryId, dirs);
+      if (local !== null) return local;
+      const chunk = this.loadIndex().chunks.find((c) => c.entryId === entryId);
+      if (!chunk || chunk.sourceId.startsWith('local-folder:')) return null;
+      return await readFromSource(await this.buildSources(), chunk.sourceId, { id: entryId, title: chunk.entryTitle, mtimeMs: chunk.mtimeMs });
+    } catch (err) {
+      console.warn('[Docs] Falha ao ler o documento:', (err as Error).message);
+      return null;
+    }
   }
 
   public async reindex(onProgress?: (progress: DocsIndexProgress) => void): Promise<DocsIndexStatus> {

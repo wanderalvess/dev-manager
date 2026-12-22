@@ -6,18 +6,13 @@ import { OnboardingTour } from '../components/onboarding/OnboardingTour';
 import { usePageTour } from '../components/onboarding/usePageTour';
 import { DOCS_TOUR_STEPS, DOCS_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/docsTour';
 import { DocsSourcesPanel } from '../components/docs/DocsSourcesPanel';
-import { DocsSidebar, type DocsSection } from '../components/docs/DocsSidebar';
-import { DocsLibrary } from '../components/docs/DocsLibrary';
+import { DocsAreaTabs } from '../components/docs/DocsAreaTabs';
+import { DocsCompareView } from '../components/docs/DocsCompareView';
+import { DocsDocumentsView } from '../components/docs/DocsDocumentsView';
+import { DocsSidebar } from '../components/docs/DocsSidebar';
 import { KbChatPanel } from '../components/docs/KbChatPanel';
-import { DocsLinksPanel } from '../components/docs/DocsLinksPanel';
-import { DocsCoveragePanel } from '../components/docs/DocsCoveragePanel';
 import { DocsGeneratePanel } from '../components/docs/DocsGeneratePanel';
 import { DocsTdnPanel } from '../components/docs/DocsTdnPanel';
-import { KbDivergencePanel } from '../components/docs/KbDivergencePanel';
-import { DocsLibraryHeader } from '../components/docs/DocsLibraryHeader';
-import { DocsSearchBar } from '../components/docs/DocsSearchBar';
-import { DocsEmptyIndex } from '../components/docs/DocsEmptyIndex';
-import { DocsSearchResults } from '../components/docs/DocsSearchResults';
 import { DocsModelHelpModal } from '../components/docs/modals/DocsModelHelpModal';
 import { DocsSyncModal } from '../components/docs/modals/DocsSyncModal';
 import { useKbChat, type ChatScope } from '../hooks/docs/useKbChat';
@@ -27,7 +22,8 @@ import { useDocsIndex } from '../hooks/docs/useDocsIndex';
 import { useDocsSettings } from '../hooks/docs/useDocsSettings';
 import { useDocsSync } from '../hooks/docs/useDocsSync';
 import { useDocsSearch } from '../hooks/docs/useDocsSearch';
-import { filterDocFiles } from '../utils/docsPageUtils';
+import { ALL_SOURCES_FILTER, isLocalDoc } from '../utils/docsPageUtils';
+import { docsAreaOf, isCompareSection, sectionForArea, type DocsArea, type DocsAreaSpec, type DocsSection } from '../utils/docsAreas';
 import { resolveActiveLlmProvider } from '../utils/llmProviderUtils';
 
 interface DocsPageProps {
@@ -41,8 +37,8 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
   const tour = usePageTour(DOCS_TOUR_STORAGE_KEY);
   const [showModelHelp, setShowModelHelp] = useState<boolean>(false);
   const [showDocSettingsModal, setShowDocSettingsModal] = useState<boolean>(false);
-  const [fileFilter, setFileFilter] = useState<string>('');
   const [section, setSection] = useState<DocsSection>('library');
+  const [lastSections, setLastSections] = useState<Partial<Record<DocsArea, DocsSection>>>({});
   const chat = useKbChat();
   // Fica na página para o rascunho editado não se perder ao trocar de área
   const tdn = useTdnDoc(tdnRequest);
@@ -56,7 +52,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
     reloadSettings: settings.loadDocSettings
   });
   const activeLlmProvider = resolveActiveLlmProvider(settings.llmProviders, settings.activeLlmProviderId);
-  const search = useDocsSearch(activeLlmProvider);
+  const search = useDocsSearch();
 
   useEffect(() => {
     if (tdnRequest) setSection('tdn');
@@ -85,91 +81,33 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
     if (hasIndex) void index.handleReindex();
     else return Promise.all([loadStatus(), loadDocSettings()]);
   });
-  const filteredFiles = filterDocFiles(status?.files || [], search.sourceFilter, fileFilter);
+  // Com documentos já prontos, a pasta nova entra na hora. Na primeira vez, preparar é um clique à parte: pode baixar o modelo.
+  const addFolder = async () => {
+    if ((await settings.handleAddFolder()) && hasIndex) await index.handleReindex();
+  };
   const openModelHelp = () => setShowModelHelp(true);
 
-  const goToSources = () => setSection('sources');
+  const goTo = (next: DocsSection) => {
+    if (next !== 'ask') setAskPrefill(null);
+    setLastSections((prev) => ({ ...prev, [docsAreaOf(next).id]: next }));
+    setSection(next);
+  };
+  const openArea = (area: DocsAreaSpec) => goTo(sectionForArea(area, lastSections));
+  const openAiSettings = onNavigateToSettings && (() => onNavigateToSettings('ai'));
+
+  // A pergunta digitada em Documentos já vai enviada; com outra resposta em andamento, fica no campo para enviar depois.
+  const askFromSearch = () => {
+    const sourceLabel = search.sourceFilter === ALL_SOURCES_FILTER ? undefined : search.sourceFilter;
+    chat.setScope('mine');
+    chat.setMineSource(sourceLabel);
+    if (chat.isAsking) setAskPrefill({ id: Date.now(), text: search.query, scope: 'mine' });
+    else void chat.send(search.query, { scope: 'mine', sourceLabel });
+    setSection('ask');
+  };
   const askAboutDoc = (title: string) => {
     setAskPrefill({ id: Date.now(), text: `Sobre o documento "${title}": `, scope: 'mine' });
     setSection('ask');
   };
-
-  const libraryView = (
-    <div className="flex-1 min-h-0 flex flex-col gap-3">
-      <DocsLibraryHeader
-        hasIndex={hasIndex}
-        lastIndexedAt={status?.lastIndexedAt}
-        isIndexing={index.isIndexing}
-        progress={index.progress}
-        onRefresh={index.handleReindex}
-      />
-
-      {index.indexError && (
-        <div className="shrink-0 p-3 rounded-xl bg-destructive/10 text-foreground text-xs">
-          <span className="font-semibold">Erro ao indexar documentação:</span> {index.indexError}{' '}
-          <button type="button" onClick={goToSources} className="underline font-semibold cursor-pointer">
-            Ver em Fontes &amp; índice
-          </button>
-        </div>
-      )}
-
-      <DocsSearchBar
-        status={status}
-        query={search.query}
-        sourceFilter={search.sourceFilter}
-        hasIndex={hasIndex}
-        hasSearched={search.hasSearched}
-        isSearching={search.isSearching}
-        isAskingLlm={search.isAskingLlm}
-        activeLlmProvider={activeLlmProvider}
-        onQueryChange={search.setQuery}
-        onSourceFilterChange={search.setSourceFilter}
-        onSearch={search.handleSearch}
-        onAskLlm={() => search.handleAskLlm()}
-      />
-
-      <div className="flex-1 min-h-0 overflow-y-auto space-y-3 pr-1">
-        {!hasIndex && !index.isIndexing && (
-          <DocsEmptyIndex hasFolders={settings.docFolders.length > 0} onNavigateToSettings={goToSources} />
-        )}
-
-        {hasIndex && search.hasSearched && search.query.trim() && (
-          <DocsSearchResults
-            query={search.query}
-            results={search.results}
-            isSearching={search.isSearching}
-            catalogCount={filteredFiles.length}
-            isAskingLlm={search.isAskingLlm}
-            llmAnswer={search.llmAnswer}
-            llmError={search.llmError}
-            llmSources={search.llmSources}
-            activeLlmProvider={activeLlmProvider}
-            onAskLlm={search.handleAskLlm}
-            onClearSearch={search.clearSearch}
-            onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))}
-            onOpenPreview={search.handleOpenPreview}
-            onOpenInEditor={search.handleOpenInEditor}
-            onOpenInFolder={search.handleOpenInFolder}
-          />
-        )}
-
-        {hasIndex && (!search.hasSearched || !search.query.trim()) && (
-          <DocsLibrary
-            allFiles={status?.files || []}
-            files={filteredFiles}
-            sourceFilter={search.sourceFilter}
-            fileFilter={fileFilter}
-            onSourceFilterChange={search.setSourceFilter}
-            onFileFilterChange={setFileFilter}
-            onOpenPreview={search.handleOpenPreview}
-            onAskAbout={askAboutDoc}
-            onOpenInEditor={search.handleOpenInEditor}
-            onOpenInFolder={search.handleOpenInFolder}
-          />
-        )}
-      </div>
-    </div>
-  );
 
   const sourcesView = (
     <DocsSourcesPanel
@@ -180,28 +118,37 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
       settings={settings}
       activeLlmProvider={activeLlmProvider}
       onReindex={index.handleReindex}
+      onAddFolder={() => void addFolder()}
       onOpenSettings={() => setShowDocSettingsModal(true)}
       onOpenSync={() => sync.setShowSyncModal(true)}
       onOpenModelHelp={openModelHelp}
       onOpenTour={tour.open}
-      onOpenAiSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))}
+      onOpenAiSettings={openAiSettings}
     />
   );
 
   return (
     <div className="h-full flex flex-col md:flex-row gap-4 px-4 py-3 md:px-5 md:py-4 overflow-hidden">
-      <DocsSidebar section={section} onChange={(next) => {
-          if (next !== 'ask') setAskPrefill(null);
-          setSection(next);
-        }} status={status} isIndexing={index.isIndexing} activeLlmProvider={activeLlmProvider} />
+      <DocsSidebar section={section} onOpenArea={openArea} status={status} isIndexing={index.isIndexing} />
       <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-3">
-        {section === 'library' && libraryView}
-        {section === 'ask' && <KbChatPanel chat={chat} prefill={askPrefill} onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
-        {section === 'links' && <DocsLinksPanel onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
-        {section === 'coverage' && <DocsCoveragePanel onGo={setSection} />}
-        {section === 'generate' && <DocsGeneratePanel activeLlmProvider={activeLlmProvider} onGo={setSection} onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
+        <DocsAreaTabs section={section} onChange={goTo} />
+        {section === 'library' && (
+          <DocsDocumentsView index={index} settings={settings} search={search} onAddFolder={() => void addFolder()} onOpenSettings={() => goTo('sources')} onAsk={askFromSearch} onAskAbout={askAboutDoc} />
+        )}
+        {section === 'ask' && (
+          <KbChatPanel
+            chat={chat}
+            prefill={askPrefill}
+            mineSources={status?.sourceLabels ?? []}
+            onOpenDocuments={() => goTo('library')}
+            onOpenLocal={search.handleOpenPreview}
+            onNavigateToSettings={openAiSettings}
+          />
+        )}
+        {/* A chave refaz a carga quando as configurações são salvas (ex.: base recém-conectada). */}
+        {isCompareSection(section) && <DocsCompareView key={settingsVersion ?? 0} section={section} onGo={goTo} onNavigateToSettings={openAiSettings} />}
+        {section === 'generate' && <DocsGeneratePanel activeLlmProvider={activeLlmProvider} onGo={goTo} onNavigateToSettings={openAiSettings} />}
         {section === 'tdn' && <DocsTdnPanel tdn={tdn} onOpenSettings={onNavigateToSettings} />}
-        {section === 'divergences' && <KbDivergencePanel />}
         {section === 'sources' && sourcesView}
       </div>
 
@@ -213,8 +160,8 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
           content={search.previewContent}
           isLoading={search.isLoadingPreview}
           onClose={() => search.setPreviewFile(null)}
-          onOpenInEditor={search.handleOpenInEditor}
-          onOpenInFolder={search.handleOpenInFolder}
+          onOpenInEditor={isLocalDoc(search.previewFile.path) ? search.handleOpenInEditor : undefined}
+          onOpenInFolder={isLocalDoc(search.previewFile.path) ? search.handleOpenInFolder : undefined}
         />
       )}
 
@@ -250,7 +197,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
         isAddingFolder={settings.isAddingFolder}
         onToggleIndexProjects={settings.handleToggleIndexProjects}
         onToggleAutoReindex={settings.handleToggleAutoReindex}
-        onAddFolder={settings.handleAddFolder}
+        onAddFolder={addFolder}
         onRemoveFolder={settings.handleRemoveFolder}
         confluenceSources={settings.confluenceSources}
         onSaveConfluenceSource={settings.handleSaveConfluenceSource}

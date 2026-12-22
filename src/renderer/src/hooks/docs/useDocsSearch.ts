@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import type { DocSearchResult, LlmProviderConfig } from '../../../../shared/types';
-import { ALL_SOURCES_FILTER } from '../../utils/docsPageUtils';
+import { useCallback, useState } from 'react';
+import type { DocSearchResult } from '../../../../shared/types';
+import { ALL_SOURCES_FILTER, describeDocContent } from '../../utils/docsPageUtils';
 
-/** Busca semântica, síntese de IA (RAG) e prévia de documentos. */
-export function useDocsSearch(activeLlmProvider: LlmProviderConfig | undefined) {
+/** Busca no conteúdo e prévia dos documentos do usuário. */
+export function useDocsSearch() {
   const [query, setQuery] = useState<string>('');
   const [sourceFilter, setSourceFilter] = useState<string>(ALL_SOURCES_FILTER);
   const [results, setResults] = useState<DocSearchResult[]>([]);
@@ -14,51 +14,30 @@ export function useDocsSearch(activeLlmProvider: LlmProviderConfig | undefined) 
   const [previewContent, setPreviewContent] = useState<string>('');
   const [isLoadingPreview, setIsLoadingPreview] = useState<boolean>(false);
 
-  const [isAskingLlm, setIsAskingLlm] = useState<boolean>(false);
-  const [llmAnswer, setLlmAnswer] = useState<string | null>(null);
-  const [llmSources, setLlmSources] = useState<Array<{ title: string; path: string; score: number }>>([]);
-  const [llmError, setLlmError] = useState<string | null>(null);
-
-  const handleAskLlm = async (q = query) => {
-    if (!q.trim()) return;
-    if (!activeLlmProvider || !activeLlmProvider.enabled) {
-      setLlmError('Nenhum provedor de IA/LLM está ativo. Configure sua chave (BYOK) na aba IA & Modelos LLM das Configurações.');
-      return;
-    }
-    const askFn = window.electronAPI?.askDocsWithAi;
-    if (!askFn) return;
-    setIsAskingLlm(true);
-    setLlmError(null);
-    setLlmAnswer(null);
-    try {
-      const res = await askFn({
-        query: q.trim(),
-        sourceLabel: sourceFilter !== ALL_SOURCES_FILTER ? sourceFilter : undefined,
-        topK: 5
-      });
-      setLlmAnswer(res.answer);
-      setLlmSources(res.sources || []);
-    } catch (err: any) {
-      setLlmError(err?.message || 'Falha ao consultar assistente de IA.');
-    } finally {
-      setIsAskingLlm(false);
-    }
-  };
-
-  const handleSearch = async (e?: React.FormEvent) => {
-    e?.preventDefault();
+  const runSearch = async (source: string) => {
     if (!window.electronAPI || !query.trim()) return;
     setIsSearching(true);
     setHasSearched(true);
-    setLlmAnswer(null);
-    setLlmError(null);
     try {
-      const options = sourceFilter !== ALL_SOURCES_FILTER ? { sourceLabel: sourceFilter } : undefined;
+      const options = source !== ALL_SOURCES_FILTER ? { sourceLabel: source } : undefined;
       const data = await window.electronAPI.searchDocs(query.trim(), options);
       setResults(data);
     } finally {
       setIsSearching(false);
     }
+  };
+
+  const handleSearch = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    await runSearch(sourceFilter);
+  };
+
+  const resetSource = useCallback(() => setSourceFilter(ALL_SOURCES_FILTER), []);
+
+  /** Troca a fonte; com uma busca na tela, refaz a busca nela. */
+  const changeSource = (source: string) => {
+    setSourceFilter(source);
+    if (hasSearched) void runSearch(source);
   };
 
   const handleOpenInEditor = (filePath: string) => {
@@ -76,7 +55,7 @@ export function useDocsSearch(activeLlmProvider: LlmProviderConfig | undefined) 
     try {
       if (window.electronAPI?.readDocContent) {
         const text = await window.electronAPI.readDocContent(filePath);
-        setPreviewContent(text || '(Arquivo vazio)');
+        setPreviewContent(describeDocContent(text));
       } else {
         setPreviewContent('(Visualizador não disponível no ambiente web)');
       }
@@ -96,7 +75,8 @@ export function useDocsSearch(activeLlmProvider: LlmProviderConfig | undefined) 
     query,
     setQuery,
     sourceFilter,
-    setSourceFilter,
+    changeSource,
+    resetSource,
     results,
     hasSearched,
     isSearching,
@@ -104,11 +84,6 @@ export function useDocsSearch(activeLlmProvider: LlmProviderConfig | undefined) 
     setPreviewFile,
     previewContent,
     isLoadingPreview,
-    isAskingLlm,
-    llmAnswer,
-    llmSources,
-    llmError,
-    handleAskLlm,
     handleSearch,
     handleOpenInEditor,
     handleOpenInFolder,
