@@ -12,7 +12,7 @@ um caminho foi escolhido; o que será construído fica na [spec](../specs/README
 
 Três informações separadas:
 
-- **Estado:** Proposta, Aceita, Substituída por NNNN ou Descartada. Só o mantenedor aceita, aprovando o PR.
+- **Estado:** Proposta, Aceita, Substituída por NNNN ou Descartada. Só o mantenedor aceita, por escrito, no PR.
 - **Implementação:** não iniciada, parcial ou feita.
 - **Validação:** pendente, simulada (só com dublês), parcial ou real.
 
@@ -34,4 +34,4 @@ Três informações separadas:
 | [0012](0012-analise-de-cobertura-de-testes.md) | 2026-12-20 | Análise de cobertura (issue × casos do Zephyr) no Hub, com matriz e PDF; a IA propõe e o QA decide | Proposta | não iniciada; falta o prompt do Gem | pendente |
 | [0013](0013-servidores-rdp-sessao-embutida.md) | 2026-12-21 | Servidores (RDP): sessões embutidas em abas por um auxiliar nativo compilado na máquina; mstsc como alternativa | Aceita | feita | parcial; falta sessão conectada |
 | [0014](0014-casos-e-ciclos-do-zephyr-pelo-mcp.md) | 2026-12-22 | Casos e ciclos do Zephyr pelo servidor MCP, sem IA no meio; a autorização é a do servidor | Aceita | feita | simulada; falta o Zephyr real |
-| [0015](0015-processo-para-varias-pessoas.md) | 2026-12-22 | Spec antes do código e responsável por módulo | Proposta | parcial | pendente |
+| [0015](0015-processo-para-varias-pessoas.md) | 2026-12-22 | Spec antes do código e responsável por módulo | Aceita | parcial | pendente |

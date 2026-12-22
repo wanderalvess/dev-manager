@@ -266,7 +266,7 @@ O workflow [ci.yml](.github/workflows/ci.yml) roda em todo PR para a `main` e em
 
 `check:file-size` (informativo) → `lint` → `typecheck` → `test` → `build`
 
-PR só é mesclado com o CI verde e pelo menos uma revisão. O empacotamento (`build:electron`) não roda no CI;
+Com o CI verde, o próprio autor pode mesclar; a revisão é recomendada, não obrigatória (quando pedir: [PROCESSO.md](docs/PROCESSO.md#5-quem-decide)). O empacotamento (`build:electron`) não roda no CI;
 se o PR mexe em `electron-builder.json5`, `scripts/` ou módulos nativos, rode `npm run pack` localmente e diga
 isso no PR.
 
