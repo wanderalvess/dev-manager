@@ -1,19 +1,46 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import type { IssueRunStepProps } from '../stepProps';
 import { StepFooter } from '../StepFooter';
 import { VersionList } from '../version/VersionList';
 import { InstallPanel } from '../version/InstallPanel';
+import { CompanionList } from '../version/CompanionList';
+import { requestConfirm } from '../../ui/confirmService';
+import { useCompanionInstall } from '../../../hooks/issueRun/useCompanionInstall';
+import { planLines, suggestCompanions } from '../../../utils/issueRunCompanions';
 import { useIssueRunVersion } from '../../../hooks/issueRun/useIssueRunVersion';
 
 /** Etapa 2: escolher a versão citada na issue e instalá-la (ou dizer que já está instalada). Nada é instalado sem o clique do QA. */
 export const VersionStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack, onNext, onOpenAzureSettings, settingsVersion }) => {
   const v = useIssueRunVersion(run, onRunChange, settingsVersion);
-  const running = v.phase === 'running';
+  const companions = useMemo(
+    () => suggestCompanions([...v.mentions, ...v.others], v.routineCode, v.targetVersion),
+    [v.mentions, v.others, v.routineCode, v.targetVersion]
+  );
+  const extra = useCompanionInstall(companions, v.loadRoutines);
+  const running = v.phase === 'running' || extra.running;
   const canSkip = !running && !v.saving && v.targetVersion !== null;
 
   // "Já está instalada" encerra a etapa: grava e segue, senão o clique parece não fazer nada
   const skip = async () => {
     if (await v.skip()) onNext?.();
+  };
+
+  const confirmPlan = (items: { routine: string; version: string }[]) =>
+    requestConfirm({
+      title: items.length === 1 ? 'Instalar esta rotina?' : `Instalar ${items.length} rotinas?`,
+      message: `${planLines(items, v.routines).join('\n')}\n\nO Hub guarda um backup de cada rotina substituída.`,
+      confirmLabel: 'Instalar',
+      tone: 'primary'
+    });
+
+  const install = async () => {
+    if (extra.selected.length === 0 || !v.routineCode || !v.targetVersion) return void v.install();
+    if (!(await confirmPlan([{ routine: v.routineCode, version: v.targetVersion }, ...extra.selected]))) return;
+    if (await v.install()) await extra.run();
+  };
+
+  const installCompanions = async () => {
+    if (await confirmPlan(extra.selected)) await extra.run();
   };
 
   return (
@@ -47,8 +74,21 @@ export const VersionStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onB
           error={v.error}
           installedRoutine={v.installedRoutine}
           saved={run.version}
-          onInstall={() => void v.install()}
-        />
+          onInstall={() => void install()}
+          installLabel={extra.selected.length > 0 ? `Baixar e instalar ${extra.selected.length + 1} rotinas` : undefined}
+          locked={running}
+        >
+          <CompanionList
+            companions={companions}
+            checked={extra.checked}
+            status={extra.status}
+            progress={extra.progress}
+            routines={v.routines}
+            disabled={running}
+            onToggle={extra.toggle}
+            onInstall={() => void installCompanions()}
+          />
+        </InstallPanel>
       </div>
       <StepFooter
         onBack={running ? undefined : onBack}

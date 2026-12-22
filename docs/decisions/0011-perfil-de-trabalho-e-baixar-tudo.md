@@ -1,7 +1,9 @@
 # 0011 — Perfil de trabalho (QA, rotina, serviço) e "baixar tudo"
 
 - **Data:** 2026-12-20
-- **Estado:** direção definida em 2026-12-22 (ver "Respostas do usuário"), **nada implementado**.
+- **Estado:** direção definida em 2026-12-22 (ver "Respostas do usuário"). **Implementado:** sugestão pela
+  issue na etapa Versão, com prévia e instalação em sequência (não validado com download real). **Falta:** lista
+  conhecida com ajuste por pessoa, dependências de banco no mesmo plano e os perfis.
 
 ## Problema
 
