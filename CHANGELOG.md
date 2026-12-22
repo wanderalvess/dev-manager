@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+
+## [1.114.0] - 2026-12-22
 ### Adicionado
 - **Zephyr usa o token do Jira como reserva**: no Jira da empresa o token é o mesmo. Se o Zephyr estiver sem token, ou o dele for recusado, o Hub tenta o do Jira, só quando é o mesmo servidor.
 - **Atalho para configurar os tokens**: a falta ou a recusa do token do Zephyr mostra **Abrir Integrações & Tokens** em Testar pela issue e em Evidências. Em Configurações, os cartões do Jira e do Zephyr explicam onde pegar o token e têm **Criar token no Jira**.
