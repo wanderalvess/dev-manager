@@ -84,67 +84,44 @@ export function getRoleFaq(onNavigate?: (tab: string) => void): FaqItem[] {
       )
     },
     {
-      id: 'feedback-send',
-      question: 'Como dou feedback sobre o Hub Manager, e o que acontece com ele?',
+      id: 'support-feedback',
+      question: 'Como abro um chamado ou dou feedback sobre o Hub Manager?',
       category: 'Segurança & Configurações',
-      tags: ['feedback', 'depoimento', 'avaliação', 'nota', 'comentário', 'webhook', 'privacidade', 'nome'],
+      tags: ['chamado', 'suporte', 'erro', 'bug', 'dúvida', 'sugestão', 'feedback', 'depoimento', 'avaliação', 'nota', 'protocolo', 'google chat', 'webhook', 'privacidade', 'nome'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Clique no ícone de balão no cabeçalho (<strong className="text-foreground">Enviar feedback</strong>), ou em{' '}
-            <strong className="text-foreground">Configurações → Uso & privacidade → Feedback</strong>. Dê uma nota de 1 a 5, escolha a parte do Hub e escreva o
-            comentário.
+            Clique em <strong className="text-foreground">Suporte e feedback</strong>, no fim do menu lateral (em janela estreita, no ícone de
+            balão do cabeçalho), ou busque por ele com <strong className="text-foreground">Ctrl+K</strong>. Escolha Erro, Dúvida, Sugestão ou
+            Feedback. A tela em que você está já vem escolhida.
           </p>
           <ul className="list-disc pl-4 space-y-1">
             <li>
-              <strong className="text-foreground">Fica nesta máquina.</strong> Nada sai sem você marcar. Se houver um webhook de feedback
-              configurado (Teams, Slack, Discord ou outro, dos mesmos de Banco &amp; Backup), aparece &quot;Enviar também para o webhook&quot;,
-              desmarcado por padrão.
+              <strong className="text-foreground">Para onde vai.</strong> Para o Google Chat de quem mantém o Hub, com o que está no formulário
+              e, se a opção ficar marcada, a versão do Hub e do sistema. Nenhum log ou configuração vai junto.
             </li>
             <li>
-              <strong className="text-foreground">Seu nome só vai com autorização.</strong> Marque &quot;Autorizo usar este comentário como
-              depoimento, com meu nome&quot; e informe o nome. Sem isso, nenhum nome é guardado nem enviado, e só os comentários autorizados
-              podem entrar em relatório consolidado.
+              <strong className="text-foreground">Seu nome.</strong> Vem preenchido com o do Git desta máquina ou o do último envio, e você pode
+              trocar. No feedback ele só vai se você marcar &quot;Quero me identificar&quot;, e só vira depoimento com a sua autorização.
             </li>
             <li>
-              <strong className="text-foreground">Ver e apagar.</strong> Em <strong className="text-foreground">Meus envios</strong> você lê tudo o
-              que já mandou e apaga um comentário ou todos. Apagar não recolhe o que já foi enviado a um webhook.
+              <strong className="text-foreground">Resposta.</strong> Vem por fora do app, no contato que você informar. O chamado gera um
+              protocolo, mas o Hub ainda não acompanha o andamento nem aceita anexos.
+            </li>
+            <li>
+              <strong className="text-foreground">Meus feedbacks.</strong> Uma cópia de cada feedback fica nesta máquina, e você pode ler e
+              apagar. Apagar não recolhe o que já foi enviado.
+            </li>
+            <li>
+              <strong className="text-foreground">Só aparece o feedback?</strong> Esta instalação não tem o canal de chamados configurado, e o
+              feedback fica salvo só nesta máquina.
             </li>
             <li>
               <strong className="text-foreground">Pedido leve.</strong> Na tela de início o Hub pode perguntar como está sendo usar o app, só
-              depois de bastante uso e no máximo uma vez a cada 14 dias. &quot;Agora não&quot; adia o próximo pedido, e ele nunca aparece por
-              cima de uma tela em uso. Só pergunta com a contagem de uso ligada.
+              depois de bastante uso e no máximo uma vez a cada 14 dias. Só pergunta com a contagem de uso ligada.
             </li>
           </ul>
-          <p>Não cole senhas, tokens nem dados de clientes no comentário.</p>
-        </div>
-      )
-    },
-    {
-      id: 'support-ticket',
-      question: 'Como abro um chamado sobre o Hub Manager?',
-      category: 'Segurança & Configurações',
-      tags: ['chamado', 'suporte', 'erro', 'bug', 'dúvida', 'sugestão', 'ajuda', 'protocolo', 'google chat'],
-      answer: (
-        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
-          <p>
-            Clique no ícone de boia no cabeçalho (<strong className="text-foreground">Abrir chamado</strong>), escolha Erro, Dúvida ou
-            Sugestão e conte o que aconteceu. A tela em que você está já vem escolhida.
-          </p>
-          <ul className="list-disc pl-4 space-y-1">
-            <li>
-              <strong className="text-foreground">Para onde vai.</strong> Para o Google Chat de quem mantém o Hub, com seu nome, o contato (se
-              informado) e, se a opção ficar marcada, a versão do Hub e do sistema. Nenhum log ou configuração vai junto.
-            </li>
-            <li>
-              <strong className="text-foreground">Resposta.</strong> Vem por fora do app, no contato que você informar. O Hub mostra um
-              protocolo ao enviar, mas ainda não acompanha o andamento nem aceita anexos.
-            </li>
-            <li>
-              <strong className="text-foreground">Não vejo o botão.</strong> Esta instalação não tem um canal de chamados configurado.
-            </li>
-          </ul>
-          <p>Não cole senhas, tokens nem dados de clientes no chamado.</p>
+          <p>Não cole senhas, tokens nem dados de clientes.</p>
         </div>
       )
     },

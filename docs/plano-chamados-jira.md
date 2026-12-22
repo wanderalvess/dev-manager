@@ -4,7 +4,7 @@
 
 ## Como é hoje
 
-O botão **Abrir chamado** envia o texto ao Google Chat de quem mantém o Hub e mostra um protocolo
+A tela **Suporte e feedback** (menu lateral) envia o texto ao Google Chat de quem mantém o Hub e mostra um protocolo
 (`HUB-AAAAMMDD-XXXX`). Não há status, histórico nem anexos, e o Chat é o único lugar onde o chamado fica.
 
 - Envio: [SupportTicketService.ts](../src/main/services/SupportTicketService.ts)

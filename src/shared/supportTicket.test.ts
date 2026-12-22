@@ -24,6 +24,13 @@ describe('sanitizeSupportTicketInput', () => {
     expect(sanitizeSupportTicketInput(raw({ [field]: '  ' }))).toBeNull();
   });
 
+  it('feedback pede nota, dispensa título e pode ser anônimo', () => {
+    const feedback = { type: 'feedback', description: 'Bom', rating: 4 };
+    expect(sanitizeSupportTicketInput(feedback)).toMatchObject({ rating: 4 });
+    expect(sanitizeSupportTicketInput({ ...feedback, rating: 6 })).toBeNull();
+    expect(sanitizeSupportTicketInput({ ...feedback, contact: 'ana@example.invalid' })).not.toHaveProperty('contact');
+  });
+
   it('limita o texto, junta o título numa linha e troca módulo desconhecido pelo geral', () => {
     const t = sanitizeSupportTicketInput(raw({ title: 'a\n b', description: 'x'.repeat(9000), module: 'nao-existe' }));
     expect(t).toMatchObject({ title: 'a b', module: SUPPORT_GENERAL_MODULE });
@@ -61,6 +68,13 @@ describe('mensagem', () => {
     expect(text).toContain('De: Ana (ana@example.invalid)');
     expect(text).toContain('Hub 1.2.3 · Windows 10');
     expect(buildSupportTicketMessage({ ...t, includeEnvironment: false }, 'HUB-1', 'Git', env)).not.toContain('1.2.3');
+  });
+
+  it('feedback mostra as estrelas e avisa quando é anônimo', () => {
+    const t = sanitizeSupportTicketInput({ type: 'feedback', description: 'Bom', rating: 4 })!;
+    const text = buildSupportTicketMessage(t, 'P', 'Git', env);
+    expect(text).toContain('★★★★☆');
+    expect(text).toContain('De: não se identificou');
   });
 
   it('não deixa o texto mencionar o espaço nem disfarçar link, mas preserva XML', () => {

@@ -56,7 +56,7 @@ export class SupportTicketService {
 
   public async submit(raw: unknown, moduleLabel?: unknown): Promise<SupportTicketResult> {
     const ticket = sanitizeSupportTicketInput(raw);
-    if (!ticket) throw new Error('Preencha o tipo, o título, a descrição e o seu nome.');
+    if (!ticket) throw new Error('Preencha os campos obrigatórios antes de enviar.');
     if (!this.webhookUrl) throw new Error('Esta instalação não tem um canal de chamados configurado.');
 
     const protocol = buildSupportProtocol(this.now(), randomUUID());

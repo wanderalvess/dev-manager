@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { MessageSquareText } from 'lucide-react';
-import { requestFeedbackModal } from './feedbackBus';
+import { requestSupportModal } from '../support/supportBus';
 
 /**
  * Pedido leve de feedback (issue #16). Vive só na tela de início, então nunca aparece por cima de uma automação em
@@ -26,7 +26,7 @@ export const FeedbackAsk: React.FC = () => {
   const answer = (openForm: boolean) => {
     setVisible(false);
     void window.electronAPI.dismissFeedbackPrompt().catch(() => undefined);
-    if (openForm) requestFeedbackModal();
+    if (openForm) requestSupportModal({ type: 'feedback' });
   };
 
   return (
