@@ -5,7 +5,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+### Adicionado
+- **Zephyr usa o token do Jira como reserva**: no Jira da empresa o token é o mesmo. Se o Zephyr estiver sem token, ou o dele for recusado, o Hub tenta o do Jira, só quando é o mesmo servidor.
+- **Atalho para configurar os tokens**: a falta ou a recusa do token do Zephyr mostra **Abrir Integrações & Tokens** em Testar pela issue e em Evidências. Em Configurações, os cartões do Jira e do Zephyr explicam onde pegar o token e têm **Criar token no Jira**.
+
 ### Corrigido
+- **Configurações: corrigir a URL não apaga mais o token**: mudar só o caminho (ex.: acrescentar `/rest/atm/1.0`) mantém o token salvo. Trocar o servidor continua apagando, por segurança, e agora a tela avisa.
 - **Zephyr: basta o endereço do Jira**: com a URL sem o final `/rest/atm/1.0`, toda busca e envio do Zephyr falhava com "Unexpected token '<'", porque o Jira devolvia a tela de login. O Hub agora completa o endereço, inclusive quando é o link copiado de uma tela do Jira.
 - **Zephyr: página da web no lugar dos dados**: quando o servidor devolve uma página (login, bloqueio ou manutenção), o Hub tenta de novo de outra forma e, se não resolver, diz o que veio, em vez de mostrar "Unexpected token '<'". A tela Casos não afirma mais que a issue não tem caso vinculado quando a busca falhou.
 - **Zephyr: envio não confirmado não aparece como enviado**: se a resposta do envio do resultado ou do print for uma página da web, o Hub avisa para conferir o ciclo, em vez de marcar como enviado.

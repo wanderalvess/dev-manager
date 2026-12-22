@@ -42,6 +42,20 @@ describe('EvidenceService: casos do Zephyr pela issue', () => {
     expect(callsOf(fetchImpl)[0][0]).toBe(`${BASE}/issuelink/WIN-1/testcases`);
   });
 
+  it('token do Zephyr recusado: tenta o do Jira do mesmo servidor e passa a usá-lo', async () => {
+    const auth = (init: RequestInit) => (init.headers as Record<string, string>).Authorization;
+    fetchImpl = vi.fn(async (_url: string, init: RequestInit) => (auth(init) === 'Bearer DO-JIRA' ? reply([]) : reply({}, 401)));
+    const svc = make({ integrationCredentials: { zephyr: { baseUrl: BASE, token: 'VELHO' }, jira: { baseUrl: 'https://jiraproducao.totvs.com.br', token: 'DO-JIRA' } } } as Partial<AppSettings>);
+    await svc.fetchZephyrIssueCases('WIN-1');
+    await svc.fetchZephyrIssueCases('WIN-1');
+    expect(callsOf(fetchImpl).map(([, init]) => auth(init))).toEqual(['Bearer VELHO', 'Bearer DO-JIRA', 'Bearer DO-JIRA']);
+  });
+
+  it('os dois tokens recusados: a mensagem aponta as Configurações', async () => {
+    fetchImpl = vi.fn(async () => reply({}, 401));
+    await expect(make().fetchZephyrIssueCases('WIN-1')).rejects.toThrow(/HTTP 401.*Integrações & Tokens/);
+  });
+
   it('página da web no lugar dos dados: repete sem cabeçalhos de navegador e usa a segunda resposta', async () => {
     fetchImpl = vi.fn().mockResolvedValueOnce(page()).mockResolvedValueOnce(reply([{ key: 'WIN-T101', name: 'Pedido' }]));
     expect((await make().fetchZephyrIssueCases('WIN-1')).cases).toHaveLength(1);

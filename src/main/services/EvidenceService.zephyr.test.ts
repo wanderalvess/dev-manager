@@ -84,7 +84,7 @@ describe('EvidenceService.fetchZephyrCaseSteps', () => {
 
   it('avisa quando o Zephyr não está configurado', async () => {
     settings = {} as Partial<AppSettings>;
-    await expect(make().fetchZephyrCaseSteps('DDWMISSI-T923')).rejects.toThrow(/Configurações > Tokens/);
+    await expect(make().fetchZephyrCaseSteps('DDWMISSI-T923')).rejects.toThrow(/Configurações › Integrações & Tokens/);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 

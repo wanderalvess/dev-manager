@@ -5,10 +5,11 @@ import { BTN, StepFooter } from '../StepFooter';
 import { CasesTable } from '../cases/CasesTable';
 import { CycleCard } from '../cases/CycleCard';
 import { ManualCases } from '../cases/ManualCases';
+import { OpenTokensButton } from '../../ui/OpenTokensButton';
 import { casesOutsideCycle, errorText, selectableKeys, selectedCases, startLabel, toggledSelection, withSelection } from '../../../utils/issueRunView';
 
 /** Etapa 3: escolher os casos do Zephyr, confirmar o ciclo e iniciar a execução. */
-export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack }) => {
+export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack, onOpenTokenSettings, settingsVersion }) => {
   const api = window.electronAPI;
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -39,6 +40,12 @@ export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBac
     // Só ao entrar: a lista vazia depois de carregar é um estado válido (a issue pode não ter caso vinculado).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run.id]);
+
+  // Voltou das Configurações com o token corrigido: refaz só a busca que tinha falhado
+  useEffect(() => {
+    if (loadFailed) void reload();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settingsVersion]);
 
   const select = async (keys: string[]) => {
     const before = run;
@@ -75,6 +82,9 @@ export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBac
           {error && (
             <div role="alert" className="px-3 py-2 rounded-lg border border-danger/40 bg-danger/10 text-sm text-danger whitespace-pre-wrap break-words">
               {error}
+              <div>
+                <OpenTokensButton message={error} onOpen={onOpenTokenSettings} />
+              </div>
             </div>
           )}
           {run.cases.length > 0 ? (
