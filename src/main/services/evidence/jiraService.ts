@@ -5,7 +5,7 @@ import { EVIDENCE_JIRA_MAX_VIDEO_BYTES, evidenceReportBase, normalizeJiraKey, ty
 import { describeJiraError, pickJiraSource } from '../../../shared/jiraToday';
 import { parseIssueBrief } from '../../../shared/jiraIssueBrief';
 import { isSafeUrl } from '../../utils/security';
-import { buildJiraComment } from './evidenceReport';
+import { buildJiraComment } from './evidenceJiraComment';
 import type { EvidenceServiceDeps } from './dependencies';
 import { fetchJiraIssueDetails, invalidKeyMessage, type JiraIssueRead } from './jiraIssueReader';
 import { createJiraSender, JiraStepError } from './jiraHttp';
