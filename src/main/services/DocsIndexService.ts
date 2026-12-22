@@ -483,7 +483,8 @@ export class DocsIndexService {
         let content: string;
         try {
           content = await source.readContent(entry);
-        } catch {
+        } catch (err) {
+          console.warn('[DocsIndexService] Documento fora do índice, não foi possível ler:', entry.id, (err as Error).message);
           continue;
         }
 
