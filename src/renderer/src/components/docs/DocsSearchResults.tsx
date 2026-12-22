@@ -1,22 +1,13 @@
 import React from 'react';
 import { Search } from 'lucide-react';
-import type { DocSearchResult, LlmProviderConfig } from '../../../../shared/types';
-import { DocsAiAnswerCard } from './DocsAiAnswerCard';
+import type { DocSearchResult } from '../../../../shared/types';
 import { DocsResultCard } from './DocsResultCard';
 
 interface DocsSearchResultsProps {
   query: string;
   results: DocSearchResult[];
   isSearching: boolean;
-  catalogCount: number;
-  isAskingLlm: boolean;
-  llmAnswer: string | null;
-  llmError: string | null;
-  llmSources: Array<{ title: string; path: string; score: number }>;
-  activeLlmProvider: LlmProviderConfig | undefined;
-  onAskLlm: (q?: string) => void;
   onClearSearch: () => void;
-  onNavigateToSettings?: () => void;
   onOpenPreview: (filePath: string, title: string) => void;
   onOpenInEditor: (filePath: string) => void;
   onOpenInFolder: (filePath: string) => void;
@@ -26,15 +17,7 @@ export const DocsSearchResults: React.FC<DocsSearchResultsProps> = ({
   query,
   results,
   isSearching,
-  catalogCount,
-  isAskingLlm,
-  llmAnswer,
-  llmError,
-  llmSources,
-  activeLlmProvider,
-  onAskLlm,
   onClearSearch,
-  onNavigateToSettings,
   onOpenPreview,
   onOpenInEditor,
   onOpenInFolder
@@ -49,24 +32,9 @@ export const DocsSearchResults: React.FC<DocsSearchResultsProps> = ({
         onClick={onClearSearch}
         className="text-2xs text-primary hover:underline font-semibold cursor-pointer"
       >
-        ← Ver todos os documentos ({catalogCount})
+        ← Ver todos os documentos
       </button>
     </div>
-
-    {/* Card de Síntese RAG com IA (Copilot Técnico WinThor) */}
-    {(isAskingLlm || llmAnswer || llmError) && (
-      <DocsAiAnswerCard
-        query={query}
-        isAskingLlm={isAskingLlm}
-        llmAnswer={llmAnswer}
-        llmError={llmError}
-        llmSources={llmSources}
-        activeLlmProvider={activeLlmProvider}
-        onAskLlm={onAskLlm}
-        onNavigateToSettings={onNavigateToSettings}
-        onOpenPreview={onOpenPreview}
-      />
-    )}
 
     {!isSearching && results.length === 0 && (
       <div className="cockpit-panel rounded-xl p-8 text-center border border-border">

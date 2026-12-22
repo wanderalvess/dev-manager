@@ -14,14 +14,11 @@ export const DocSettingsHeader: React.FC<DocSettingsHeaderProps> = ({ onClose })
       <div>
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-bold text-foreground tracking-tight">
-            Configurações de Documentação & IA
+            Fontes dos documentos
           </h3>
-          <span className="text-2xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-mono font-bold">
-            RAG
-          </span>
         </div>
         <p className="text-2xs text-muted-foreground mt-0.5">
-          Fontes locais, repositórios Git, integrações Atlassian e Copilot de Linguagem (LLM).
+          De onde o Hub lê: pastas, projetos Git, Confluence e Jira.
         </p>
       </div>
     </div>

@@ -7,8 +7,8 @@ type Field = 'title' | 'situation' | 'solution' | 'labels';
 
 const BLOCKS: Array<{ id: Field; label: string; rows: number; empty: string }> = [
   { id: 'title', label: 'Título', rows: 1, empty: '' },
-  { id: 'situation', label: 'Situação/Requisito', rows: 6, empty: 'Sem texto. Escreva aqui a situação ou o requisito.' },
-  { id: 'solution', label: 'Solução', rows: 6, empty: 'A issue não diz qual foi a solução. Escreva aqui.' },
+  { id: 'situation', label: 'Situação/Requisito', rows: 14, empty: 'Sem texto. Escreva aqui a situação ou o requisito.' },
+  { id: 'solution', label: 'Solução', rows: 14, empty: 'A issue não diz qual foi a solução. Escreva aqui.' },
   { id: 'labels', label: 'Sugestão de rótulos', rows: 1, empty: 'Sem sugestão de rótulos.' }
 ];
 
@@ -55,9 +55,9 @@ export const DocsTdnPanel: React.FC<DocsTdnPanelProps> = ({ tdn, onOpenSettings 
   const tokenProblem = Boolean(error && /token|401|403/i.test(error));
   return (
     <div className="flex-1 min-h-0 overflow-y-auto pr-1">
-      <div className="max-w-4xl space-y-3">
+      <div className="space-y-3">
         <header>
-          <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground">Gerar para o TDN</h1>
+          <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground">Documentar uma issue no TDN</h1>
           <p className="text-xs text-muted-foreground">Informe a issue. O Hub lê o Jira e escreve os blocos para você revisar e colar no TDN.</p>
         </header>
 
@@ -117,9 +117,13 @@ export const DocsTdnPanel: React.FC<DocsTdnPanelProps> = ({ tdn, onOpenSettings 
                 )}
               </div>
             )}
-            {BLOCKS.map((block) => (
-              <Block key={block.id} block={block} draft={draft} aiFailed={Boolean(aiNotice)} onChange={(value) => edit({ [block.id]: value })} />
-            ))}
+            <div className="grid gap-3 lg:grid-cols-2">
+              {BLOCKS.map((block) => (
+                <div key={block.id} className={block.rows === 1 ? 'lg:col-span-2' : undefined}>
+                  <Block block={block} draft={draft} aiFailed={Boolean(aiNotice)} onChange={(value) => edit({ [block.id]: value })} />
+                </div>
+              ))}
+            </div>
           </>
         )}
       </div>

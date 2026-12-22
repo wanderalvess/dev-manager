@@ -15,7 +15,7 @@ export const DocSettingsEmbeddingCard: React.FC<DocSettingsEmbeddingCardProps> =
       </div>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-foreground">Motor de Vetorização Local (Embeddings)</span>
+          <span className="text-xs font-bold text-foreground">Modelo de busca</span>
           <span className="text-2xs font-mono px-2 py-0.5 rounded-md bg-primary/10 text-primary font-bold">
             FastEmbed AllMiniLML6V2 (384d)
           </span>
@@ -32,12 +32,12 @@ export const DocSettingsEmbeddingCard: React.FC<DocSettingsEmbeddingCardProps> =
                   !status.isTextOnly ? 'bg-success animate-pulse' : 'bg-warning'
                 }`}
               />
-              <span>{!status.isTextOnly ? 'Neural Ativo' : 'Modo Textual'}</span>
+              <span>{!status.isTextOnly ? 'Busca por sentido' : 'Busca por palavras'}</span>
             </span>
           )}
         </div>
         <p className="text-2xs text-muted-foreground mt-0.5 leading-relaxed">
-          Executado <strong>100% localmente</strong> no seu computador via ONNX. Acionado pelo botão <strong>Reindexar</strong> ou pelo <strong>Watchdog</strong>.
+          Roda <strong>neste computador</strong>: nenhum documento sai da máquina para buscar.
         </p>
       </div>
     </div>

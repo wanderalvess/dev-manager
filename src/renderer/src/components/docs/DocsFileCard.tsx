@@ -1,6 +1,7 @@
 import React from 'react';
 import { BookOpen, ExternalLink, FolderOpen } from 'lucide-react';
 import type { DocFileInfo } from '../../../../shared/types';
+import { isLocalDoc } from '../../utils/docsPageUtils';
 import { getDocFileDisplayMeta } from '../../utils/docsFileMeta';
 
 interface DocsFileCardProps {
@@ -32,14 +33,8 @@ export const DocsFileCard: React.FC<DocsFileCardProps> = ({
           </span>
         </div>
         <div className="flex items-center gap-1.5 mt-1 text-2xs text-muted-foreground font-mono truncate">
-          {parentFolder && (
-            <>
-              <span className="truncate max-w-[140px] opacity-75">{parentFolder}</span>
-              <span className="opacity-40">/</span>
-            </>
-          )}
-          <span className="text-muted-foreground/75 truncate" title={file.title}>
-            {file.chunkCount} {file.chunkCount === 1 ? 'trecho' : 'trechos'}
+          <span className="truncate" title={file.title}>
+            {[file.sourceLabel, parentFolder].filter(Boolean).join(' / ')}
           </span>
         </div>
       </div>
@@ -53,20 +48,24 @@ export const DocsFileCard: React.FC<DocsFileCardProps> = ({
           <BookOpen className="w-3.5 h-3.5" />
           <span>Ler</span>
         </button>
-        <button
-          onClick={() => onOpenInEditor(file.id)}
-          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-          title="Abrir no editor padrão do sistema" aria-label="Abrir no editor padrão do sistema"
-        >
-          <ExternalLink className="w-3.5 h-3.5" />
-        </button>
-        <button
-          onClick={() => onOpenInFolder(file.id)}
-          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-          title="Revelar na pasta" aria-label="Revelar na pasta"
-        >
-          <FolderOpen className="w-3.5 h-3.5" />
-        </button>
+        {isLocalDoc(file.id) && (
+          <>
+            <button
+              onClick={() => onOpenInEditor(file.id)}
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+              title="Abrir no editor padrão do sistema" aria-label="Abrir no editor padrão do sistema"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => onOpenInFolder(file.id)}
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+              title="Revelar na pasta" aria-label="Revelar na pasta"
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

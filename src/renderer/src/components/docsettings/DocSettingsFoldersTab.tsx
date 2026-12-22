@@ -37,22 +37,22 @@ export const DocSettingsFoldersTab: React.FC<DocSettingsFoldersTabProps> = ({
       <DocSettingsToggleCard
         icon={<GitBranch className="w-3.5 h-3.5" />}
         iconWrapperClass="bg-warning/10 text-warning"
-        title="Repositórios Git"
-        description="Vasculha arquivos README e pastas docs/ em todos os projetos Git clonados no Hub Manager."
+        title="Projetos Git"
+        description="Inclui os documentos (.md, .txt, .pdf e .docx) de todos os projetos Git da pasta de projetos."
         checked={indexProjectsDocs}
         onToggle={onToggleIndexProjects}
-        activeLabel="Indexação Ativa"
-        inactiveLabel="Desativado (clique para ativar)"
+        activeLabel="Ligado"
+        inactiveLabel="Desligado (clique para ligar)"
       />
       <DocSettingsToggleCard
         icon={<RotateCcw className="w-3.5 h-3.5" />}
         iconWrapperClass="bg-primary/10 text-primary"
-        title="Watchdog Automático"
-        description="Monitora o sistema de arquivos e reindexa trechos semanticamente em segundo plano ao salvar."
+        title="Atualizar sozinho"
+        description="Quando um arquivo muda, a lista e a busca se atualizam sem você pedir."
         checked={autoReindexOnChange}
         onToggle={onToggleAutoReindex}
-        activeLabel="Watchdog Ativo"
-        inactiveLabel="Apenas Manual (clique para ativar)"
+        activeLabel="Ligado"
+        inactiveLabel="Só pelo botão Atualizar (clique para ligar)"
       />
     </div>
 

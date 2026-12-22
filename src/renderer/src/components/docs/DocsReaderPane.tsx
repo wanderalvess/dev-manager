@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, FolderOpen, Maximize2, MessageSquare, X } from 'lucide-react';
 import { MarkdownBlocks } from '../markdown/MarkdownBlocks';
 import { parseMarkdownBlocks } from '../../utils/markdownReaderParser';
+import { describeDocContent, isLocalDoc } from '../../utils/docsPageUtils';
 import { getDocFileDisplayMeta } from '../../utils/docsFileMeta';
 
 interface DocsReaderPaneProps {
@@ -16,7 +17,7 @@ interface DocsReaderPaneProps {
   onAsk: (title: string) => void;
 }
 
-/** Leitura do documento ao lado da lista, sem sair da Biblioteca. */
+/** Leitura do documento ao lado da lista, sem sair de Documentos. */
 export const DocsReaderPane: React.FC<DocsReaderPaneProps> = ({ filePath, title, onClose, onOpenInEditor, onOpenInFolder, onExpand, onAsk }) => {
   const [content, setContent] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -29,7 +30,7 @@ export const DocsReaderPane: React.FC<DocsReaderPaneProps> = ({ filePath, title,
     const read = window.electronAPI?.readDocContent;
     const load = read ? read(filePath) : Promise.resolve('(Visualizador não disponível no ambiente web)');
     load
-      .then((text) => !cancelled && setContent(text || '(Arquivo vazio)'))
+      .then((text) => !cancelled && setContent(describeDocContent(text)))
       .catch((err: unknown) => !cancelled && setContent(`Erro ao ler arquivo: ${err instanceof Error ? err.message : String(err)}`))
       .finally(() => !cancelled && setIsLoading(false));
     return () => {
@@ -51,8 +52,12 @@ export const DocsReaderPane: React.FC<DocsReaderPaneProps> = ({ filePath, title,
           <MessageSquare className="w-3.5 h-3.5" /> Perguntar sobre este doc
         </button>
         <button type="button" onClick={() => onExpand(filePath, title)} className={iconBtn} title="Abrir em tela cheia" aria-label="Abrir em tela cheia"><Maximize2 className="w-3.5 h-3.5" /></button>
-        <button type="button" onClick={() => onOpenInEditor(filePath)} className={iconBtn} title="Abrir no editor padrão" aria-label="Abrir no editor padrão"><ExternalLink className="w-3.5 h-3.5" /></button>
-        <button type="button" onClick={() => onOpenInFolder(filePath)} className={iconBtn} title="Revelar na pasta" aria-label="Revelar na pasta"><FolderOpen className="w-3.5 h-3.5" /></button>
+        {isLocalDoc(filePath) && (
+          <>
+            <button type="button" onClick={() => onOpenInEditor(filePath)} className={iconBtn} title="Abrir no editor padrão" aria-label="Abrir no editor padrão"><ExternalLink className="w-3.5 h-3.5" /></button>
+            <button type="button" onClick={() => onOpenInFolder(filePath)} className={iconBtn} title="Revelar na pasta" aria-label="Revelar na pasta"><FolderOpen className="w-3.5 h-3.5" /></button>
+          </>
+        )}
         <button type="button" onClick={onClose} className={iconBtn} title="Fechar leitura" aria-label="Fechar leitura"><X className="w-3.5 h-3.5" /></button>
       </header>
       <div className="flex-1 overflow-y-auto px-5 py-4 text-[13px] select-text">

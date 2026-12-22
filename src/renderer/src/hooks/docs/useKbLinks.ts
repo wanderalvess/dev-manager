@@ -14,8 +14,18 @@ export function useKbLinks() {
   const [mapError, setMapError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  /** `null` enquanto não se sabe; `false` = base desativada ou sem URL e chave. */
+  const [isConnected, setIsConnected] = useState<boolean | null>(null);
+
   const load = useCallback(async () => {
     setIsLoading(true);
+    const status = await window.electronAPI.kbStatus().catch(() => null);
+    const connected = !status || (status.enabled && status.configured);
+    setIsConnected(connected);
+    if (!connected) {
+      setIsLoading(false);
+      return;
+    }
     const [rep, links] = await Promise.allSettled([window.electronAPI.kbDivergences(undefined, 200), window.electronAPI.kbRelatedLinks()]);
     if (rep.status === 'fulfilled') {
       setReport(rep.value);
@@ -61,5 +71,7 @@ export function useKbLinks() {
     }
   }, [load]);
 
-  return { report, map, isLoading, isBusy, reportError, mapError, notice, reload: load, setLinks, importNow };
+  return { isConnected, report, map, isLoading, isBusy, reportError, mapError, notice, reload: load, setLinks, importNow };
 }
+
+export type KbLinksState = ReturnType<typeof useKbLinks>;

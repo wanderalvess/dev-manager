@@ -790,7 +790,7 @@ export function getFaqList({
             </ul>
           </div>
           <p>
-            <strong className="text-foreground">Colocou arquivos novos na pasta e eles não aparecem?</strong> Clique em <strong className="text-foreground">Atualizar</strong>, na Biblioteca, ou em recarregar, no topo. Só o que mudou é processado. Para não precisar clicar, ligue <strong className="text-foreground">Reindexar sozinho quando um arquivo mudar</strong>, em Fontes &amp; índice.
+            <strong className="text-foreground">Colocou arquivos novos na pasta e eles não aparecem?</strong> Clique em <strong className="text-foreground">Atualizar</strong>, em Documentos, ou em recarregar, no topo. Só o que mudou é processado. Para não precisar clicar, ligue <strong className="text-foreground">Reindexar sozinho quando um arquivo mudar</strong>, em Configurar.
           </p>
         </div>
       )

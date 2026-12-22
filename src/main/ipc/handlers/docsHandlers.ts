@@ -1,5 +1,4 @@
 import { ipcMain, shell } from 'electron';
-import fs from 'fs';
 import { DocSyncService } from '../../services/DocsIndexService';
 import { ConfluenceSource } from '../../services/docSources/ConfluenceSource';
 import { JiraSource } from '../../services/docSources/JiraSource';
@@ -73,25 +72,5 @@ export function registerDocsHandlers(ctx: IpcContext): void {
     return true;
   });
 
-  ipcMain.handle('docs:read-content', async (_, filePath: string) => {
-    const settings = configService.getSettings();
-    const allowedBaseDirs = [settings.projectsPath, ...(settings.docFolders || []).map((f) => f.path)].filter(Boolean);
-    const isAllowed = allowedBaseDirs.some((base) => isSafePath(filePath, base));
-    if (!isAllowed) {
-      console.warn('[Segurança] Bloqueada leitura de arquivo fora das pastas permitidas:', filePath);
-      return null;
-    }
-    try {
-      if (fs.existsSync(filePath)) {
-        const stats = fs.statSync(filePath);
-        if (stats.size > 2 * 1024 * 1024) {
-          return '(Arquivo muito grande para pré-visualização direta. Abra no editor externo.)';
-        }
-        return fs.readFileSync(filePath, 'utf-8');
-      }
-    } catch (err) {
-      console.error('[Docs] Falha ao ler conteúdo do arquivo:', err);
-    }
-    return null;
-  });
+  ipcMain.handle('docs:read-content', (_, entryId: string) => docsIndexService.readDocument(entryId));
 }

@@ -5,6 +5,7 @@ import {
   ExternalLink,
   GitCompare,
 } from "lucide-react";
+import { isLocalDoc } from '../../utils/docsPageUtils';
 import { MarkdownBlocks } from "../markdown/MarkdownBlocks";
 import { parseMarkdownBlocks } from "../../utils/markdownReaderParser";
 import type { KbChatMessage } from "../../hooks/docs/useKbChat";
@@ -13,17 +14,24 @@ const SOURCE_LABEL: Record<string, string> = { code: "código", tdn: "TDN" };
 
 interface KbChatMessageViewProps {
   message: KbChatMessage;
+  /** Abre o documento local no leitor do Hub. */
+  onOpenLocal?: (filePath: string, title: string) => void;
+  /** Refaz a última pergunta; só na última resposta. */
+  onAskAgain?: () => void;
 }
 
 /** Uma mensagem do chat: balão do usuário, ou resposta com aviso de divergência e as fontes [n]. */
 export const KbChatMessageView: React.FC<KbChatMessageViewProps> = ({
   message,
+  onOpenLocal,
+  onAskAgain,
 }) => {
   // Mesmo leitor de Markdown do resto do Hub: renderiza tabelas (a base devolve campos de API em tabela) e blocos de código.
   const blocks = useMemo(
     () => parseMarkdownBlocks(message.content),
     [message.content],
   );
+  const [copied, setCopied] = useState(false);
   const [copiedCodeIndex, setCopiedCodeIndex] = useState<number | null>(null);
 
   if (message.role === "user") {
@@ -124,17 +132,50 @@ export const KbChatMessageView: React.FC<KbChatMessageViewProps> = ({
                 <span className="text-foreground font-semibold truncate" title={src.path}>
                   {src.title}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => void window.electronAPI.openDocFile(src.path, "editor")}
-                  className="inline-flex items-center gap-0.5 text-primary hover:underline cursor-pointer shrink-0"
-                >
-                  abrir <ExternalLink className="w-2.5 h-2.5" />
-                </button>
+                {onOpenLocal && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenLocal(src.path, src.title)}
+                    className="text-primary hover:underline cursor-pointer shrink-0"
+                  >
+                    ler
+                  </button>
+                )}
+                {isLocalDoc(src.path) && (
+                  <button
+                    type="button"
+                    onClick={() => void window.electronAPI.openDocFile(src.path, "editor")}
+                    className="inline-flex items-center gap-0.5 text-primary hover:underline cursor-pointer shrink-0"
+                  >
+                    abrir <ExternalLink className="w-2.5 h-2.5" />
+                  </button>
+                )}
               </li>
             ))}
           </ul>
         )}
+
+        <div className="flex items-center gap-3 pl-1 text-2xs">
+          {!message.isError && (
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard.writeText(message.content).then(() => {
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                });
+              }}
+              className="text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <span aria-live="polite">{copied ? "Copiado" : "Copiar resposta"}</span>
+            </button>
+          )}
+          {onAskAgain && (
+            <button type="button" onClick={onAskAgain} className="text-muted-foreground hover:text-foreground cursor-pointer">
+              Perguntar de novo
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

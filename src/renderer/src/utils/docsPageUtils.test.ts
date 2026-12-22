@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   filterDocFiles,
   ALL_SOURCES_FILTER,
+  describeDocContent,
+  isLocalDoc,
   countFilesBySource,
   groupFilesByFolder,
   docFileFolder,
@@ -45,7 +47,7 @@ describe('filterDocFiles', () => {
   });
 });
 
-describe('organização da Biblioteca', () => {
+describe('organização de Documentos', () => {
   const files: DocFileInfo[] = [
     makeFile({ id: '1', title: 'C:\\docs\\pcpreco\\preco-fixo.md', sourceLabel: 'Pastas' }),
     makeFile({ id: '2', title: 'C:/docs/pcpreco/regiao.md', sourceLabel: 'Pastas' }),
@@ -73,5 +75,22 @@ describe('organização da Biblioteca', () => {
       { folder: 'pcpreco', count: 2 },
       { folder: ROOT_FOLDER_LABEL, count: 1 }
     ]);
+  });
+});
+
+describe('describeDocContent', () => {
+  it('não chama de vazio o que não conseguiu ler', () => {
+    expect(describeDocContent(null)).toContain('Não foi possível ler');
+    expect(describeDocContent('')).toBe('(Arquivo vazio)');
+    expect(describeDocContent('# Guia')).toBe('# Guia');
+  });
+});
+
+describe('isLocalDoc', () => {
+  it('separa arquivo de página e issue', () => {
+    expect(isLocalDoc('C:\\docs\\a.md')).toBe(true);
+    expect(isLocalDoc('/home/dev/a.md')).toBe(true);
+    expect(isLocalDoc('123456')).toBe(false);
+    expect(isLocalDoc('DEV-10')).toBe(false);
   });
 });

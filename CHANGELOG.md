@@ -6,10 +6,15 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 
 ## [Não lançado]
 ### Adicionado
-- **Documentação: botão Atualizar na Biblioteca**: procura arquivos novos, alterados ou apagados nas suas fontes e refaz a lista na hora. Só o que mudou é processado. Ao lado aparece há quanto tempo o índice foi atualizado.
+- **Documentação: botão Atualizar em Documentos**: procura arquivos novos, alterados ou apagados nas suas fontes e refaz a lista na hora. Só o que mudou é processado. Ao lado aparece há quanto tempo o índice foi atualizado.
 - **Evidências: esperado x obtido na prova de SQL**: cole em **Resultado esperado** o cabeçalho e as linhas copiados do Excel. O Hub compara com o resultado da consulta, coluna a coluna, aprova ou reprova o passo e mostra no relatório cada valor diferente em vermelho, com o que era esperado.
 
 ### Alterado
+- **Documentação reorganizada, de oito áreas para quatro**: **Documentos** (ler, buscar, adicionar pasta), **Perguntar** (o único lugar com IA), **Escrever** (a partir de uma issue ou do código) e **Código × TDN** (resumo, ligar páginas e divergências). Fontes & índice virou **Configurar**, no rodapé do menu. Nenhuma função saiu.
+- **Documentação: Perguntar começa pelos seus documentos**: a escolha entre **Meus documentos** e **Base compartilhada** fica no alto da tela, e o Hub lembra a última. Dá para copiar a resposta, perguntar de novo e ler a fonte no próprio Hub.
+- **Documentação: Código × TDN com uma carga só**: Resumo, Ligar páginas e Divergências usam os mesmos dados e mudam juntas depois de importar. Sem a base compartilhada, aparece um aviso só, com o botão para conectar.
+- **Documentação: Escrever e Configurar usam a largura da tela**: na issue, situação e solução ficam lado a lado. Em Configurar, as fontes ficam à esquerda, e a busca e a IA à direita, com os detalhes técnicos recolhidos.
+- **Documentação sem documentos**: a tela diz o próximo passo e traz o botão dele, em vez de apontar para um botão que não estava ali.
 - **Evidências: relatório mais fácil de ler**: o resultado de SQL sai em tabela, dividida em partes quando tem muitas colunas para caber no PDF. Os passos são numerados, cada tipo de prova tem a sua cor e, no HTML, a consulta e a requisição têm botão **copiar**.
 - **Jira & Zephyr em largura total**: a tela deixou de ser uma coluna estreita. Em **Prompt para o Copilot**, os dados ficam à esquerda e o prompt com o envio à direita. Em **Publicar no Zephyr**, os casos ocupam a área principal, e a publicação e o ciclo ficam sempre à vista, ao lado.
 - **Suporte e feedback num lugar só**: chamado e feedback viraram uma tela maior, em **Suporte e feedback**, no fim do menu lateral e no Ctrl+K. Os ícones de boia e balão saíram do cabeçalho; o balão continua só em janela estreita.
@@ -18,7 +23,9 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 - **Recarregar do topo vale para a tela aberta**: além de serviços e repositórios, o botão (e o **Recarregar esta tela** do `Ctrl+K`) relê os dados de Documentação, Docker, WinThor, Rotinas, APM e Integrações.
 
 ### Corrigido
-- **Documentação: lista parada depois da reindexação automática**: com **Reindexar sozinho quando um arquivo mudar** ligado, o aviso aparecia, mas a lista só mudava ao reabrir o Hub.
+- **Documentação: PDF, Word, Confluence e Jira abrem no leitor**: PDF e Word aparecem como texto legível. Páginas do Confluence e issues do Jira, que apareciam vazias, são lidas da origem.
+- **Documentação: documento que não abre não aparece mais como vazio**: o leitor diz que não conseguiu ler e o que fazer. No Hub pelo navegador, pasta escrita com `/` também abre.
+- **Documentação: lista parada depois da reindexação automática**: com **Atualizar sozinho quando um arquivo mudar** ligado, o aviso aparecia, mas a lista só mudava ao reabrir o Hub.
 
 ## [1.116.0] - 2026-12-22
 ### Adicionado

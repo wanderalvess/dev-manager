@@ -5,13 +5,13 @@ export const DOCS_TOUR_STORAGE_KEY = 'devManager:tour:docs';
 export const DOCS_TOUR_STEPS: TourStep[] = [
   {
     target: 'docs-mode-switch',
-    title: 'Sete áreas no menu lateral',
-    desc: 'Biblioteca: ver e ler seus documentos. Perguntar: um chat para os seus documentos ou para a base compartilhada (APIs Java + TDN), citando as fontes. Vínculos: qual página do TDN documenta cada código. Cobertura: quanto do código já tem TDN. Gerar do código: usa a documentação do OpenWiki que a esteira gera no repositório ou, sem ela, mapeia um projeto Java, sempre com revisão antes de publicar. Divergências: onde código e TDN discordam. Fontes & índice: pastas, Confluence, Jira, indexação, sincronizações e a IA ativa.'
+    title: 'Quatro áreas, uma por tarefa',
+    desc: 'Documentos: ler e buscar os seus arquivos. Perguntar: a IA responde com base nos seus documentos ou na base compartilhada do time. Escrever: documentar uma issue ou um código. Código × TDN: o que falta ou está diferente no TDN. Em Configurar ficam as pastas, o Confluence e o Jira.'
   },
   {
     target: 'search-input',
-    title: 'Busca Semântica (RAG)',
-    desc: 'Digite uma pergunta em linguagem natural para encontrar trechos relevantes na documentação indexada.'
+    title: 'Buscar no conteúdo',
+    desc: 'Escreva uma palavra ou uma frase. A busca olha dentro dos arquivos, não só no nome.'
   },
   {
     target: 'source-filter-select',
@@ -20,8 +20,8 @@ export const DOCS_TOUR_STEPS: TourStep[] = [
   },
   {
     target: 'search-submit-button',
-    title: 'Executar a Busca',
-    desc: 'Envia sua pergunta e retorna os trechos de documentos mais relevantes encontrados pela IA.'
+    title: 'Buscar ou perguntar',
+    desc: 'Buscar mostra os trechos encontrados. Perguntar à IA leva o texto para a área Perguntar, que escreve uma resposta.'
   },
   {
     target: 'search-results-list',
@@ -30,7 +30,7 @@ export const DOCS_TOUR_STEPS: TourStep[] = [
   },
   {
     target: 'indexed-docs-catalog',
-    title: 'Catálogo de Documentos',
-    desc: 'Mostra todos os documentos já indexados quando nenhuma busca está ativa, permitindo navegar e filtrar por nome.'
+    title: 'Lista de documentos',
+    desc: 'Clique em Ler para abrir o documento ao lado. À esquerda, escolha a pasta; à direita, filtre pelo nome.'
   }
 ];

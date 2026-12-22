@@ -943,24 +943,10 @@ app.post('/api/docs/sync', async (req, res) => {
   res.json(results);
 });
 
-app.get('/api/docs/content', (req, res) => {
-  const targetPath = (req.query.path as string) || '';
-  const settings = configService.getSettings();
-  const allowedBaseDirs = [settings.projectsPath, ...(settings.docFolders || []).map((f) => f.path)].filter(Boolean);
-  const isAllowed = allowedBaseDirs.some((base) => isSafeLocalPath(targetPath) && targetPath.startsWith(base));
-  if (!isAllowed || !fs.existsSync(targetPath)) {
-    return res.status(404).json({ content: null, error: 'Arquivo não encontrado ou acesso negado' });
-  }
-  try {
-    const stats = fs.statSync(targetPath);
-    if (stats.size > 2 * 1024 * 1024) {
-      return res.json({ content: '(Arquivo muito grande para pré-visualização direta)' });
-    }
-    const content = fs.readFileSync(targetPath, 'utf-8');
-    res.json({ content });
-  } catch (err: any) {
-    res.status(500).json({ content: null, error: err.message });
-  }
+app.get('/api/docs/content', async (req, res) => {
+  const content = await docsIndexService.readDocument(typeof req.query.path === 'string' ? req.query.path : '');
+  if (content === null) return res.status(404).json({ content: null, error: 'Documento não encontrado ou acesso negado' });
+  res.json({ content });
 });
 
 // Métricas locais de uso (issue #12): só contadores e durações
