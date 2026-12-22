@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Loader2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Loader2, X } from 'lucide-react';
 import type { IssueRunStepProps } from '../stepProps';
-import { StepFooter } from '../StepFooter';
+import { BTN, BTN_PRIMARY, StepFooter } from '../StepFooter';
 import { BugModal } from '../../evidence/BugModal';
 import { RunCaseList } from '../run/RunCaseList';
 import { RunCasePanel } from '../run/RunCasePanel';
@@ -10,10 +10,7 @@ import { requestConfirm } from '../../ui/confirmService';
 import { useIssueRunCase } from '../../../hooks/issueRun/useIssueRunCase';
 import { hotkeyStepNotice, hotkeyStepTarget } from '../../../utils/issueRunHotkey';
 import { imageFilesOf, isTextPasteTarget } from '../../../utils/evidenceImagePaste';
-import { neighborCaseKey, pendingHint, pendingStepsTotal, resolveSelectedStep, runnableCases } from '../../../utils/issueRunRun';
-
-const BTN =
-  'h-10 px-4 border border-border rounded-[10px] bg-card hover:bg-muted text-sm font-medium text-foreground flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+import { casesWithoutEvidence, casesWithoutSteps, neighborCaseKey, pendingHint, pendingStepsTotal, resolveSelectedStep, runnableCases } from '../../../utils/issueRunRun';
 
 // O bug nasce como subtarefa da issue do fluxo, não do caso (a chave do caso, PROJ-T123, não serve de pai).
 const bugParentKey = (sessionId: string) => `evidence.bugParent.${sessionId}`;
@@ -99,16 +96,39 @@ export const RunStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack,
   };
   const bugStep = bugStepId && session ? session.steps.find((s) => s.id === bugStepId) : undefined;
 
+  const missing = casesWithoutEvidence(run);
+  const pending = pendingStepsTotal(cases);
+  const withoutSteps = casesWithoutSteps(cases);
+  const blocked = pending > 0 || withoutSteps > 0 || missing.length > 0;
+  const nextKey = neighborCaseKey(cases, current?.key, 1);
+
+  const missingNotice = missing.length > 0 && (
+    <div role="alert" className="shrink-0 rounded-[10px] border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-foreground flex items-start gap-2">
+      <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-warning" aria-hidden />
+      <div className="min-w-0">
+        <p className="font-medium">{missing.length === 1 ? '1 caso marcado ficou' : `${missing.length} casos marcados ficaram`} fora da execução</p>
+        <ul className="max-h-24 overflow-y-auto">
+          {missing.map((c) => (
+            <li key={c.key} className="break-words">
+              <span className="font-mono text-xs font-semibold">{c.key}</span> {c.error ?? 'sem evidência criada'}
+            </li>
+          ))}
+        </ul>
+        <p>Volte à etapa Casos e inicie de novo para tentar outra vez, ou desmarque o que não vai testar.</p>
+      </div>
+    </div>
+  );
+
   const footer = (
     <StepFooter
       onBack={onBack}
-      hint={pendingHint(pendingStepsTotal(cases))}
+      hint={pendingHint(pending, withoutSteps, missing.length)}
       extra={
         <>
           <button type="button" className={BTN} disabled={!neighborCaseKey(cases, current?.key, -1)} onClick={() => goTo(-1)}>
             <ArrowLeft className="w-4 h-4" /> Caso anterior
           </button>
-          <button type="button" className={BTN} disabled={!neighborCaseKey(cases, current?.key, 1)} onClick={() => goTo(1)}>
+          <button type="button" className={pending > 0 && nextKey ? BTN_PRIMARY : BTN} disabled={!nextKey} onClick={() => goTo(1)}>
             Próximo caso <ArrowRight className="w-4 h-4" />
           </button>
         </>
@@ -116,13 +136,15 @@ export const RunStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack,
       nextLabel="Ir para o envio"
       onNext={onNext}
       nextDisabled={cases.length === 0}
+      nextSecondary={blocked}
     />
   );
 
   if (cases.length === 0) {
     return (
       <>
-        <div className="flex-1 min-h-0 overflow-y-auto px-8 py-5">
+        <div className="flex-1 min-h-0 overflow-y-auto px-8 py-5 space-y-3">
+          {missingNotice}
           <p className="rounded-[14px] border border-dashed border-border p-6 text-sm text-muted-foreground">
             Nenhum caso está pronto para executar. Volte à etapa Casos, marque os casos e inicie a execução.
           </p>
@@ -135,6 +157,7 @@ export const RunStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack,
   return (
     <>
       <div className="flex-1 min-h-0 flex flex-col px-8 py-5 gap-3">
+        {missingNotice}
         {ev.error && (
           <div role="alert" className="shrink-0 flex items-start gap-2 rounded-[10px] border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
             <span className="flex-1">{ev.error}</span>

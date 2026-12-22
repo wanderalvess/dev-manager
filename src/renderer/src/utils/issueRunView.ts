@@ -1,6 +1,7 @@
 // Funções puras da tela "Testar pela issue": trilha de etapas, textos de apoio e tratamento dos casos.
 import { ISSUE_RUN_STAGES, ISSUE_RUN_STAGE_LABEL } from '../../../shared/issueRun';
 import type { IssueRun, IssueRunCase, IssueRunListItem, IssueRunStage } from '../../../shared/issueRun';
+import { pendingStepsTotal } from './issueRunRun';
 
 export type StepperState = 'done' | 'current' | 'pending';
 
@@ -17,7 +18,13 @@ export function stepState(current: IssueRunStage, stage: IssueRunStage): Stepper
 export const selectedCases = (run: IssueRun): IssueRunCase[] => run.cases.filter((c) => c.selected);
 
 /** Casos marcados que o Zephyr recusaria por não estarem no ciclo. */
-export const casesOutsideCycle = (run: IssueRun): IssueRunCase[] => run.cases.filter((c) => c.inCycle === false);
+export const casesOutsideCycle = (run: IssueRun): IssueRunCase[] => run.cases.filter((c) => c.selected && c.inCycle === false);
+
+/** Chaves que "marcar todos" marca: as que dá para executar (fora do ciclo o Zephyr recusa). */
+export const selectableKeys = (cases: readonly IssueRunCase[]): string[] => cases.filter((c) => c.inCycle !== false).map((c) => c.key);
+
+/** Passou da Execução com passo sem resultado: a trilha não pode mostrá-la como concluída. */
+export const runIncomplete = (run: IssueRun): boolean => stepState(run.stage, 'run') === 'done' && pendingStepsTotal(selectedCases(run)) > 0;
 
 /** Subtítulo da etapa na trilha; vazio quando ainda não há o que dizer. */
 export function stageSubtitle(run: IssueRun, stage: IssueRunStage): string {
@@ -34,6 +41,11 @@ export function stageSubtitle(run: IssueRun, stage: IssueRunStage): string {
     case 'run': {
       const started = selectedCases(run).filter((c) => c.sessionId);
       if (!reached || started.length === 0) return '';
+      if (stepState(run.stage, 'run') === 'done') {
+        const pending = pendingStepsTotal(started);
+        if (pending > 0) return `${pending} ${pending === 1 ? 'passo pendente' : 'passos pendentes'}`;
+        return `${started.length} ${started.length === 1 ? 'caso' : 'casos'}`;
+      }
       const done = started.filter((c) => c.summary && c.summary.total > 0 && c.summary.pending === 0).length;
       return `caso ${Math.min(done + 1, started.length)} de ${started.length}`;
     }

@@ -23,14 +23,18 @@ export const commentFor = (run: IssueRun, planned: readonly PlannedCase[], attac
   buildIssueRunJiraComment({ issueKey: run.issueKey, version: run.version, cycleKey: run.cycleKey, cases: planned.map((p) => p.comment), attachments });
 
 /**
- * O que o envio faria, sem enviar nada. Só entram os casos marcados que já têm evidência; cada um traz os problemas
+ * O que o envio faria, sem enviar nada. Caso marcado sem evidência vira problema do fluxo (nunca some calado); os demais trazem os problemas
  * que o Zephyr recusaria (passo pendente, sem passos). `canSend` exige zero problemas no fluxo e nos casos.
  */
 export function planSend(run: IssueRun, getSession: (id: string) => EvidenceSession): SendPlan {
   const planned: PlannedCase[] = [];
   const problems: string[] = [];
   for (const c of run.cases) {
-    if (!c.selected || !c.sessionId) continue;
+    if (!c.selected) continue;
+    if (!c.sessionId) {
+      problems.push(`O caso ${c.key} está marcado, mas não tem evidência. Volte à etapa Casos e inicie a execução de novo, ou desmarque-o.`);
+      continue;
+    }
     const runCase = c as IssueRunCase & { sessionId: string };
     let session: EvidenceSession;
     try {

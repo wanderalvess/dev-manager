@@ -55,14 +55,11 @@ export const CycleCard: React.FC<{
         <section role="alert" className="rounded-2xl border border-warning/40 bg-warning/10 p-4 flex gap-3">
           <AlertTriangle className="w-5 h-5 mt-0.5 shrink-0 text-warning" aria-hidden />
           <div className="text-sm text-foreground">
-            {outside.map((c) => (
-              <div key={c.key} className="mb-2 last:mb-0">
-                <div className="font-semibold text-warning">
-                  {c.key} não está no ciclo {run.cycleKey}
-                </div>
-                <div>O Zephyr recusa resultado de caso fora do ciclo. Para executá-lo, inclua o caso no ciclo pelo Zephyr e use &quot;Atualizar lista&quot;.</div>
-              </div>
-            ))}
+            <p className="font-semibold text-warning">
+              {outside.length === 1 ? '1 caso marcado não está' : `${outside.length} casos marcados não estão`} no ciclo {run.cycleKey}
+            </p>
+            <p className="my-1 font-mono text-xs break-words">{outside.map((c) => c.key).join(', ')}</p>
+            <p>O Zephyr recusa resultado de caso fora do ciclo. Desmarque, ou inclua no ciclo pelo Zephyr e use &quot;Atualizar lista&quot;.</p>
           </div>
         </section>
       )}

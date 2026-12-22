@@ -1,6 +1,6 @@
 // Funções puras da etapa Envio: totais do resumo, resultado geral e rótulos dos destinos.
 import type { EvidenceResult } from '../../../shared/evidenceTypes';
-import type { IssueRunCaseSend, IssueRunDestinationStatus, IssueRunSendPreviewCase } from '../../../shared/issueRun';
+import type { IssueRunCaseSend, IssueRunDestinationStatus, IssueRunSendPreview, IssueRunSendPreviewCase } from '../../../shared/issueRun';
 
 export type SendTone = 'neutral' | 'success' | 'warning' | 'danger';
 
@@ -8,6 +8,7 @@ export interface SendTotals {
   passed: number;
   failed: number;
   blocked: number;
+  pending: number;
   prints: number;
 }
 
@@ -21,9 +22,10 @@ export function sendTotals(cases: readonly IssueRunSendPreviewCase[]): SendTotal
       passed: acc.passed + c.summary.passed,
       failed: acc.failed + c.summary.failed,
       blocked: acc.blocked + c.summary.blocked,
+      pending: acc.pending + c.summary.pending,
       prints: acc.prints + c.prints
     }),
-    { passed: 0, failed: 0, blocked: 0, prints: 0 }
+    { passed: 0, failed: 0, blocked: 0, pending: 0, prints: 0 }
   );
 }
 
@@ -52,8 +54,14 @@ export function formatSendTime(iso?: string): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
-/** Estado de um destino em texto (nunca só cor). */
-export function destinationState(status: IssueRunDestinationStatus, at?: string): { label: string; tone: SendTone } {
+/** Tudo que impede o envio, do fluxo e de cada caso, numa lista só. */
+export const allProblems = (preview: Pick<IssueRunSendPreview, 'problems' | 'cases'>): string[] => [
+  ...preview.problems,
+  ...preview.cases.flatMap((c) => c.problems.map((p) => `${c.caseKey}: ${p}`))
+];
+
+/** Estado de um destino em texto (nunca só cor). `blocked`: ainda há pendência que impede o envio. */
+export function destinationState(status: IssueRunDestinationStatus, at?: string, blocked = false): { label: string; tone: SendTone } {
   const time = formatSendTime(at);
   switch (status) {
     case 'sent':
@@ -63,6 +71,7 @@ export function destinationState(status: IssueRunDestinationStatus, at?: string)
     case 'failed':
       return { label: 'Falhou', tone: 'danger' };
     default:
+      if (blocked) return { label: 'Com pendências', tone: 'warning' };
       return { label: 'Pronto para enviar', tone: 'neutral' };
   }
 }

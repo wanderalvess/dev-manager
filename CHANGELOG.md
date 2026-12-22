@@ -5,6 +5,15 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+### Alterado
+- **Testar pela issue, etapa Casos**: dá para marcar todos de uma vez e clicar em qualquer ponto da linha. O aviso de casos fora do ciclo virou um só, vale apenas para os marcados e segura o **Iniciar execução** antes do clique.
+- **Testar pela issue, etapa Execução**: os campos do passo crescem com o texto, sem cortar o resultado esperado. Enquanto faltam passos, o destaque fica em **Próximo caso**, e não em **Ir para o envio**.
+- **Testar pela issue, etapa Envio**: a tabela ganhou a coluna **Pendentes**, e tudo o que impede o envio aparece numa lista no topo.
+
+### Corrigido
+- **Testar pela issue: caso marcado sumia sem aviso**: quando o Hub não conseguia preparar um dos casos, seguia só com os outros. Agora a Execução mostra qual ficou de fora e por quê, e o envio espera você iniciar de novo ou desmarcar.
+- **Testar pela issue: print que não subiu ao Zephyr**: o envio aparecia como completo e não havia como reenviar. Agora fica como **Enviado em parte**, com **Reenviar os prints que faltaram**, que anexa só eles no resultado já gravado.
+- **Testar pela issue: mensagens que diziam que estava tudo certo**: com pendências, o Envio não mostra mais "Pronto para enviar", caso sem passos não conta como concluído, e a trilha sinaliza a Execução incompleta.
 
 ## [1.112.1] - 2026-12-22
 ### Alterado

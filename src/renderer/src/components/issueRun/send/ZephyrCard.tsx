@@ -1,14 +1,18 @@
 import React from 'react';
 import { RotateCw } from 'lucide-react';
+import { canRetryPrints, zephyrNeedsResend } from '../../../../../shared/issueRun';
 import type { IssueRun, IssueRunSendPreview } from '../../../../../shared/issueRun';
 import { caseSendText, destinationState, joinCount } from '../../../utils/issueRunSend';
 import { ErrorBlock, SEND_BTN, StatusChip } from './sendUi';
 
 export const ZephyrCard: React.FC<{ run: IssueRun; preview: IssueRunSendPreview; busy: boolean; onResend: () => void }> = ({ run, preview, busy, onResend }) => {
   const { zephyr } = run;
-  const state = destinationState(zephyr.status, zephyr.at);
+  const needsResend = zephyrNeedsResend(zephyr);
+  // Envio antigo ficou como "sent" mesmo faltando print que dá para reenviar.
+  const status = zephyr.status === 'sent' && needsResend ? 'partial' : zephyr.status;
+  const state = destinationState(status, zephyr.at, !preview.canSend);
   const prints = preview.cases.reduce((n, c) => n + c.prints, 0);
-  const needsResend = zephyr.status === 'failed' || zephyr.status === 'partial';
+  const onlyPrints = needsResend && zephyr.cases.length === preview.cases.length && zephyr.cases.every((c) => c.status === 'sent') && zephyr.cases.some(canRetryPrints);
   const sentByKey = new Map(zephyr.cases.map((c) => [c.caseKey, c]));
   return (
     <section aria-labelledby="send-zephyr" className="rounded-[12px] border border-border bg-card p-4 space-y-3">
@@ -29,12 +33,12 @@ export const ZephyrCard: React.FC<{ run: IssueRun; preview: IssueRunSendPreview;
             const s = sentByKey.get(c.caseKey);
             if (!s) return null;
             return (
-              <li key={c.caseKey} className="flex items-center justify-between gap-3 px-3 py-2">
-                <span className="min-w-0 truncate">
+              <li key={c.caseKey} className={`px-3 py-2 ${s.status === 'failed' ? 'space-y-1' : 'flex items-center justify-between gap-3'}`}>
+                <span className="block shrink-0">
                   <span className="font-mono text-xs text-muted-foreground mr-2">{c.caseKey}</span>
                   {s.resultStatus ?? (s.status === 'failed' ? 'Não gravado' : '')}
                 </span>
-                <span className={`text-xs text-right ${s.status === 'failed' || s.attachFailed > 0 ? 'text-danger' : 'text-muted-foreground'}`}>{caseSendText(s)}</span>
+                <span className={`block text-xs break-words ${s.status === 'failed' ? '' : 'text-right'} ${s.status === 'failed' || s.attachFailed > 0 ? 'text-danger' : 'text-muted-foreground'}`}>{caseSendText(s)}</span>
               </li>
             );
           })}
@@ -43,7 +47,7 @@ export const ZephyrCard: React.FC<{ run: IssueRun; preview: IssueRunSendPreview;
       {zephyr.error && <ErrorBlock message={zephyr.error} />}
       {needsResend && (
         <button type="button" className={SEND_BTN} disabled={busy} onClick={onResend}>
-          <RotateCw className="w-3.5 h-3.5" /> Reenviar só o Zephyr
+          <RotateCw className="w-3.5 h-3.5" /> {onlyPrints ? 'Reenviar os prints que faltaram' : 'Reenviar só o Zephyr'}
         </button>
       )}
     </section>

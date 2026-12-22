@@ -37,7 +37,7 @@ export function getIssueRunFaq(): FaqItem[] {
             </li>
             <li>
               {strong('Execução')}: um caso por vez. Marque cada passo como {strong('Aprovado')}, {strong('Reprovado')} ou {strong('Bloqueado')},
-              escreva o que aconteceu e cole o print do passo selecionado com {code('Ctrl+V')} (ou arraste, ou clique em {strong('Colar print')}).
+              escreva o que aconteceu e cole o print do passo selecionado com {code('Ctrl+V')} (ou arraste, ou clique em {strong('Escolher ou colar print')}).
               No passo reprovado, {strong('Abrir bug')} cria a subtarefa no Jira a partir da issue testada. Tudo é salvo na hora.
             </li>
             <li>
@@ -48,12 +48,13 @@ export function getIssueRunFaq(): FaqItem[] {
           </ol>
           <p>
             {strong('Deu erro no envio?')} Zephyr e Jira são independentes: o erro de um não impede o outro, a tela mostra o motivo com{' '}
-            {strong('Copiar erro')} e dá para {strong('Reenviar só o Zephyr')} ou {strong('Reenviar só o Jira')}. Só o que falhou é refeito: não
-            duplica resultado no Zephyr nem repete o comentário no Jira.
+            {strong('Copiar erro')} e dá para {strong('Reenviar só o Zephyr')} ou {strong('Reenviar só o Jira')}. Só o que falhou é refeito, inclusive
+            print que não subiu ({strong('Reenviar os prints que faltaram')}): não duplica resultado no Zephyr nem repete o comentário no Jira.
           </p>
           <p>
             {strong('Caso fora do ciclo:')} o Zephyr recusa resultado de caso que não está no ciclo. A tela Casos avisa; inclua o caso no ciclo
-            pelo Zephyr e use {strong('Atualizar lista')}, ou desmarque-o. {strong('Só um print por passo:')} colar num passo que já tem print
+            pelo Zephyr e use {strong('Atualizar lista')}, ou desmarque-o. {strong('Caso que ficou fora da execução:')} se o Hub não conseguir preparar um
+            caso marcado, a Execução mostra o motivo e o Envio espera você iniciar de novo ou desmarcá-lo. {strong('Só um print por passo:')} colar num passo que já tem print
             o substitui. O Envio só libera quando nenhum passo está pendente.
           </p>
         </div>

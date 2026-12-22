@@ -14,6 +14,11 @@ export function runnableCases(run: Pick<IssueRun, 'cases'>): IssueRunCase[] {
   return run.cases.filter((c) => c.selected && !!c.sessionId);
 }
 
+/** Marcados que ficaram sem evidência ao iniciar (ex.: o Zephyr não devolveu os passos): não entram na execução nem no envio. */
+export function casesWithoutEvidence(run: Pick<IssueRun, 'cases'>): IssueRunCase[] {
+  return run.cases.filter((c) => c.selected && !c.sessionId);
+}
+
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** "2 de 5 passos · 2 prints"; sem print, só o andamento. */
@@ -41,8 +46,15 @@ export function pendingStepsTotal(cases: readonly Pick<IssueRunCase, 'summary'>[
   return cases.reduce((sum, c) => sum + (c.summary?.pending ?? 0), 0);
 }
 
-/** Texto do rodapé: o que falta para liberar o envio. */
-export function pendingHint(pending: number): string {
+/** Casos já lidos que não têm nenhum passo: o Zephyr recusaria o resultado. */
+export function casesWithoutSteps(cases: readonly Pick<IssueRunCase, 'summary'>[]): number {
+  return cases.filter((c) => c.summary?.total === 0).length;
+}
+
+/** Texto do rodapé: o que falta para liberar o envio (passo sem resultado, caso sem passos ou sem evidência). */
+export function pendingHint(pending: number, withoutSteps = 0, withoutEvidence = 0): string {
+  if (pending === 0 && withoutSteps > 0) return `${plural(withoutSteps, 'caso sem passos impede', 'casos sem passos impedem')} o envio`;
+  if (pending === 0 && withoutEvidence > 0) return `${plural(withoutEvidence, 'caso sem evidência impede', 'casos sem evidência impedem')} o envio`;
   if (pending === 0) return 'Todos os passos têm resultado';
   return `${pending === 1 ? 'Falta' : 'Faltam'} ${plural(pending, 'passo', 'passos')} para liberar o envio`;
 }

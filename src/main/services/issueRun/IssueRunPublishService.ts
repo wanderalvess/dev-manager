@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { EVIDENCE_JIRA_MAX_VIDEO_BYTES } from '../../../shared/evidenceTypes';
 import { describeZephyrPublish } from '../../../shared/evidenceZephyrAttachments';
+import { canRetryPrints } from '../../../shared/issueRun';
 import type { IssueRun, IssueRunCaseSend, IssueRunDestinationStatus, IssueRunSendInput, IssueRunSendPreview } from '../../../shared/issueRun';
 import { commentFor, planSend, type PlannedCase } from './issueRunPublishPlan';
 import type { IssueRunDeps } from './IssueRunService';
@@ -17,9 +18,10 @@ function describeFailure(err: unknown, destination: 'Zephyr' | 'Jira'): string {
 
 const union = (a: readonly string[], b: readonly string[]): string[] => [...new Set([...a, ...b])];
 
-/** sent = todos os casos já no Zephyr; partial = alguns; failed = nenhum. */
-function zephyrStatus(sent: number, total: number): IssueRunDestinationStatus {
-  return sent === 0 ? 'failed' : sent === total ? 'sent' : 'partial';
+/** sent = todos os casos no Zephyr, com os prints; partial = faltou caso ou print; failed = nenhum caso gravado. */
+function zephyrStatus(entries: readonly (IssueRunCaseSend | undefined)[]): IssueRunDestinationStatus {
+  if (!entries.some((c) => c?.status === 'sent')) return 'failed';
+  return entries.every((c) => c?.status === 'sent' && !canRetryPrints(c)) ? 'sent' : 'partial';
 }
 
 /**
@@ -58,18 +60,36 @@ export class IssueRunPublishService {
   private async sendZephyr(id: string, planned: readonly PlannedCase[]): Promise<void> {
     const cycleKey = this.deps.store.get(id).cycleKey as string;
     for (const p of planned) {
-      if (this.deps.store.get(id).zephyr.cases.some((c) => c.caseKey === p.runCase.key && c.status === 'sent')) continue;
-      const entry = await this.sendCase(p, cycleKey);
+      const prior = this.deps.store.get(id).zephyr.cases.find((c) => c.caseKey === p.runCase.key);
+      if (prior?.status === 'sent' && !canRetryPrints(prior)) continue;
+      const entry = prior?.status === 'sent' ? await this.resendPrints(p, prior) : await this.sendCase(p, cycleKey);
       this.commit(id, (run) => {
         const at = run.zephyr.cases.findIndex((c) => c.caseKey === entry.caseKey);
         if (at >= 0) run.zephyr.cases[at] = entry;
         else run.zephyr.cases.push(entry);
-        const sent = planned.filter((x) => run.zephyr.cases.some((c) => c.caseKey === x.runCase.key && c.status === 'sent')).length;
-        const firstError = planned.map((x) => run.zephyr.cases.find((c) => c.caseKey === x.runCase.key && c.status === 'failed')).find(Boolean);
-        run.zephyr.status = zephyrStatus(sent, planned.length);
+        const entries = planned.map((x) => run.zephyr.cases.find((c) => c.caseKey === x.runCase.key));
+        const firstError = entries.find((c) => c?.status === 'failed') ?? entries.find((c) => c && canRetryPrints(c));
+        run.zephyr.status = zephyrStatus(entries);
         run.zephyr.at = new Date().toISOString();
         run.zephyr.error = firstError ? `${firstError.caseKey}: ${firstError.error ?? 'falhou'}` : undefined;
       });
+    }
+  }
+
+  /** O resultado já está no Zephyr: anexa só os prints que faltaram, sem criar outro resultado. */
+  private async resendPrints(p: PlannedCase, prior: IssueRunCaseSend): Promise<IssueRunCaseSend> {
+    try {
+      const r = await this.deps.evidence.attachZephyrPrints(p.runCase.sessionId, { resultId: prior.resultId as number, names: prior.failedPrints, confirmed: true });
+      return {
+        ...prior,
+        error: undefined,
+        failedPrints: undefined,
+        attached: prior.attached + r.attached.length,
+        attachFailed: r.failed.length,
+        ...(r.failed.length ? { failedPrints: r.failed.map((f) => f.name), error: `O resultado está no Zephyr, mas faltou anexar ${r.failed.length === 1 ? '1 print' : `${r.failed.length} prints`}: ${r.failed[0].error}` } : {})
+      };
+    } catch (err) {
+      return { ...prior, error: describeFailure(err, 'Zephyr') };
     }
   }
 
@@ -85,6 +105,7 @@ export class IssueRunPublishService {
         ...(r.resultId ? { resultId: r.resultId } : {}),
         attached: r.attachments.attached.length,
         attachFailed: r.attachments.failed.length,
+        ...(r.attachments.failed.length ? { failedPrints: r.attachments.failed.map((f) => f.name) } : {}),
         ...(described.ok ? {} : { error: described.text })
       };
     } catch (err) {

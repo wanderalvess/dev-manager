@@ -5,7 +5,7 @@ import { StepFooter } from '../StepFooter';
 import { CasesTable } from '../cases/CasesTable';
 import { CycleCard } from '../cases/CycleCard';
 import { ManualCases } from '../cases/ManualCases';
-import { errorText, selectedCases, startLabel, toggledSelection, withSelection } from '../../../utils/issueRunView';
+import { casesOutsideCycle, errorText, selectableKeys, selectedCases, startLabel, toggledSelection, withSelection } from '../../../utils/issueRunView';
 
 /** Etapa 3: escolher os casos do Zephyr, confirmar o ciclo e iniciar a execução. */
 export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack }) => {
@@ -14,6 +14,7 @@ export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBac
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const selected = selectedCases(run).length;
+  const outside = casesOutsideCycle(run).length;
 
   const call = async (action: () => Promise<void>): Promise<boolean> => {
     setBusy(true);
@@ -37,8 +38,7 @@ export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBac
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run.id]);
 
-  const toggle = async (key: string, checked: boolean) => {
-    const keys = toggledSelection(run.cases, key, checked);
+  const select = async (keys: string[]) => {
     const before = run;
     onRunChange({ ...run, cases: withSelection(run.cases, keys) });
     setError(null);
@@ -76,7 +76,7 @@ export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBac
             </div>
           )}
           {run.cases.length > 0 ? (
-            <CasesTable cases={run.cases} onToggle={(key, checked) => void toggle(key, checked)} />
+            <CasesTable cases={run.cases} onToggle={(key, checked) => void select(toggledSelection(run.cases, key, checked))} onToggleAll={(checked) => void select(checked ? selectableKeys(run.cases) : [])} />
           ) : busy ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground py-6">
               <Loader2 className="w-4 h-4 animate-spin" /> Buscando casos no Zephyr...
@@ -98,10 +98,10 @@ export const CasesStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBac
       </div>
       <StepFooter
         onBack={onBack}
-        hint={selected === 0 ? 'Marque ao menos um caso.' : undefined}
+        hint={selected === 0 ? 'Marque ao menos um caso.' : outside > 0 ? 'Desmarque os casos fora do ciclo para iniciar.' : undefined}
         nextLabel={starting ? 'Iniciando...' : startLabel(selected)}
         onNext={() => void start()}
-        nextDisabled={selected === 0 || busy}
+        nextDisabled={selected === 0 || outside > 0 || busy}
       />
     </>
   );
