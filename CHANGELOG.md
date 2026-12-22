@@ -8,6 +8,7 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 ### Adicionado
 - **Jira & Zephyr: criar casos e ciclos pelo Hub**: a aba **Publicar no Zephyr** cria os casos de teste de uma issue e o ciclo pelo servidor MCP do Zephyr, com as pastas, as prioridades e os campos que o projeto exige. **Sugerir casos com IA** é opcional e só preenche o rascunho.
 - **Confirmação dos servidores MCP no Hub**: quando um servidor pede autorização, o Hub mostra o que será feito e as opções do próprio servidor, sem nada pré-marcado. Sem a sua resposta, nada é gravado.
+- **Guia Casos e ciclos no Zephyr**: a Central de Ajuda, em **Guias passo a passo**, explica a preparação, a publicação, o ciclo e os erros mais comuns. A própria tela ganhou **Como funciona**, com atalho para a ajuda e para cadastrar o servidor.
 
 ### Alterado
 - **Tela de início com novo visual**: a hora, a saudação, o **Voltar ao Hub** e o descanso ficam numa barra à esquerda, e os cartões à direita passam a ser independentes, com espaço entre eles. **Sua semana** separa os números do gráfico, **Este PC** muda de cor acima de 75% e de 90% de uso, e a pergunta sobre o tempo que você levava à mão ganhou destaque. A partir de 1280x720 cabe tudo sem rolar.

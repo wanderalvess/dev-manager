@@ -17,3 +17,4 @@ Decisões de produto e arquitetura, uma por arquivo, numeradas e datadas (`NNNN-
 | [0011](0011-perfil-de-trabalho-e-baixar-tudo.md) | 2026-12-20 | Perfil de trabalho (QA, rotina, serviço) como receita que orquestra serviços existentes; proposta, depende de fonte de dependências entre rotinas |
 | [0012](0012-analise-de-cobertura-de-testes.md) | 2026-12-20 | Análise de cobertura (issue × casos do Zephyr) no Hub, com matriz e PDF; a IA propõe e o QA decide; proposta, depende do prompt do Gem |
 | [0013](0013-servidores-rdp-sessao-embutida.md) | 2026-12-21 | Servidores (RDP): sessões embutidas em abas por um auxiliar nativo compilado na máquina; mstsc como alternativa (sessão conectada real não validada) |
+| [0014](0014-casos-e-ciclos-do-zephyr-pelo-mcp.md) | 2026-12-22 | Casos e ciclos do Zephyr pelo servidor MCP, sem IA no meio; a autorização é a do servidor (Zephyr real não validado) |

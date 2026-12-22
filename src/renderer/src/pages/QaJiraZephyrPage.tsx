@@ -10,8 +10,14 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
+interface Props {
+  isActive?: boolean;
+  onOpenHelp?: () => void;
+  onOpenTokenSettings?: () => void;
+}
+
 /** Publicar casos e ciclos direto pelo MCP do Zephyr, ou montar o prompt para o Copilot fazer o trabalho. */
-export const QaJiraZephyrPage: React.FC<{ isActive?: boolean }> = ({ isActive = true }) => {
+export const QaJiraZephyrPage: React.FC<Props> = ({ isActive = true, onOpenHelp, onOpenTokenSettings }) => {
   const [tab, setTab] = useState<TabId>('publish');
   return (
     <div className="h-full overflow-y-auto bg-background">
@@ -35,7 +41,7 @@ export const QaJiraZephyrPage: React.FC<{ isActive?: boolean }> = ({ isActive = 
         </div>
         {/* As duas abas ficam montadas: trocar de aba não perde o que foi digitado */}
         <div hidden={tab !== 'publish'}>
-          <ZephyrPublishPanel isActive={isActive} />
+          <ZephyrPublishPanel isActive={isActive} onOpenHelp={onOpenHelp} onOpenTokenSettings={onOpenTokenSettings} />
         </div>
         <div hidden={tab !== 'prompt'}>
           <QaPromptPanel isActive={isActive} />

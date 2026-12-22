@@ -5,6 +5,7 @@ import { useZephyrPublish } from '../../hooks/qaZephyr/useZephyrPublish';
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, INPUT, LABEL, TEXTAREA } from './styles';
 import { ZephyrCaseEditor } from './ZephyrCaseEditor';
 import { ZephyrFields } from './ZephyrFields';
+import { ZephyrHowTo } from './ZephyrHowTo';
 
 const MAX_FOLDER_HINTS = 50;
 
@@ -14,7 +15,7 @@ const Problems: React.FC<{ items: string[] }> = ({ items }) =>
   );
 
 /** Casos e ciclos publicados pelas tools do MCP do Zephyr. A IA é opcional e só preenche o rascunho. */
-export const ZephyrPublishPanel: React.FC<{ isActive: boolean }> = ({ isActive }) => {
+export const ZephyrPublishPanel: React.FC<{ isActive: boolean; onOpenHelp?: () => void; onOpenTokenSettings?: () => void }> = ({ isActive, onOpenHelp, onOpenTokenSettings }) => {
   const z = useZephyrPublish(isActive);
   const locked = z.busy !== '';
   // O resultado fica acima dos casos e os botões de publicar, no fim: traz a mensagem para a vista
@@ -31,12 +32,15 @@ export const ZephyrPublishPanel: React.FC<{ isActive: boolean }> = ({ isActive }
   if (z.usable.length === 0) {
     const failed = z.servers.filter((s) => s.error);
     return (
-      <div className={CARD}>
-        <p className="text-sm text-foreground">
-          {z.servers.length === 0 ? 'Nenhum servidor MCP cadastrado.' : 'Nenhum servidor MCP cadastrado tem as tools de criar casos e ciclos do Zephyr.'} Importe o mcp.json em Configurações › Integrações & Tokens. Disponível só no app desktop.
-        </p>
-        {failed.map((s) => <p key={s.id} className="text-sm text-danger">{s.name}: {s.error}</p>)}
-        {z.message && <p className="text-sm text-danger" role="alert">{z.message.text}</p>}
+      <div className="space-y-5">
+        <div className={CARD}>
+          <p className="text-sm text-foreground">
+            {z.servers.length === 0 ? 'Nenhum servidor MCP cadastrado.' : 'Nenhum servidor MCP cadastrado tem as tools de criar casos e ciclos do Zephyr.'} Importe o mcp.json em Configurações › Integrações & Tokens. Disponível só no app desktop.
+          </p>
+          {failed.map((s) => <p key={s.id} className="text-sm text-danger">{s.name}: {s.error}</p>)}
+          {z.message && <p className="text-sm text-danger" role="alert">{z.message.text}</p>}
+        </div>
+        <ZephyrHowTo open onOpenHelp={onOpenHelp} onOpenTokenSettings={onOpenTokenSettings} />
       </div>
     );
   }
@@ -47,6 +51,7 @@ export const ZephyrPublishPanel: React.FC<{ isActive: boolean }> = ({ isActive }
   return (
     <div className="space-y-5">
       <p className="text-sm text-muted-foreground">Escreva os casos, revise e publique no Zephyr. Nada é gravado sem a sua autorização na janela de confirmação.</p>
+      <ZephyrHowTo onOpenHelp={onOpenHelp} onOpenTokenSettings={onOpenTokenSettings} />
 
       <div className={CARD}>
         <div className="grid grid-cols-2 gap-3">

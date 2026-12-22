@@ -1,4 +1,5 @@
 import React from 'react';
+import { ZEPHYR_PUBLISH_QUESTION } from '../../../utils/helpQuestions';
 import type { FaqItem } from '../helpData';
 
 const code = (text: string) => <code className="font-mono text-primary">{text}</code>;
@@ -8,7 +9,7 @@ export function getZephyrPublishFaq(): FaqItem[] {
   return [
     {
       id: 'zephyr-publish-cases-cycle',
-      question: 'Como crio casos de teste e o ciclo no Zephyr direto pelo Hub?',
+      question: ZEPHYR_PUBLISH_QUESTION,
       category: 'Qualidade & Homologação',
       tags: ['zephyr', 'mcp', 'casos de teste', 'ciclo', 'criar', 'publicar', 'ia', 'copilot', 'autorização', 'jira'],
       answer: (
@@ -38,9 +39,12 @@ export function getZephyrPublishFaq(): FaqItem[] {
             pasta do seu projeto para usar o arquivo que já está lá; sem escolha, o Hub usa uma pasta própria.
           </p>
           <p>
-            {strong('Não funcionou?')} {code('Token do Zephyr inválido ou expirado')}: gere outro token no Jira e atualize a credencial do servidor MCP,
-            que é separada da do Hub. Se um caso falhar, ele continua na tela com o motivo, e os criados saem da lista. Se a conexão cair no envio, confira
+            {strong('Não funcionou?')} {code('Token do Zephyr inválido ou expirado')}: gere outro token no Jira e rode de novo o {code('setup.ps1')} do
+            servidor MCP. A credencial dele é separada da do Hub. Se um caso falhar, ele continua na tela com o motivo, e os criados saem da lista. Se a conexão cair no envio, confira
             no Zephyr se algo foi criado antes de repetir.
+          </p>
+          <p>
+            O passo a passo completo está em {strong('Guias passo a passo › Casos e ciclos no Zephyr')}, aqui na Ajuda.
           </p>
         </div>
       )
