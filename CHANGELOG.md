@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+
+## [1.115.0] - 2026-12-22
 ### Adicionado
 - **Testar pela issue: instalar junto as outras rotinas citadas**: quando a issue, as subtarefas ou as vinculadas citam outra rotina no mesmo ciclo, a etapa Versão avisa de onde ela veio e deixa instalar junto ou separado. Nada vem marcado, e o Hub mostra o que será substituído antes de instalar.
 ### Alterado
