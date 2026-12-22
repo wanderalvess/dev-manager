@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { buildJiraAuthorization, resolveJiraSources } from '../../../shared/integrationCredentials';
-import { EVIDENCE_JIRA_MAX_VIDEO_BYTES, evidenceReportBase, normalizeJiraKey, zephyrKeyKind, type EvidenceJiraIssue, type EvidenceJiraPreview, type EvidenceJiraPreviewAttachment, type EvidenceJiraResult, type EvidenceReportFiles } from '../../../shared/evidenceTypes';
+import { EVIDENCE_JIRA_MAX_VIDEO_BYTES, evidenceReportBase, normalizeJiraKey, zephyrKeyKind, type EvidenceJiraIssue, type EvidenceJiraPreview, type EvidenceJiraPreviewAttachment, type EvidenceJiraResult, type EvidenceReportFiles, type EvidenceSession } from '../../../shared/evidenceTypes';
 import { describeJiraError, pickJiraSource } from '../../../shared/jiraToday';
 import { parseJiraIssue, type JiraIssueDetails } from '../../../shared/jiraIssueDetails';
 import { parseIssueBrief } from '../../../shared/jiraIssueBrief';
@@ -28,11 +28,21 @@ export interface JiraIssueUpload {
 }
 
 export class EvidenceJiraService {
+  /** O que já subiu numa publicação que falhou no meio: tentar de novo não pode anexar outra vez. */
+  private readonly partial = new Map<string, { issueKey: string; attached: string[]; updatedAt: string }>();
+
   constructor(
     private readonly sessions: EvidenceSessionStore,
     private readonly reports: EvidenceReportService,
     private readonly deps: EvidenceServiceDeps
   ) {}
+
+  /** Vídeo não muda depois de gravado; o relatório só vale se a evidência não mudou desde o envio. */
+  private alreadyAttached(session: EvidenceSession, issueKey?: string): string[] {
+    const last = this.partial.get(session.id);
+    if (!last || (issueKey && last.issueKey !== issueKey)) return [];
+    return last.attached.filter((name) => session.videos.includes(name) || last.updatedAt === session.updatedAt);
+  }
 
   previewJiraPublication(id: string, includeVideos: boolean, attachFiles = true): EvidenceJiraPreview {
     const session = this.sessions.get(id);
@@ -46,7 +56,8 @@ export class EvidenceJiraService {
         attachments.push({ name: video, kind: 'video', sizeBytes, skipped: sizeBytes > EVIDENCE_JIRA_MAX_VIDEO_BYTES });
       }
     }
-    const comment = buildJiraComment(session, attachments.filter((a) => !a.skipped).map((a) => a.name));
+    const names = attachments.filter((a) => !a.skipped).map((a) => a.name);
+    const comment = buildJiraComment(session, [...new Set([...this.alreadyAttached(session), ...names])]);
     return { comment, attachments };
   }
 
@@ -59,12 +70,16 @@ export class EvidenceJiraService {
     if (!isSafeUrl(baseUrl)) return { success: false, error: 'URL do Jira inválida.' };
 
     const attached: string[] = [];
+    let step: 'attach' | 'comment' = 'attach';
     try {
       const session = this.sessions.get(id);
       const dir = this.sessions.getSessionDir(id);
+      attached.push(...this.alreadyAttached(session, issueKey));
+      const reportBase = evidenceReportBase('document', session.task);
+      const reportSent = attached.some((name) => name === `${reportBase}.pdf` || name === `${reportBase}.html`);
       const attachFiles = opts.attachFiles !== false;
       let report: EvidenceReportFiles | null = null;
-      if (attachFiles) {
+      if (attachFiles && !reportSent) {
         try {
           report = await this.reports.generateReport(id, true);
         } catch (err) {
@@ -73,7 +88,7 @@ export class EvidenceJiraService {
             success: false,
             failedStep: 'report',
             attached,
-            error: `Não consegui gerar o relatório em PDF${why}. Nada foi publicado; dá para publicar só o comentário e anexar o relatório à mão (ele fica na pasta da evidência).`
+            error: `Não consegui gerar o relatório em PDF${why}. ${attached.length ? `Já foram enviados: ${attached.join(', ')}` : 'Nada foi publicado'}; dá para publicar só o comentário e anexar o relatório à mão (ele fica na pasta da evidência).`
           };
         }
       }
@@ -82,7 +97,7 @@ export class EvidenceJiraService {
       if (attachFiles && opts.includeVideos) {
         for (const video of session.videos) {
           const file = path.join(dir, video);
-          if (!fs.existsSync(file)) continue;
+          if (!fs.existsSync(file) || attached.includes(video)) continue;
           if (fs.statSync(file).size > EVIDENCE_JIRA_MAX_VIDEO_BYTES) skipped.push(video);
           else files.push(file);
         }
@@ -105,17 +120,21 @@ export class EvidenceJiraService {
           name
         );
         attached.push(name);
+        this.partial.set(id, { issueKey, attached: [...attached], updatedAt: session.updatedAt });
       }
 
+      step = 'comment';
       await send('comment', `${baseUrl}/rest/api/2/issue/${issueKey}/comment`, () => ({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ body: buildJiraComment(session, attached) })
       }));
+      this.partial.delete(id);
       return { success: true, issueKey, attached, skipped };
     } catch (err) {
       if (err instanceof JiraStepError) return { success: false, error: err.describe(attached), failedStep: err.step, attached };
-      return { success: false, error: describeJiraError(err) };
+      const sent = attached.length ? ` Já foram enviados: ${attached.join(', ')}. Ao tentar de novo, só o que faltou é enviado.` : '';
+      return { success: false, error: `${describeJiraError(err)}${sent}`, failedStep: step, attached };
     }
   }
 

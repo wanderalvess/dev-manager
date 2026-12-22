@@ -16,8 +16,8 @@ import {
   type EvidenceCaptureSource,
   type EvidenceHotkeyStepResult,
   type EvidenceReplayProgress,
+  type EvidenceReplayResult,
   type EvidenceReportLayout,
-  type EvidenceSession,
   type EvidenceSessionInput,
   type EvidenceStep
 } from '../../../shared/evidenceTypes';
@@ -207,6 +207,7 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
       attachPrints: v.attachPrints !== false
     });
   });
+  ipcMain.handle('evidence:resend-zephyr-prints', (_, id: unknown, confirmed: unknown) => service.resendZephyrPrints(requireId(id), confirmed === true));
   ipcMain.handle('evidence:fetch-zephyr-cycle', (_, key: unknown) => service.fetchZephyrCycle(typeof key === 'string' ? key : ''));
   ipcMain.handle('evidence:fetch-zephyr-issue-cases', (_, key: unknown) => service.fetchZephyrIssueCases(typeof key === 'string' ? key : ''));
   ipcMain.handle('evidence:import-zephyr-issue-cases', (_, caseKeys: unknown, base: unknown) => {
@@ -434,7 +435,7 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   });
   ipcMain.handle('evidence:set-actions', (_, id: string, stepId: string, actions: unknown) => service.setActions(requireId(id), String(stepId), actions));
 
-  ipcMain.handle('evidence:replay', async (_, id: string, rawOptions?: unknown): Promise<EvidenceSession> => {
+  ipcMain.handle('evidence:replay', async (_, id: string, rawOptions?: unknown): Promise<EvidenceReplayResult> => {
     requireId(id);
     const opts = sanitizeReplayOptions(rawOptions);
     if (replaying) throw new Error('Já existe uma reexecução em andamento.');
@@ -445,6 +446,7 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     replaying = true;
     abortReplay = false;
     const target = service.createReplaySession(id);
+    let replayError: string | undefined;
     const replayer = new InputReplayer();
     const progress = (done: number, extra: Partial<EvidenceReplayProgress> = {}) =>
       safeSend(mainWindow, EVIDENCE_REPLAY_EVENT, { sessionId: target.id, done, total: steps.length, ...extra } satisfies EvidenceReplayProgress);
@@ -476,12 +478,14 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
         // O print é do monitor onde o cursor parou (o último clique do passo), esteja a janela onde estiver.
         const shot = await captureDisplayPng(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()));
         const title = stepError ? `${step.title ?? 'Passo'} (falhou: ${stepError})`.slice(0, 200) : step.title;
-        service.addStep(target.id, shot, title, { actions: step.actions, marker: step.marker, expected: step.expected });
+        service.addStep(target.id, shot, title, { actions: step.actions, marker: step.marker, expected: step.expected, testData: step.testData, zephyrIndex: step.zephyrIndex });
         progress(i + 1);
       }
-      progress(steps.length, { finished: true, ...(failures.length ? { error: `Falhas em: ${failures.join(', ')}` } : {}) });
+      if (failures.length) replayError = `Falhas em: ${failures.join(', ')}`;
+      progress(steps.length, { finished: true, ...(replayError ? { error: replayError } : {}) });
     } catch (err) {
-      progress(service.get(target.id).steps.length, { finished: true, error: err instanceof Error ? err.message : String(err) });
+      replayError = err instanceof Error ? err.message : String(err);
+      progress(service.get(target.id).steps.length, { finished: true, error: replayError });
     } finally {
       replayer.close();
       if (abortKey) globalShortcut.unregister(EVIDENCE_REPLAY_ABORT_HOTKEY);
@@ -490,7 +494,8 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
       if (wasMaximized && !mainWindow.isMaximized()) mainWindow.maximize();
       mainWindow.focus();
     }
-    return service.get(target.id);
+    const session = service.get(target.id);
+    return { session, done: session.steps.length, total: steps.length, ...(replayError ? { error: replayError } : {}) };
   });
   app.on('will-quit', stopWatcher);
 

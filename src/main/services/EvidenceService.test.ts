@@ -345,7 +345,24 @@ describe('EvidenceService', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
-  it('comentário recusado depois do anexo: avisa que o anexo já foi e que repetir duplica', async () => {
+  it('tentar de novo não anexa outra vez o que já subiu, e o comentário cita o anexo', async () => {
+    const svc = make();
+    const s = svc.createSession({ task: 'WT-1', kind: 'qa' });
+    svc.saveVideo(s.id, Buffer.from('abc'));
+    // O PDF sobe e a rede cai no vídeo
+    fetchImpl.mockResolvedValueOnce({ ok: true, status: 200 }).mockRejectedValueOnce(new TypeError('fetch failed'));
+    const r = await svc.publishToJira(s.id, 'WT-1', { includeVideos: true });
+    expect(r).toMatchObject({ success: false, failedStep: 'attach', attached: ['relatorio_WT-1.pdf'] });
+    expect(r.error).toContain('Já foram enviados: relatorio_WT-1.pdf');
+    expect(svc.previewJiraPublication(s.id, false, false).comment).toContain('relatorio_WT-1.pdf');
+
+    fetchImpl.mockClear();
+    const again = await svc.publishToJira(s.id, 'WT-1', { includeVideos: true });
+    expect(again).toMatchObject({ success: true, attached: ['relatorio_WT-1.pdf', 'video-01.webm'] });
+    expect(fetchImpl.mock.calls.map((c) => String(c[0]).split('/').pop())).toEqual(['attachments', 'comment']);
+  });
+
+  it('comentário recusado depois do anexo: avisa que o anexo já foi e que não vai de novo', async () => {
     fetchImpl.mockResolvedValueOnce({ ok: true, status: 200 }).mockResolvedValueOnce(jiraError(403, { errorMessages: ['No permission'] }));
     const svc = make();
     const s = svc.createSession({ task: 'WT-1', kind: 'qa' });
@@ -354,6 +371,7 @@ describe('EvidenceService', () => {
     expect(r.error).toContain('comentário');
     expect(r.error).toContain('Adicionar comentários');
     expect(r.error).toContain('já foram enviados (relatorio_WT-1.pdf)');
+    expect(r.error).toContain('só o que faltou');
   });
 
   it('Jira recusa o cliente (XSRF): tenta outro User-Agent e segue com ele no comentário', async () => {

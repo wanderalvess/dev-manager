@@ -41,6 +41,12 @@ function buildScriptResults(steps: readonly EvidenceStep[]): ZephyrExecutionBody
     }));
 }
 
+/** Status que o Zephyr vai receber para o passo; null = criado à mão no Hub, só entra no resultado geral. */
+export function zephyrStepStatus(steps: readonly EvidenceStep[], position: number, body: ZephyrExecutionBody): string | null {
+  const index = steps.some((s) => s.zephyrIndex !== undefined) ? steps[position]?.zephyrIndex : position;
+  return body.scriptResults.find((r) => r.index === index)?.status ?? null;
+}
+
 /**
  * Monta o corpo do resultado da execução no Zephyr a partir dos passos da evidência, no mesmo formato
  * que o servidor MCP do Zephyr envia (status geral, comentário e resultado por passo).

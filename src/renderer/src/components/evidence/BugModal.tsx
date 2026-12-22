@@ -108,9 +108,9 @@ export const BugModal: React.FC<BugModalProps> = ({ session, step, onClose, bugC
         return;
       }
       // Um por vez, na ordem: se um falhar, os já criados continuam valendo e aparecem na lista.
-      const out: { stepId: string; result: EvidenceBugResult }[] = [];
+      const out = results.filter((r) => r.result.bugKey);
       for (const s of chosen) {
-        if (results.find((r) => r.stepId === s.id)?.result.bugKey) continue;
+        if (out.some((r) => r.stepId === s.id)) continue;
         let r: EvidenceBugResult;
         try {
           r = await createBug({ ...base, stepIds: [s.id], summary: summaries[s.id] ?? buildBugSummary(session, s), description: buildBugDescription(session, s) });

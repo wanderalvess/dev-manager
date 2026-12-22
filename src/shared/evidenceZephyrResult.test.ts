@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildZephyrExecutionBody } from './evidenceZephyrResult';
+import { buildZephyrExecutionBody, zephyrStepStatus } from './evidenceZephyrResult';
 import type { EvidenceStep } from './evidenceTypes';
 
 const step = (over: Partial<EvidenceStep>): EvidenceStep => ({ id: 'x', title: 'Passo', result: 'passed', createdAt: '2026-01-01T00:00:00Z', ...over } as EvidenceStep);
@@ -58,6 +58,14 @@ describe('buildZephyrExecutionBody', () => {
       { index: 1, status: 'Pass' }
     ]);
     expect(body.status).toBe('Fail');
+  });
+
+  it('na conferência, cada passo mostra o status do próprio índice e o passo criado à mão fica de fora', () => {
+    const steps = [step({ result: 'failed', zephyrIndex: 1 }), step({ result: 'passed' }), step({ result: 'passed', zephyrIndex: 0 })];
+    const body = buildZephyrExecutionBody(steps);
+    expect(steps.map((_, i) => zephyrStepStatus(steps, i, body))).toEqual(['Fail', null, 'Pass']);
+    const manual = [step({ result: 'passed' }), step({ result: 'failed' })];
+    expect(manual.map((_, i) => zephyrStepStatus(manual, i, buildZephyrExecutionBody(manual)))).toEqual(['Pass', 'Fail']);
   });
 
   it('vincula os bugs dos passos à execução, sem repetir', () => {

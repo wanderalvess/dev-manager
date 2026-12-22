@@ -58,7 +58,7 @@ export class EvidenceService {
   createSession(input: EvidenceSessionInput): EvidenceSession { return this.sessions.createSession(input); }
   get(id: string): EvidenceSession { return this.sessions.get(id); }
   list(): EvidenceSessionListItem[] { return this.sessions.list(); }
-  addStep(id: string, png: Buffer | null, title?: string, extra?: { actions?: EvidenceAction[]; marker?: EvidenceMarker; expected?: string }): EvidenceSession {
+  addStep(id: string, png: Buffer | null, title?: string, extra?: { actions?: EvidenceAction[]; marker?: EvidenceMarker; expected?: string; testData?: string; zephyrIndex?: number }): EvidenceSession {
     return this.steps.addStep(id, png, title, extra);
   }
   async fetchZephyrCaseSteps(caseKey: string): Promise<ZephyrCaseImport> {
@@ -118,6 +118,7 @@ export class EvidenceService {
   async publishZephyrExecution(id: string, input: { cycleKey: string; caseKey: string; confirmed: boolean; attachPrints?: boolean }): Promise<ZephyrPublishResult> {
     return this.zephyr.publishZephyrExecution(id, input);
   }
+  resendZephyrPrints(id: string, confirmed: boolean): Promise<ZephyrPublishResult> { return this.zephyr.resendPrints(id, confirmed); }
   attachZephyrPrints(id: string, input: Parameters<EvidenceZephyrService['attachZephyrPrints']>[1]) { return this.zephyr.attachZephyrPrints(id, input); }
   addCaseSteps(id: string, steps: readonly EvidenceCaseStep[]): EvidenceSession { return this.steps.addCaseSteps(id, steps); }
   setActions(id: string, stepId: string, actions: unknown): EvidenceSession { return this.steps.setActions(id, stepId, actions); }

@@ -421,7 +421,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
 
         <div className={`space-y-4 min-w-0 ${session ? '' : `lg:col-span-2 order-first ${ev.message ? '' : 'hidden'}`}`}>
           {ev.message && (
-            <div className={`text-[13px] rounded-[10px] px-3 py-2.5 border bg-card ${ev.message.kind === 'error' ? 'border-red-500/50 text-red-600' : 'border-border text-foreground'}`}>
+            <div role="status" className={`sticky top-0 z-10 text-[13px] rounded-[10px] px-3 py-2.5 border bg-card ${ev.message.kind === 'error' ? 'border-danger/50 text-danger' : 'border-border text-foreground'}`}>
               {ev.message.text}
             </div>
           )}
@@ -547,7 +547,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     Executando passo {ev.replayProgress.done}/{ev.replayProgress.total}…
                   </span>
                 )}
-                {ev.replayProgress?.error && <span className="text-xs text-red-600">{ev.replayProgress.error}</span>}
+                {ev.replayProgress?.error && ev.replayProgress.sessionId === session.id && <span className="text-xs text-red-600">{ev.replayProgress.error}</span>}
                 <button
                   type="button"
                   className={BTN}
@@ -655,10 +655,8 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   session={session}
                   busy={ev.busy}
                   onClose={() => setPublishingZephyr(false)}
-                  onPublish={async (input) => {
-                    await ev.publishZephyr(input);
-                    setPublishingZephyr(false);
-                  }}
+                  onPublish={ev.publishZephyr}
+                  onResendPrints={ev.resendZephyrPrints}
                 />
               )}
 

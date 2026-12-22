@@ -84,9 +84,9 @@ export const JiraPublishModal: React.FC<JiraPublishModalProps> = ({ session, onC
     setSending(false);
     if (result?.success) return onClose();
     setError(result?.error ?? 'Falha ao publicar no Jira.');
-    // Só oferece o comentário sozinho se nada foi anexado: com anexo já enviado, repetir duplicaria.
     // Relatório que não gerou ou anexo recusado: dá para publicar o comentário e anexar o relatório à mão.
-    setCanCommentOnly((result?.failedStep === 'attach' || result?.failedStep === 'report') && !(result.attached?.length));
+    // O que já subiu não é anexado de novo, e o comentário cita esses anexos.
+    setCanCommentOnly(result?.failedStep === 'attach' || result?.failedStep === 'report');
   };
 
   const videos = session.videos.length;
@@ -152,7 +152,7 @@ export const JiraPublishModal: React.FC<JiraPublishModalProps> = ({ session, onC
           </ul>
           {!attachFiles && (
             <p className="text-xs text-muted-foreground">
-              Modo só comentário: nada será anexado. O relatório fica na pasta da evidência para você anexar à mão.{' '}
+              Modo só comentário: nada mais será anexado. O relatório fica na pasta da evidência para você anexar à mão.{' '}
               <button type="button" className="underline cursor-pointer hover:text-foreground" disabled={sending} onClick={() => { setAttachFiles(true); setCanCommentOnly(false); setError(''); }}>
                 Voltar a anexar
               </button>
@@ -199,7 +199,7 @@ export const JiraPublishModal: React.FC<JiraPublishModalProps> = ({ session, onC
                   setError('');
                 }}
               >
-                Tentar só com o comentário (sem anexos)
+                Publicar só o comentário (sem anexar mais nada)
               </button>
             )}
           </div>

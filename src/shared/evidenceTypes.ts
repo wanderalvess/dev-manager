@@ -248,6 +248,26 @@ export function sanitizeLinks(raw: unknown, makeId: () => string): EvidenceLink[
 /** Para onde mover um passo na lista da sessão. */
 export type EvidenceMoveDirection = 'up' | 'down' | 'top' | 'bottom';
 
+export interface EvidenceZephyrPublished {
+  cycleKey: string;
+  caseKey: string;
+  status: string;
+  at: string;
+  /** Ausente quando o Zephyr não devolveu o id: sem ele não dá para anexar depois. */
+  resultId?: number;
+  /** Prints que não subiram. */
+  failedPrints?: string[];
+}
+
+/** Reexecução: a evidência nova e, se parou no meio ou algum passo falhou, o motivo. */
+export interface EvidenceReplayResult {
+  session: EvidenceSession;
+  /** Passos executados e o total do roteiro. */
+  done: number;
+  total: number;
+  error?: string;
+}
+
 export interface EvidenceSession {
   /** `<tarefa>__AAAAMMDD-HHMMSS`; também é o caminho relativo da pasta (`tarefa/AAAAMMDD-HHMMSS`). */
   id: string;
@@ -268,6 +288,8 @@ export interface EvidenceSession {
   /** Links opcionais (PRs das versões, vídeos externos, URL da API): vão para o relatório e para o comentário do Jira. */
   links?: EvidenceLink[];
   steps: EvidenceStep[];
+  /** Última publicação no Zephyr: avisa antes de publicar de novo e permite reenviar só os prints que faltaram. */
+  zephyrPublished?: EvidenceZephyrPublished;
   /** Nomes dos vídeos .webm dentro da pasta da sessão. */
   videos: string[];
   createdAt: string;

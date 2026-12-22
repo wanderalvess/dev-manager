@@ -10,6 +10,7 @@ import {
   EVIDENCE_REPLAY_EVENT,
   type EvidenceAction,
   type EvidenceReplayProgress,
+  type EvidenceReplayResult,
   type EvidenceBlockInput,
   type EvidenceCaptureSource,
   type EvidenceHotkeyStepResult,
@@ -53,6 +54,7 @@ export const evidenceApi = {
     ipcRenderer.invoke('evidence:update-step', id, stepId, patch),
   evidenceDeleteStep: (id: string, stepId: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:delete-step', id, stepId),
   evidenceAddCaseSteps: (id: string, steps: EvidenceCaseStep[]): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:add-case-steps', id, steps),
+  evidenceResendZephyrPrints: (id: string, confirmed: boolean): Promise<ZephyrPublishResult> => ipcRenderer.invoke('evidence:resend-zephyr-prints', id, confirmed),
   evidencePublishZephyr: (id: string, input: { cycleKey: string; caseKey: string; confirmed: boolean; attachPrints?: boolean }): Promise<ZephyrPublishResult> => ipcRenderer.invoke('evidence:publish-zephyr', id, input),
   evidenceFetchZephyrCycle: (key: string): Promise<ZephyrCycleImport> => ipcRenderer.invoke('evidence:fetch-zephyr-cycle', key),
   evidenceFetchZephyrIssueCases: (issueKey: string): Promise<ZephyrIssueCases> => ipcRenderer.invoke('evidence:fetch-zephyr-issue-cases', issueKey),
@@ -95,7 +97,7 @@ export const evidenceApi = {
   evidenceRecordClicksStop: (): Promise<boolean> => ipcRenderer.invoke('evidence:record-clicks-stop'),
   evidenceSetActions: (id: string, stepId: string, actions: EvidenceAction[]): Promise<EvidenceSession> =>
     ipcRenderer.invoke('evidence:set-actions', id, stepId, actions),
-  evidenceReplay: (id: string, options?: Partial<EvidenceReplayOptions>): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:replay', id, options),
+  evidenceReplay: (id: string, options?: Partial<EvidenceReplayOptions>): Promise<EvidenceReplayResult> => ipcRenderer.invoke('evidence:replay', id, options),
   onEvidenceAutoStep: (callback: (session: EvidenceSession | null) => void): (() => void) => {
     const listener = (_: unknown, session: EvidenceSession | null) => callback(session);
     ipcRenderer.on(EVIDENCE_AUTO_EVENT, listener);

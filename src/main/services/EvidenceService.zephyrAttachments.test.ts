@@ -159,6 +159,22 @@ describe('EvidenceService.publishZephyrExecution: anexos e Bloqueado', () => {
     expect(r.attachments.failed).toEqual([{ name: 'passo-1-a.png', error: 'O Zephyr respondeu HTTP 500 ao receber o anexo.' }]);
   });
 
+  it('guarda a publicação e reenvia só o print que faltou, no mesmo resultado', async () => {
+    let n = 0;
+    fetchImpl = vi.fn(async (url: string) => (isAttach(url) ? reply({}, n++ === 0 ? 500 : 201) : reply({ id: 5 }, 201)));
+    const svc = make();
+    const id = qaSession(svc, [{ title: 'A', result: 'passed', png: true }, { title: 'B', result: 'passed', png: true }]);
+    await svc.publishZephyrExecution(id, ok);
+    expect(svc.get(id).zephyrPublished).toMatchObject({ cycleKey: 'WIN-C45', caseKey: 'WIN-T102', status: 'Pass', resultId: 5, failedPrints: ['passo-1-a.png'] });
+
+    fetchImpl.mockClear();
+    const again = await svc.resendZephyrPrints(id, true);
+    expect(again.attachments).toMatchObject({ attached: ['passo-1-a.png'], failed: [] });
+    expect(callsOf(fetchImpl).map((c) => c[0])).toEqual([`${BASE}/testresult/5/attachments`]);
+    expect(svc.get(id).zephyrPublished?.failedPrints).toBeUndefined();
+    await expect(svc.resendZephyrPrints(id, true)).rejects.toThrow(/Não há prints para reenviar/);
+  });
+
   it('para de tentar quando o endereço de anexo não existe e marca todos como não anexados', async () => {
     fetchImpl = vi.fn(async (url: string) => (isAttach(url) ? reply({}, 404) : reply({ id: 5 }, 201)));
     const svc = make();

@@ -109,6 +109,22 @@ describe('EvidenceService: abrir bug como subtarefa', () => {
     expect(again.error).toMatch(/já tem o bug DDWMISSI-9001/);
   });
 
+  it('rede que cai no anexo não esconde o bug já criado', async () => {
+    const base = route();
+    fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).includes('/attachments')) throw new TypeError('fetch failed');
+      return base(url, init);
+    });
+    const svc = make();
+    const s = svc.createSession({ task: 'DDWMISSI-T4026', kind: 'qa' });
+    const stepId = svc.addStep(s.id, Buffer.from('png'), 'Gravar').steps[0].id;
+    svc.updateStep(s.id, stepId, { result: 'failed' });
+    const r = await svc.createBug(s.id, { stepIds: [stepId], parentKey: 'DDWMISSI-6147', issueTypeId: '7', summary: 'x', description: '', fieldValues: { priority: '2' }, attachMedia: true, confirmed: true });
+    expect(r.bugKey).toBe('DDWMISSI-9001');
+    expect(r.error).toMatch(/faltou anexar/);
+    expect(svc.get(s.id).steps[0].bugKey).toBe('DDWMISSI-9001');
+  });
+
   it('junta vários passos reprovados num bug só e vincula todos', async () => {
     const svc = make();
     const s = svc.createSession({ task: 'DDWMISSI-T4026', kind: 'qa' });
