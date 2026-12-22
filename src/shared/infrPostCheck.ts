@@ -6,6 +6,7 @@
  */
 import { KARAF_HOST_PORT, stuckBundles, type InfrContainerCheck, type InfrEnvCheck, type InfrRole } from './infrEnvCheck';
 import { exitCause, isNoisyLogLevel } from './infrExitCause';
+import { oracleBootFailure } from './infrOracleBoot';
 import { wtaLoginAnswered } from './infrEnvStart';
 
 export type InfrPostStatus = 'ok' | 'warn' | 'fail' | 'wait';
@@ -145,13 +146,15 @@ export function postChecks(containers: InfrContainerCheck[], wtaHttp: InfrHttpPr
   }
 
   // Karaf: bundle que estourou o tempo trava a subida, mesmo com a raiz respondendo
+  const db = stuck.length ? oracleBootFailure(wta!) : undefined;
   if (stuck.length)
     items.push({
       id: 'karaf',
       status: 'fail',
       title: 'Karaf com bundles travados',
-      detail: `${stuck.slice(0, 4).join(', ')}${stuck.length > 4 ? ` e mais ${stuck.length - 4}` : ''} estouraram o tempo esperando outros serviços. Reinicie o WTA; se voltar a travar, falta uma feature de que eles dependem.`,
-      fix: RESTART_WTA
+      detail: `${stuck.slice(0, 4).join(', ')}${stuck.length > 4 ? ` e mais ${stuck.length - 4}` : ''} estouraram o tempo esperando outros serviços. ${db ? `${db.title} (${db.line}). ${db.next}` : 'Reinicie o WTA; se voltar a travar, falta uma feature de que eles dependem.'}`,
+      // Usuário ou host errado não se resolve reiniciando: sem o botão
+      ...(db && db.kind !== 'opening' ? {} : { fix: RESTART_WTA })
     });
   else if (wtaHttp?.status && wtaHttp.status < 500) items.push({ id: 'karaf', status: 'ok', title: 'WTA respondendo', detail: `${wtaHttp.url} respondeu HTTP ${wtaHttp.status}, sem bundle travado.` });
   else items.push({ id: 'karaf', status: 'wait', title: 'WTA subindo', detail: `${wtaHttp?.url ?? 'O WTA'} ainda não responde${wtaHttp?.error ? ` (${wtaHttp.error})` : ''}. O Karaf leva alguns minutos.` });
@@ -194,6 +197,8 @@ export function refineSummary(base: NonNullable<InfrEnvCheck['summary']>, items:
   if (base.status === 'fail' || base.status === 'missing') {
     const fall = items.find((i) => i.id === 'queda' && i.status === 'fail');
     if (fall && base.status === 'fail') return { ...base, detail: `${fall.detail} ${base.detail}` };
+    // Com o erro do Oracle no log o título já diz a causa; a ordem acrescenta os horários
+    if (order && base.title === 'O WTA subiu antes do Oracle aceitar conexões') return { ...base, detail: `${order.detail} ${base.detail}` };
     return order && base.title === 'O WTA não termina de subir' ? { ...base, title: 'O WTA subiu antes do banco e travou', detail: `${order.detail} ${base.detail}` } : base;
   }
   const fail = items.find((i) => i.status === 'fail');
