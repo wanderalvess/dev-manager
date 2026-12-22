@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildQaPrompt } from './qaPrompts';
+import { buildQaPrompt, missingQaPromptFields } from './qaPrompts';
 import { parseMcpConfigFile } from './mcpHub';
 
 describe('buildQaPrompt', () => {
@@ -11,6 +11,16 @@ describe('buildQaPrompt', () => {
   it('usa marcadores quando o campo está vazio', () => {
     expect(buildQaPrompt('casos', { issue: '' })).toContain('(' + '{ISSUE}' + ')');
     expect(buildQaPrompt('automacao', { issue: '' })).toContain('{CICLO_URL}');
+  });
+
+  it('lista só os campos que o tipo usa e que virariam marcador', () => {
+    expect(missingQaPromptFields('bug', { issue: 'X-1', developer: ' ' })).toEqual(['Responsável', 'Bugs em linguagem natural']);
+    expect(missingQaPromptFields('automacao', { issue: '' })).toEqual(['Ciclo de teste']);
+    for (const kind of ['bug', 'casos', 'automacao', 'fim-a-fim'] as const) {
+      const full = { issue: 'X-1', developer: 'ana', description: 'd', cycle: 'c' };
+      expect(missingQaPromptFields(kind, full)).toEqual([]);
+      expect(buildQaPrompt(kind, full)).not.toMatch(/\{/);
+    }
   });
 
   it('casos e fim a fim citam a skill e o tipo da sub-tarefa', () => {

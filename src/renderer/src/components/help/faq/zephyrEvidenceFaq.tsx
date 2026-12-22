@@ -27,7 +27,7 @@ export function getZephyrEvidenceFaq(): FaqItem[] {
               os dados de teste e o resultado esperado do Zephyr. O ciclo você informa na hora de publicar.
             </li>
             <li>
-              Em cada passo escolha {strong('Aprovado')}, {strong('Reprovado')} ou {strong('Bloqueado')} e cole o print com {code('Ctrl+V')}.
+              Em cada passo escolha {strong('Aprovado')}, {strong('Reprovado')} ou {strong('Bloqueado')} e use {strong('Tirar print neste passo')}, ou escolha, cole ou arraste a imagem na área ao lado.
               {strong(' Bloqueado')} é para o passo que não pôde ser executado (ambiente fora, dado ou dependência faltando).
             </li>
             <li>
@@ -38,13 +38,13 @@ export function getZephyrEvidenceFaq(): FaqItem[] {
           <p>
             {strong('Prints:')} a caixa {strong('Anexar os prints à execução no Zephyr')} vem marcada. Cada print vai como anexo da execução, com o
             número do passo no nome (ex.: {code('passo-2-total-do-pedido.png')}). Se algum não subir, o resultado continua gravado no Zephyr e a tela
-            diz qual faltou e o motivo; anexe esse à mão na execução (os arquivos ficam na pasta da evidência).
+            diz qual faltou e o motivo, com {strong('Reenviar os prints que faltaram')}, que anexa só eles no mesmo resultado.
           </p>
           <p>
             {strong('Não funcionou?')} Se aparecer HTTP 404 na busca por issue ou no anexo, a sua versão do Zephyr pode não ter esse endereço: use a
             busca por ciclo (digite {code('WIN-C45')} no campo Tarefa) e anexe os prints à mão. Se o Zephyr recusar o resultado com HTTP 400 num
-            passo bloqueado, confira se o status de bloqueio da sua instância se chama {code('Blocked')}. Publicar de novo o mesmo caso no mesmo
-            ciclo pode criar uma segunda execução, então confira no Zephyr antes de repetir.
+            passo bloqueado, confira se o status de bloqueio da sua instância se chama {code('Blocked')}. A janela avisa quando a evidência
+            já foi publicada: publicar de novo envia outro resultado.
           </p>
         </div>
       )

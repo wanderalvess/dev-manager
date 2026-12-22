@@ -4,7 +4,7 @@ import { loadReplayOptions } from '../../utils/replayOptionsStorage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EvidenceReportOptions } from '../../../../shared/evidenceReportOptions';
 import type { EvidenceCaseStep } from '../../../../shared/evidenceCaseSteps';
-import { describeZephyrPublish } from '../../../../shared/evidenceZephyrAttachments';
+import { describeZephyrPublish, type ZephyrPublishResult } from '../../../../shared/evidenceZephyrAttachments';
 import { formatHttpExchange, formatQueryTable, isReadOnlySql } from '../../../../shared/evidenceTypes';
 import type {
   EvidenceAction,
@@ -23,6 +23,7 @@ import type {
 import type { HttpEnvironment, HttpKeyValueItem, HttpMethod } from '../../../../shared/httpClientTypes';
 import type { DatabaseConnectionConfig } from '../../../../shared/types';
 import type { EvidenceStepPatch } from '../../../../preload/evidenceApi';
+import { showToast } from '../../components/ToastHost';
 import { useEvidenceRecording } from './useEvidenceRecording';
 
 const errorText = (err: unknown): string =>
@@ -40,7 +41,11 @@ export function useEvidence(isActive: boolean) {
 
   const api = window.electronAPI;
   const info = useCallback((text: string) => setMessage({ kind: 'info', text }), []);
-  const fail = useCallback((err: unknown) => setMessage({ kind: 'error', text: errorText(err) }), []);
+  // O quadro de mensagem pode estar atrás de uma janela aberta: o erro também sai como aviso flutuante
+  const fail = useCallback((err: unknown) => {
+    setMessage({ kind: 'error', text: errorText(err) });
+    showToast(errorText(err), 'error');
+  }, []);
 
   const refreshList = useCallback(async () => {
     try {
@@ -69,15 +74,16 @@ export function useEvidence(isActive: boolean) {
   useEffect(
     () =>
       api.onEvidenceHotkey((updated) => {
+        if ('error' in updated) return fail(`O atalho não tirou o print. ${updated.error}`);
         if (updated.id === sessionRef.current?.id) setSession(updated);
         info('Print capturado pelo atalho.');
       }),
-    [api, info]
+    [api, info, fail]
   );
 
   useEffect(() => {
-    void api.evidenceSetActive(session?.id ?? null);
-  }, [api, session?.id]);
+    void api.evidenceSetActive(session?.id ?? null, sourceId || undefined);
+  }, [api, session?.id, sourceId]);
 
   const [recordingClicks, setRecordingClicks] = useState(false);
   const [replayProgress, setReplayProgress] = useState<EvidenceReplayProgress | null>(null);
@@ -145,8 +151,9 @@ export function useEvidence(isActive: boolean) {
       setReplayProgress(null);
       const result = await api.evidenceReplay(session.id, loadReplayOptions());
       await refreshList();
-      setSession(result);
-      info(`Reexecução concluída em uma nova evidência (${result.steps.length} passos).`);
+      setSession(result.session);
+      if (!result.error) return info(`Reexecução concluída em uma nova evidência (${result.done} ${result.done === 1 ? 'passo' : 'passos'}).`);
+      fail(`${result.done < result.total ? `Reexecução parou em ${result.done} de ${result.total} passos` : 'Reexecução terminou com falhas'}. ${result.error}`);
     });
 
   const run = useCallback(
@@ -194,6 +201,12 @@ export function useEvidence(isActive: boolean) {
       void refreshList();
     });
 
+  /** Print num passo que já existe (ex.: importado do Zephyr), sem criar outro. */
+  const captureStep = (stepId: string) =>
+    session && run(async () => setSession(await api.evidenceCapture(session.id, sourceId || undefined, undefined, stepId)));
+  const setStepImage = (stepId: string, file: Blob) =>
+    session && run(async () => setSession(await api.evidenceSetStepImage(session.id, stepId, await toPngDataUrl(file))));
+
   const updateSession = (patch: Partial<EvidenceSessionInput>) =>
     session &&
     run(async () => {
@@ -207,8 +220,11 @@ export function useEvidence(isActive: boolean) {
     files.length > 0 &&
     run(async () => {
       let updated = session;
-      for (const file of files) updated = await api.evidenceAddImage(session.id, await toPngDataUrl(file), file instanceof File && file.name && !/^image\.\w+$/i.test(file.name) ? file.name.replace(/\.[^.]+$/, '') : undefined);
-      setSession(updated);
+      for (const file of files) {
+        updated = await api.evidenceAddImage(session.id, await toPngDataUrl(file), file instanceof File && file.name && !/^image\.\w+$/i.test(file.name) ? file.name.replace(/\.[^.]+$/, '') : undefined);
+        // A cada imagem: se a próxima falhar, as que já entraram aparecem
+        setSession(updated);
+      }
       info(files.length === 1 ? 'Imagem adicionada como passo.' : `${files.length} imagens adicionadas como passos.`);
     });
   const addNote = (title?: string) => session && run(async () => setSession(await api.evidenceAddNote(session.id, title)));
@@ -219,6 +235,7 @@ export function useEvidence(isActive: boolean) {
     run(async () => {
       setSession(await api.evidenceAddCaseSteps(session.id, steps));
       info(`${steps.length} ${steps.length === 1 ? 'passo criado' : 'passos criados'} a partir do caso de teste.`);
+      return true;
     });
   /** Lê os passos de um caso no Zephyr (sem gravar): o QA confere antes de criar. */
   const fetchZephyrCase = (key: string) => api.evidenceFetchZephyrCase(key);
@@ -241,12 +258,27 @@ export function useEvidence(isActive: boolean) {
     run(async () => openImported(await api.evidenceImportZephyrIssueCases(caseKeys, base), `dos casos da issue ${issueKey}`));
   /** Publica o resultado no ciclo do Zephyr. Só chega aqui depois da autorização do QA na tela. */
   const publishZephyr = (input: { cycleKey: string; caseKey: string; attachPrints?: boolean }) =>
-    session &&
-    run(async () => {
-      const done = describeZephyrPublish(await api.evidencePublishZephyr(session.id, { ...input, confirmed: true }));
-      if (done.ok) info(done.text);
-      else setMessage({ kind: 'error', text: done.text });
-    });
+    sendToZephyr((id) => api.evidencePublishZephyr(id, { ...input, confirmed: true }));
+  /** Anexa no resultado já gravado só os prints que faltaram. */
+  const resendZephyrPrints = () => sendToZephyr((id) => api.evidenceResendZephyrPrints(id, true));
+  /** Devolve o desfecho para a janela, que só fecha quando tudo subiu. */
+  const sendToZephyr = async (send: (id: string) => Promise<ZephyrPublishResult>): Promise<{ ok: boolean; text: string }> => {
+    if (!session) return { ok: false, text: 'Nenhuma evidência aberta.' };
+    setBusy(true);
+    try {
+      const done = describeZephyrPublish(await send(session.id));
+      setSession(await api.evidenceGet(session.id));
+      if (done.ok) {
+        info(done.text);
+        showToast(done.text, 'success');
+      }
+      return done;
+    } catch (err) {
+      return { ok: false, text: errorText(err) };
+    } finally {
+      setBusy(false);
+    }
+  };
   const moveStep = (stepId: string, direction: EvidenceMoveDirection) =>
     session && run(async () => setSession(await api.evidenceMoveStep(session.id, stepId, direction)));
   const duplicateStep = (stepId: string) =>
@@ -424,6 +456,8 @@ export function useEvidence(isActive: boolean) {
     busy,
     message,
     refreshSources,
+    captureStep,
+    setStepImage,
     create,
     open,
     remove,
@@ -444,6 +478,7 @@ export function useEvidence(isActive: boolean) {
     importZephyrCycle,
     importZephyrIssueCases,
     publishZephyr,
+    resendZephyrPrints,
     moveStep,
     removeVideo,
     removeScreenshot,

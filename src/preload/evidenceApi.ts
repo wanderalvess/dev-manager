@@ -10,8 +10,10 @@ import {
   EVIDENCE_REPLAY_EVENT,
   type EvidenceAction,
   type EvidenceReplayProgress,
+  type EvidenceReplayResult,
   type EvidenceBlockInput,
   type EvidenceCaptureSource,
+  type EvidenceHotkeyResult,
   type EvidenceHotkeyStepResult,
   type EvidenceJiraIssue,
   type EvidenceJiraPreview,
@@ -37,12 +39,14 @@ export const evidenceApi = {
   evidenceCreate: (input: EvidenceSessionInput): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:create', input),
   evidenceGet: (id: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:get', id),
   evidenceDelete: (id: string): Promise<boolean> => ipcRenderer.invoke('evidence:delete', id),
-  evidenceSetActive: (id: string | null): Promise<boolean> => ipcRenderer.invoke('evidence:set-active', id),
+  /** `sourceId`: a origem escolhida na tela, usada pelo atalho global. */
+  evidenceSetActive: (id: string | null, sourceId?: string): Promise<boolean> => ipcRenderer.invoke('evidence:set-active', id, sourceId),
   /** Fixa o passo que recebe o print do atalho global (ou solta, com `null`). Tem precedência sobre `evidenceSetActive`. */
   evidenceSetHotkeyStep: (id: string | null, stepId: string | null): Promise<boolean> => ipcRenderer.invoke('evidence:set-hotkey-step', id, stepId),
   evidenceListSources: (): Promise<EvidenceCaptureSource[]> => ipcRenderer.invoke('evidence:list-sources'),
-  evidenceCapture: (id: string, sourceId?: string, title?: string): Promise<EvidenceSession> =>
-    ipcRenderer.invoke('evidence:capture', id, sourceId, title),
+  /** Com `stepId`, o print entra nesse passo; sem ele, cria um passo novo. */
+  evidenceCapture: (id: string, sourceId?: string, title?: string, stepId?: string): Promise<EvidenceSession> =>
+    ipcRenderer.invoke('evidence:capture', id, sourceId, title, stepId),
   evidenceAddImage: (id: string, dataUrl: string, title?: string): Promise<EvidenceSession> =>
     ipcRenderer.invoke('evidence:add-image', id, dataUrl, title),
   evidenceSetStepImage: (id: string, stepId: string, dataUrl: string): Promise<EvidenceSession> =>
@@ -53,6 +57,7 @@ export const evidenceApi = {
     ipcRenderer.invoke('evidence:update-step', id, stepId, patch),
   evidenceDeleteStep: (id: string, stepId: string): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:delete-step', id, stepId),
   evidenceAddCaseSteps: (id: string, steps: EvidenceCaseStep[]): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:add-case-steps', id, steps),
+  evidenceResendZephyrPrints: (id: string, confirmed: boolean): Promise<ZephyrPublishResult> => ipcRenderer.invoke('evidence:resend-zephyr-prints', id, confirmed),
   evidencePublishZephyr: (id: string, input: { cycleKey: string; caseKey: string; confirmed: boolean; attachPrints?: boolean }): Promise<ZephyrPublishResult> => ipcRenderer.invoke('evidence:publish-zephyr', id, input),
   evidenceFetchZephyrCycle: (key: string): Promise<ZephyrCycleImport> => ipcRenderer.invoke('evidence:fetch-zephyr-cycle', key),
   evidenceFetchZephyrIssueCases: (issueKey: string): Promise<ZephyrIssueCases> => ipcRenderer.invoke('evidence:fetch-zephyr-issue-cases', issueKey),
@@ -95,7 +100,7 @@ export const evidenceApi = {
   evidenceRecordClicksStop: (): Promise<boolean> => ipcRenderer.invoke('evidence:record-clicks-stop'),
   evidenceSetActions: (id: string, stepId: string, actions: EvidenceAction[]): Promise<EvidenceSession> =>
     ipcRenderer.invoke('evidence:set-actions', id, stepId, actions),
-  evidenceReplay: (id: string, options?: Partial<EvidenceReplayOptions>): Promise<EvidenceSession> => ipcRenderer.invoke('evidence:replay', id, options),
+  evidenceReplay: (id: string, options?: Partial<EvidenceReplayOptions>): Promise<EvidenceReplayResult> => ipcRenderer.invoke('evidence:replay', id, options),
   onEvidenceAutoStep: (callback: (session: EvidenceSession | null) => void): (() => void) => {
     const listener = (_: unknown, session: EvidenceSession | null) => callback(session);
     ipcRenderer.on(EVIDENCE_AUTO_EVENT, listener);
@@ -111,8 +116,8 @@ export const evidenceApi = {
     ipcRenderer.on(EVIDENCE_REPLAY_EVENT, listener);
     return () => ipcRenderer.removeListener(EVIDENCE_REPLAY_EVENT, listener);
   },
-  onEvidenceHotkey: (callback: (session: EvidenceSession) => void): (() => void) => {
-    const listener = (_: unknown, session: EvidenceSession) => callback(session);
+  onEvidenceHotkey: (callback: (result: EvidenceHotkeyResult) => void): (() => void) => {
+    const listener = (_: unknown, result: EvidenceHotkeyResult) => callback(result);
     ipcRenderer.on(EVIDENCE_HOTKEY_EVENT, listener);
     return () => ipcRenderer.removeListener(EVIDENCE_HOTKEY_EVENT, listener);
   },

@@ -198,7 +198,7 @@ export function generateQualityMarkdownReport(options: {
   for (const item of items) {
     const statusText = statusIcons[item.status] || item.status;
     const catText = categoryLabels[item.category] || item.category;
-    const notesText = (item.notes || '-').replace(/\|/g, '-');
+    const notesText = (item.notes || '-').replace(/\|/g, '-').replace(/\r?\n/g, '; ');
     const tester = item.testerName || '-';
     lines.push(`| ${item.title} | ${item.targetName} | ${catText} | ${statusText} | ${tester} | ${notesText} |`);
   }

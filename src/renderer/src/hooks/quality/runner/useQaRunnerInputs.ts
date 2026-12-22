@@ -1,17 +1,17 @@
+import type React from 'react';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import type { AppSettings, QaRegressionTemplate } from '../../../../../shared/types';
 import { api } from '../../../services/apiBridge';
 import { showToast } from '../../../components/ToastHost';
-import { autoExtractVariablesFromJson } from '../../../utils/qaRegressionRendererUtils';
 import { exportTemplateAsJsonFile } from '../../../utils/qaTemplateExportUtils';
-import { buildDefaultVariables, pickDefaultConnectionId } from '../../../utils/qaRunnerUtils';
+import { mergeVariableEdits, pickDefaultConnectionId, resolveRunnerVariables, variablesFromPayload, type VariableEdits } from '../../../utils/qaRunnerUtils';
 
-export function useQaRunnerInputs(settings: AppSettings | null) {
+export function useQaRunnerInputs(settings: AppSettings | null, templatesVersion = 0) {
   const [templates, setTemplates] = useState<QaRegressionTemplate[]>([]);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
   const [selectedConnectionId, setSelectedConnectionId] = useState<string>('');
   const [rawJson, setRawJson] = useState<string>('');
-  const [variables, setVariables] = useState<Record<string, string>>({});
+  const [edits, setEdits] = useState<VariableEdits>({});
 
   const dbConnections = useMemo(() => {
     return settings?.databaseConnections || [];
@@ -26,18 +26,17 @@ export function useQaRunnerInputs(settings: AppSettings | null) {
       if (api?.qaListTemplates) {
         const list = await api.qaListTemplates();
         setTemplates(list);
-        if (list.length > 0 && !selectedTemplateId) {
-          setSelectedTemplateId(list[0].id);
-        }
+        // Mantém o escolhido; se ele foi excluído, cai no primeiro
+        setSelectedTemplateId((prev) => (list.some((t) => t.id === prev) ? prev : list[0]?.id ?? ''));
       }
     } catch (err: any) {
       console.warn('Falha ao listar templates de regressivo:', err);
     }
-  }, [selectedTemplateId]);
+  }, []);
 
   useEffect(() => {
     loadTemplates();
-  }, [loadTemplates]);
+  }, [loadTemplates, templatesVersion]);
 
   const selectedTemplate = useMemo(() => {
     return templates.find((t) => t.id === selectedTemplateId) || null;
@@ -50,25 +49,36 @@ export function useQaRunnerInputs(settings: AppSettings | null) {
     }
   }, [oracleConnections, dbConnections, selectedConnectionId]);
 
+  // Trocar de cenário mantém o payload colado e os binds digitados; só o exemplo de outro template é trocado
   useEffect(() => {
-    if (selectedTemplate) {
-      setVariables(buildDefaultVariables(selectedTemplate));
+    if (!selectedTemplate) return;
+    setRawJson((prev) => (!prev.trim() || templates.some((t) => t.sampleJson === prev) ? selectedTemplate.sampleJson ?? '' : prev));
+  }, [selectedTemplate, templates]);
 
-      if (selectedTemplate.sampleJson) {
-        setRawJson((prev) => prev || selectedTemplate.sampleJson || '');
-      }
-    }
-  }, [selectedTemplate]);
+  const variables = useMemo(() => resolveRunnerVariables(selectedTemplate, rawJson, edits), [selectedTemplate, rawJson, edits]);
+
+  const setVariables = useCallback<React.Dispatch<React.SetStateAction<Record<string, string>>>>(
+    (action) => {
+      const next = typeof action === 'function' ? action(variables) : action;
+      setEdits((prev) => mergeVariableEdits(prev, variables, next));
+    },
+    [variables]
+  );
+
+  /** O valor do payload volta a valer nos binds que ele traz, mesmo nos que foram digitados. Devolve quantos são. */
+  const applyPayloadValues = (json: string): number => {
+    const keys = Object.keys(variablesFromPayload(json));
+    setEdits((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !keys.includes(key))));
+    return keys.length;
+  };
 
   const handleAutoExtractVariables = () => {
     if (!rawJson.trim()) {
       showToast('Cole primeiro o payload JSON da API ou PDV.', 'info');
       return;
     }
-    const detected = autoExtractVariablesFromJson(rawJson);
-    const keysCount = Object.keys(detected).length;
+    const keysCount = applyPayloadValues(rawJson);
     if (keysCount > 0) {
-      setVariables((prev) => ({ ...prev, ...detected }));
       showToast(`${keysCount} variáveis mapeadas automaticamente do JSON!`, 'success');
     } else {
       showToast('Nenhum parâmetro conhecido foi encontrado no JSON informado.', 'info');
@@ -78,8 +88,7 @@ export function useQaRunnerInputs(settings: AppSettings | null) {
   const handleLoadSampleJson = () => {
     if (selectedTemplate?.sampleJson) {
       setRawJson(selectedTemplate.sampleJson);
-      const detected = autoExtractVariablesFromJson(selectedTemplate.sampleJson);
-      setVariables((prev) => ({ ...prev, ...detected }));
+      applyPayloadValues(selectedTemplate.sampleJson);
       showToast('Payload JSON de exemplo carregado!', 'success');
     } else {
       showToast('Este template não possui JSON de exemplo configurado.', 'info');
@@ -88,10 +97,8 @@ export function useQaRunnerInputs(settings: AppSettings | null) {
 
   const handleSelectIncomingPayload = (json: string) => {
     setRawJson(json);
-    const detected = autoExtractVariablesFromJson(json);
-    const keysCount = Object.keys(detected).length;
+    const keysCount = applyPayloadValues(json);
     if (keysCount > 0) {
-      setVariables((prev) => ({ ...prev, ...detected }));
       showToast(`${keysCount} variáveis mapeadas automaticamente do JSON!`, 'success');
     }
   };
@@ -117,6 +124,7 @@ export function useQaRunnerInputs(settings: AppSettings | null) {
     setRawJson,
     variables,
     setVariables,
+    removedVariables: Object.keys(edits).filter((key) => edits[key] === null),
     handleAutoExtractVariables,
     handleLoadSampleJson,
     handleSelectIncomingPayload,

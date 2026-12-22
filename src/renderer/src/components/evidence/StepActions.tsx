@@ -49,7 +49,7 @@ export const StepActions: React.FC<{ actions: EvidenceAction[] | undefined; onCh
               <button type="button" title="Mover para frente" className="px-0.5 text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => move(i, 1)}>
                 ›
               </button>
-              <button type="button" title="Remover ação" className="p-0.5 text-muted-foreground hover:text-red-600 cursor-pointer" onClick={() => onChange(actions.filter((x) => x.id !== a.id))}>
+              <button type="button" title="Remover ação" className="p-0.5 text-muted-foreground hover:text-danger cursor-pointer" onClick={() => onChange(actions.filter((x) => x.id !== a.id))}>
                 <X className="w-3 h-3" />
               </button>
             </span>

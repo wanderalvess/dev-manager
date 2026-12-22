@@ -15,22 +15,26 @@ import { QaRunnerSqlModal, QaRunnerRowsModal } from './runner/QaRunnerInspectMod
 
 interface QaRegressionRunnerProps {
   settings: AppSettings | null;
+  /** Muda ao voltar de "Gerenciar Templates": a lista é relida. */
+  templatesVersion?: number;
   onNavigate?: (tab: string) => void;
   onOpenTemplatesManager?: () => void;
 }
 
 export const QaRegressionRunner: React.FC<QaRegressionRunnerProps> = ({
   settings,
+  templatesVersion = 0,
   onNavigate,
   onOpenTemplatesManager
 }) => {
-  const inputs = useQaRunnerInputs(settings);
+  const inputs = useQaRunnerInputs(settings, templatesVersion);
   const { selectedTemplate, selectedConnectionId, variables } = inputs;
   const exec = useQaRunnerExecution({
     selectedTemplate,
     selectedConnectionId,
     rawJson: inputs.rawJson,
-    variables
+    variables,
+    removedVariables: inputs.removedVariables
   });
   const { executionResult, isRunning } = exec;
 
@@ -90,6 +94,7 @@ export const QaRegressionRunner: React.FC<QaRegressionRunnerProps> = ({
             <div className="flex-1 flex flex-col overflow-hidden">
               <QaRunnerResultHeader
                 result={executionResult}
+                outdated={exec.isResultOutdated}
                 issueKey={exec.issueKey}
                 onChangeIssueKey={exec.setIssueKey}
                 copiedKey={exec.copiedKey}

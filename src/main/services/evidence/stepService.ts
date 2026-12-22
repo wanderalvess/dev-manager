@@ -21,7 +21,7 @@ export class EvidenceStepService {
     private readonly deps: EvidenceServiceDeps
   ) {}
 
-  addStep(id: string, png: Buffer | null, title?: string, extra?: { actions?: EvidenceAction[]; marker?: EvidenceMarker; expected?: string }): EvidenceSession {
+  addStep(id: string, png: Buffer | null, title?: string, extra?: { actions?: EvidenceAction[]; marker?: EvidenceMarker; expected?: string; testData?: string; zephyrIndex?: number }): EvidenceSession {
     const session = this.sessions.get(id);
     const n = session.steps.length + 1;
     let screenshot: string | undefined;
@@ -35,6 +35,8 @@ export class EvidenceStepService {
       result: 'pending',
       screenshot,
       expected: text(extra?.expected, 10000),
+      testData: text(extra?.testData, 10000),
+      zephyrIndex: extra?.zephyrIndex,
       actions: extra?.actions?.length ? sanitizeActions(extra.actions, () => crypto.randomUUID()) : undefined,
       marker: validMarker(extra?.marker),
       createdAt: (this.deps.now?.() ?? new Date()).toISOString()

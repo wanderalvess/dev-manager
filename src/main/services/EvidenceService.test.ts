@@ -70,6 +70,20 @@ describe('EvidenceService', () => {
     expect(fixed.steps[0].result).toBe('passed');
   });
 
+  it('editar a prova não desfaz o Reprovado marcado pelo QA', () => {
+    const svc = make();
+    const s = svc.createSession({ task: 'WT-5', kind: 'qa' });
+    const stepId = svc.addStep(s.id, null, 'Tela').steps[0].id;
+    const ok = svc.addBlock(s.id, stepId, { kind: 'api', phase: 'single', meta: '200 OK', checks: 'status 200' });
+    expect(ok.steps[0].result).toBe('passed');
+    const blockId = ok.steps[0].blocks![0].id;
+
+    svc.updateStep(s.id, stepId, { result: 'failed' });
+    expect(svc.updateBlock(s.id, stepId, blockId, { title: 'Consulta' }).steps[0].result).toBe('failed');
+    expect(svc.addBlock(s.id, stepId, { kind: 'text', phase: 'single', response: 'nota' }).steps[0].result).toBe('failed');
+    expect(svc.addBlock(s.id, stepId, { kind: 'api', phase: 'single', meta: '200 OK', checks: 'status 200' }).steps[0].result).toBe('failed');
+  });
+
   it('guarda ações e marcador do passo e cria sessão de reexecução vazia', () => {
     const svc = make();
     const s = svc.createSession({ task: 'WT-3', title: 'Fluxo', kind: 'qa', environment: 'hml' });
@@ -331,7 +345,24 @@ describe('EvidenceService', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
-  it('comentário recusado depois do anexo: avisa que o anexo já foi e que repetir duplica', async () => {
+  it('tentar de novo não anexa outra vez o que já subiu, e o comentário cita o anexo', async () => {
+    const svc = make();
+    const s = svc.createSession({ task: 'WT-1', kind: 'qa' });
+    svc.saveVideo(s.id, Buffer.from('abc'));
+    // O PDF sobe e a rede cai no vídeo
+    fetchImpl.mockResolvedValueOnce({ ok: true, status: 200 }).mockRejectedValueOnce(new TypeError('fetch failed'));
+    const r = await svc.publishToJira(s.id, 'WT-1', { includeVideos: true });
+    expect(r).toMatchObject({ success: false, failedStep: 'attach', attached: ['relatorio_WT-1.pdf'] });
+    expect(r.error).toContain('Já foram enviados: relatorio_WT-1.pdf');
+    expect(svc.previewJiraPublication(s.id, false, false).comment).toContain('relatorio_WT-1.pdf');
+
+    fetchImpl.mockClear();
+    const again = await svc.publishToJira(s.id, 'WT-1', { includeVideos: true });
+    expect(again).toMatchObject({ success: true, attached: ['relatorio_WT-1.pdf', 'video-01.webm'] });
+    expect(fetchImpl.mock.calls.map((c) => String(c[0]).split('/').pop())).toEqual(['attachments', 'comment']);
+  });
+
+  it('comentário recusado depois do anexo: avisa que o anexo já foi e que não vai de novo', async () => {
     fetchImpl.mockResolvedValueOnce({ ok: true, status: 200 }).mockResolvedValueOnce(jiraError(403, { errorMessages: ['No permission'] }));
     const svc = make();
     const s = svc.createSession({ task: 'WT-1', kind: 'qa' });
@@ -340,6 +371,7 @@ describe('EvidenceService', () => {
     expect(r.error).toContain('comentário');
     expect(r.error).toContain('Adicionar comentários');
     expect(r.error).toContain('já foram enviados (relatorio_WT-1.pdf)');
+    expect(r.error).toContain('só o que faltou');
   });
 
   it('Jira recusa o cliente (XSRF): tenta outro User-Agent e segue com ele no comentário', async () => {

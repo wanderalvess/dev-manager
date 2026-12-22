@@ -6,7 +6,7 @@ import { BLOCK_KIND_LABEL, PHASE_LABEL, RESULT_LABEL, type EvidenceStep } from '
 const INPUT =
   'h-9 px-3 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full';
 const TEXTAREA =
-  'px-3 py-1.5 border border-input rounded-[10px] bg-card text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full resize-y';
+  'px-3 py-1.5 border border-input rounded-[10px] bg-card text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full resize-y field-sizing-content min-h-14 max-h-96';
 
 export interface ReportStepRowProps {
   override: EvidenceReportStepOverride;

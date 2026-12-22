@@ -78,18 +78,30 @@ export const toggleLinkedId = (current: string[] | undefined, id: string, checke
   return checked ? [...list, id] : list.filter((item) => item !== id);
 };
 
+const STATUS_LABEL: Record<TestExecutionResult['status'], string> = {
+  passed: 'APROVADO',
+  failed: 'FALHOU',
+  aborted: 'INTERROMPIDO',
+  no_tests: 'NENHUM TESTE EXECUTADO'
+};
+
+export const getExecutionStatusLabel = (status: TestExecutionResult['status']): string => STATUS_LABEL[status] ?? String(status).toUpperCase();
+
 export const formatDurationSeconds = (durationMs: number): string => `${(durationMs / 1000).toFixed(1)}s`;
 
 /** Mensagem de toast ao término de uma execução. */
 export const getExecutionToast = (
   runnerName: string,
-  result: Pick<TestExecutionResult, 'status' | 'passedCount' | 'failedCount'>
+  result: Pick<TestExecutionResult, 'status' | 'passedCount' | 'failedCount' | 'summaryMessage'>
 ): { message: string; kind: 'success' | 'info' | 'error' } => {
   if (result.status === 'passed') {
     return {
-      message: `Runner "${runnerName}" finalizado com sucesso! (${result.passedCount} testes passaram)`,
+      message: `Runner "${runnerName}" finalizado com sucesso!${result.passedCount > 0 ? ` (${result.passedCount} testes passaram)` : ''}`,
       kind: 'success'
     };
+  }
+  if (result.status === 'no_tests') {
+    return { message: `Runner "${runnerName}": ${result.summaryMessage ?? 'nenhum teste foi executado.'}`, kind: 'error' };
   }
   if (result.status === 'aborted') {
     return { message: `Execução de "${runnerName}" abortada pelo usuário.`, kind: 'info' };

@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import type { QaExecutionResult, QaRegressionTemplate } from '../../../../../shared/types';
 import { api } from '../../../services/apiBridge';
+import type { QaOutcome } from '../../../../../shared/qaRegressionOutcome';
 import { showToast } from '../../../components/ToastHost';
 import { useCopyToClipboard } from '../../useCopyToClipboard';
 import {
@@ -15,19 +16,24 @@ interface RunnerExecutionInputs {
   selectedConnectionId: string;
   rawJson: string;
   variables: Record<string, string>;
+  /** Binds que o QA removeu: vão nulos, para o exemplo do template não voltar no lugar. */
+  removedVariables: string[];
 }
 
 export function useQaRunnerExecution({
   selectedTemplate,
   selectedConnectionId,
   rawJson,
-  variables
+  variables,
+  removedVariables
 }: RunnerExecutionInputs) {
+  const inputsKey = JSON.stringify([selectedTemplate?.id, selectedConnectionId, rawJson, variables, removedVariables]);
+  const [executedKey, setExecutedKey] = useState<string>('');
   const [issueKey, setIssueKey] = useState<string>('');
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [executionResult, setExecutionResult] = useState<QaExecutionResult | null>(null);
   const [expandedSteps, setExpandedSteps] = useState<Set<string>>(new Set());
-  const [resultFilter, setResultFilter] = useState<'all' | 'failed' | 'passed'>('all');
+  const [resultFilter, setResultFilter] = useState<'all' | QaOutcome>('all');
   const [resultSearch, setResultSearch] = useState<string>('');
 
   const { copy, copiedKey } = useCopyToClipboard(2000);
@@ -44,6 +50,7 @@ export function useQaRunnerExecution({
 
     setIsRunning(true);
     setExecutionResult(null);
+    setExecutedKey(inputsKey);
 
     try {
       if (api?.qaExecuteSuite) {
@@ -51,7 +58,7 @@ export function useQaRunnerExecution({
           templateId: selectedTemplate.id,
           connectionId: selectedConnectionId,
           rawJson: rawJson.trim() ? rawJson : undefined,
-          variables
+          variables: { ...variables, ...Object.fromEntries(removedVariables.map((key) => [key, ''])) }
         });
 
         setExecutionResult(result);
@@ -115,6 +122,8 @@ export function useQaRunnerExecution({
     setIssueKey,
     isRunning,
     executionResult,
+    /** Cenário, banco, payload ou binds mudaram depois da execução mostrada. */
+    isResultOutdated: executionResult !== null && executedKey !== inputsKey,
     expandedSteps,
     resultFilter,
     setResultFilter,

@@ -16,9 +16,17 @@ import { splitCommandLine } from '../utils/commandLineUtils';
 
 const MAX_TEST_HISTORY_ENTRIES = 100;
 
+export type TestRunOwner = 'runner' | 'taut';
+
+interface TestRun {
+  name: string;
+  child: ChildProcess | null;
+  aborted: boolean;
+}
+
 export class TestRunnerService {
-  private activeChildProcess: ChildProcess | null = null;
-  private isAborted = false;
+  /** Uma execução por origem: interromper os testes automatizados não derruba o Cypress do TAUT, e vice-versa. */
+  private readonly active = new Map<TestRunOwner, TestRun>();
 
   constructor(
     private configService: ConfigService,
@@ -132,12 +140,14 @@ export class TestRunnerService {
   /**
    * Cancela a execução ativa do processo de testes.
    */
-  public abortExecution(): boolean {
-    this.isAborted = true;
-    if (this.activeChildProcess && this.activeChildProcess.pid) {
+  public abortExecution(owner: TestRunOwner = 'runner'): boolean {
+    const run = this.active.get(owner);
+    if (!run) return false;
+    run.aborted = true;
+    if (run.child?.pid) {
       try {
-        killProcessTree(this.activeChildProcess.pid);
-        this.activeChildProcess = null;
+        killProcessTree(run.child.pid);
+        run.child = null;
         return true;
       } catch {
         return false;
@@ -180,9 +190,11 @@ export class TestRunnerService {
    */
   public async executeRunner(
     target: string | TestRunnerConfig,
-    onChunk: (chunk: string) => void = () => {}
+    onChunk: (chunk: string) => void = () => {},
+    owner: TestRunOwner = 'runner'
   ): Promise<TestExecutionResult> {
-    this.isAborted = false;
+    const current = this.active.get(owner);
+    if (current) throw new Error(`Já existe uma execução em andamento: "${current.name}". Espere terminar ou interrompa antes de rodar outra.`);
     const runner: TestRunnerConfig = typeof target === 'string'
       ? this.getRunners().find((r) => r.id === target) || {
           id: target,
@@ -191,6 +203,16 @@ export class TestRunnerService {
         }
       : target;
 
+    const run: TestRun = { name: runner.name, child: null, aborted: false };
+    this.active.set(owner, run);
+    try {
+      return await this.runTests(runner, onChunk, run);
+    } finally {
+      this.active.delete(owner);
+    }
+  }
+
+  private async runTests(runner: TestRunnerConfig, onChunk: (chunk: string) => void, run: TestRun): Promise<TestExecutionResult> {
     const startTime = Date.now();
     const executionId = `exec-${Date.now()}`;
     const timeoutMs = (runner.timeoutSeconds || 300) * 1000;
@@ -298,6 +320,11 @@ export class TestRunnerService {
 
     onChunk(`> Executando: ${command} ${args.join(' ')}\r\n\r\n`);
 
+    const onSpawn = (child: ChildProcess) => {
+      run.child = child;
+      // Interrompido enquanto o processo ainda subia
+      if (run.aborted && child.pid) killProcessTree(child.pid);
+    };
     try {
       const processResult = isWin
         ? await runCapturedProcess(
@@ -306,30 +333,22 @@ export class TestRunnerService {
             { cwd: workingDir, env: childEnv },
             chunkCollector,
             timeoutMs,
-            (child) => {
-              this.activeChildProcess = child;
-            }
-          ).finally(() => {
-            this.activeChildProcess = null;
-          })
+            onSpawn
+          )
         : await runCapturedProcess(
             command,
             args,
             { cwd: workingDir, env: childEnv },
             chunkCollector,
             timeoutMs,
-            (child) => {
-              this.activeChildProcess = child;
-            }
-          ).finally(() => {
-            this.activeChildProcess = null;
-          });
+            onSpawn
+          );
 
       const durationMs = Date.now() - startTime;
-      const wasAborted = this.isAborted;
+      const wasAborted = run.aborted;
       const parsed = parseTestOutput(runner.type, accumulatedOutput, processResult.code);
 
-      const finalStatus: 'passed' | 'failed' | 'aborted' = wasAborted
+      const finalStatus: TestExecutionResult['status'] = wasAborted
         ? 'aborted'
         : parsed.status;
 
@@ -338,6 +357,8 @@ export class TestRunnerService {
         onChunk(`✅ EXECUÇÃO FINALIZADA COM SUCESSO!\r\n`);
       } else if (finalStatus === 'aborted') {
         onChunk(`⏹ EXECUÇÃO INTERROMPIDA PELO USUÁRIO.\r\n`);
+      } else if (finalStatus === 'no_tests') {
+        onChunk(`⚠ NENHUM TESTE EXECUTADO. ${parsed.summaryMessage}\r\n`);
       } else {
         onChunk(`❌ EXECUÇÃO FINALIZADA COM FALHAS (Código ${processResult.code}).\r\n`);
       }
@@ -368,7 +389,7 @@ export class TestRunnerService {
     } catch (err: any) {
       const errMsg = `[ERRO FATAL] Falha ao disparar processo de teste: ${err?.message || err}\r\n`;
       onChunk(errMsg);
-      return this.createAndSaveFailedResult(runner, executionId, startTime, 1, accumulatedOutput + errMsg, err?.message);
+      return this.createAndSaveFailedResult(runner, executionId, startTime, 1, accumulatedOutput + errMsg, err?.message, run.aborted);
     }
   }
 
@@ -378,14 +399,15 @@ export class TestRunnerService {
     startTime: number,
     exitCode: number,
     output: string,
-    message?: string
+    message?: string,
+    aborted = false
   ): TestExecutionResult {
     const res: TestExecutionResult = {
       id,
       runnerId: runner.id,
       runnerName: runner.name,
       type: runner.type,
-      status: this.isAborted ? 'aborted' : 'failed',
+      status: aborted ? 'aborted' : 'failed',
       exitCode,
       totalTests: 1,
       passedCount: 0,

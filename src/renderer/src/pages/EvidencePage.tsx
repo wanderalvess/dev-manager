@@ -20,6 +20,7 @@ import { SessionDetails } from '../components/evidence/SessionDetails';
 import { StepCard } from '../components/evidence/StepCard';
 import { AFTER_CAPTURE_OPTIONS, type AfterCaptureMode } from '../utils/evidenceAfterCapture';
 import { QualityPageShell } from '../components/quality/page/QualityPageShell';
+import { requestConfirm } from '../components/ui/confirmService';
 import { useEvidence } from '../hooks/evidence/useEvidence';
 import { VideoRecordingControls } from '../components/evidence/VideoRecordingControls';
 
@@ -34,7 +35,7 @@ const BTN_SM =
 const BTN_PRIMARY =
   'h-10 px-4 rounded-[10px] bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 const INPUT = 'h-10 px-3 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full';
-const TEXTAREA = 'px-3 py-2 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full resize-y';
+const TEXTAREA = 'px-3 py-2 border border-input rounded-[10px] bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full resize-y field-sizing-content min-h-14 max-h-96';
 const CARD = 'border border-border rounded-[14px] bg-card p-4 shadow-xs';
 const LABEL = 'text-xs font-medium text-muted-foreground';
 /** Última requisição de API da sessão, para o próximo passo já vir preenchido. */
@@ -51,9 +52,9 @@ function lastApiSuggestion(session: EvidenceSession): ApiSuggestion | undefined 
 
 const RESULT_STYLE: Record<EvidenceResult, string> = {
   pending: 'bg-muted text-muted-foreground',
-  passed: 'bg-green-600 text-white',
-  failed: 'bg-red-600 text-white',
-  blocked: 'bg-amber-600 text-white'
+  passed: 'bg-success/15 text-success',
+  failed: 'bg-danger/15 text-danger',
+  blocked: 'bg-warning/15 text-warning'
 };
 
 const NewSessionForm: React.FC<{
@@ -85,6 +86,8 @@ const NewSessionForm: React.FC<{
   // Casos do Zephyr vinculados à issue do Jira digitada: o QA marca quais executar, um por evidência.
   const issueCases = useZephyrIssueCases(fetchIssueCases);
   const zephyrKind = zephyrKeyKind(task);
+  // Chave do Zephyr ainda não buscada: criar agora faria uma evidência sem os passos. Se o caso falhou na busca, dá para seguir sem eles.
+  const zephyrPending = zephyrKind === 'cycle' ? !cycle : !!zephyrKind && !jiraInfo;
 
   const errorText = (err: unknown) => (err instanceof Error ? err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '') : String(err));
 
@@ -128,8 +131,14 @@ const NewSessionForm: React.FC<{
     const key = guessJiraKey(task);
     if (!key || looking) return;
     setLooking(true);
-    const res = await lookupIssue(key);
-    setLooking(false);
+    let res: EvidenceJiraIssue;
+    try {
+      res = await lookupIssue(key);
+    } catch (err) {
+      return setJiraInfo({ kind: 'error', text: errorText(err) });
+    } finally {
+      setLooking(false);
+    }
     if (!res.success) return setJiraInfo({ kind: 'error', text: res.error ?? 'Falha ao consultar o Jira.' });
     setTask(res.issueKey ?? key);
     if (res.summary && !title.trim()) setTitle(res.summary);
@@ -190,7 +199,7 @@ const NewSessionForm: React.FC<{
           {looking ? 'Buscando…' : 'Buscar'}
         </button>
         </div>
-        {jiraInfo && <p className={`text-xs ${jiraInfo.kind === 'error' ? 'text-red-600' : 'text-muted-foreground'}`}>{jiraInfo.text}</p>}
+        {jiraInfo && <p className={`text-xs ${jiraInfo.kind === 'error' ? 'text-danger' : 'text-muted-foreground'}`}>{jiraInfo.text}</p>}
         {issueCases.note && <p className="text-xs text-muted-foreground">{issueCases.note}</p>}
         {issueCases.found && !cycle && (
           <ZephyrIssueCases found={issueCases.found} selected={issueCases.selected} busy={busy} onChange={issueCases.setSelected} onCreate={() => void submitIssueCases()} />
@@ -251,8 +260,8 @@ const NewSessionForm: React.FC<{
       </div>
         </>
       )}
-      <button type="button" className={`${BTN_PRIMARY} w-full`} disabled={busy || (cycle !== null && cycleSelected.length === 0)} onClick={() => void submit()}>
-        {cycle ? `Criar ${cycleSelected.length} ${cycleSelected.length === 1 ? 'evidência' : 'evidências'} do ciclo` : 'Iniciar evidência'}
+      <button type="button" className={`${BTN_PRIMARY} w-full`} disabled={busy || looking || zephyrPending || (cycle !== null && cycleSelected.length === 0)} title={zephyrPending && !looking ? 'Use "Buscar" para trazer os passos do Zephyr antes' : undefined} onClick={() => void submit()}>
+        {looking ? 'Buscando…' : cycle ? `Criar ${cycleSelected.length} ${cycleSelected.length === 1 ? 'evidência' : 'evidências'} do ciclo` : 'Iniciar evidência'}
       </button>
     </div>
   );
@@ -407,8 +416,8 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     type="button"
                     title="Excluir evidência"
                     aria-label={`Excluir a evidência ${s.title}`}
-                    className="p-1 rounded-[8px] text-muted-foreground hover:text-red-600 hover:bg-muted cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={() => window.confirm(`Excluir "${s.title}" e todos os arquivos?`) && void ev.remove(s.id)}
+                    className="p-1 rounded-[8px] text-muted-foreground hover:text-danger hover:bg-muted cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => void requestConfirm({ title: 'Excluir evidência?', message: `"${s.title}" e todos os arquivos dela serão apagados.`, confirmLabel: 'Excluir', tone: 'danger' }).then((ok) => (ok ? ev.remove(s.id) : undefined))}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -421,7 +430,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
 
         <div className={`space-y-4 min-w-0 ${session ? '' : `lg:col-span-2 order-first ${ev.message ? '' : 'hidden'}`}`}>
           {ev.message && (
-            <div className={`text-[13px] rounded-[10px] px-3 py-2.5 border bg-card ${ev.message.kind === 'error' ? 'border-red-500/50 text-red-600' : 'border-border text-foreground'}`}>
+            <div role="status" className={`sticky top-0 z-10 text-[13px] rounded-[10px] px-3 py-2.5 border bg-card ${ev.message.kind === 'error' ? 'border-danger/50 text-danger' : 'border-border text-foreground'}`}>
               {ev.message.text}
             </div>
           )}
@@ -452,7 +461,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     </p>
                   </div>
                   {qa && <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${RESULT_STYLE[summary.verdict]}`}>{RESULT_LABEL[summary.verdict]}</span>}
-                  <button type="button" className={BTN} title="Fecha esta evidência e volta para a lista" onClick={ev.close}>
+                  <button type="button" className={BTN} disabled={ev.video.recording || ev.recordingClicks} title={ev.video.recording || ev.recordingClicks ? 'Pare a gravação antes de voltar' : 'Fecha esta evidência e volta para a lista'} onClick={ev.close}>
                     <ArrowLeft className="w-3.5 h-3.5" /> Voltar à lista
                   </button>
                 </div>
@@ -463,7 +472,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   {/* Linha principal: o que capturar, como chamar o passo e o botão que importa. */}
                   <div className="flex flex-wrap items-center gap-2">
                     {selectedSource && <img src={selectedSource.thumbnail} alt="" title="Pré-visualização do que será capturado" className="h-10 w-[71px] rounded-[8px] border border-border object-cover shrink-0" />}
-                    <select aria-label="Capturar de" className={`${INPUT} w-[300px]`} value={ev.sourceId} onChange={(e) => ev.setSourceId(e.target.value)} onFocus={() => void ev.refreshSources()}>
+                    <select aria-label="Capturar de" className={`${INPUT} !w-[300px]`} value={ev.sourceId} onChange={(e) => ev.setSourceId(e.target.value)} onFocus={() => void ev.refreshSources()}>
                       {ev.sources.map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.isScreen ? '' : 'Janela: '}
@@ -519,7 +528,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                       </button>
                     )}
                     <div className="ml-auto flex items-center gap-2">
-                      <label className="text-xs text-muted-foreground" htmlFor="evidence-after-capture" title="O que o Hub abre ou sugere logo depois de um print ou vídeo: prova por API, por banco, pelos dois ou só a mídia">
+                      <label className="text-xs text-muted-foreground whitespace-nowrap" htmlFor="evidence-after-capture" title="O que o Hub abre ou sugere logo depois de um print ou vídeo: prova por API, por banco, pelos dois ou só a mídia">
                         Provar também com
                       </label>
                       <select id="evidence-after-capture" className={`${INPUT} !h-8 !text-xs w-[260px]`} title={AFTER_CAPTURE_OPTIONS.find((o) => o.value === afterCapture)?.hint} value={afterCapture} onChange={(e) => changeAfterCapture(e.target.value as AfterCaptureMode)}>
@@ -534,7 +543,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
 
                   <VideoRecordingControls video={ev.video} hasSource={Boolean(ev.sourceId)} busy={ev.busy} />
 
-                  {ev.recordingClicks && <p className="text-xs text-red-600 font-medium">● Registrando cliques… (cliques no Hub não contam)</p>}
+                  {ev.recordingClicks && <p className="text-xs text-danger font-medium">● Registrando cliques… (cliques no Hub não contam)</p>}
                 </div>
               </div>
 
@@ -547,7 +556,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     Executando passo {ev.replayProgress.done}/{ev.replayProgress.total}…
                   </span>
                 )}
-                {ev.replayProgress?.error && <span className="text-xs text-red-600">{ev.replayProgress.error}</span>}
+                {ev.replayProgress?.error && ev.replayProgress.sessionId === session.id && <span className="text-xs text-danger">{ev.replayProgress.error}</span>}
                 <button
                   type="button"
                   className={BTN}
@@ -558,9 +567,12 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                       : 'Repete os cliques e digitações do roteiro e tira novos prints em uma nova evidência'
                   }
                   onClick={() =>
-                    window.confirm(
-                      'O Hub vai minimizar e controlar o mouse e o teclado para repetir o roteiro, em uma nova evidência.\n\nNão mexa no computador durante a execução. Para interromper, use Ctrl+Shift+Q.\n\nContinuar?'
-                    ) && void ev.replay()
+                    void requestConfirm({
+                      title: 'Reexecutar o roteiro?',
+                      message: 'O Hub vai minimizar e controlar o mouse e o teclado para repetir o roteiro, em uma nova evidência.\n\nNão mexa no computador durante a execução. Para interromper, use Ctrl+Shift+Q.',
+                      confirmLabel: 'Reexecutar',
+                      tone: 'warning'
+                    }).then((ok) => (ok ? (ev.replay() ?? undefined) : undefined))
                   }
                 >
                   <Play className="w-3.5 h-3.5" /> Reexecutar roteiro
@@ -595,6 +607,8 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                     qa={session.kind === 'qa'}
                     isFirst={i === 0}
                     isLast={i === session.steps.length - 1}
+                    onCapture={() => void ev.captureStep(step.id)}
+                    onSetImage={(file) => void ev.setStepImage(step.id, file)}
                     onRemoveScreenshot={() => void ev.removeScreenshot(step.id)}
                     onRemoveVideo={() => void ev.removeVideo(step.id)}
                     onSetActions={(next) => void ev.setActions(step.id, next)}
@@ -655,21 +669,20 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   session={session}
                   busy={ev.busy}
                   onClose={() => setPublishingZephyr(false)}
-                  onPublish={async (input) => {
-                    await ev.publishZephyr(input);
-                    setPublishingZephyr(false);
-                  }}
+                  onPublish={ev.publishZephyr}
+                  onResendPrints={ev.resendZephyrPrints}
                 />
               )}
 
               {caseSteps && <CaseStepsModal busy={ev.busy} onClose={() => setCaseSteps(false)} onCreate={async (steps, fromCase) => {
-                    await ev.addCaseSteps(steps);
+                    if (!(await ev.addCaseSteps(steps))) return false;
                     // Objetivo e pré-condição do caso só preenchem o que ainda está vazio: não sobrescreve o que o QA escreveu.
                     const patch = {
                       ...(fromCase?.objective && !session.objective?.trim() ? { objective: fromCase.objective } : {}),
                       ...(fromCase?.precondition && !session.precondition?.trim() ? { precondition: fromCase.precondition } : {})
                     };
                     if (Object.keys(patch).length) await ev.updateSession(patch);
+                    return true;
                   }} onFetchZephyr={(key) => ev.fetchZephyrCase(key)} />}
 
               {prDescription && <PrDescriptionModal session={session} onClose={() => setPrDescription(false)} />}

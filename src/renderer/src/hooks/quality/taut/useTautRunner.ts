@@ -53,6 +53,8 @@ export function useTautRunner() {
         setLastExecutionResult(res);
         if (res.status === 'passed') {
           showToast(`Suíte TAUT concluída com sucesso! (${res.passedCount} testes aprovados)`, 'success');
+        } else if (res.status === 'no_tests') {
+          showToast(`${res.summaryMessage ?? 'Nenhum teste foi executado.'} Confira o filtro de tags e o spec.`, 'error');
         } else if (res.status === 'aborted') {
           showToast('Execução do Cypress cancelada.', 'info');
         } else {
@@ -102,6 +104,7 @@ export function useTautRunner() {
     selectedTags,
     customSpecInput,
     setCustomSpecInput,
+    customTagInput,
     setCustomTagInput,
     apiUrlMode,
     setApiUrlMode,

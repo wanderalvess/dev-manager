@@ -16,6 +16,7 @@ import {
   type EvidenceHttpMethod,
   type EvidencePhase
 } from '../../../../shared/evidenceTypes';
+import { requestConfirm } from '../ui/confirmService';
 import type { HttpEnvironment, HttpMethod } from '../../../../shared/httpClientTypes';
 import type { DatabaseConnectionConfig } from '../../../../shared/types';
 
@@ -26,8 +27,8 @@ const BTN_PRIMARY =
 const FIELD = 'px-2.5 border border-input rounded-[10px] bg-card text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring w-full';
 const MONO = `${FIELD} py-2 font-mono resize-y`;
 const PHASE_TAG: Record<EvidencePhase, string> = {
-  before: 'bg-amber-600 text-white',
-  after: 'bg-green-600 text-white',
+  before: 'bg-warning/15 text-warning',
+  after: 'bg-success/15 text-success',
   single: 'bg-muted text-muted-foreground'
 };
 const KIND_ICON: Record<EvidenceBlockKind, React.ElementType> = { api: Globe, sql: Database, text: StickyNote };
@@ -64,7 +65,7 @@ export interface StepBlocksApi {
 /** Selo com o resultado das regras de aprovação da prova. */
 const VerdictBadge: React.FC<{ verdict: EvidenceBlock['verdict'] }> = ({ verdict }) =>
   verdict ? (
-    <div className={`rounded-[8px] p-2 text-xs space-y-0.5 ${verdict.passed ? 'bg-green-600/10 text-green-700' : 'bg-red-600/10 text-red-700'}`}>
+    <div className={`rounded-[8px] p-2 text-xs space-y-0.5 ${verdict.passed ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
       <p className="font-semibold">{verdict.passed ? 'Regras aprovadas' : 'Regras reprovadas'}</p>
       {verdict.results.map((r, i) => (
         <p key={i} className="font-mono">
@@ -162,7 +163,7 @@ const BlockCard: React.FC<{
         {retry && (
           <button
             type="button"
-            className={`${BTN} ${needsRetry ? 'border-red-600/50 text-red-700' : ''}`}
+            className={`${BTN} shrink-0 whitespace-nowrap ${needsRetry ? 'border-danger/50 text-danger' : ''}`}
             disabled={rerunning}
             title={block.kind === 'api' ? 'Chama a API de novo com a requisição abaixo e atualiza esta prova' : 'Roda a consulta de novo e atualiza esta prova'}
             onClick={retry}
@@ -175,22 +176,23 @@ const BlockCard: React.FC<{
             <Repeat className="w-3.5 h-3.5" /> {rerunning ? 'Executando…' : 'Rodar como Depois'}
           </button>
         )}
-        <button type="button" title="Excluir prova" className="p-1.5 rounded-[8px] text-muted-foreground hover:text-red-600 hover:bg-muted cursor-pointer" onClick={() => void api.deleteBlock(block.id)}>
+        <button type="button" title="Excluir prova" className="p-1.5 rounded-[8px] text-muted-foreground hover:text-danger hover:bg-muted cursor-pointer" onClick={() => void requestConfirm({ title: 'Excluir esta prova?', message: 'A requisição, a resposta e as regras saem do passo. Não dá para desfazer.', confirmLabel: 'Excluir prova', tone: 'danger' }).then((ok) => ok && api.deleteBlock(block.id))}>
           <Trash2 className="w-3.5 h-3.5" />
         </button>
       </div>
       {needsRetry && retry && (
-        <p className="rounded-[8px] bg-red-600/10 px-2 py-1.5 text-xs text-red-700">
+        <p className="rounded-[8px] bg-danger/10 px-2 py-1.5 text-xs text-danger">
           {block.meta?.startsWith('Falha') ? 'A chamada não obteve resposta.' : 'Esta prova não passou.'} Ajuste a requisição abaixo, se precisar, e use &quot;{block.kind === 'api' ? 'Repetir chamada' : 'Repetir consulta'}&quot;.
         </p>
       )}
       {block.kind !== 'text' && (
-        <input className={`${FIELD} h-7 text-muted-foreground`} defaultValue={block.meta} placeholder="Resumo (status, tempo, linhas)" onBlur={save('meta', block.meta)} />
+        <input key={`meta-${block.meta ?? ''}`} className={`${FIELD} h-7 text-muted-foreground`} defaultValue={block.meta} placeholder="Resumo (status, tempo, linhas)" onBlur={save('meta', block.meta)} />
       )}
       {block.kind !== 'text' && (
-        <textarea className={MONO} rows={3} placeholder={requestLabel} defaultValue={block.request ?? ''} onBlur={save('request', block.request)} />
+        <textarea key={`request-${block.request ?? ''}`} className={MONO} rows={3} placeholder={requestLabel} defaultValue={block.request ?? ''} onBlur={save('request', block.request)} />
       )}
-      <textarea className={MONO} rows={block.kind === 'text' ? 4 : 5} placeholder={responseLabel} defaultValue={block.response ?? ''} onBlur={save('response', block.response)} />
+      {/* A chave leva o valor: ao repetir a chamada, o campo mostra a resposta nova em vez de manter (e regravar) a antiga. */}
+      <textarea key={`response-${block.response ?? ''}`} className={MONO} rows={block.kind === 'text' ? 4 : 5} placeholder={responseLabel} defaultValue={block.response ?? ''} onBlur={save('response', block.response)} />
       {block.kind !== 'text' && (
         <ChecksField
           kind={block.kind}
@@ -352,7 +354,7 @@ const Composer: React.FC<{ api: StepBlocksApi; onClose: (added?: boolean) => voi
               }}
               onChange={(e) => (e.target.value = '')}
             />
-            {importNote && <p className={`text-xs ${importNote.ok ? 'text-green-700' : 'text-red-600'}`}>{importNote.text}</p>}
+            {importNote && <p className={`text-xs ${importNote.ok ? 'text-success' : 'text-danger'}`}>{importNote.text}</p>}
           </div>
           {environments.length > 0 && (
             <select className={`${FIELD} h-8`} value={environmentId} onChange={(e) => setEnvironmentId(e.target.value)} title="Ambiente do API Studio: resolve {{variáveis}} na URL, cabeçalhos e corpo">
@@ -413,7 +415,7 @@ const Composer: React.FC<{ api: StepBlocksApi; onClose: (added?: boolean) => voi
       {kind === 'text' && <textarea className={MONO} rows={4} placeholder="Log, saída de comando, observação..." value={text} onChange={(e) => setText(e.target.value)} />}
       {kind !== 'text' && <ChecksField kind={kind} value={checks} onChange={setChecks} />}
 
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-danger">{error}</p>}
       <div className="flex flex-wrap items-center gap-2">
         {kind !== 'text' && (
           <button type="button" className={BTN_PRIMARY} disabled={busy || !canRun} onClick={() => void execute()}>
@@ -517,7 +519,7 @@ export const StepBlocks: React.FC<{ blocks: EvidenceBlock[] | undefined; api: St
           </div>
         );
       })}
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-danger">{error}</p>}
       {composing ? (
         <Composer key={composeKey} api={api} initialPhase={hasBefore ? 'after' : 'single'} initialKind={composeKind} suggestion={suggestion} onClose={closeComposer} />
       ) : (

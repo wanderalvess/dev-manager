@@ -27,6 +27,7 @@ export function createEvidenceApi() {
     evidenceFetchZephyrIssueCases: desktopOnly,
     evidenceImportZephyrIssueCases: desktopOnly,
     evidencePublishZephyr: desktopOnly,
+    evidenceResendZephyrPrints: desktopOnly,
     evidenceMoveStep: desktopOnly,
     evidenceDuplicateStep: desktopOnly,
     evidenceRemoveScreenshot: desktopOnly,

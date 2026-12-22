@@ -25,7 +25,7 @@ export const QaRegressionTemplatesManager: React.FC<QaRegressionTemplatesManager
       <QaTemplatesManagerHeader
         templatesDir={m.templatesDir}
         showExportAll={m.templates.length > 0 && !editingTemplate}
-        onBack={onBack}
+        onBack={() => void m.confirmDiscard().then((ok) => ok && onBack())}
         onExportAll={m.handleExportAllTemplates}
         onImport={m.handleImportTemplateJson}
         onCreate={m.handleCreateNewTemplate}
@@ -38,7 +38,7 @@ export const QaRegressionTemplatesManager: React.FC<QaRegressionTemplatesManager
             template={editingTemplate}
             onChange={m.setEditingTemplate}
             onExport={m.handleExportTemplateJson}
-            onCancel={() => m.setEditingTemplate(null)}
+            onCancel={() => void m.cancelEditing()}
             onSave={m.handleSaveTemplate}
           />
 

@@ -13,9 +13,24 @@ import { DatabaseService } from './DatabaseService';
 import {
   evaluateSingleAssertion,
   extractBindsFromSql,
-  getColumnValueFromRow
+  getColumnValueFromRow,
+  hasColumn
 } from '../utils/qaRegressionUtils';
 import { getDefaultQaTemplates } from '../utils/qaDefaultTemplates';
+
+/** Coluna que a consulta não devolve (nome errado): sem isto, a regra "vazio/nulo" passaria sem conferir nada. */
+function missingColumn(assertion: QaRegressionTemplate['steps'][number]['assertions'][number], rowIndex: number): QaAssertionResult {
+  return {
+    assertionId: assertion.id,
+    column: assertion.column,
+    expectedType: assertion.expectedType,
+    expectedDisplay: assertion.expectedValue || '-',
+    actualDisplay: 'Coluna ausente',
+    status: 'failed',
+    message: `A consulta não retornou a coluna "${assertion.column}". Confira o nome no template ou inclua a coluna no SELECT.`,
+    rowIndex
+  };
+}
 
 export class QaRegressionService {
   constructor(
@@ -205,14 +220,11 @@ export class QaRegressionService {
 
     // Auto-popula variáveis comuns se encontradas no JSON de payload
     if (jsonContext && typeof jsonContext === 'object') {
-      if (jsonContext.codFilial !== undefined) currentVars.codFilial = jsonContext.codFilial;
-      if (jsonContext.filial !== undefined && currentVars.codFilial === undefined) {
-        currentVars.codFilial = jsonContext.filial;
-      }
-      if (jsonContext.numCupom !== undefined) currentVars.numCupom = jsonContext.numCupom;
-      if (jsonContext.numNota !== undefined && currentVars.numCupom === undefined) {
-        currentVars.numCupom = jsonContext.numNota;
-      }
+      // O valor do payload (mesmo com o nome alternativo) vale mais que o de exemplo do template
+      const filial = jsonContext.codFilial ?? jsonContext.filial;
+      const cupom = jsonContext.numCupom ?? jsonContext.numNota;
+      if (filial !== undefined) currentVars.codFilial = filial;
+      if (cupom !== undefined) currentVars.numCupom = cupom;
       if (jsonContext.numPed !== undefined) currentVars.numPed = jsonContext.numPed;
       if (jsonContext.chaveNfe !== undefined) currentVars.chaveNfe = jsonContext.chaveNfe;
     }
@@ -220,9 +232,8 @@ export class QaRegressionService {
     // Sobrepõe com as variáveis enviadas na requisição manual
     if (request.variables) {
       for (const [k, v] of Object.entries(request.variables)) {
-        if (v !== undefined && v !== null && v !== '') {
-          currentVars[k] = v;
-        }
+        // Bind apagado na tela vai nulo: voltar ao valor de exemplo do template consultaria outro documento
+        if (v !== undefined && v !== null) currentVars[k] = v === '' ? null : v;
       }
     }
 
@@ -344,7 +355,7 @@ export class QaRegressionService {
         if (assertion.rowIndex === -1) {
           for (let rIdx = 0; rIdx < rows.length; rIdx++) {
             const actualVal = getColumnValueFromRow(rows[rIdx], assertion.column);
-            const res = evaluateSingleAssertion(actualVal, assertion, jsonContext, rIdx);
+            const res = hasColumn(rows[rIdx], assertion.column) ? evaluateSingleAssertion(actualVal, assertion, jsonContext, rIdx) : missingColumn(assertion, rIdx);
             assertionResults.push(res);
             if (res.status === 'passed') passedAssertions++;
             else if (res.status === 'failed') failedAssertions++;
@@ -354,7 +365,7 @@ export class QaRegressionService {
           const rIdx = assertion.rowIndex ?? 0;
           const targetRow = rows[rIdx] || rows[0];
           const actualVal = getColumnValueFromRow(targetRow, assertion.column);
-          const res = evaluateSingleAssertion(actualVal, assertion, jsonContext, rIdx);
+          const res = hasColumn(targetRow, assertion.column) ? evaluateSingleAssertion(actualVal, assertion, jsonContext, rIdx) : missingColumn(assertion, rIdx);
           assertionResults.push(res);
 
           if (res.status === 'passed') passedAssertions++;
@@ -389,6 +400,7 @@ export class QaRegressionService {
     return {
       templateId: template.id,
       templateName: template.name,
+      connectionName: connConfig.name,
       timestamp: new Date().toISOString(),
       durationMs: totalDuration,
       totalAssertions,

@@ -176,15 +176,29 @@ export class EvidenceBugService {
         const dir = this.sessions.getSessionDir(sessionId);
         const files = steps.flatMap((st) => [st.screenshot, st.video]).filter((f): f is string => !!f).map((f) => path.join(dir, f));
         for (const file of files) {
-          if (!fs.existsSync(file) || fs.statSync(file).size > EVIDENCE_JIRA_MAX_VIDEO_BYTES) continue;
-          const form = new FormData();
-          form.append('file', new Blob([new Uint8Array(fs.readFileSync(file))]), path.basename(file));
-          const up = await send(`${base}/rest/api/2/issue/${bugKey}/attachments`, { method: 'POST', headers: { Authorization: auth, 'X-Atlassian-Token': 'no-check' }, body: form });
-          (up.ok ? attached : failedAttach).push(path.basename(file));
+          const name = path.basename(file);
+          // O bug já existe: nada daqui em diante pode virar "não criado"
+          try {
+            if (!fs.existsSync(file)) {
+              failedAttach.push(`${name} (arquivo não está mais na pasta da evidência)`);
+              continue;
+            }
+            if (fs.statSync(file).size > EVIDENCE_JIRA_MAX_VIDEO_BYTES) {
+              failedAttach.push(`${name} (acima de 50 MB)`);
+              continue;
+            }
+            const form = new FormData();
+            form.append('file', new Blob([new Uint8Array(fs.readFileSync(file))]), name);
+            const up = await send(`${base}/rest/api/2/issue/${bugKey}/attachments`, { method: 'POST', headers: { Authorization: auth, 'X-Atlassian-Token': 'no-check' }, body: form });
+            if (up.ok) attached.push(name);
+            else failedAttach.push(`${name} (HTTP ${up.status})`);
+          } catch (err) {
+            failedAttach.push(`${name} (${describeJiraError(err)})`);
+          }
         }
       }
       const url = `${base}/browse/${bugKey}`;
-      if (failedAttach.length) return { success: true, bugKey, url, attached, error: `Bug ${bugKey} criado, mas o Jira recusou o anexo de ${failedAttach.join(', ')}.` };
+      if (failedAttach.length) return { success: true, bugKey, url, attached, error: `Bug ${bugKey} criado, mas faltou anexar: ${failedAttach.join('; ')}. Anexe à mão no Jira.` };
       return { success: true, bugKey, url, attached };
     } catch (err) {
       return { success: false, error: err instanceof Error && !/fetch|network/i.test(err.message) ? err.message : describeJiraError(err) };

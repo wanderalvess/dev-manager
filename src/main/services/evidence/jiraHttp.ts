@@ -61,7 +61,7 @@ export class JiraStepError extends Error {
       return `O Jira não aceitou o anexo${this.file ? ` ${this.file}` : ''} (HTTP ${this.status}).${cause}${why}${where}${state}`;
     }
     const cause = this.status === 403 || this.status === 404 ? ' Costuma ser falta da permissão "Adicionar comentários" nessa tarefa.' : '';
-    const sent = alreadyAttached.length ? ` Os anexos já foram enviados (${alreadyAttached.join(', ')}): ao tentar de novo, vão duplicar.` : '';
+    const sent = alreadyAttached.length ? ` Os anexos já foram enviados (${alreadyAttached.join(', ')}). Ao tentar de novo, só o que faltou é enviado.` : '';
     return `O Jira não aceitou o comentário (HTTP ${this.status}).${cause}${why}${where}${sent}`;
   }
 }

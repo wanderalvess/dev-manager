@@ -5,14 +5,38 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+
+## [1.113.0] - 2026-12-22
+### Adicionado
+- **Evidências: print num passo que já existe**: o passo sem imagem ganhou **Tirar print neste passo** e uma área para escolher, colar ou arrastar o print. Serve para os passos importados do Zephyr, sem criar outro passo.
+- **Evidências: reenviar só o que faltou ao Zephyr**: a evidência lembra que já foi publicada, avisa antes de publicar de novo e oferece **Reenviar os prints que faltaram** no mesmo resultado.
+
+### Alterado
+- **Homologação: "pronto para liberar" só quando está**: item em andamento, bloqueado ou pendente conta como em aberto, e o resumo diz quantos são. Os itens vindos de execução automatizada mostram a data.
+- **Validador Regressivo: valores do payload valem sozinhos**: colar o JSON já preenche as variáveis, sem depender do botão, e trocar de template mantém o que você digitou. O resultado mostra a conexão usada e avisa quando ficou desatualizado.
+- **Jira & Zephyr**: o envio espera os campos obrigatórios (antes ia com marcadores como `{ISSUE}`), a lista de servidores é relida ao voltar para a tela e a página rola em janela baixa.
+- **TAUT: filtro de tags**: o campo guarda só as tags digitadas, e o filtro usado na execução aparece logo abaixo. Antes, digitar com tags marcadas embaralhava o texto.
+- **Evidências: campos e cores**: os textos do passo crescem com o conteúdo, e os avisos seguem as cores do tema, legíveis no claro e no escuro.
+
+### Corrigido
+- **Testes automatizados: resultado inventado**: execução sem nenhum teste não aparece mais como aprovada; mostra **Nenhum teste**. Maven com vários módulos e Cypress com vários specs somam tudo.
+- **Testes automatizados e TAUT**: interromper um não derruba mais o outro, e uma segunda execução no mesmo lugar é recusada com aviso.
+- **Validador Regressivo: passo que não verificou nada**: aparece como **Não verificado**, em vez de aprovado. Coluna que não existe no resultado reprova a regra.
+- **Validador Regressivo: templates**: **Importar** aceita o arquivo do **Exportar Todos** e pergunta antes de substituir. Abrir **Gerenciar Templates** não apaga mais o payload e o resultado, e sair da edição com alterações pede confirmação.
+- **Validação de Cenários**: trocar de aba não perde o que foi digitado nem o teste de bloqueio em andamento. O resultado da API diz de qual cenário é e avisa quando o cenário mudou depois.
+- **Evidências: Reprovado marcado à mão**: editar uma prova não desfaz mais a decisão do QA.
+- **Evidências: publicar no Jira de novo**: depois de uma falha no meio, só vai o que faltou, sem anexos repetidos.
+- **Evidências: publicar no Zephyr**: a janela fica aberta com o motivo quando algo falha, e a conferência mostra o status certo de cada passo, inclusive dos criados à mão.
+- **Evidências: abrir bug**: se um anexo falhar, o bug criado aparece com a lista do que faltou anexar. Antes parecia que não tinha sido criado.
+- **Evidências: reexecução interrompida**: não diz mais que concluiu; mostra em que passo parou. Os dados de teste e o vínculo com o Zephyr vão para a nova evidência.
+- **Evidências: atalho Ctrl+Shift+E**: usa a tela ou janela escolhida em **Capturar de** e avisa quando não consegue tirar o print.
+- **Evidências: perda de conteúdo**: excluir passo ou prova pede confirmação, Esc e clique fora não fecham mais as janelas com texto digitado, e o recorte pendente entra ao salvar a imagem.
+- **Nova evidência com chave do Zephyr**: o botão espera a busca terminar; antes dava para criar sem os passos.
+
+## [1.112.2] - 2026-12-22
 ### Adicionado
 - **Gravação de tela: escolher o que gravar e onde salvar**: em **Servidores (RDP) → Opções da gravação** dá para gravar outro monitor ou uma janela, além do monitor do Hub. Lá e em **Evidências**, **Escolher pasta…** define onde os vídeos ficam, e a gravação ganhou **Pausar/Continuar** e o tempo gravado. Em Evidências, o vídeo pode ir **Só numa pasta**, sem virar passo. A pasta e a qualidade ficam salvas e valem para as duas telas.
 
-### Corrigido
-- **Evidências podia gravar a tela errada**: depois de uma gravação em Servidores (RDP), Evidências usava a tela escolhida lá. E, se a janela escolhida tivesse sido fechada, o Hub gravava um monitor no lugar; agora ele avisa e pede outra.
-- **Gravação não se perde se o destino falhar**: se a evidência ou a pasta escolhida não puder receber o vídeo, ele vai para a pasta de gravações do Hub, com aviso.
-
-## [1.112.2] - 2026-12-22
 ### Alterado
 - **Testar pela issue, etapa Casos**: dá para marcar todos de uma vez e clicar em qualquer ponto da linha. O aviso de casos fora do ciclo virou um só, vale apenas para os marcados e segura o **Iniciar execução** antes do clique.
 - **Testar pela issue, etapa Execução**: os campos do passo crescem com o texto, sem cortar o resultado esperado. Enquanto faltam passos, o destaque fica em **Próximo caso**, e não em **Ir para o envio**.
@@ -22,6 +46,8 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 - **Testar pela issue: caso marcado sumia sem aviso**: quando o Hub não conseguia preparar um dos casos, seguia só com os outros. Agora a Execução mostra qual ficou de fora e por quê, e o envio espera você iniciar de novo ou desmarcar.
 - **Testar pela issue: print que não subiu ao Zephyr**: o envio aparecia como completo e não havia como reenviar. Agora fica como **Enviado em parte**, com **Reenviar os prints que faltaram**, que anexa só eles no resultado já gravado.
 - **Testar pela issue: mensagens que diziam que estava tudo certo**: com pendências, o Envio não mostra mais "Pronto para enviar", caso sem passos não conta como concluído, e a trilha sinaliza a Execução incompleta.
+- **Evidências podia gravar a tela errada**: depois de uma gravação em Servidores (RDP), Evidências usava a tela escolhida lá. E, se a janela escolhida tivesse sido fechada, o Hub gravava um monitor no lugar; agora ele avisa e pede outra.
+- **Gravação não se perde se o destino falhar**: se a evidência ou a pasta escolhida não puder receber o vídeo, ele vai para a pasta de gravações do Hub, com aviso.
 
 ## [1.112.1] - 2026-12-22
 ### Alterado

@@ -714,10 +714,10 @@ export function getFaqList({
             <span className="font-semibold text-foreground block pt-1 text-xs text-primary">Arquivos gerados na pasta release/:</span>
             <ul className="list-disc pl-4 space-y-1">
               <li>
-                <strong className="text-foreground">Hub Manager {appInfo?.appVersion || '1.112.2'}.exe (Portátil):</strong> Não precisa instalar. Basta clicar duas vezes e usar. Ideal para rodar de pendrives ou pastas de rede.
+                <strong className="text-foreground">Hub Manager {appInfo?.appVersion || '1.113.0'}.exe (Portátil):</strong> Não precisa instalar. Basta clicar duas vezes e usar. Ideal para rodar de pendrives ou pastas de rede.
               </li>
               <li>
-                <strong className="text-foreground">Hub Manager Setup {appInfo?.appVersion || '1.112.2'}.exe (Instalador):</strong> Instalador assistido (NSIS) que cria atalhos no Desktop e Menu Iniciar.
+                <strong className="text-foreground">Hub Manager Setup {appInfo?.appVersion || '1.113.0'}.exe (Instalador):</strong> Instalador assistido (NSIS) que cria atalhos no Desktop e Menu Iniciar.
               </li>
               <li>
                 <strong className="text-foreground">LEIA-ME.txt, instalar-extras.cmd e mcp\\:</strong> guia do usuário com os links dos downloads opcionais, script que instala o modelo do RAG e o Oracle Instant Client colocados na pasta, e o servidor MCP pronto para uso. Para regenerar só esses arquivos: <code className="font-mono text-primary">npm run release:folder</code>.
@@ -1452,7 +1452,7 @@ export function getFaqList({
             <span className="font-semibold text-foreground block text-xs text-primary">Como acessar e navegar:</span>
             <ul className="list-disc pl-4 space-y-1.5">
               <li>
-                <strong className="text-foreground">Badge no Header:</strong> Clique diretamente na etiqueta de versão (<code className="font-mono text-primary font-bold">v{appInfo?.appVersion || '1.112.2'}</code>) no topo esquerdo do Hub para abrir o modal.
+                <strong className="text-foreground">Badge no Header:</strong> Clique diretamente na etiqueta de versão (<code className="font-mono text-primary font-bold">v{appInfo?.appVersion || '1.113.0'}</code>) no topo esquerdo do Hub para abrir o modal.
               </li>
               <li>
                 <strong className="text-foreground">Navegação entre releases:</strong> No cabeçalho do modal, utilize os botões rápidos <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold">&lt;</kbd> e <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold">&gt;</kbd> (ou os atalhos <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold">Alt + ←</kbd> e <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold">Alt + →</kbd>) para folhear versão a versão.
@@ -1657,7 +1657,7 @@ export function getFaqList({
                 <strong className="text-foreground">Seleção do Cenário &amp; Banco:</strong> Selecione a conexão Oracle desejada e o cenário de homologação (ex.: <em>Venda PDV — Integração WSH Mississauga</em>, <em>Cancelamento de Venda</em>, <em>Kits e Cestas</em>).
               </li>
               <li>
-                <strong className="text-foreground">Entrada de Dados (JSON / Binds):</strong> Cole o payload JSON da API ou PDV e clique em <strong className="text-success">"Mapear Binds"</strong> para auto-preencher parâmetros como <code className="font-mono text-primary font-bold">:codFilial</code> e <code className="font-mono text-primary font-bold">:numCupom</code>.
+                <strong className="text-foreground">Entrada de Dados (JSON / Binds):</strong> Cole o payload JSON da API ou PDV: ele já preenche parâmetros como <code className="font-mono text-primary font-bold">:codFilial</code> e <code className="font-mono text-primary font-bold">:numCupom</code>.
               </li>
               <li>
                 <strong className="text-foreground">Execução Automatizada:</strong> O sistema executa cada query SQL na ordem, repassa variáveis extraídas entre passos (ex.: <code className="font-mono text-primary font-bold">NUMTRANSVENDA</code>) e compara os resultados com o esperado.
@@ -1690,7 +1690,7 @@ export function getFaqList({
             <span className="font-semibold text-foreground block text-xs text-primary">Estrutura &amp; Uso Prático:</span>
             <ul className="list-disc pl-4 space-y-1.5">
               <li>
-                <strong className="text-foreground">Parâmetros de Bind no SQL:</strong> Escreva queries com parâmetros nomeados (ex.: <code className="font-mono text-primary font-bold">SELECT * FROM PCNFSAID WHERE CODFILIAL = :codFilial AND NUMNOTA = :numCupom</code>). Os valores são preenchidos manualmente ou extraídos do JSON da API com 1 clique no botão <strong className="text-success">"Mapear Binds"</strong>.
+                <strong className="text-foreground">Parâmetros de Bind no SQL:</strong> Escreva queries com parâmetros nomeados (ex.: <code className="font-mono text-primary font-bold">SELECT * FROM PCNFSAID WHERE CODFILIAL = :codFilial AND NUMNOTA = :numCupom</code>). Os valores vêm do JSON colado, e você pode digitar por cima; <strong className="text-success">"Mapear Binds"</strong> volta aos valores do JSON.
               </li>
               <li>
                 <strong className="text-foreground">Tipos de Asserção Disponíveis:</strong>
@@ -1708,7 +1708,7 @@ export function getFaqList({
                 Na tela do Validador clique em <strong className="text-foreground">"Exportar Template"</strong> para baixar o arquivo <code className="font-mono text-primary font-bold">.json</code> pronto para versionar no Git ou compartilhar. No Gerenciador use <strong className="text-foreground">"Exportar Todos"</strong> para backup completo em lote.
               </li>
               <li>
-                <strong className="text-foreground">Importação Fácil:</strong> Use o botão <strong className="text-foreground">"Importar JSON"</strong> no Gerenciador de Templates para carregar novos cenários compartilhados pela equipe.
+                <strong className="text-foreground">Importação Fácil:</strong> Use o botão <strong className="text-foreground">"Importar JSON"</strong> no Gerenciador de Templates para carregar cenários compartilhados pela equipe: um template ou o arquivo do <strong className="text-foreground">"Exportar Todos"</strong>. Se já existir um com o mesmo identificador, o Hub pergunta antes de substituir.
               </li>
               <li>
                 <strong className="text-foreground">Guia Completo na Interface:</strong> Clique no botão <strong className="text-foreground">"Como Usar"</strong> com ícone de ajuda no topo do Validador ou Gerenciador para abrir o modal interativo com fluxo visual e exemplo de JSON pronto para copiar.

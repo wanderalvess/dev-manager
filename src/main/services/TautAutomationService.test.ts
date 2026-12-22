@@ -190,7 +190,8 @@ describe('TautAutomationService', () => {
           type: 'cypress',
           commandArgs: expect.stringContaining('--expose grepTags="critico,esteira"')
         }),
-        expect.any(Function)
+        expect.any(Function),
+        'taut'
       );
     });
 
@@ -207,7 +208,8 @@ describe('TautAutomationService', () => {
           type: 'cypress',
           commandArgs: 'open --env API_URL_MODE=v39'
         }),
-        expect.any(Function)
+        expect.any(Function),
+        'taut'
       );
     });
   });

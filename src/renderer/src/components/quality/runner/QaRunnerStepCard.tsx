@@ -1,6 +1,7 @@
 import React from 'react';
-import { CheckCircle2, XCircle, ChevronDown, ChevronRight, Code2, Table } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, XCircle, ChevronDown, ChevronRight, Code2, Table } from 'lucide-react';
 import type { QaStepExecutionResult } from '../../../../../shared/types';
+import { qaStepOutcome } from '../../../../../shared/qaRegressionOutcome';
 import { QaRunnerAssertionsTable } from './QaRunnerAssertionsTable';
 
 interface QaRunnerStepCardProps {
@@ -18,12 +19,11 @@ export const QaRunnerStepCard: React.FC<QaRunnerStepCardProps> = ({
   onShowSql,
   onShowRows
 }) => {
+  const outcome = qaStepOutcome(step);
   return (
     <div
       className={`border rounded-md bg-card overflow-hidden transition-colors ${
-        step.success
-          ? 'border-border border-l-4 border-l-emerald-500'
-          : 'border-border border-l-4 border-l-rose-500'
+        { passed: 'border-border border-l-4 border-l-success', failed: 'border-border border-l-4 border-l-danger', unverified: 'border-border border-l-4 border-l-warning' }[outcome]
       }`}
     >
       {/* Header do Passo */}
@@ -38,7 +38,9 @@ export const QaRunnerStepCard: React.FC<QaRunnerStepCardProps> = ({
             <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
           )}
 
-          {step.success ? (
+          {outcome === 'unverified' ? (
+            <AlertTriangle className="w-4 h-4 text-warning shrink-0" aria-label="Não verificado" />
+          ) : outcome === 'passed' ? (
             <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
           ) : (
             <XCircle className="w-4 h-4 text-danger shrink-0" />

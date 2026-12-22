@@ -6,6 +6,7 @@ interface TautRunnerControlsProps {
   selectedTags: string[];
   onToggleTag: (tag: string) => void;
   effectiveTagsString: string;
+  customTagInput: string;
   onCustomTagChange: (value: string) => void;
   customSpecInput: string;
   onCustomSpecChange: (value: string) => void;
@@ -22,6 +23,7 @@ export const TautRunnerControls: React.FC<TautRunnerControlsProps> = ({
   selectedTags,
   onToggleTag,
   effectiveTagsString,
+  customTagInput,
   onCustomTagChange,
   customSpecInput,
   onCustomSpecChange,
@@ -100,14 +102,18 @@ export const TautRunnerControls: React.FC<TautRunnerControlsProps> = ({
 
       <div className="space-y-2 text-xs">
         <div>
-          <label className="text-2xs text-muted-foreground">Filtro de Tags Combinado:</label>
+          <label htmlFor="taut-custom-tags" className="text-2xs text-muted-foreground">Outras tags, separadas por vírgula (opcional):</label>
           <input
+            id="taut-custom-tags"
             type="text"
-            value={effectiveTagsString}
+            value={customTagInput}
             onChange={(e) => onCustomTagChange(e.target.value)}
             placeholder="ex: critico,winthor-pedido-venda,-develop"
             className="w-full px-2.5 py-2.5 rounded-[10px] bg-background border border-input text-foreground font-mono text-sm focus:outline-hidden focus:ring-2 focus:ring-ring mt-1"
           />
+          <p className="mt-1 text-2xs text-muted-foreground">
+            Filtro usado na execução: {effectiveTagsString ? <span className="font-mono text-foreground break-all">{effectiveTagsString}</span> : 'todas as tags'}
+          </p>
         </div>
 
         <div>

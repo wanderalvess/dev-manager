@@ -23,7 +23,7 @@ export const VideoRecordingControls: React.FC<{ video: ReturnType<typeof useEvid
         <button type="button" className={BUTTON} onClick={video.togglePause}>
           {video.paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />} {video.paused ? 'Continuar' : 'Pausar'}
         </button>
-        <span className="text-xs text-red-600 font-medium tabular-nums">
+        <span className="text-xs text-danger font-medium tabular-nums">
           {video.paused ? 'Gravação pausada' : '● Gravando a tela'} · {formatRecordingClock(video.seconds)}
         </span>
       </div>

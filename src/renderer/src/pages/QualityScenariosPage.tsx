@@ -40,7 +40,6 @@ export const QualityScenariosPage: React.FC<QualityScenariosPageProps> = () => {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const history = useScenarioHistory();
-  const Panel = SCENARIO_PANELS[active];
 
   const openHistory = () => {
     setHistoryOpen(true);
@@ -81,9 +80,15 @@ export const QualityScenariosPage: React.FC<QualityScenariosPageProps> = () => {
           </div>
         }
       />
-      <div className="flex-1 overflow-y-auto px-4 py-3 md:px-5 md:py-4">
-        <Panel />
-      </div>
+      {/* Os painéis ficam montados: trocar de aba não perde o que foi digitado nem o teste em andamento */}
+      {(Object.keys(SCENARIO_PANELS) as ValidationScenarioId[]).map((id) => {
+        const Panel = SCENARIO_PANELS[id];
+        return (
+          <div key={id} hidden={id !== active} className="flex-1 overflow-y-auto px-4 py-3 md:px-5 md:py-4">
+            <Panel />
+          </div>
+        );
+      })}
       <ScenarioHistoryModal open={historyOpen} onClose={closeHistory} history={history} />
       {/* O mesmo manual da Central de Ajuda → Guias */}
       <Modal

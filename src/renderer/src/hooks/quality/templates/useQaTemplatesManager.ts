@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import type {
   QaRegressionAssertion,
   QaRegressionStep,
@@ -17,9 +17,10 @@ import {
   createNewAssertion,
   createNewStep,
   duplicateTemplate,
-  isValidImportedTemplate,
+  parseImportedTemplates,
   replaceAssertionAt,
-  replaceStepAt
+  replaceStepAt,
+  templateFileId
 } from '../../../utils/qaTemplatesManagerUtils';
 
 export function useQaTemplatesManager() {
@@ -48,12 +49,34 @@ export function useQaTemplatesManager() {
     loadTemplates();
   }, [loadTemplates]);
 
+  // Como o template estava ao abrir a edição, para saber se há algo a perder
+  const pristineRef = useRef('');
+
   const startEditing = (tmpl: QaRegressionTemplate) => {
+    pristineRef.current = JSON.stringify(tmpl);
     setEditingTemplate(tmpl);
     setActiveStepIndex(0);
   };
 
-  const handleCreateNewTemplate = () => startEditing(createBlankTemplate());
+  /** Pergunta antes de sair da edição com alterações não salvas. */
+  const confirmDiscard = async (): Promise<boolean> =>
+    !editingTemplate ||
+    JSON.stringify(editingTemplate) === pristineRef.current ||
+    requestConfirm({
+      title: 'Descartar alterações?',
+      message: `As alterações em "${editingTemplate.name || 'template sem nome'}" não foram salvas.`,
+      confirmLabel: 'Descartar',
+      cancelLabel: 'Continuar editando',
+      tone: 'warning'
+    });
+
+  const cancelEditing = async () => {
+    if (await confirmDiscard()) setEditingTemplate(null);
+  };
+
+  const handleCreateNewTemplate = async () => {
+    if (await confirmDiscard()) startEditing(createBlankTemplate());
+  };
 
   const handleDuplicateTemplate = (tmpl: QaRegressionTemplate) =>
     startEditing(duplicateTemplate(tmpl));
@@ -121,19 +144,26 @@ export function useQaTemplatesManager() {
     const reader = new FileReader();
     reader.onload = async (event) => {
       try {
-        const text = event.target?.result as string;
-        const parsed = JSON.parse(text) as QaRegressionTemplate;
-        if (!isValidImportedTemplate(parsed)) {
-          showToast('Arquivo JSON de template inválido ou incompatível.', 'error');
+        const incoming = parseImportedTemplates(event.target?.result as string);
+        const existing = new Set(templates.map((t) => templateFileId(t.id)));
+        const replaced = incoming.filter((t) => existing.has(templateFileId(t.id)));
+        if (
+          replaced.length &&
+          !(await requestConfirm({
+            title: replaced.length === 1 ? 'Substituir o template?' : `Substituir ${replaced.length} templates?`,
+            message: `Já existe template com o mesmo identificador: ${replaced.map((t) => t.name).join(', ')}. A versão do arquivo entra no lugar da atual.`,
+            confirmLabel: 'Substituir',
+            tone: 'warning'
+          }))
+        )
           return;
-        }
-        if (api?.qaSaveTemplate) {
-          await api.qaSaveTemplate(parsed);
-          showToast(`Template "${parsed.name}" importado com sucesso!`, 'success');
-          loadTemplates();
-        }
+        if (!api?.qaSaveTemplate) return;
+        for (const template of incoming) await api.qaSaveTemplate(template);
+        showToast(incoming.length === 1 ? `Template "${incoming[0].name}" importado com sucesso!` : `${incoming.length} templates importados com sucesso!`, 'success');
+        loadTemplates();
       } catch (err: any) {
-        showToast(`Erro ao importar template JSON: ${err.message}`, 'error');
+        showToast(`Não consegui importar. ${err.message}`, 'error');
+        loadTemplates();
       }
     };
     reader.readAsText(file);
@@ -206,6 +236,8 @@ export function useQaTemplatesManager() {
     isHelpModalOpen,
     setIsHelpModalOpen,
     startEditing,
+    confirmDiscard,
+    cancelEditing,
     handleCreateNewTemplate,
     handleDuplicateTemplate,
     handleDeleteTemplate,

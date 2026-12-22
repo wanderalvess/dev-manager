@@ -14,10 +14,11 @@ import {
   isValidSessionId,
   type EvidenceBlockInput,
   type EvidenceCaptureSource,
+  type EvidenceHotkeyResult,
   type EvidenceHotkeyStepResult,
   type EvidenceReplayProgress,
+  type EvidenceReplayResult,
   type EvidenceReportLayout,
-  type EvidenceSession,
   type EvidenceSessionInput,
   type EvidenceStep
 } from '../../../shared/evidenceTypes';
@@ -46,7 +47,9 @@ async function captureScreenPng(sourceId?: string): Promise<Buffer> {
     { width: 1, height: 1 }
   );
   const sources = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize });
-  const source = (sourceId && sources.find((s) => s.id === sourceId)) || sources.find((s) => s.id.startsWith('screen:'));
+  // Origem escolhida que sumiu: melhor avisar do que fotografar outra tela sem o QA perceber.
+  if (sourceId && !sources.some((s) => s.id === sourceId)) throw new Error('A tela ou janela escolhida em "Capturar de" não está mais aberta. Escolha outra e tente de novo.');
+  const source = sources.find((s) => (sourceId ? s.id === sourceId : s.id.startsWith('screen:')));
   if (!source || source.thumbnail.isEmpty()) throw new Error('Não consegui capturar a tela.');
   return source.thumbnail.toPNG();
 }
@@ -111,6 +114,7 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   registerIssueRunHandlers(ctx, service);
 
   let activeSessionId: string | null = null;
+  let activeSourceId: string | undefined;
   let hotkeyStepTarget: { sessionId: string; stepId: string } | null = null;
   let recordingSourceId: string | null = null;
 
@@ -161,8 +165,9 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     if (activeSessionId === id) activeSessionId = null;
     return true;
   });
-  ipcMain.handle('evidence:set-active', (_, id: string | null) => {
+  ipcMain.handle('evidence:set-active', (_, id: string | null, sourceId?: unknown) => {
     activeSessionId = id ? requireId(id) : null;
+    activeSourceId = typeof sourceId === 'string' && sourceId ? sourceId : undefined;
     return true;
   });
   ipcMain.handle('evidence:set-hotkey-step', (_, id: unknown, stepId: unknown) => {
@@ -179,9 +184,10 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     });
   });
 
-  ipcMain.handle('evidence:capture', async (_, id: string, sourceId?: string, title?: string) => {
+  ipcMain.handle('evidence:capture', async (_, id: string, sourceId?: string, title?: string, stepId?: unknown) => {
     requireId(id);
-    return service.addStep(id, await captureScreenPng(sourceId), title);
+    const png = await captureScreenPng(sourceId);
+    return typeof stepId === 'string' && stepId ? service.setStepImage(id, stepId, png) : service.addStep(id, png, title);
   });
   ipcMain.handle('evidence:add-image', (_, id: string, dataUrl: string, title?: string) => {
     requireId(id);
@@ -207,6 +213,7 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
       attachPrints: v.attachPrints !== false
     });
   });
+  ipcMain.handle('evidence:resend-zephyr-prints', (_, id: unknown, confirmed: unknown) => service.resendZephyrPrints(requireId(id), confirmed === true));
   ipcMain.handle('evidence:fetch-zephyr-cycle', (_, key: unknown) => service.fetchZephyrCycle(typeof key === 'string' ? key : ''));
   ipcMain.handle('evidence:fetch-zephyr-issue-cases', (_, key: unknown) => service.fetchZephyrIssueCases(typeof key === 'string' ? key : ''));
   ipcMain.handle('evidence:import-zephyr-issue-cases', (_, caseKeys: unknown, base: unknown) => {
@@ -434,7 +441,7 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   });
   ipcMain.handle('evidence:set-actions', (_, id: string, stepId: string, actions: unknown) => service.setActions(requireId(id), String(stepId), actions));
 
-  ipcMain.handle('evidence:replay', async (_, id: string, rawOptions?: unknown): Promise<EvidenceSession> => {
+  ipcMain.handle('evidence:replay', async (_, id: string, rawOptions?: unknown): Promise<EvidenceReplayResult> => {
     requireId(id);
     const opts = sanitizeReplayOptions(rawOptions);
     if (replaying) throw new Error('Já existe uma reexecução em andamento.');
@@ -445,6 +452,7 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
     replaying = true;
     abortReplay = false;
     const target = service.createReplaySession(id);
+    let replayError: string | undefined;
     const replayer = new InputReplayer();
     const progress = (done: number, extra: Partial<EvidenceReplayProgress> = {}) =>
       safeSend(mainWindow, EVIDENCE_REPLAY_EVENT, { sessionId: target.id, done, total: steps.length, ...extra } satisfies EvidenceReplayProgress);
@@ -476,12 +484,14 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
         // O print é do monitor onde o cursor parou (o último clique do passo), esteja a janela onde estiver.
         const shot = await captureDisplayPng(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()));
         const title = stepError ? `${step.title ?? 'Passo'} (falhou: ${stepError})`.slice(0, 200) : step.title;
-        service.addStep(target.id, shot, title, { actions: step.actions, marker: step.marker, expected: step.expected });
+        service.addStep(target.id, shot, title, { actions: step.actions, marker: step.marker, expected: step.expected, testData: step.testData, zephyrIndex: step.zephyrIndex });
         progress(i + 1);
       }
-      progress(steps.length, { finished: true, ...(failures.length ? { error: `Falhas em: ${failures.join(', ')}` } : {}) });
+      if (failures.length) replayError = `Falhas em: ${failures.join(', ')}`;
+      progress(steps.length, { finished: true, ...(replayError ? { error: replayError } : {}) });
     } catch (err) {
-      progress(service.get(target.id).steps.length, { finished: true, error: err instanceof Error ? err.message : String(err) });
+      replayError = err instanceof Error ? err.message : String(err);
+      progress(service.get(target.id).steps.length, { finished: true, error: replayError });
     } finally {
       replayer.close();
       if (abortKey) globalShortcut.unregister(EVIDENCE_REPLAY_ABORT_HOTKEY);
@@ -490,7 +500,8 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
       if (wasMaximized && !mainWindow.isMaximized()) mainWindow.maximize();
       mainWindow.focus();
     }
-    return service.get(target.id);
+    const session = service.get(target.id);
+    return { session, done: session.steps.length, total: steps.length, ...(replayError ? { error: replayError } : {}) };
   });
   app.on('will-quit', stopWatcher);
 
@@ -507,9 +518,10 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
       return;
     }
     if (!activeSessionId) return;
-    captureScreenPng()
-      .then((png) => safeSend(mainWindow, EVIDENCE_HOTKEY_EVENT, service.addStep(activeSessionId as string, png)))
-      .catch(() => undefined);
+    const sessionId = activeSessionId;
+    captureScreenPng(activeSourceId)
+      .then((png) => safeSend(mainWindow, EVIDENCE_HOTKEY_EVENT, service.addStep(sessionId, png)))
+      .catch((err) => safeSend(mainWindow, EVIDENCE_HOTKEY_EVENT, { error: err instanceof Error ? err.message : String(err) } satisfies EvidenceHotkeyResult));
   });
   if (registered) app.on('will-quit', () => globalShortcut.unregister(EVIDENCE_HOTKEY));
 }

@@ -113,7 +113,45 @@ export class EvidenceZephyrService {
     return uploadZephyrAttachments({ fetchImpl: this.deps.fetchImpl, url: `${base}/testresult/${input.resultId}/attachments`, headers, files });
   }
 
+  /** Reenvia os prints que faltaram na última publicação, no mesmo resultado, sem criar outro. */
+  async resendPrints(id: string, confirmed: boolean): Promise<ZephyrPublishResult> {
+    const last = this.sessions.get(id).zephyrPublished;
+    if (!last?.resultId || !last.failedPrints?.length) throw new Error('Não há prints para reenviar nesta evidência.');
+    const attachments = await this.attachZephyrPrints(id, { resultId: last.resultId, names: last.failedPrints, confirmed });
+    const result: ZephyrPublishResult = { status: last.status, cycleKey: last.cycleKey, caseKey: last.caseKey, resultId: last.resultId, planned: attachments.attached.length + attachments.failed.length, attachments };
+    this.remember(id, result, last.at);
+    return result;
+  }
+
+  private remember(id: string, result: ZephyrPublishResult, at: string): void {
+    const session = this.sessions.get(id);
+    const failed = result.attachments.failed.map((f) => f.name);
+    session.zephyrPublished = {
+      cycleKey: result.cycleKey,
+      caseKey: result.caseKey,
+      status: result.status,
+      at,
+      ...(result.resultId ? { resultId: result.resultId } : {}),
+      ...(failed.length ? { failedPrints: failed } : {})
+    };
+    this.sessions.write(session);
+  }
+
   async publishZephyrExecution(
+    id: string,
+    input: { cycleKey: string; caseKey: string; confirmed: boolean; attachPrints?: boolean }
+  ): Promise<ZephyrPublishResult> {
+    const result = await this.sendExecution(id, input);
+    try {
+      this.remember(id, result, (this.deps.now?.() ?? new Date()).toISOString());
+    } catch (err) {
+      // O resultado já está no Zephyr: não conseguir anotar isso na evidência não pode virar "falhou"
+      console.warn('[evidence] não consegui guardar a publicação no Zephyr', err);
+    }
+    return result;
+  }
+
+  private async sendExecution(
     id: string,
     input: { cycleKey: string; caseKey: string; confirmed: boolean; attachPrints?: boolean }
   ): Promise<ZephyrPublishResult> {

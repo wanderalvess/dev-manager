@@ -59,18 +59,18 @@ export const LinksEditor: React.FC<{ links: EvidenceLink[] | undefined; onChange
                 onBlur={() => commit(rows)}
               />
               <input
-                className={`${FIELD} min-w-[220px] flex-1 font-mono text-xs ${invalid ? 'border-red-500' : ''}`}
+                className={`${FIELD} min-w-[220px] flex-1 font-mono text-xs ${invalid ? 'border-danger' : ''}`}
                 aria-label="URL do link"
                 placeholder={PLACEHOLDER[row.kind].url}
                 value={row.url}
                 onChange={(e) => patch(row.id, { url: e.target.value })}
                 onBlur={() => commit(rows)}
               />
-              <button type="button" title="Remover link" className="p-2 rounded-[10px] text-muted-foreground hover:text-red-600 hover:bg-muted cursor-pointer" onClick={() => remove(row.id)}>
+              <button type="button" title="Remover link" className="p-2 rounded-[10px] text-muted-foreground hover:text-danger hover:bg-muted cursor-pointer" onClick={() => remove(row.id)}>
                 <Trash2 className="w-4 h-4" />
               </button>
             </div>
-            {invalid && <p className="text-xs text-red-600">URL inválida: use http:// ou https:// (sem usuário e senha). Enquanto estiver assim, este link não é salvo.</p>}
+            {invalid && <p className="text-xs text-danger">URL inválida: use http:// ou https:// (sem usuário e senha). Enquanto estiver assim, este link não é salvo.</p>}
           </div>
         );
       })}

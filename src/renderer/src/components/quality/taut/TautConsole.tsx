@@ -1,6 +1,7 @@
 import React from 'react';
 import { Play, Terminal, Check, Copy } from 'lucide-react';
 import type { TestExecutionResult } from '../../../../../shared/types';
+import { getExecutionStatusLabel } from '../../../utils/testRunnersUtils';
 import { ConsoleBody } from '../../console/ConsoleBody';
 
 interface TautConsoleProps {
@@ -27,8 +28,8 @@ export const TautConsole: React.FC<TautConsoleProps> = ({
         <Terminal className="w-4 h-4 text-primary" />
         <span className="text-xs font-bold text-foreground">Console de Execução Cypress</span>
         {isRunning && (
-          <span className="flex items-center space-x-1 text-2xs font-mono text-emerald-400 font-bold animate-pulse">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          <span className="flex items-center space-x-1 text-2xs font-mono text-success font-bold animate-pulse">
+            <span className="w-1.5 h-1.5 rounded-full bg-success" />
             <span>AO VIVO</span>
           </span>
         )}
@@ -43,7 +44,7 @@ export const TautConsole: React.FC<TautConsoleProps> = ({
             title="Copiar log completo"
           >
             {copiedKey === 'cypress-output' ? (
-              <Check className="w-3.5 h-3.5 text-emerald-400" />
+              <Check className="w-3.5 h-3.5 text-success" />
             ) : (
               <Copy className="w-3.5 h-3.5" />
             )}
@@ -80,22 +81,23 @@ export const TautConsole: React.FC<TautConsoleProps> = ({
     {lastExecutionResult && (
       <div className="px-3 py-2 bg-muted/40 border-t border-border/60 flex items-center justify-between text-xs font-mono shrink-0">
         <div className="flex items-center space-x-3">
+          <strong className="text-foreground">{getExecutionStatusLabel(lastExecutionResult.status)}</strong>
           <span className="flex items-center gap-1">
             <span className="text-muted-foreground">Total:</span>
             <strong>{lastExecutionResult.totalTests}</strong>
           </span>
-          <span className="flex items-center gap-1 text-emerald-400 font-bold">
+          <span className="flex items-center gap-1 text-success font-bold">
             <span>Aprovados:</span>
             <span>{lastExecutionResult.passedCount}</span>
           </span>
           {lastExecutionResult.failedCount > 0 && (
-            <span className="flex items-center gap-1 text-rose-400 font-bold">
+            <span className="flex items-center gap-1 text-danger font-bold">
               <span>Falhas:</span>
               <span>{lastExecutionResult.failedCount}</span>
             </span>
           )}
           {lastExecutionResult.skippedCount > 0 && (
-            <span className="flex items-center gap-1 text-amber-400">
+            <span className="flex items-center gap-1 text-warning">
               <span>Ignorados:</span>
               <span>{lastExecutionResult.skippedCount}</span>
             </span>

@@ -59,7 +59,7 @@ export function describeZephyrPublish(result: ZephyrPublishResult): { text: stri
   const reason = failed[0].error;
   const sent = attached.length ? `${attached.length} de ${result.planned} prints foram anexados; ` : '';
   return {
-    text: `${base} O resultado está no Zephyr, mas ${sent}${failed.length} ${failed.length === 1 ? 'print não foi anexado' : 'prints não foram anexados'}: ${reason} Anexe-${failed.length === 1 ? 'o' : 'os'} à mão na execução (ficam na pasta da evidência).`,
+    text: `${base} O resultado está no Zephyr, mas ${sent}${failed.length} ${failed.length === 1 ? 'print não foi anexado' : 'prints não foram anexados'}: ${reason} ${result.resultId ? 'Reenvie só o que faltou ou anexe à mão' : `Anexe-${failed.length === 1 ? 'o' : 'os'} à mão`} na execução (ficam na pasta da evidência).`,
     ok: false
   };
 }

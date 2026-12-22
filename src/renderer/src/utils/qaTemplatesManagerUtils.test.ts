@@ -7,6 +7,7 @@ import {
   createNewStep,
   duplicateTemplate,
   isValidImportedTemplate,
+  parseImportedTemplates,
   replaceAssertionAt,
   replaceStepAt
 } from './qaTemplatesManagerUtils';
@@ -55,6 +56,16 @@ describe('qaTemplatesManagerUtils', () => {
     expect(isValidImportedTemplate({ id: 'a', name: 'b', steps: [] })).toBe(true);
     expect(isValidImportedTemplate({ id: 'a', name: 'b' })).toBe(false);
     expect(isValidImportedTemplate({ name: 'b', steps: [] })).toBe(false);
+  });
+
+  it('parseImportedTemplates aceita um template ou a lista do Exportar Todos, e recusa o arquivo inteiro se algum não serve', () => {
+    const t = (id: string) => ({ id, name: id, steps: [] });
+    expect(parseImportedTemplates(JSON.stringify(t('a')))).toHaveLength(1);
+    expect(parseImportedTemplates(JSON.stringify([t('a'), t('b')])).map((x) => x.id)).toEqual(['a', 'b']);
+    expect(() => parseImportedTemplates(JSON.stringify([t('a'), { name: 'x' }]))).toThrow(/item 2/);
+    expect(() => parseImportedTemplates('[]')).toThrow(/nenhum template/);
+    expect(() => parseImportedTemplates('{')).toThrow(/JSON válido/);
+    expect(() => parseImportedTemplates(JSON.stringify(t('../')))).toThrow(/não é um template/);
   });
 
   it('countAssertions soma asserções de todos os passos', () => {

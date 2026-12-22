@@ -64,6 +64,8 @@ describe('describeZephyrPublish', () => {
   it('usa o singular quando só um print falhou', () => {
     const r = describeZephyrPublish({ ...base, planned: 1, attachments: { attached: [], failed: [{ name: 'a.png', error: 'Sem permissão.' }] } });
     expect(r.text).toContain('1 print não foi anexado');
-    expect(r.text).toContain('Anexe-o à mão');
+    expect(r.text).toMatch(/Reenvie só o que faltou|Anexe-o à mão/);
+    const semId = describeZephyrPublish({ ...base, resultId: undefined, planned: 1, attachments: { attached: [], failed: [{ name: 'a.png', error: 'Sem permissão.' }] } });
+    expect(semId.text).toContain('Anexe-o à mão');
   });
 });

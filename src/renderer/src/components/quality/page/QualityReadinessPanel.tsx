@@ -4,6 +4,7 @@ import {
   calculateCategoryBreakdown,
   getCategoryLabel,
   getProgressWidth,
+  countOpenIssues,
   getReadinessSummary,
   getReadinessVerdict
 } from '../../../utils/qualityPageView';
@@ -16,7 +17,7 @@ interface QualityReadinessPanelProps {
 export const QualityReadinessPanel: React.FC<QualityReadinessPanelProps> = ({ metrics, items }) => {
   const verdict = getReadinessVerdict(
     metrics.readinessScore,
-    metrics.failed + metrics.blocked + metrics.pending,
+    countOpenIssues(metrics),
     metrics.total,
     metrics.pending < metrics.total
   );
@@ -38,7 +39,7 @@ export const QualityReadinessPanel: React.FC<QualityReadinessPanelProps> = ({ me
           </div>
           <h4 className="text-sm font-bold text-foreground">{verdict.title}</h4>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            {getReadinessSummary(metrics.failed, metrics.pending, metrics.total)}
+            {getReadinessSummary(metrics.failed, metrics.pending, metrics.total, metrics.blocked, metrics.inProgress)}
           </p>
         </div>
 

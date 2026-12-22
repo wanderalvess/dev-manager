@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ImageOff, Pencil } from 'lucide-react';
 import type { EvidenceMarker } from '../../../../shared/evidenceTypes';
+import { requestConfirm } from '../ui/confirmService';
 import { ImageAnnotator } from './ImageAnnotator';
 
 export type StepImageProps = {
@@ -55,8 +56,8 @@ export const StepImage: React.FC<StepImageProps> = ({ name, sessionId, getImage,
           <button
             type="button"
             title="Remove só o print; o passo e as provas continuam"
-            className="inline-flex items-center gap-1 hover:text-red-600 cursor-pointer"
-            onClick={() => window.confirm('Remover o print deste passo? O passo, as provas e o roteiro continuam.') && onRemove()}
+            className="inline-flex items-center gap-1 hover:text-danger cursor-pointer"
+            onClick={() => void requestConfirm({ title: 'Remover o print?', message: 'O passo, as provas e o roteiro continuam.', confirmLabel: 'Remover print', tone: 'danger' }).then((ok) => ok && onRemove())}
           >
             <ImageOff className="w-3.5 h-3.5" /> Remover print
           </button>

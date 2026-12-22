@@ -120,11 +120,12 @@ export const RunnerCard: React.FC<RunnerCardProps> = ({
           <button
             type="button"
             disabled={runningRunnerId !== null}
+            title={runningRunnerId !== null && !isRunning ? 'Espere a execução em andamento terminar' : undefined}
             onClick={() => onExecute(runner)}
             className={`w-full py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer shadow-2xs active:scale-98 ${
               isRunning
                 ? 'bg-primary/10 text-primary cursor-not-allowed'
-                : 'bg-primary hover:bg-primary/90 text-primary-foreground'
+                : 'bg-primary hover:bg-primary/90 text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed'
             }`}
           >
             {isRunning ? (
