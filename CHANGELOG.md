@@ -40,6 +40,10 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 - **Rotinas › Azure: uma release por branch**: a lista **Releases liberadas** mostra só a mais recente de cada branch (as anteriores saem da lista, mas a versão ainda pode ser digitada em **Versão liberada**). O contador de branches escondidas não soma as releases antigas.
 - **Evidências: contagem no comentário do Jira e na descrição do PR**: quando há passo bloqueado, a linha de resultado cita "N bloqueados" além de aprovados, reprovados e pendentes.
 
+## [Não lançado]
+### Corrigido
+- **Busca pela issue pai: versão repetida com e sem a rotina**: quando a issue pai citava a rotina ("rotina 2030") e a subtarefa trazia só a versão, a mesma versão aparecia em duas linhas. Agora a citação sem rotina assume a rotina da busca (ou a que cita a mesma versão) e fica uma linha só.
+
 ## [1.109.0] - 2026-12-21
 ### Adicionado
 - **Conexões de banco também em Configurações**: em **Configurações › Banco & Backup** há um cartão **Conexões de banco de dados** com a lista das mesmas conexões da tela Banco de Dados e os botões para criar, editar (inclusive testar a conexão) e excluir. As mudanças valem ao clicar em **Salvar alterações**; a senha continua criptografada e, em branco ao editar, a salva é mantida. Excluir a conexão remove também a configuração de backup dela.
