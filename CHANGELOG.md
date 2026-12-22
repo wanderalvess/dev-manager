@@ -4,9 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
-## [Não lançado]
+## [1.111.1] - 2026-12-22
 ### Corrigido
 - **Verificar ambiente: causa certa quando o WTA trava por causa do banco**: agora reconhece também o Oracle no ar que ainda não abriu o serviço (`ORA-12514` e parecidos), e separa disso o usuário ou a senha recusados e o host não encontrado, casos em que reiniciar o WTA não resolve. A lista de conferência passa a dizer a mesma causa do resumo.
+- **Busca pela issue pai: versão repetida com e sem a rotina**: quando a issue pai citava a rotina ("rotina 2030") e a subtarefa trazia só a versão, a mesma versão aparecia em duas linhas. Agora a citação sem rotina assume a rotina da busca (ou a que cita a mesma versão) e fica uma linha só.
 
 ## [1.111.0] - 2026-12-21
 ### Adicionado
@@ -39,10 +40,6 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 - **Testar pela issue: Abrir no Jira e contagem de uso**: a etapa **Issue** ganhou o botão **Abrir no Jira** (fluxos antigos ganham o botão ao buscar a issue de novo). **Iniciar execução** e o envio dos resultados passam a contar em **Uso e impacto**, com tempo de referência de 10 e 15 minutos de trabalho manual.
 - **Rotinas › Azure: uma release por branch**: a lista **Releases liberadas** mostra só a mais recente de cada branch (as anteriores saem da lista, mas a versão ainda pode ser digitada em **Versão liberada**). O contador de branches escondidas não soma as releases antigas.
 - **Evidências: contagem no comentário do Jira e na descrição do PR**: quando há passo bloqueado, a linha de resultado cita "N bloqueados" além de aprovados, reprovados e pendentes.
-
-## [Não lançado]
-### Corrigido
-- **Busca pela issue pai: versão repetida com e sem a rotina**: quando a issue pai citava a rotina ("rotina 2030") e a subtarefa trazia só a versão, a mesma versão aparecia em duas linhas. Agora a citação sem rotina assume a rotina da busca (ou a que cita a mesma versão) e fica uma linha só.
 
 ## [1.109.0] - 2026-12-21
 ### Adicionado
