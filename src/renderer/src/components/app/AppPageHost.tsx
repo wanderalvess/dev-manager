@@ -227,7 +227,11 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
           </PageSlot>
         </QualityValidationProvider>
         <PageSlot id="issue-run" {...slot}>
-          <IssueRunPage isActive={activeTab === 'issue-run'} />
+          <IssueRunPage
+            isActive={activeTab === 'issue-run'}
+            onOpenAzureSettings={() => goSettings('azure')}
+            settingsVersion={settingsVersion}
+          />
         </PageSlot>
         <PageSlot id="evidence" {...slot}>
           <EvidencePage isActive={activeTab === 'evidence'} />

@@ -24,7 +24,8 @@ export function getIssueRunFaq(): FaqItem[] {
               responsável; {strong('Quem vai testar')} entra nas evidências.
             </li>
             <li>
-              {strong('Versão')}: lista as versões citadas na issue, nas subtarefas e nas vinculadas, por branch. Escolha uma e clique em{' '}
+              {strong('Versão')}: lista as versões citadas na issue, nas subtarefas e nas vinculadas, agrupadas por rotina. Para ver qual é
+              Master, Desenvolvimento e Suporte, preencha os ciclos em {strong('Configurações › Git & Azure DevOps')}. Escolha uma e clique em{' '}
               {strong('Baixar e instalar')} (faz backup da rotina atual, baixa pelo Azure e instala; só roda com o seu clique). Já instalou por
               fora? Use {strong('Pular, já está instalada')} ou digite a versão (ex.: {code('38.0.0.172')}). Se a issue não cita a rotina, o Hub
               pede o código dela.

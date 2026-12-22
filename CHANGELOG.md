@@ -5,6 +5,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+
+## [1.112.1] - 2026-12-22
+### Alterado
+- **Testar pela issue, etapa Versão**: as versões agora vêm agrupadas por rotina, com a branch numa etiqueta. Sem os ciclos configurados, a lista mostra um aviso com atalho para **Configurações › Git & Azure DevOps** (antes ficava uma coluna com "—") e o rodapé diz que as builds são por ciclo. Ao salvar as Configurações, a busca é refeita sozinha. À direita, a versão escolhida e o botão **Baixar e instalar** vêm primeiro; digitar a versão ficou logo abaixo.
+- **Botões principais desabilitados**: em todo o Hub, ficam em cinza neutro com o texto legível. Antes ficavam na cor do tema apagada, com texto escuro difícil de ler no tema escuro.
+
 ### Corrigido
 - **Servidores MCP (Jira & Zephyr): editar um servidor importado**: a edição não apaga mais a pasta de trabalho (`cwd`) nem o vínculo com o arquivo de origem, então importar de novo atualiza o servidor em vez de duplicar.
 - **Servidores MCP (Jira & Zephyr): pasta de trabalho no envio**: o `cwd` do servidor agora vai para o Copilot CLI; antes o **Testar** funcionava e o envio podia falhar.

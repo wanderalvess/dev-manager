@@ -13,7 +13,7 @@ import {
 } from '../../utils/issueRunVersion';
 
 /** Estado e ações da etapa Versão: versões citadas pela issue, escolha, instalação (mesmo caminho do Azure nas Rotinas) e gravação no fluxo. */
-export function useIssueRunVersion(run: IssueRun, onRunChange: (run: IssueRun) => void) {
+export function useIssueRunVersion(run: IssueRun, onRunChange: (run: IssueRun) => void, settingsVersion?: number) {
   const [result, setResult] = useState<JiraIssueVersionsResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [pickedKey, setPickedKey] = useState<string | null>(null);
@@ -47,9 +47,9 @@ export function useIssueRunVersion(run: IssueRun, onRunChange: (run: IssueRun) =
     } finally {
       if (mine === seq.current) setLoading(false);
     }
-    // Só recarrega ao trocar de issue: o fluxo muda a cada gravação e não deve refazer a busca
+    // Só recarrega ao trocar de issue ou salvar as Configurações (ciclos das branches): o fluxo muda a cada gravação e não deve refazer a busca
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run.issueKey]);
+  }, [run.issueKey, settingsVersion]);
 
   useEffect(() => {
     void load();
