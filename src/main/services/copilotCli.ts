@@ -42,6 +42,34 @@ export function copilotEntry(
   return copilotEntryCandidates(env).find((p) => exists(p)) ?? null;
 }
 
+/**
+ * Comando de console que abre o Copilot numa janela do PowerShell. Não pode ser o process.execPath: o Hub é um programa
+ * gráfico, o PowerShell não espera programas gráficos e apagaria os arquivos temporários antes de o Copilot lê-los.
+ * Usa o copilot.exe do pacote da plataforma (dentro do pacote ou ao lado dele); sem ele, o Node do PATH.
+ */
+export function copilotConsoleCommand(entry: string, arch: string = process.arch, exists: (p: string) => boolean = fs.existsSync): string[] {
+  const pkgDir = path.dirname(entry);
+  const native = `copilot-win32-${arch}`;
+  const exe = [path.join(pkgDir, 'node_modules', '@github', native, 'copilot.exe'), path.join(pkgDir, '..', native, 'copilot.exe')].find((p) => exists(p));
+  return exe ? [exe] : ['node.exe', entry];
+}
+
+const psQuote = (s: string): string => `'${s.replace(/'/g, "''")}'`;
+
+/** Script da janela interativa: lê o prompt, roda o Copilot até ele fechar e só então apaga a pasta temporária. */
+export function buildInteractiveScript(opts: { command: readonly string[]; dir: string; configFile: string; promptFile: string; tokenFile?: string; model?: string }): string {
+  const model = opts.model && opts.model !== 'auto' ? [psQuote(`--model=${opts.model}`)] : [];
+  const call = [...opts.command.map(psQuote), '-i', '$prompt', psQuote(`--additional-mcp-config=@${opts.configFile}`), ...model].join(' ');
+  return [
+    ...(opts.tokenFile ? [`$env:COPILOT_GITHUB_TOKEN = (Get-Content -Raw ${psQuote(opts.tokenFile)}).Trim()`] : []),
+    `$prompt = Get-Content -Raw -Encoding UTF8 ${psQuote(opts.promptFile)}`,
+    // O PowerShell 5.1 não escapa aspas ao chamar um .exe: sem isto, um prompt com aspas chega cortado.
+    String.raw`$prompt = $prompt -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1'`,
+    `try { & ${call} }`,
+    `finally { Remove-Item -Recurse -Force ${psQuote(opts.dir)} -ErrorAction SilentlyContinue }`
+  ].join('\r\n');
+}
+
 /** Junta as mensagens num prompt único (o -p não recebe histórico estruturado). */
 export function buildCopilotPrompt(messages: LlmChatMessage[]): string {
   return messages
@@ -140,23 +168,11 @@ export function openCopilotInteractive(provider: LlmProviderConfig, prompt: stri
   const cfg = path.join(dir, 'mcp.json');
   const promptFile = path.join(dir, 'prompt.txt');
   const script = path.join(dir, 'run.ps1');
-  const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
-  const model = provider.model && provider.model !== 'auto' ? [`'--model=${provider.model}'`] : [];
-  if (provider.apiKey?.trim()) fs.writeFileSync(path.join(dir, 'token.txt'), provider.apiKey.trim(), { mode: 0o600 });
+  const tokenFile = provider.apiKey?.trim() ? path.join(dir, 'token.txt') : undefined;
+  if (tokenFile) fs.writeFileSync(tokenFile, provider.apiKey!.trim(), { mode: 0o600 });
   fs.writeFileSync(cfg, JSON.stringify(buildCopilotMcpConfig(servers)), { mode: 0o600 });
   fs.writeFileSync(promptFile, prompt, { encoding: 'utf-8', mode: 0o600 });
-  const tokenLine = provider.apiKey?.trim() ? `$env:COPILOT_GITHUB_TOKEN = (Get-Content -Raw ${q(path.join(dir, 'token.txt'))}).Trim()` : '';
-  fs.writeFileSync(
-    script,
-    [
-      `$env:ELECTRON_RUN_AS_NODE = '1'`,
-      `${tokenLine}`,
-      `$prompt = Get-Content -Raw -Encoding UTF8 ${q(promptFile)}`,
-      `try { & ${q(process.execPath)} ${q(entry)} -i $prompt ${q(`--additional-mcp-config=@${cfg}`)} ${model.join(' ')} }`,
-      `finally { Remove-Item -Recurse -Force ${q(dir)} -ErrorAction SilentlyContinue }`
-    ].join('\r\n'),
-    'utf-8'
-  );
-  const open = `Start-Process powershell -ArgumentList '-NoExit','-NoProfile','-ExecutionPolicy','Bypass','-File',${q(script)}`;
+  fs.writeFileSync(script, buildInteractiveScript({ command: copilotConsoleCommand(entry), dir, configFile: cfg, promptFile, tokenFile, model: provider.model }), 'utf-8');
+  const open = `Start-Process powershell -ArgumentList '-NoExit','-NoProfile','-ExecutionPolicy','Bypass','-File',${psQuote(script)}`;
   execFile('powershell.exe', ['-NoProfile', '-Command', open], { windowsHide: true }, () => undefined);
 }

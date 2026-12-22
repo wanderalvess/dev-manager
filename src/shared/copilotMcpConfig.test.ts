@@ -14,6 +14,11 @@ describe('buildCopilotMcpConfig', () => {
     expect(cfg.mcpServers.outro).toBeUndefined();
   });
 
+  it('repassa a pasta de trabalho (cwd) do servidor stdio', () => {
+    const cfg = buildCopilotMcpConfig([{ ...stdio, cwd: 'C:\\mcp\\zephyr' }]);
+    expect(cfg.mcpServers.zephyr.cwd).toBe('C:\\mcp\\zephyr');
+  });
+
   it('libera cada servidor ligado com --allow-tool=<nome>', () => {
     expect(copilotAllowRules([http, stdio, off])).toEqual(['--allow-tool=jira', '--allow-tool=zephyr']);
   });

@@ -5,6 +5,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+### Corrigido
+- **Servidores MCP (Jira & Zephyr): editar um servidor importado**: a edição não apaga mais a pasta de trabalho (`cwd`) nem o vínculo com o arquivo de origem, então importar de novo atualiza o servidor em vez de duplicar.
+- **Servidores MCP (Jira & Zephyr): pasta de trabalho no envio**: o `cwd` do servidor agora vai para o Copilot CLI; antes o **Testar** funcionava e o envio podia falhar.
+- **Jira & Zephyr: "Abrir no Copilot interativo" falhava com `Failed to read MCP config file … ENOENT`**: a janela apagava a configuração temporária antes de o Copilot lê-la. Agora ela só é apagada quando o Copilot fecha, e um prompt com aspas chega inteiro.
 
 ## [1.112.0] - 2026-12-22
 ### Adicionado

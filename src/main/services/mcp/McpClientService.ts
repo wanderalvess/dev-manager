@@ -145,6 +145,9 @@ export class McpClientService {
     const all = this.readAll();
     const old = all.find((s) => s.id === input.id);
     const merged: McpServerConfig = { ...input, id: input.id || crypto.randomUUID(), name: input.name.trim(), url: input.url?.trim() };
+    // O formulário não mostra origem nem pasta de trabalho: sem valor enviado, vale o que já estava salvo.
+    merged.origin = input.origin ?? old?.origin;
+    merged.cwd = input.transport === 'stdio' ? (input.cwd ?? old?.cwd) : undefined;
     // Só o marcador veio no valor: mantém o segredo já salvo para aquele nome.
     for (const field of ['headers', 'env'] as const) {
       const sent = input[field];
