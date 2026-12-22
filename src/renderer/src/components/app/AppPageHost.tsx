@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { ServiceStatus, GitProjectInfo } from '../../../../shared/types';
 import { QualityValidationProvider } from '../../hooks/quality/page/QualityValidationContext';
+import { ZEPHYR_PUBLISH_QUESTION } from '../../utils/helpQuestions';
 import { requestSettingsTab } from '../../utils/settingsDeepLink';
 import type { TdnDocRequest } from '../../hooks/docs/useTdnDoc';
 import type { SettingsTab } from '../settings/settingsSearchData';
@@ -245,7 +246,11 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
           <EvidencePage isActive={activeTab === 'evidence'} onOpenTokenSettings={() => goSettings('tokens')} />
         </PageSlot>
         <PageSlot id="qa-jira-zephyr" {...slot}>
-          <QaJiraZephyrPage isActive={activeTab === 'qa-jira-zephyr'} />
+          <QaJiraZephyrPage
+            isActive={activeTab === 'qa-jira-zephyr'}
+            onOpenHelp={() => navigateToHelp(ZEPHYR_PUBLISH_QUESTION)}
+            onOpenTokenSettings={() => goSettings('tokens')}
+          />
         </PageSlot>
         <PageSlot id="integrations" {...slot}>
           <IntegrationsPage

@@ -418,6 +418,15 @@ Para gerar só a pasta avulsa, sem empacotar o app: `npm run build:mcp`.
 
 ---
 
+### 13. 🧪 Casos e Ciclos no Zephyr (Jira & Zephyr)
+
+* **Publicar sem sair do Hub:** em **Qualidade → Jira & Zephyr → Publicar no Zephyr**, o QA informa a issue, escreve os casos, publica e cria o ciclo pelo servidor MCP do Zephyr.
+* **IA opcional:** **Sugerir casos com IA** só preenche o rascunho.
+* **Nada sem autorização:** o Hub mostra o que será criado e espera a confirmação da pessoa.
+* **Primeiro uso:** importe o `mcp.json` em **Configurações → Integrações & Tokens**. Passo a passo e erros comuns em [docs/guia-jira-zephyr.md](docs/guia-jira-zephyr.md).
+
+---
+
 ## 📊 Métricas de Adoção e Impacto
 
 > **Status:** em andamento (contagem local, tempo economizado, papel, feedback e envio ao Portal já estão no app), épico [#11](https://github.com/wanderalvess/dev-manager/issues/11).

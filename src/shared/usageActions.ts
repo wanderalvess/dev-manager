@@ -59,6 +59,9 @@ export const TRACKED_USAGE_ACTIONS: readonly TrackedUsageAction[] = [
   // Testar pela issue: monta a execução (casos do Zephyr viram evidências) e envia os resultados ao Zephyr e ao Jira
   { module: 'qa', action: 'issue-run-start', ipc: 'issue-run:start' },
   { module: 'qa', action: 'issue-run-send', ipc: 'issue-run:send' },
+  // Jira & Zephyr: casos e ciclos publicados pelo servidor MCP
+  { module: 'qa', action: 'zephyr-cases-publish', ipc: 'zephyr-cases:publish' },
+  { module: 'qa', action: 'zephyr-cases-cycle', ipc: 'zephyr-cases:create-cycle' },
   // Rastreio de Integração ponta a ponta
   { module: 'integration', action: 'readiness-check', ipc: 'integration:check-readiness', rest: 'POST /api/integration/readiness' },
   { module: 'integration', action: 'batch-trace', ipc: 'integration:trace-batch', rest: 'POST /api/integration/trace' },
