@@ -37,7 +37,7 @@ const Control: React.FC<{ field: ZephyrFieldDef; value: ZephyrFieldValue | undef
 /** Campos personalizados do projeto. Os obrigatórios vêm primeiro; os opcionais ficam recolhidos. */
 export const ZephyrFields: React.FC<Props> = ({ fields, values, onChange }) => {
   const grid = (list: ZephyrFieldDef[]) => (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="space-y-3">
       {list.map((f) => (
         <div key={f.name} className="space-y-1">
           <div className={LABEL}>{f.name}{f.required ? ' (obrigatório)' : ''}</div>
