@@ -26,6 +26,7 @@ import { Routine801Service } from './services/Routine801Service';
 import { DelphiBuildService } from './services/DelphiBuildService';
 import { UsageMetricsService } from './services/UsageMetricsService';
 import { FeedbackService } from './services/FeedbackService';
+import { SupportTicketService } from './services/SupportTicketService';
 import { UsageReportService } from './services/UsageReportService';
 import { ApmService, getApmReceiverHandlePath } from './services/ApmService';
 import { QaRegressionService } from './services/QaRegressionService';
@@ -137,6 +138,7 @@ function createWindow() {
   const usageMetricsService = new UsageMetricsService(configService);
   usageMetricsService.attachProcessHooks();
   const feedbackService = new FeedbackService(configService, usageMetricsService);
+  const supportTicketService = new SupportTicketService({ appVersion: app.getVersion() });
   const usageReportService = new UsageReportService(configService, usageMetricsService, { appVersion: app.getVersion() });
   usageReportService.start();
   const karafService = new KarafService(configService);
@@ -272,6 +274,7 @@ function createWindow() {
     httpCollectionService,
     usageMetricsService,
     feedbackService,
+    supportTicketService,
     usageReportService,
     aiUsageService,
     remoteControlService,

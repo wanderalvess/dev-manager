@@ -47,6 +47,9 @@ jobs:
       # Num push de tag o electron-builder tenta publicar sozinho (e exige GH_TOKEN); quem publica é o
       # `release:publish` abaixo, que também monta as notas da release. Por isso `--publish never`.
       - name: Gerar instalador e portátil
+        env:
+          # Webhook do espaço do Google Chat que recebe os chamados; sem o segredo, o botão "Abrir chamado" não aparece
+          SUPPORT_CHAT_WEBHOOK_URL: ${{ secrets.SUPPORT_CHAT_WEBHOOK_URL }}
         run: npm run build:electron -- --publish never
 
       - name: Publicar no GitHub Releases

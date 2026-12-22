@@ -24,6 +24,8 @@ export default defineConfig({
       {
         entry: 'src/main/index.ts',
         vite: {
+          // Destino dos chamados (Google Chat): vem do segredo do CI no release e nunca do código. Vazio = botão escondido.
+          define: { __SUPPORT_CHAT_WEBHOOK_URL__: JSON.stringify(process.env.SUPPORT_CHAT_WEBHOOK_URL || '') },
           build: {
             outDir: 'dist-electron/main',
             minify: false,

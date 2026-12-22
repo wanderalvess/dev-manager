@@ -15,6 +15,7 @@ import { createTerminalServersApi } from './webBridge/terminalServers';
 import { createDocsApi } from './webBridge/docs';
 import { createSettingsApi } from './webBridge/settings';
 import { createFeedbackApi } from './webBridge/feedback';
+import { createSupportTicketApi } from './webBridge/supportTicket';
 import { createDatabaseApi } from './webBridge/database';
 import { createContainersApi } from './webBridge/containers';
 import { createWslApi } from './webBridge/wsl';
@@ -69,6 +70,7 @@ export function initApiBridge() {
     ...createDocsApi(deps),
     ...createSettingsApi(deps),
     ...createFeedbackApi(deps),
+    ...createSupportTicketApi(deps),
     ...createDatabaseApi(deps),
     ...createContainersApi(deps),
     ...createWslApi(deps),
