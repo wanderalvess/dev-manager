@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { RefObject } from 'react';
 import type { RdpBounds } from '../../../../shared/types';
 import { hasOpenEscapeLayer } from '../../components/ui/EscapeToClose';
+import { NATIVE_DIALOG_SELECTOR } from '../../utils/nativeDialog';
 
 /** Há um diálogo ou menu aberto? A janela do Windows ficaria por cima dele (o DOM não consegue desenhar sobre ela). */
 function useOverlayOpen(enabled: boolean): boolean {
@@ -14,7 +15,7 @@ function useOverlayOpen(enabled: boolean): boolean {
     let frame = 0;
     const check = () => {
       frame = 0;
-      setOpen(Boolean(document.querySelector('[aria-modal="true"]')) || hasOpenEscapeLayer());
+      setOpen(Boolean(document.querySelector(`[aria-modal="true"], ${NATIVE_DIALOG_SELECTOR}`)) || hasOpenEscapeLayer());
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(check);

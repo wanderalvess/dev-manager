@@ -6,6 +6,10 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 
 ## [Não lançado]
 
+## [1.115.1] - 2026-12-22
+### Corrigido
+- **Servidores (RDP): escolher onde salvar a gravação**: a escolha de pasta do Windows podia ficar escondida atrás da sessão, com o Hub parado à espera dela. Agora a sessão some enquanto a escolha está aberta (também ao importar `.rdp`). O botão das opções passou a mostrar o texto **Onde salvar**, e **Escolher pasta…** virou botão, também em Evidências.
+
 ## [1.115.0] - 2026-12-22
 ### Adicionado
 - **Testar pela issue: instalar junto as outras rotinas citadas**: quando a issue, as subtarefas ou as vinculadas citam outra rotina no mesmo ciclo, a etapa Versão avisa de onde ela veio e deixa instalar junto ou separado. Nada vem marcado, e o Hub mostra o que será substituído antes de instalar.
