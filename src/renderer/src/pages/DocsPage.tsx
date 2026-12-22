@@ -12,6 +12,7 @@ import { KbChatPanel } from '../components/docs/KbChatPanel';
 import { DocsLinksPanel } from '../components/docs/DocsLinksPanel';
 import { DocsCoveragePanel } from '../components/docs/DocsCoveragePanel';
 import { DocsGeneratePanel } from '../components/docs/DocsGeneratePanel';
+import { DocsTdnPanel } from '../components/docs/DocsTdnPanel';
 import { KbDivergencePanel } from '../components/docs/KbDivergencePanel';
 import { DocsSearchBar } from '../components/docs/DocsSearchBar';
 import { DocsEmptyIndex } from '../components/docs/DocsEmptyIndex';
@@ -19,6 +20,7 @@ import { DocsSearchResults } from '../components/docs/DocsSearchResults';
 import { DocsModelHelpModal } from '../components/docs/modals/DocsModelHelpModal';
 import { DocsSyncModal } from '../components/docs/modals/DocsSyncModal';
 import { useKbChat, type ChatScope } from '../hooks/docs/useKbChat';
+import { useTdnDoc, type TdnDocRequest } from '../hooks/docs/useTdnDoc';
 import { useDocsIndex } from '../hooks/docs/useDocsIndex';
 import { useDocsSettings } from '../hooks/docs/useDocsSettings';
 import { useDocsSync } from '../hooks/docs/useDocsSync';
@@ -29,15 +31,19 @@ import { resolveActiveLlmProvider } from '../utils/llmProviderUtils';
 interface DocsPageProps {
   onNavigateToSettings?: (tab: SettingsTab) => void;
   settingsVersion?: number;
+  /** Issue vinda de outra tela ("Testar pela issue"): abre a área do TDN já gerando. */
+  tdnRequest?: TdnDocRequest | null;
 }
 
-export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settingsVersion }) => {
+export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settingsVersion, tdnRequest }) => {
   const tour = usePageTour(DOCS_TOUR_STORAGE_KEY);
   const [showModelHelp, setShowModelHelp] = useState<boolean>(false);
   const [showDocSettingsModal, setShowDocSettingsModal] = useState<boolean>(false);
   const [fileFilter, setFileFilter] = useState<string>('');
   const [section, setSection] = useState<DocsSection>('library');
   const chat = useKbChat();
+  // Fica na página para o rascunho editado não se perder ao trocar de área
+  const tdn = useTdnDoc(tdnRequest);
   const [askPrefill, setAskPrefill] = useState<{ id: number; text: string; scope: ChatScope } | null>(null);
 
   const index = useDocsIndex();
@@ -49,6 +55,10 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
   });
   const activeLlmProvider = resolveActiveLlmProvider(settings.llmProviders, settings.activeLlmProviderId);
   const search = useDocsSearch(activeLlmProvider);
+
+  useEffect(() => {
+    if (tdnRequest) setSection('tdn');
+  }, [tdnRequest]);
 
   const { loadStatus } = index;
   const { loadDocSettings } = settings;
@@ -182,6 +192,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
         {section === 'links' && <DocsLinksPanel onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
         {section === 'coverage' && <DocsCoveragePanel onGo={setSection} />}
         {section === 'generate' && <DocsGeneratePanel activeLlmProvider={activeLlmProvider} onGo={setSection} onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('ai'))} />}
+        {section === 'tdn' && <DocsTdnPanel tdn={tdn} onOpenSettings={onNavigateToSettings} />}
         {section === 'divergences' && <KbDivergencePanel />}
         {section === 'sources' && sourcesView}
       </div>

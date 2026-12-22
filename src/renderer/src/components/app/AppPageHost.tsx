@@ -1,8 +1,9 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { ServiceStatus, GitProjectInfo } from '../../../../shared/types';
 import { QualityValidationProvider } from '../../hooks/quality/page/QualityValidationContext';
 import { requestSettingsTab } from '../../utils/settingsDeepLink';
+import type { TdnDocRequest } from '../../hooks/docs/useTdnDoc';
 import type { SettingsTab } from '../settings/settingsSearchData';
 
 // Code-split cada página: cada aba só baixa/parseia seu próprio bundle na primeira
@@ -101,6 +102,11 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
     setActiveTab('settings');
   };
   const slot = { activeTab, visitedTabs };
+  const [tdnRequest, setTdnRequest] = useState<TdnDocRequest | null>(null);
+  const openTdnDoc = (issueKey: string) => {
+    setTdnRequest({ issueKey });
+    setActiveTab('docs');
+  };
 
   return (
     <main className="flex-1 overflow-hidden bg-background relative">
@@ -166,7 +172,7 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
           />
         </PageSlot>
         <PageSlot id="docs" {...slot}>
-          <DocsPage onNavigateToSettings={goSettings} settingsVersion={settingsVersion} />
+          <DocsPage onNavigateToSettings={goSettings} settingsVersion={settingsVersion} tdnRequest={tdnRequest} />
         </PageSlot>
         <PageSlot id="http-client" {...slot}>
           <HttpClientPage
@@ -231,6 +237,7 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
             isActive={activeTab === 'issue-run'}
             onOpenAzureSettings={() => goSettings('azure')}
             onOpenTokenSettings={() => goSettings('tokens')}
+            onGenerateTdnDoc={openTdnDoc}
             settingsVersion={settingsVersion}
           />
         </PageSlot>

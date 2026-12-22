@@ -30,6 +30,7 @@ import { registerHttpClientHandlers } from './handlers/httpClientHandlers';
 import { registerRemoteControlHandlers } from './handlers/remoteControlHandlers';
 import { registerIntegrationHandlers } from './handlers/integrationHandlers';
 import { registerAuthLockoutHandlers } from './handlers/authLockoutHandlers';
+import { registerTdnDocHandlers } from './handlers/tdnDocHandlers';
 import { registerKnowledgeBaseHandlers } from './handlers/knowledgeBaseHandlers';
 import { registerApiScenarioHandlers } from './handlers/apiScenarioHandlers';
 import { registerScenarioHistoryHandlers } from './handlers/scenarioHistoryHandlers';
@@ -76,6 +77,7 @@ export function registerIpcHandlers(ctx: IpcContext): void {
     registerIntegrationHandlers(ctx);
     registerAuthLockoutHandlers(ctx);
     registerKnowledgeBaseHandlers(ctx);
+    registerTdnDocHandlers(ctx);
     registerApiScenarioHandlers(ctx);
     registerScenarioHistoryHandlers(ctx);
     registerEvidenceHandlers(ctx);

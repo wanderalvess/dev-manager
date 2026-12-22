@@ -26,6 +26,7 @@ import { createRemoteControlApi } from './webBridge/remoteControl';
 import { createIntegrationApi } from './webBridge/integration';
 import { createAuthLockoutApi } from './webBridge/authLockout';
 import { createKnowledgeBaseApi } from './webBridge/knowledgeBase';
+import { createTdnDocApi } from './webBridge/tdnDoc';
 import { createApiScenarioApi } from './webBridge/apiScenario';
 import { createScenarioHistoryApi } from './webBridge/scenarioHistory';
 import { createEvidenceApi } from './webBridge/evidence';
@@ -79,6 +80,7 @@ export function initApiBridge() {
     ...createIntegrationApi(deps),
     ...createAuthLockoutApi(deps),
     ...createKnowledgeBaseApi(deps),
+    ...createTdnDocApi(deps),
     ...createApiScenarioApi(deps),
     ...createScenarioHistoryApi(deps),
     ...createEvidenceApi(),

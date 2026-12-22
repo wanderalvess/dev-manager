@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ExternalLink, Loader2 } from 'lucide-react';
+import { ExternalLink, FileText, Loader2 } from 'lucide-react';
 import type { IssueRunStepProps } from '../stepProps';
 import { StepFooter } from '../StepFooter';
 import { IssueDetails } from './IssueDetails';
@@ -18,7 +18,7 @@ const Fact: React.FC<{ value: React.ReactNode; title: string; detail?: string }>
 );
 
 /** Etapa 1: resumo da issue, QA responsável e o que o Hub já sabe dela. */
-export const IssueStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack, onNext }) => {
+export const IssueStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack, onNext, onGenerateTdnDoc }) => {
   const api = window.electronAPI;
   const [tester, setTester] = useState(run.tester ?? '');
   const [loadingCases, setLoadingCases] = useState(false);
@@ -75,6 +75,16 @@ export const IssueStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBac
             </div>
             <div className="flex items-center gap-3">
               <span className="text-sm text-muted-foreground">Responsável: {run.issueAssignee || 'sem responsável'}</span>
+              {onGenerateTdnDoc && (
+                <button
+                  type="button"
+                  onClick={() => onGenerateTdnDoc(run.issueKey)}
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[10px] border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted cursor-pointer"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  Gerar documentação TDN
+                </button>
+              )}
               {run.issueUrl && (
                 <button
                   type="button"

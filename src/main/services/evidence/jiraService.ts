@@ -1,22 +1,16 @@
 import fs from 'fs';
 import path from 'path';
 import { buildJiraAuthorization, resolveJiraSources } from '../../../shared/integrationCredentials';
-import { EVIDENCE_JIRA_MAX_VIDEO_BYTES, evidenceReportBase, normalizeJiraKey, zephyrKeyKind, type EvidenceJiraIssue, type EvidenceJiraPreview, type EvidenceJiraPreviewAttachment, type EvidenceJiraResult, type EvidenceReportFiles, type EvidenceSession } from '../../../shared/evidenceTypes';
+import { EVIDENCE_JIRA_MAX_VIDEO_BYTES, evidenceReportBase, normalizeJiraKey, type EvidenceJiraIssue, type EvidenceJiraPreview, type EvidenceJiraPreviewAttachment, type EvidenceJiraResult, type EvidenceReportFiles, type EvidenceSession } from '../../../shared/evidenceTypes';
 import { describeJiraError, pickJiraSource } from '../../../shared/jiraToday';
-import { parseJiraIssue, type JiraIssueDetails } from '../../../shared/jiraIssueDetails';
 import { parseIssueBrief } from '../../../shared/jiraIssueBrief';
 import { isSafeUrl } from '../../utils/security';
 import { buildJiraComment } from './evidenceReport';
 import type { EvidenceServiceDeps } from './dependencies';
+import { fetchJiraIssueDetails, invalidKeyMessage, type JiraIssueRead } from './jiraIssueReader';
 import { createJiraSender, JiraStepError } from './jiraHttp';
 import type { EvidenceReportService } from './reportService';
 import type { EvidenceSessionStore } from './sessionStore';
-
-function invalidKeyMessage(rawKey: string): string {
-  const kind = zephyrKeyKind(rawKey);
-  if (!kind) return 'Chave do Jira inválida (ex.: WT-123).';
-  return `${rawKey.trim().toUpperCase()} é ${kind === 'case' ? 'um caso de teste' : 'um ciclo'} do Zephyr, não uma issue do Jira. Use "Publicar no Zephyr" para ele.`;
-}
 
 export interface JiraIssueUpload {
   success: boolean;
@@ -231,23 +225,8 @@ export class EvidenceJiraService {
     }
   }
 
-  /** Só leitura: a issue com descrição, campos de texto, vínculos e comentários, para o assistente planejar o teste. */
-  async getIssueDetails(rawKey: string): Promise<{ success: true; issue: JiraIssueDetails } | { success: false; error: string }> {
-    const issueKey = normalizeJiraKey(rawKey);
-    if (!issueKey) return { success: false, error: invalidKeyMessage(rawKey) };
-    const source = pickJiraSource(resolveJiraSources(this.deps.getSettings()));
-    if (!source) return { success: false, error: 'Cadastre o token do Jira em Configurações › Integrações & Tokens.' };
-    const baseUrl = source.baseUrl.trim().replace(/\/+$/, '');
-    if (!isSafeUrl(baseUrl)) return { success: false, error: 'URL do Jira inválida.' };
-    try {
-      const res = await this.deps.fetchImpl(`${baseUrl}/rest/api/2/issue/${issueKey}?expand=names`, {
-        headers: { Authorization: buildJiraAuthorization(source.authToken), Accept: 'application/json' }
-      });
-      if (res.status === 404) return { success: false, error: `Issue ${issueKey} não encontrada.` };
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return { success: true, issue: parseJiraIssue(issueKey, baseUrl, await res.json()) };
-    } catch (err) {
-      return { success: false, error: describeJiraError(err) };
-    }
+  /** Só leitura: a issue completa, para o assistente planejar o teste. */
+  getIssueDetails(rawKey: string): Promise<JiraIssueRead> {
+    return fetchJiraIssueDetails(this.deps, rawKey);
   }
 }

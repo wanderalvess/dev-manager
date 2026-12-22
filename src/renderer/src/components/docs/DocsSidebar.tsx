@@ -1,8 +1,8 @@
 import React from 'react';
-import { BarChart3, BookOpen, Code2, Database, GitCompare, Link2, MessageSquare, type LucideIcon } from 'lucide-react';
+import { BarChart3, BookOpen, Code2, Database, FileText, GitCompare, Link2, MessageSquare, type LucideIcon } from 'lucide-react';
 import type { DocsIndexStatus, LlmProviderConfig } from '../../../../shared/types';
 
-export type DocsSection = 'library' | 'ask' | 'links' | 'coverage' | 'generate' | 'divergences' | 'sources';
+export type DocsSection = 'library' | 'ask' | 'links' | 'coverage' | 'generate' | 'tdn' | 'divergences' | 'sources';
 
 const ITEMS: Array<{ id: DocsSection; label: string; hint: string; icon: LucideIcon }> = [
   { id: 'library', label: 'Biblioteca', hint: 'Ver e ler seus documentos', icon: BookOpen },
@@ -10,6 +10,7 @@ const ITEMS: Array<{ id: DocsSection; label: string; hint: string; icon: LucideI
   { id: 'links', label: 'Vínculos', hint: 'Qual página do TDN documenta cada código', icon: Link2 },
   { id: 'coverage', label: 'Cobertura', hint: 'Quanto do código tem TDN e onde diverge', icon: BarChart3 },
   { id: 'generate', label: 'Gerar do código', hint: 'Usar o OpenWiki do repositório ou mapear o projeto, e revisar antes de publicar', icon: Code2 },
+  { id: 'tdn', label: 'Gerar para o TDN', hint: 'Escrever a documentação de uma issue do Jira para colar no TDN', icon: FileText },
   { id: 'divergences', label: 'Divergências', hint: 'Código × TDN', icon: GitCompare },
   { id: 'sources', label: 'Fontes & índice', hint: 'Pastas, Confluence, Jira, vetorização', icon: Database }
 ];
