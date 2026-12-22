@@ -7,6 +7,7 @@ import { usePageTour } from '../components/onboarding/usePageTour';
 import { ROUTINES_TOUR_STEPS, ROUTINES_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/routinesTour';
 import { shouldShowKarafWarningBanner } from '../utils/routineLaunchUiUtils';
 import { CcwInitialTab, buildModuleOptions, filterRoutines, splitFavorites } from '../utils/routinesPageUtils';
+import { usePageRefresh } from '../hooks/app/usePageRefresh';
 import { useKarafStatus } from '../hooks/routines/useKarafStatus';
 import { useRoutinesCatalog } from '../hooks/routines/useRoutinesCatalog';
 import { useMappedPrograms } from '../hooks/routines/useMappedPrograms';
@@ -66,6 +67,7 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({
     handleLaunchMappedProgram,
     mappedLaunchError
   } = useMappedPrograms(settingsVersion, loadRoutines);
+  usePageRefresh('routines', loadRoutines);
   const { runningId, launchFeedback, setLaunchFeedback, handleLaunchRoutine } = useRoutineLaunch(setKarafStatus);
 
   const modules = buildModuleOptions(routines);
