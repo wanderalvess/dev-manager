@@ -4,7 +4,8 @@ import { SETUP_GUIDE_GAPS, SETUP_GUIDE_SOURCES, SETUP_SECTIONS, type SetupBlock 
 
 const PREFIX = 'setup-guia';
 
-const Block: React.FC<{ block: SetupBlock }> = ({ block }) => {
+/** Bloco de texto, lista, código, aviso ou tabela. Usado também pelo guia do Zephyr. */
+export const GuideBlock: React.FC<{ block: SetupBlock }> = ({ block }) => {
   switch (block.kind) {
     case 'p':
       return <p className={GUIDE_P}>{block.text}</p>;
@@ -48,7 +49,7 @@ export const WinthorSetupGuide: React.FC = () => (
           {section.title}
         </h2>
         {section.blocks.map((block, i) => (
-          <Block key={i} block={block} />
+          <GuideBlock key={i} block={block} />
         ))}
       </section>
     ))}

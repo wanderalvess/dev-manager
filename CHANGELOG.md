@@ -7,6 +7,9 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 ## [Não lançado]
 ### Adicionado
 - **Abrir chamado**: o botão de boia no cabeçalho envia um erro, dúvida ou sugestão direto para quem mantém o Hub, pelo Google Chat. A tela em que você está já vem escolhida, a versão do Hub vai junto se você deixar marcado, e no fim aparece um protocolo.
+- **Jira & Zephyr: criar casos e ciclos pelo Hub**: a aba **Publicar no Zephyr** cria os casos de teste de uma issue e o ciclo pelo servidor MCP do Zephyr, com as pastas, as prioridades e os campos que o projeto exige. **Sugerir casos com IA** é opcional e só preenche o rascunho.
+- **Confirmação dos servidores MCP no Hub**: quando um servidor pede autorização, o Hub mostra o que será feito e as opções do próprio servidor, sem nada pré-marcado. Sem a sua resposta, nada é gravado.
+- **Guia Casos e ciclos no Zephyr**: a Central de Ajuda, em **Guias passo a passo**, explica a preparação, a publicação, o ciclo e os erros mais comuns. A própria tela ganhou **Como funciona**, com atalho para a ajuda e para cadastrar o servidor.
 
 ## [1.115.1] - 2026-12-22
 ### Corrigido

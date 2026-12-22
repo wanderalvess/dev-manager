@@ -260,7 +260,7 @@ export const NAV_THEME_GROUPS: NavThemeGroup[] = [
         label: 'Jira & Zephyr',
         shortLabel: 'Jira/Zephyr',
         icon: Plug,
-        description: 'Cria bugs e casos de teste no Jira e no Zephyr pelos servidores MCP'
+        description: 'Publica casos e ciclos no Zephyr e monta prompts de bugs e testes, pelos servidores MCP'
       }
     ]
   }

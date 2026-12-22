@@ -47,16 +47,6 @@ export interface McpCallResult {
   error?: string;
 }
 
-/** Pedido de confirmação que o servidor MCP faz ao usuário (elicitação). */
-export interface McpElicitationRequest {
-  requestId: string;
-  serverId: string;
-  serverName: string;
-  message: string;
-}
-
-export const MCP_ELICITATION_EVENT = 'qa-mcp:elicitation';
-
 const MASK = '••••••';
 export const MCP_SECRET_PLACEHOLDER = MASK;
 

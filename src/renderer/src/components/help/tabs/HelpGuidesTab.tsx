@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
-import { Container, ListChecks, Wrench } from 'lucide-react';
+import { Container, ListChecks, Plug, Wrench } from 'lucide-react';
 import { InfrDockerGuide } from '../guides/InfrDockerGuide';
 import { WinthorSetupGuide } from '../guides/WinthorSetupGuide';
 import { ScenarioValidationGuide } from '../guides/ScenarioValidationGuide';
+import { ZephyrGuide } from '../guides/ZephyrGuide';
 
-type GuideId = 'infr-docker' | 'scenarios' | 'winthor-setup';
+type GuideId = 'infr-docker' | 'scenarios' | 'zephyr' | 'winthor-setup';
 
 const GUIDES: { id: GuideId; label: string; icon: React.ElementType }[] = [
   { id: 'infr-docker', label: 'Ambientes WinThor no Docker', icon: Container },
   { id: 'scenarios', label: 'Validação de Cenários', icon: ListChecks },
+  { id: 'zephyr', label: 'Casos e ciclos no Zephyr', icon: Plug },
   { id: 'winthor-setup', label: 'Montagem do ambiente WinThor', icon: Wrench }
 ];
 
@@ -56,6 +58,8 @@ export const HelpGuidesTab: React.FC<{ openLink: (url: string) => void }> = ({ o
       <div className="p-5 md:p-6 bg-card border border-border/80 rounded-xl">
         {active === 'scenarios' ? (
           <ScenarioValidationGuide />
+        ) : active === 'zephyr' ? (
+          <ZephyrGuide />
         ) : active === 'winthor-setup' ? (
           <WinthorSetupGuide />
         ) : (

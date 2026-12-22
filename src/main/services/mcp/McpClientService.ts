@@ -13,11 +13,11 @@ import {
   isValidMcpServer,
   toServerView,
   type McpCallResult,
-  type McpElicitationRequest,
   type McpServerConfig,
   type McpServerView,
   type McpToolsResult
 } from '../../../shared/mcpHub';
+import { parseElicitationFields, type McpElicitationAnswer, type McpElicitationRequest } from '../../../shared/mcpElicitation';
 import { decryptSecret, encryptSecret } from '../../utils/secretsCrypto';
 
 const CONNECT_TIMEOUT_MS = 20_000;
@@ -25,7 +25,8 @@ const CALL_TIMEOUT_MS = 120_000;
 /** Dá tempo ao usuário de ler e responder o diálogo de confirmação que o servidor MCP abre. */
 const ELICIT_TIMEOUT_MS = 4 * 60_000;
 
-export type ElicitationAsker = (request: McpElicitationRequest) => Promise<boolean>;
+/** `signal` dispara quando o pedido deixa de valer (servidor desistiu ou tempo esgotado): a tela deve fechar o diálogo. */
+export type ElicitationAsker = (request: McpElicitationRequest, signal: AbortSignal) => Promise<McpElicitationAnswer>;
 
 interface Live {
   client: Client;
@@ -49,6 +50,8 @@ const mapValues = (src: Record<string, string> | undefined, fn: (v: string) => s
 export class McpClientService {
   private live = new Map<string, Live>();
   private asker?: ElicitationAsker;
+  /** Chamadas em andamento por servidor: quando a última termina, uma confirmação ainda aberta não vale mais. */
+  private calls = new Map<string, { count: number; done: AbortController }>();
 
   constructor(private readonly file: string) {}
 
@@ -185,14 +188,20 @@ export class McpClientService {
     await this.disconnect(server.id);
 
     const client = new Client({ name: 'hub-manager', version: '1.0.0' }, { capabilities: { elicitation: {} } });
-    client.setRequestHandler(ElicitRequestSchema, async (req) => {
-      const asked = this.asker
-        ? await Promise.race([
-            this.asker({ requestId: crypto.randomUUID(), serverId: server.id, serverName: server.name, message: String(req.params.message ?? '') }),
-            new Promise<boolean>((resolve) => setTimeout(() => resolve(false), ELICIT_TIMEOUT_MS))
-          ])
-        : false;
-      return asked ? { action: 'accept' as const, content: {} } : { action: 'decline' as const };
+    client.setRequestHandler(ElicitRequestSchema, async (req, extra) => {
+      if (!this.asker) return { action: 'decline' as const };
+      const signal = AbortSignal.any([extra.signal, AbortSignal.timeout(ELICIT_TIMEOUT_MS), ...(this.calls.has(server.id) ? [this.calls.get(server.id)!.done.signal] : [])]);
+      const answer = await this.asker(
+        {
+          requestId: crypto.randomUUID(),
+          serverId: server.id,
+          serverName: server.name,
+          message: String(req.params.message ?? ''),
+          fields: parseElicitationFields('requestedSchema' in req.params ? req.params.requestedSchema : undefined)
+        },
+        signal
+      );
+      return answer.action === 'accept' ? { action: 'accept' as const, content: answer.content ?? {} } : { action: answer.action };
     });
 
     const transport =
@@ -226,15 +235,27 @@ export class McpClientService {
   }
 
   async callTool(id: string, name: string, args: Record<string, unknown>): Promise<McpCallResult> {
+    const call = this.calls.get(id) ?? { count: 0, done: new AbortController() };
+    call.count += 1;
+    this.calls.set(id, call);
     try {
       const client = await this.connect(this.find(id));
-      const res = await withTimeout(client.callTool({ name, arguments: args }), CALL_TIMEOUT_MS + ELICIT_TIMEOUT_MS, 'Tempo esgotado aguardando a tool.');
+      // O SDK desiste em 60 s por padrão: sem este prazo, uma confirmação respondida depois disso publicaria sem o Hub saber.
+      const limit = CALL_TIMEOUT_MS + ELICIT_TIMEOUT_MS;
+      const res = await withTimeout(client.callTool({ name, arguments: args }, undefined, { timeout: limit }), limit, 'Tempo esgotado aguardando a tool.');
       const blocks = Array.isArray(res.content) ? (res.content as { type: string; text?: string }[]) : [];
       const text = blocks.filter((b) => b.type === 'text').map((b) => b.text ?? '').join('\n');
       return res.isError ? { success: false, isError: true, text, error: text || 'A tool devolveu erro.' } : { success: true, text };
     } catch (err) {
       await this.disconnect(id);
       return { success: false, text: '', error: describe(err) };
+    } finally {
+      // Não dá para contar só com o cancelamento do servidor: o SDK ignora o do primeiro pedido (id 0).
+      call.count -= 1;
+      if (call.count === 0) {
+        this.calls.delete(id);
+        call.done.abort();
+      }
     }
   }
 }
