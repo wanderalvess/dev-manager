@@ -5,9 +5,9 @@ import type { IssueRun } from '../../../../shared/issueRun';
 /** Cabeçalho da página: trilha de navegação, título e, com fluxo aberto, o chip da issue e o botão de sair. */
 export const IssueRunHeader: React.FC<{ run: IssueRun | null; onLeave: () => void }> = ({ run, onLeave }) => (
   <header className="shrink-0 px-8 pt-6 pb-4 flex items-end justify-between gap-6">
-    <div className="min-w-0">
+    <div className="shrink-0">
       <div className="text-xs font-medium text-muted-foreground">Qualidade</div>
-      <h1 className="text-2xl font-semibold text-foreground">Testar pela issue</h1>
+      <h1 className="text-2xl font-semibold text-foreground whitespace-nowrap">Testar pela issue</h1>
     </div>
     {run ? (
       <div className="flex items-center gap-2 min-w-0">

@@ -45,6 +45,27 @@ export function filterMentions(mentions: JiraVersionMention[], filter: BranchFil
 
 export const filterLabel = (filter: BranchFilter): string => (filter === 'all' ? 'Todas' : `Só ${BRANCH_LABEL[filter]}`);
 
+export interface RoutineGroup {
+  /** Ausente quando a issue não diz a rotina. */
+  routine?: string;
+  mentions: JiraVersionMention[];
+}
+
+/** Agrupa por rotina na ordem em que aparecem (a mais recente primeiro); sem rotina citada vai para o fim. */
+export function groupByRoutine(mentions: JiraVersionMention[]): RoutineGroup[] {
+  const groups = new Map<string, RoutineGroup>();
+  for (const m of mentions) {
+    const key = m.routine ?? '';
+    const group = groups.get(key);
+    if (group) group.mentions.push(m);
+    else groups.set(key, { routine: m.routine, mentions: [m] });
+  }
+  return Array.from(groups.values()).sort((a, b) => Number(!a.routine) - Number(!b.routine));
+}
+
+/** O serviço só marca a branch quando há ciclos configurados; sem nenhuma marca, a lista é por ciclo. */
+export const hasBranches = (mentions: JiraVersionMention[]): boolean => mentions.some((m) => m.branch);
+
 export const mentionKey = (m: JiraVersionMention): string => `${m.issueKey}|${m.version}|${m.routine ?? ''}`;
 
 /** Versão que o fluxo guarda ao escolher uma citação. `routine` é a da citação ou a que o QA informou. */

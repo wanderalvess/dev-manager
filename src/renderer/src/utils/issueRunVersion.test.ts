@@ -5,6 +5,8 @@ import {
   compareInstalled,
   filterMentions,
   findInstalledRoutine,
+  groupByRoutine,
+  hasBranches,
   installStages,
   parseRoutineInput,
   parseVersionInput,
@@ -81,6 +83,30 @@ describe('toRunVersion', () => {
       source: 'WIN-1235',
       skipped: true
     });
+  });
+});
+
+describe('groupByRoutine', () => {
+  it('junta por rotina na ordem recebida e deixa sem rotina por último', () => {
+    const list = [
+      mention({ routine: undefined, version: '40.0.0.1' }),
+      mention({ routine: '2075', version: '39.0.0.5' }),
+      mention({ routine: '2030', version: '39.0.0.4' }),
+      mention({ routine: '2075', version: '38.0.0.3' })
+    ];
+    expect(groupByRoutine(list).map((g) => [g.routine, g.mentions.map((m) => m.version)])).toEqual([
+      ['2075', ['39.0.0.5', '38.0.0.3']],
+      ['2030', ['39.0.0.4']],
+      [undefined, ['40.0.0.1']]
+    ]);
+    expect(groupByRoutine([])).toEqual([]);
+  });
+});
+
+describe('hasBranches', () => {
+  it('só é verdadeiro quando alguma citação tem branch', () => {
+    expect(hasBranches([mention({ branch: undefined }), mention({})])).toBe(true);
+    expect(hasBranches([mention({ branch: undefined })])).toBe(false);
   });
 });
 

@@ -49,22 +49,17 @@ export const InstallPanel: React.FC<InstallPanelProps> = (p) => {
   const state = compareInstalled(installedVersion, p.targetVersion ?? undefined);
 
   return (
-    <div className="flex flex-col gap-4 min-h-0 overflow-y-auto">
+    <div className="flex flex-col gap-4 lg:min-h-0 lg:overflow-y-auto">
       <section className={CARD}>
-        <label htmlFor="iv-manual" className="text-xs text-muted-foreground block mb-1.5">
-          Ou digite a versão a testar
-        </label>
-        <input
-          id="iv-manual"
-          type="text"
-          value={p.manualVersion}
-          disabled={running}
-          placeholder="Ex.: 38.0.0.172"
-          onChange={(e) => p.onManualVersion(e.target.value)}
-          aria-invalid={p.manualInvalid}
-          className={INPUT}
-        />
-        {p.manualInvalid && <p className="text-xs text-danger mt-1.5">Use quatro números separados por ponto, como 38.0.0.172.</p>}
+        <p className="text-xs text-muted-foreground">{running ? 'Instalando' : 'Versão escolhida'}</p>
+        {p.targetVersion ? (
+          <p className="mt-0.5 text-foreground">
+            <span className="font-mono text-lg font-bold">{p.targetVersion}</span>
+            {p.routineCode && <span className="ml-2 text-sm">rotina {p.routineCode}</span>}
+          </p>
+        ) : (
+          <p className="mt-0.5 text-sm text-foreground">Escolha uma versão na lista ou digite abaixo.</p>
+        )}
 
         {p.needsRoutine && (
           <div className="mt-3">
@@ -84,22 +79,14 @@ export const InstallPanel: React.FC<InstallPanelProps> = (p) => {
           </div>
         )}
 
-        <div className="mt-4 flex items-end justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">{running ? 'Instalando' : 'Versão escolhida'}</p>
-            <p className="font-mono font-bold text-foreground truncate">
-              {p.targetVersion ? `${p.routineCode ? `Rotina ${p.routineCode} · ` : ''}${p.targetVersion}` : 'nenhuma'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={p.onInstall}
-            disabled={running || !p.targetVersion || !p.routineCode}
-            className="h-10 px-4 shrink-0 rounded-[10px] bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Baixar e instalar
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={p.onInstall}
+          disabled={running || !p.targetVersion || !p.routineCode}
+          className="mt-4 w-full h-10 px-4 rounded-[10px] bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {running ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Baixar e instalar
+        </button>
 
         {(running || p.phase === 'done' || p.phase === 'error') && (
           <div className="mt-4">
@@ -149,6 +136,23 @@ export const InstallPanel: React.FC<InstallPanelProps> = (p) => {
             <Check className="w-4 h-4 mt-0.5 shrink-0" /> Instalada e gravada no fluxo.
           </p>
         )}
+
+        <div className="mt-4 pt-4 border-t border-border">
+          <label htmlFor="iv-manual" className="text-xs text-muted-foreground block mb-1.5">
+            Ou digite a versão a testar
+          </label>
+          <input
+            id="iv-manual"
+            type="text"
+            value={p.manualVersion}
+            disabled={running}
+            placeholder="Ex.: 38.0.0.172"
+            onChange={(e) => p.onManualVersion(e.target.value)}
+            aria-invalid={p.manualInvalid}
+            className={INPUT}
+          />
+          {p.manualInvalid && <p className="text-xs text-danger mt-1.5">Use quatro números separados por ponto, como 38.0.0.172.</p>}
+        </div>
       </section>
 
       <section className={CARD}>
@@ -171,7 +175,7 @@ export const InstallPanel: React.FC<InstallPanelProps> = (p) => {
             </p>
           )
         ) : (
-          <p className="text-sm text-muted-foreground">Escolha uma versão para ver o que está instalado.</p>
+          <p className="text-sm text-muted-foreground">{p.targetVersion ? 'Informe a rotina para ver o que está instalado.' : 'Escolha uma versão para ver o que está instalado.'}</p>
         )}
         <p className="text-xs text-muted-foreground mt-3">
           {p.saved

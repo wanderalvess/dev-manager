@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+### Alterado
+- **Testar pela issue, etapa Versão**: as versões agora vêm agrupadas por rotina, com a branch numa etiqueta. Sem os ciclos configurados, a lista mostra um aviso com atalho para **Configurações › Git & Azure DevOps** (antes ficava uma coluna com "—") e o rodapé diz que as builds são por ciclo. Ao salvar as Configurações, a busca é refeita sozinha. À direita, a versão escolhida e o botão **Baixar e instalar** vêm primeiro; digitar a versão ficou logo abaixo.
 
 ## [1.112.0] - 2026-12-22
 ### Adicionado

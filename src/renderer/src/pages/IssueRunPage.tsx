@@ -20,8 +20,14 @@ const STEPS: Record<IssueRunStage, React.FC<IssueRunStepProps>> = {
   send: SendStep
 };
 
+interface IssueRunPageProps {
+  isActive?: boolean;
+  onOpenAzureSettings?: () => void;
+  settingsVersion?: number;
+}
+
 /** Fluxo guiado Issue → Versão → Casos → Execução → Envio. Fica montada ao trocar de aba, então guarda o fluxo aberto. */
-export const IssueRunPage: React.FC<{ isActive?: boolean }> = ({ isActive = true }) => {
+export const IssueRunPage: React.FC<IssueRunPageProps> = ({ isActive = true, onOpenAzureSettings, settingsVersion }) => {
   const { run, setRun, list, busy, error, setError, create, open, remove, leave, next, back } = useIssueRun(isActive);
 
   const changeRun = (updated: IssueRun) => {
@@ -42,7 +48,15 @@ export const IssueRunPage: React.FC<{ isActive?: boolean }> = ({ isActive = true
       {run && Step ? (
         <>
           <IssueRunStepper run={run} />
-          <Step key={run.stage} run={run} onRunChange={changeRun} onBack={run.stage === 'issue' ? undefined : back} onNext={next} />
+          <Step
+            key={run.stage}
+            run={run}
+            onRunChange={changeRun}
+            onBack={run.stage === 'issue' ? undefined : back}
+            onNext={next}
+            onOpenAzureSettings={onOpenAzureSettings}
+            settingsVersion={settingsVersion}
+          />
         </>
       ) : (
         <IssueStart list={list} busy={busy} onCreate={create} onOpen={open} onDelete={remove} />
