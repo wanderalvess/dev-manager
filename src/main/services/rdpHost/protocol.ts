@@ -1,3 +1,4 @@
+import { rdpOptionCodes, type TerminalServerOptions } from '../../../shared/rdpOptions';
 import type { RdpBounds } from '../../../shared/types';
 
 /**
@@ -41,10 +42,17 @@ export interface ConnectParams {
   password: string;
   width: number;
   height: number;
+  options?: TerminalServerOptions;
+}
+
+/** Ordem fixa lida pelo auxiliar: área de transferência, impressoras, unidades, áudio, teclado, autenticação. */
+function optionFields(options: TerminalServerOptions | undefined): number[] {
+  const c = rdpOptionCodes(options);
+  return [c.clipboard, c.printers, c.drives, c.audio, c.keyboard, c.authentication];
 }
 
 export function connectCommand(p: ConnectParams): string {
-  return ['connect', b64(p.host), String(toInt(p.port, 1, 65535)), b64(p.user), b64(p.domain), b64(p.password), p.width, p.height].join('\t') + '\n';
+  return ['connect', b64(p.host), String(toInt(p.port, 1, 65535)), b64(p.user), b64(p.domain), b64(p.password), p.width, p.height, ...optionFields(p.options)].join('\t') + '\n';
 }
 
 /** Posição e tamanho em pixels físicos, a partir do canto da área útil da janela do Hub. */

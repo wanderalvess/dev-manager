@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { RdpBounds, RdpSession, TerminalServer } from '../../../../shared/types';
+import type { RdpBounds, RdpQuickConnectInput, RdpSession, TerminalServer } from '../../../../shared/types';
 import { showToast } from '../../components/ToastHost';
 
 /**
@@ -54,6 +54,21 @@ export function useRdpSessions() {
     [upsert]
   );
 
+  /** Abre uma sessão sem cadastro; devolve se abriu, para o diálogo saber se pode fechar. */
+  const openQuick = useCallback(
+    async (input: RdpQuickConnectInput, area: RdpBounds | null): Promise<boolean> => {
+      const res = await window.electronAPI.rdpOpenQuickSession(input, area).catch((err: unknown) => ({ success: false, error: err instanceof Error ? err.message : String(err), session: undefined }));
+      if (!res.success || !res.session) {
+        showToast(res.error || 'Não consegui abrir a sessão.', 'error');
+        return false;
+      }
+      upsert(res.session);
+      setActiveId(res.session.id);
+      return true;
+    },
+    [upsert]
+  );
+
   const close = useCallback(
     async (id: string) => {
       await window.electronAPI.rdpCloseSession(id);
@@ -80,5 +95,5 @@ export function useRdpSessions() {
   const tabList = tabs.map((id) => sessions[id]).filter((s): s is RdpSession => Boolean(s));
   const active = activeId ? sessions[activeId] : undefined;
 
-  return { supported, sessions, tabs: tabList, active, activeId: active ? activeId : null, setActiveId, open, close, reconnect, disconnect };
+  return { supported, sessions, tabs: tabList, active, activeId: active ? activeId : null, setActiveId, open, openQuick, close, reconnect, disconnect };
 }

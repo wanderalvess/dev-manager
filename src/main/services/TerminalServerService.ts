@@ -5,6 +5,7 @@ import { execFile, spawn } from 'child_process';
 import type {
   TerminalServer,
   TerminalServerActionResult,
+  TerminalServerImportResult,
   TerminalServerGroup,
   TerminalServerSaveResult,
   TerminalServersState
@@ -16,11 +17,14 @@ import {
   normalizeServerInput,
   rdpUserName
 } from '../../shared/terminalServers';
+import { decodeRdpFile, parseRdpFile } from '../../shared/rdpFile';
 import type { ConfigService } from './ConfigService';
 
 /** Tempo que a credencial fica no cofre do Windows: o mstsc a lê ao iniciar a conexão. */
 const CREDENTIAL_TTL_MS = 30_000;
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+/** Um .rdp tem poucas dezenas de linhas; acima disto não é um arquivo de conexão. */
+const MAX_RDP_FILE_BYTES = 256 * 1024;
 
 export interface TerminalServerDeps {
   platform: NodeJS.Platform;
@@ -127,6 +131,40 @@ export class TerminalServerService {
     const servers = (settings.terminalServers ?? []).map((s) => (s.groupId === id ? { ...s, groupId: undefined } : s));
     this.configService.saveSettings({ terminalServerGroups: groups.filter((g) => g.id !== id), terminalServers: servers });
     return { success: true, state: this.getState() };
+  }
+
+  /** Lê um arquivo .rdp e devolve os campos para a tela conferir e salvar; nada é gravado aqui. */
+  public importRdpFile(file: string): TerminalServerImportResult {
+    try {
+      if (fs.statSync(file).size > MAX_RDP_FILE_BYTES) return { success: false, error: 'O arquivo é grande demais para ser um .rdp.' };
+      const server = parseRdpFile(decodeRdpFile(fs.readFileSync(file)), path.basename(file, path.extname(file)));
+      if (!server.host) return { success: false, error: 'O arquivo não traz o endereço do servidor (linha "full address").' };
+      return { success: true, server };
+    } catch (err) {
+      return { success: false, error: `Não consegui ler o arquivo: ${err instanceof Error ? err.message : String(err)}` };
+    }
+  }
+
+  /** Nome sugerido para o .rdp exportado (o nome do servidor é texto livre). */
+  public rdpFileName(id: string): string | null {
+    const server = (this.configService.getSettings().terminalServers ?? []).find((s) => s.id === id);
+    if (!server) return null;
+    const base = server.name.replace(/[<>:"/\\|?*]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+    return `${base && !hasControlChars(base) ? base : 'servidor'}.rdp`;
+  }
+
+  /** Grava o .rdp do servidor no caminho escolhido. A senha nunca vai para o arquivo. */
+  public exportRdpFile(id: string, file: string): TerminalServerActionResult {
+    const server = (this.configService.getSettings().terminalServers ?? []).find((s) => s.id === id);
+    if (!server) return { success: false, error: 'Servidor não encontrado.' };
+    const checked = normalizeServerInput(server);
+    if (!checked.ok) return { success: false, error: checked.error };
+    try {
+      fs.writeFileSync(file, buildRdpFileContent({ ...checked.server, id: server.id }), 'utf-8');
+      return { success: true, message: `Arquivo salvo em ${file}. A senha não vai no arquivo.` };
+    } catch (err) {
+      return { success: false, error: `Não consegui gravar o arquivo: ${err instanceof Error ? err.message : String(err)}` };
+    }
   }
 
   public async connect(id: string): Promise<TerminalServerActionResult> {

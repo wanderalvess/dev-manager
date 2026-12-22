@@ -47,5 +47,19 @@ export function useTerminalServers() {
     }
   };
 
-  return { ...state, loading, connectingId, saveServer, deleteServer, saveGroup, deleteGroup, connect };
+  /** Lê um arquivo .rdp escolhido no diálogo do sistema; devolve os campos para conferir no cadastro. */
+  const importFile = async (): Promise<Partial<TerminalServer> | null> => {
+    const res = await window.electronAPI.importTerminalServerFile();
+    if (res.success && res.server) return res.server;
+    if (!res.canceled) showToast(res.error || 'Não consegui ler o arquivo.', 'error');
+    return null;
+  };
+
+  const exportFile = async (server: TerminalServer) => {
+    const res = await window.electronAPI.exportTerminalServerFile(server.id);
+    if (res.success) showToast(res.message || 'Arquivo .rdp salvo.', 'success');
+    else if (!('canceled' in res && res.canceled)) showToast(res.error || 'Não consegui exportar.', 'error');
+  };
+
+  return { ...state, loading, connectingId, applyResult: apply, importFile, exportFile, saveServer, deleteServer, saveGroup, deleteGroup, connect };
 }

@@ -1,33 +1,50 @@
 import React, { useState } from 'react';
-import type { TerminalServer, TerminalServerGroup } from '../../../../shared/types';
+import { Download } from 'lucide-react';
+import type { TerminalServer, TerminalServerGroup, TerminalServerOptions } from '../../../../shared/types';
+import { splitRdpLogin } from '../../../../shared/rdpFile';
 import { Modal } from '../ui/Modal';
+import { TerminalServerOptionsFields } from './TerminalServerOptionsFields';
 
 interface TerminalServerModalProps {
   open: boolean;
   /** Servidor sendo editado; ausente = servidor novo. */
   server?: TerminalServer;
+  /** Valores iniciais de um servidor novo (lidos de um arquivo .rdp). */
+  initial?: Partial<TerminalServer>;
   groups: TerminalServerGroup[];
   /** Grupo já escolhido ao abrir pelo botão do grupo. */
   defaultGroupId?: string;
   onClose: () => void;
   onSave: (server: Partial<TerminalServer>) => Promise<boolean>;
+  /** Exporta o cadastro salvo como arquivo .rdp (só ao editar, no app desktop). */
+  onExport?: (server: TerminalServer) => void;
 }
 
 const INPUT =
   'w-full bg-card border border-input rounded-[10px] px-3 py-2.5 text-sm text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring';
 
 /** Cadastro de um servidor de Terminal Server: endereço, login salvo, grupo e observação. */
-export const TerminalServerModal: React.FC<TerminalServerModalProps> = ({ open, server, groups, defaultGroupId, onClose, onSave }) => {
-  const [name, setName] = useState(server?.name ?? '');
-  const [host, setHost] = useState(server?.host ?? '');
-  const [port, setPort] = useState(server?.port ? String(server.port) : '');
-  const [username, setUsername] = useState(server?.username ?? '');
-  const [domain, setDomain] = useState(server?.domain ?? '');
+export const TerminalServerModal: React.FC<TerminalServerModalProps> = ({ open, server, initial, groups, defaultGroupId, onClose, onSave, onExport }) => {
+  const start = server ?? initial;
+  const [name, setName] = useState(start?.name ?? '');
+  const [host, setHost] = useState(start?.host ?? '');
+  const [port, setPort] = useState(start?.port ? String(start.port) : '');
+  const [username, setUsername] = useState(start?.username ?? '');
+  const [domain, setDomain] = useState(start?.domain ?? '');
+  const [options, setOptions] = useState<TerminalServerOptions>(start?.options ?? {});
   const [password, setPassword] = useState('');
   const [removePassword, setRemovePassword] = useState(false);
   const [groupId, setGroupId] = useState(server?.groupId ?? defaultGroupId ?? '');
   const [notes, setNotes] = useState(server?.notes ?? '');
   const [saving, setSaving] = useState(false);
+
+  /** "DOMÍNIO\usuário" colado no campo do usuário preenche o domínio sozinho. */
+  const splitLogin = () => {
+    const login = splitRdpLogin(username);
+    if (!login.domain) return;
+    setUsername(login.username);
+    setDomain(login.domain);
+  };
 
   const canSave = name.trim() !== '' && host.trim() !== '' && !saving;
 
@@ -46,7 +63,8 @@ export const TerminalServerModal: React.FC<TerminalServerModalProps> = ({ open, 
       password,
       hasPassword: removePassword ? false : undefined,
       groupId: groupId || undefined,
-      notes
+      notes,
+      options
     });
     setSaving(false);
     if (ok) onClose();
@@ -62,6 +80,11 @@ export const TerminalServerModal: React.FC<TerminalServerModalProps> = ({ open, 
       closeOnBackdrop={false}
       footer={
         <>
+          {server && onExport && (
+            <button type="button" onClick={() => onExport(server)} title="Salva o cadastro gravado deste servidor como arquivo .rdp, sem a senha" className="mr-auto px-3 py-2 rounded-xl text-xs font-bold border border-border hover:bg-muted cursor-pointer flex items-center gap-1.5">
+              <Download className="w-3.5 h-3.5" aria-hidden /> Exportar .rdp
+            </button>
+          )}
           <button type="button" onClick={onClose} className="px-3 py-2 rounded-xl text-xs font-bold border border-border hover:bg-muted cursor-pointer">
             Cancelar
           </button>
@@ -87,7 +110,7 @@ export const TerminalServerModal: React.FC<TerminalServerModalProps> = ({ open, 
           <input id="rdp-port" inputMode="numeric" value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, ''))} className={`${INPUT} font-mono`} placeholder="3389" />
         </Field>
         <Field id="rdp-user" label="Usuário" className="sm:col-span-3">
-          <input id="rdp-user" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" className={INPUT} />
+          <input id="rdp-user" value={username} onChange={(e) => setUsername(e.target.value)} onBlur={splitLogin} autoComplete="off" className={INPUT} placeholder="usuário ou DOMÍNIO\usuário" />
         </Field>
         <Field id="rdp-domain" label="Domínio" className="sm:col-span-3">
           <input id="rdp-domain" value={domain} onChange={(e) => setDomain(e.target.value)} autoComplete="off" className={INPUT} placeholder="Opcional" />
@@ -123,6 +146,7 @@ export const TerminalServerModal: React.FC<TerminalServerModalProps> = ({ open, 
         <Field id="rdp-notes" label="Observação" className="sm:col-span-6">
           <input id="rdp-notes" value={notes} maxLength={500} onChange={(e) => setNotes(e.target.value)} className={INPUT} placeholder="Opcional" />
         </Field>
+        <TerminalServerOptionsFields value={options} onChange={setOptions} />
         <p className="sm:col-span-6 text-2xs text-muted-foreground leading-relaxed">
           A senha fica criptografada no Hub e só vai ao Windows por 30 segundos, na hora de conectar. Ela nunca é gravada no arquivo de conexão.
         </p>

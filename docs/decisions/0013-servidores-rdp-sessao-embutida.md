@@ -37,6 +37,16 @@ abas à direita, que é como se trabalha com vários servidores. A tela do Hub f
   **Atualização (2026-12-22):** o monitor do Hub segue como padrão, mas as opções permitem outro monitor ou uma janela, e
   a pasta de destino pode ser trocada (`gravacoes-rdp` continua a padrão). Gravador, pasta e qualidade são os mesmos de
   Evidências (`useScreenRecorder`, `recordingPreferences`). Fonte que sumiu recusa a gravação em vez de cair em outra tela.
+- **Opções por servidor (2026-12-22):** área de transferência, impressoras, unidades, áudio, teclas do Windows e nível de
+  autenticação ficam em `options` do servidor (`src/shared/rdpOptions.ts`) e valem nos dois caminhos: viram campos do
+  comando `connect` do auxiliar e linhas do `.rdp`. O controle RDP, sozinho, conecta **sem avisar** quando o
+  certificado não confere (`AuthenticationLevel` 0, lido do próprio controle); o Hub passa a mandar 2 (avisar), como o
+  mstsc. Unidades de disco ficam desligadas por padrão. As seis propriedades foram gravadas e lidas de volta no controle
+  real; o efeito numa sessão conectada (aviso de certificado, unidades, áudio) **não foi conferido**.
+- **Conexão rápida (2026-12-22):** sessão sem cadastro, só em aba. O servidor e a senha ficam em memória no processo
+  principal até a aba fechar; **Salvar conexão** grava pelo mesmo `saveServer` do cadastro.
+- **Importar/exportar `.rdp` (2026-12-22):** o caminho vem só do diálogo do sistema, aberto no processo principal. O
+  import devolve os campos para a tela conferir (não grava) e ignora `password 51`; o export nunca leva a senha.
 - **Alternativa:** se o auxiliar não puder ser usado (não é Windows, `csc.exe` ausente, modo web), conectar volta ao
   fluxo `mstsc` da 0010.
 

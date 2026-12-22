@@ -12,8 +12,11 @@ import { TerminalGroupModal } from '../components/terminalServers/TerminalGroupM
 import { RdpTabBar } from '../components/terminalServers/RdpTabBar';
 import { RdpStagePlaceholder } from '../components/terminalServers/RdpStagePlaceholder';
 import { RdpRecordButtons, RdpRecordingStrip } from '../components/terminalServers/RdpRecording';
+import { QuickConnectModal } from '../components/terminalServers/QuickConnectModal';
+import { SaveQuickSessionButton } from '../components/terminalServers/SaveQuickSessionButton';
+import { showToast } from '../components/ToastHost';
 
-type ServerDialog = { server?: TerminalServer; groupId?: string } | null;
+type ServerDialog = { server?: TerminalServer; groupId?: string; initial?: Partial<TerminalServer> } | null;
 type GroupDialog = { group?: TerminalServerGroup } | null;
 
 /**
@@ -30,6 +33,8 @@ export const TerminalServersPage: React.FC<{ isActive?: boolean }> = ({ isActive
   const [serverDialog, setServerDialog] = useState<ServerDialog>(null);
   const [groupDialog, setGroupDialog] = useState<GroupDialog>(null);
   const [recordingOptions, setRecordingOptions] = useState(false);
+  const [quickConnect, setQuickConnect] = useState(false);
+  const desktop = !(window as unknown as { __HUB_WEB_BRIDGE__?: boolean }).__HUB_WEB_BRIDGE__;
   const stageRef = useRef<HTMLDivElement>(null);
 
   const rec = useRdpRecording(rdp.active?.name);
@@ -62,6 +67,15 @@ export const TerminalServersPage: React.FC<{ isActive?: boolean }> = ({ isActive
     if (server) void data.connect(server);
   };
 
+  const importFile = async () => {
+    const initial = await data.importFile();
+    if (initial) setServerDialog({ initial });
+  };
+  const saveQuickSession = async (id: string) => {
+    const res = await window.electronAPI.rdpSaveQuickSession(id);
+    if (data.applyResult(res)) showToast(`Conexão salva na lista como "${res.server?.name ?? ''}". Edite para mudar o nome e o grupo.`, 'success');
+  };
+
   const confirmDeleteServer = async (server: TerminalServer) => {
     const ok = await requestConfirm({ title: 'Apagar servidor', message: `Apagar "${server.name}" da lista? A senha salva dele também é apagada.`, tone: 'danger', confirmLabel: 'Apagar' });
     if (!ok) return;
@@ -91,6 +105,8 @@ export const TerminalServersPage: React.FC<{ isActive?: boolean }> = ({ isActive
           onDelete={(server) => void confirmDeleteServer(server)}
           onNewServer={(groupId) => setServerDialog({ groupId })}
           onNewGroup={() => setGroupDialog({})}
+          onQuickConnect={rdp.supported ? () => setQuickConnect(true) : undefined}
+          onImport={desktop ? () => void importFile() : undefined}
           onEditGroup={(group) => setGroupDialog({ group })}
           onDeleteGroup={(group) => void confirmDeleteGroup(group)}
         />
@@ -108,7 +124,9 @@ export const TerminalServersPage: React.FC<{ isActive?: boolean }> = ({ isActive
             onDisconnect={(id) => void rdp.disconnect(id)}
             onToggleFullscreen={() => setFullscreen((on) => !on)}
             extraActions={
-              <RdpRecordButtons
+              <>
+                {rdp.active?.quick && <SaveQuickSessionButton onSave={() => void saveQuickSession(rdp.active!.id)} />}
+                <RdpRecordButtons
                 rec={rec}
                 canStart={Boolean(rdp.active)}
                 optionsOpen={recordingOptions}
@@ -116,7 +134,8 @@ export const TerminalServersPage: React.FC<{ isActive?: boolean }> = ({ isActive
                   if (!recordingOptions) void rec.refreshOptions();
                   setRecordingOptions((open) => !open);
                 }}
-              />
+                />
+              </>
             }
           />
         )}
@@ -138,12 +157,15 @@ export const TerminalServersPage: React.FC<{ isActive?: boolean }> = ({ isActive
         <TerminalServerModal
           open
           server={serverDialog.server}
+          initial={serverDialog.initial}
+          onExport={desktop ? (server) => void data.exportFile(server) : undefined}
           defaultGroupId={serverDialog.groupId}
           groups={data.groups}
           onClose={() => setServerDialog(null)}
           onSave={data.saveServer}
         />
       )}
+      {quickConnect && <QuickConnectModal onClose={() => setQuickConnect(false)} onConnect={(input) => rdp.openQuick(input, measure())} />}
       {groupDialog && <TerminalGroupModal open group={groupDialog.group} onClose={() => setGroupDialog(null)} onSave={data.saveGroup} />}
     </div>
   );

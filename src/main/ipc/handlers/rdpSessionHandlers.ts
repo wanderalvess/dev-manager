@@ -1,8 +1,9 @@
 import { app, ipcMain } from 'electron';
 import { spawn } from 'child_process';
 import path from 'path';
-import type { RdpBounds } from '../../../shared/types';
+import type { RdpBounds, RdpQuickConnectInput } from '../../../shared/types';
 import { RdpSessionService, type RdpHostProcess } from '../../services/RdpSessionService';
+import { TerminalServerService } from '../../services/TerminalServerService';
 import { ensureRdpHostBinary } from '../../services/rdpHost/rdpHostBinary';
 import type { IpcContext } from '../ipcContext';
 import { registerRecordingHandlers } from './recordingHandlers';
@@ -59,6 +60,15 @@ export function registerRdpSessionHandlers(ctx: IpcContext): void {
   ipcMain.handle('rdp:session-supported', async () => service.isSupported());
   ipcMain.handle('rdp:session-list', async () => service.list());
   ipcMain.handle('rdp:session-open', async (_, serverId: string, area: RdpBounds | null) => service.open(String(serverId ?? ''), bounds(area)));
+  ipcMain.handle('rdp:session-open-quick', async (_, input: RdpQuickConnectInput, area: RdpBounds | null) => service.openQuick(input ?? { host: '' }, bounds(area)));
+  // Salva na lista a conexão rápida aberta (com a senha digitada, que só o processo principal guarda)
+  ipcMain.handle('rdp:session-save-quick', async (_, id: string) => {
+    const server = service.quickServer(String(id ?? ''));
+    if (!server) return { success: false, error: 'Conexão rápida não encontrada.' };
+    const saved = new TerminalServerService(ctx.configService).saveServer({ ...server, id: undefined });
+    if (saved.success) service.markQuickSaved(server.id);
+    return saved;
+  });
   ipcMain.handle('rdp:session-layout', async (_, activeId: string | null, area: RdpBounds | null) => {
     service.layout(activeId ? String(activeId) : null, bounds(area));
   });
