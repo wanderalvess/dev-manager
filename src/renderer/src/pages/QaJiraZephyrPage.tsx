@@ -39,7 +39,8 @@ export const QaJiraZephyrPage: React.FC<{ isActive?: boolean }> = ({ isActive = 
         setServers(list);
         setServersError('');
         // Mantém o que o QA marcou; só os servidores novos entram marcados
-        setSelected((prev) => new Set(list.filter((s) => (known.current.has(s.id) ? prev.has(s.id) : s.enabled)).map((s) => s.id)));
+        const before = known.current;
+        setSelected((prev) => new Set(list.filter((s) => (before.has(s.id) ? prev.has(s.id) : s.enabled)).map((s) => s.id)));
         known.current = new Set(list.map((s) => s.id));
       })
       .catch((err) => {

@@ -163,7 +163,7 @@ const BlockCard: React.FC<{
         {retry && (
           <button
             type="button"
-            className={`${BTN} ${needsRetry ? 'border-danger/50 text-danger' : ''}`}
+            className={`${BTN} shrink-0 whitespace-nowrap ${needsRetry ? 'border-danger/50 text-danger' : ''}`}
             disabled={rerunning}
             title={block.kind === 'api' ? 'Chama a API de novo com a requisição abaixo e atualiza esta prova' : 'Roda a consulta de novo e atualiza esta prova'}
             onClick={retry}

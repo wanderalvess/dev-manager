@@ -472,7 +472,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                   {/* Linha principal: o que capturar, como chamar o passo e o botão que importa. */}
                   <div className="flex flex-wrap items-center gap-2">
                     {selectedSource && <img src={selectedSource.thumbnail} alt="" title="Pré-visualização do que será capturado" className="h-10 w-[71px] rounded-[8px] border border-border object-cover shrink-0" />}
-                    <select aria-label="Capturar de" className={`${INPUT} w-[300px]`} value={ev.sourceId} onChange={(e) => ev.setSourceId(e.target.value)} onFocus={() => void ev.refreshSources()}>
+                    <select aria-label="Capturar de" className={`${INPUT} !w-[300px]`} value={ev.sourceId} onChange={(e) => ev.setSourceId(e.target.value)} onFocus={() => void ev.refreshSources()}>
                       {ev.sources.map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.isScreen ? '' : 'Janela: '}
@@ -528,7 +528,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true }) =
                       </button>
                     )}
                     <div className="ml-auto flex items-center gap-2">
-                      <label className="text-xs text-muted-foreground" htmlFor="evidence-after-capture" title="O que o Hub abre ou sugere logo depois de um print ou vídeo: prova por API, por banco, pelos dois ou só a mídia">
+                      <label className="text-xs text-muted-foreground whitespace-nowrap" htmlFor="evidence-after-capture" title="O que o Hub abre ou sugere logo depois de um print ou vídeo: prova por API, por banco, pelos dois ou só a mídia">
                         Provar também com
                       </label>
                       <select id="evidence-after-capture" className={`${INPUT} !h-8 !text-xs w-[260px]`} title={AFTER_CAPTURE_OPTIONS.find((o) => o.value === afterCapture)?.hint} value={afterCapture} onChange={(e) => changeAfterCapture(e.target.value as AfterCaptureMode)}>
