@@ -4,7 +4,8 @@ import { RESULT_LABEL, type EvidenceResult, type EvidenceStep } from '../../../.
 import type { EvidenceStepPatch } from '../../../../../preload/evidenceApi';
 import { PrintDropSlot, StepPrint } from './StepPrint';
 
-const FIELD = 'w-full resize-none rounded-[8px] border border-transparent bg-transparent px-1.5 py-1 -mx-1.5 text-sm text-foreground placeholder:text-muted-foreground hover:border-border focus:border-input focus:bg-card focus:outline-hidden focus:ring-2 focus:ring-ring';
+// field-sizing-content: o campo cresce com o texto, sem cortar o resultado esperado numa rolagem de duas linhas.
+const FIELD = 'w-full min-h-12 field-sizing-content resize-none rounded-[8px] border border-transparent bg-transparent px-1.5 py-1 -mx-1.5 text-sm text-foreground placeholder:text-muted-foreground hover:border-border focus:border-input focus:bg-card focus:outline-hidden focus:ring-2 focus:ring-ring';
 const LABEL = 'text-xs text-muted-foreground';
 const OPTIONS: EvidenceResult[] = ['passed', 'failed', 'blocked'];
 const CHIP_ON: Record<EvidenceResult, string> = { pending: '', passed: 'bg-success/15 text-success', failed: 'bg-danger/15 text-danger', blocked: 'bg-warning/15 text-warning' };

@@ -1,7 +1,7 @@
 import path from 'path';
 import { getSharedCredential } from '../../../shared/integrationCredentials';
 import { buildZephyrExecutionBody } from '../../../shared/evidenceZephyrResult';
-import { buildZephyrAttachmentPlan, type ZephyrPublishResult } from '../../../shared/evidenceZephyrAttachments';
+import { buildZephyrAttachmentPlan, type ZephyrAttachmentReport, type ZephyrPublishResult } from '../../../shared/evidenceZephyrAttachments';
 import { htmlToPlainText, zephyrDcStepsToCaseSteps, CYCLE_CASES_MAX, type ZephyrCaseImport, type ZephyrCycleImport, type ZephyrDcTestStep } from '../../../shared/evidenceCaseSteps';
 import { isValidEvidenceFileName, normalizeJiraKey, zephyrKeyKind } from '../../../shared/evidenceTypes';
 import { parseZephyrIssueCases, parseZephyrResultId, type ZephyrIssueCases } from '../../../shared/zephyrIssueCases';
@@ -94,6 +94,23 @@ export class EvidenceZephyrService {
       name: item.name,
       file: isValidEvidenceFileName(item.file) ? path.join(dir, item.file) : null
     }));
+  }
+
+  /**
+   * Anexa num resultado já gravado os prints que faltaram. O nome traz o número do passo; casar por ele acha o print
+   * mesmo se o título mudou depois. Print que o QA removeu não conta mais como falta. `names` ausente = todos.
+   */
+  async attachZephyrPrints(id: string, input: { resultId: number; names?: readonly string[]; confirmed: boolean }): Promise<ZephyrAttachmentReport> {
+    if (input.confirmed !== true) throw new Error('Publicação não autorizada pelo QA.');
+    if (!Number.isInteger(input.resultId) || input.resultId <= 0) throw new Error('Resultado do Zephyr inválido.');
+    const stepOf = (name: string) => /^passo-(\d+)/.exec(name)?.[1];
+    const wanted = input.names?.map(stepOf);
+    // Nome sem número de passo = a preparação falhou antes de separar os prints: valem todos.
+    const all = !wanted || wanted.includes(undefined);
+    const files = this.printsOf(id).filter((p) => all || wanted.includes(stepOf(p.name)));
+    if (files.length === 0) return { attached: [], failed: [] };
+    const { base, headers } = this.request();
+    return uploadZephyrAttachments({ fetchImpl: this.deps.fetchImpl, url: `${base}/testresult/${input.resultId}/attachments`, headers, files });
   }
 
   async publishZephyrExecution(

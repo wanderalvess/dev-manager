@@ -63,8 +63,21 @@ export interface IssueRunCaseSend {
   resultId?: number;
   attached: number;
   attachFailed: number;
+  /** Nomes dos prints que não subiram, para o reenvio anexar só eles no mesmo resultado. */
+  failedPrints?: string[];
   error?: string;
 }
+
+/**
+ * O resultado foi gravado, mas faltou print, e dá para anexá-lo sem criar outro resultado. Exige o id do resultado e
+ * saber quais faltaram (envio antigo, sem `failedPrints`, só quando nenhum subiu: senão o reenvio duplicaria anexos).
+ */
+export const canRetryPrints = (c: IssueRunCaseSend): boolean =>
+  c.status === 'sent' && c.resultId !== undefined && c.attachFailed > 0 && (c.failedPrints !== undefined || c.attached === 0);
+
+/** Falta algo no Zephyr que o reenvio resolve. */
+export const zephyrNeedsResend = (z: Pick<IssueRunZephyrSend, 'status' | 'cases'>): boolean =>
+  z.status === 'failed' || z.status === 'partial' || z.cases.some(canRetryPrints);
 
 export interface IssueRunZephyrSend {
   status: IssueRunDestinationStatus;

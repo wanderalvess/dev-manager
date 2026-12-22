@@ -30,6 +30,9 @@ export const SummaryTable: React.FC<{ cases: IssueRunSendPreviewCase[] }> = ({ c
               Bloqueados
             </th>
             <th scope="col" className={`${TH} text-right`}>
+              Pendentes
+            </th>
+            <th scope="col" className={`${TH} text-right`}>
               Prints
             </th>
             <th scope="col" className={TH}>
@@ -56,6 +59,7 @@ export const SummaryTable: React.FC<{ cases: IssueRunSendPreviewCase[] }> = ({ c
               <td className={`${TD} text-right tabular-nums`}>{c.summary.passed}</td>
               <td className={`${TD} text-right tabular-nums`}>{c.summary.failed}</td>
               <td className={`${TD} text-right tabular-nums`}>{c.summary.blocked}</td>
+              <td className={`${TD} text-right tabular-nums ${c.summary.pending > 0 ? 'font-semibold text-warning' : ''}`}>{c.summary.pending}</td>
               <td className={`${TD} text-right tabular-nums`}>{c.prints}</td>
               <td className={TD}>
                 <StatusChip tone={VERDICT_TONE[c.summary.verdict]} label={RESULT_LABEL[c.summary.verdict]} />
@@ -71,6 +75,7 @@ export const SummaryTable: React.FC<{ cases: IssueRunSendPreviewCase[] }> = ({ c
             <td className={`${TD} text-right tabular-nums`}>{totals.passed}</td>
             <td className={`${TD} text-right tabular-nums`}>{totals.failed}</td>
             <td className={`${TD} text-right tabular-nums`}>{totals.blocked}</td>
+            <td className={`${TD} text-right tabular-nums ${totals.pending > 0 ? 'text-warning' : ''}`}>{totals.pending}</td>
             <td className={`${TD} text-right tabular-nums`}>{totals.prints}</td>
             <td className={TD}>
               <StatusChip tone={VERDICT_TONE[verdict]} label={RESULT_LABEL[verdict]} />

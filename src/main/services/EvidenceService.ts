@@ -118,6 +118,7 @@ export class EvidenceService {
   async publishZephyrExecution(id: string, input: { cycleKey: string; caseKey: string; confirmed: boolean; attachPrints?: boolean }): Promise<ZephyrPublishResult> {
     return this.zephyr.publishZephyrExecution(id, input);
   }
+  attachZephyrPrints(id: string, input: Parameters<EvidenceZephyrService['attachZephyrPrints']>[1]) { return this.zephyr.attachZephyrPrints(id, input); }
   addCaseSteps(id: string, steps: readonly EvidenceCaseStep[]): EvidenceSession { return this.steps.addCaseSteps(id, steps); }
   setActions(id: string, stepId: string, actions: unknown): EvidenceSession { return this.steps.setActions(id, stepId, actions); }
   createReplaySession(id: string): EvidenceSession { return this.sessions.createReplaySession(id); }

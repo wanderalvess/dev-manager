@@ -1,10 +1,11 @@
 import React from 'react';
 import { AlertTriangle, Loader2, Send } from 'lucide-react';
 import { RESULT_LABEL } from '../../../../../shared/evidenceTypes';
+import { zephyrNeedsResend } from '../../../../../shared/issueRun';
 import type { IssueRunStepProps } from '../stepProps';
 import { StepFooter } from '../StepFooter';
 import { useIssueRunSend } from '../../../hooks/issueRun/useIssueRunSend';
-import { VERDICT_TONE, overallVerdict } from '../../../utils/issueRunSend';
+import { VERDICT_TONE, allProblems, overallVerdict } from '../../../utils/issueRunSend';
 import { SummaryTable } from '../send/SummaryTable';
 import { ZephyrCard } from '../send/ZephyrCard';
 import { JiraCard } from '../send/JiraCard';
@@ -15,9 +16,9 @@ const CHIP = 'inline-flex items-center h-6 px-2.5 rounded-full border border-bor
 /** Etapa 5: confere o que vai ser gravado e envia ao Zephyr e ao Jira. Depois de enviado por completo, vira leitura. */
 export const SendStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack }) => {
   const { preview, loading, sending, error, send } = useIssueRunSend(run, onRunChange);
-  const done = run.zephyr.status === 'sent' && run.jira.status === 'sent';
+  const done = run.zephyr.status === 'sent' && !zephyrNeedsResend(run.zephyr) && run.jira.status === 'sent';
   const busy = sending !== null;
-  const problems = preview && !preview.canSend && !done ? preview.problems : [];
+  const problems = preview && !preview.canSend && !done ? allProblems(preview) : [];
 
   return (
     <>

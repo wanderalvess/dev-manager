@@ -6,7 +6,7 @@ import { ErrorBlock, SEND_BTN, StatusChip } from './sendUi';
 
 export const JiraCard: React.FC<{ run: IssueRun; preview: IssueRunSendPreview; busy: boolean; onResend: () => void }> = ({ run, preview, busy, onResend }) => {
   const { jira } = run;
-  const state = destinationState(jira.status, jira.at);
+  const state = destinationState(jira.status, jira.at, !preview.canSend);
   const needsResend = jira.status === 'failed' || jira.status === 'partial';
   // Depois de enviado, a lista é o que de fato subiu; antes, o que vai subir.
   const attachments = jira.attached.length > 0 ? jira.attached : preview.jiraAttachments;

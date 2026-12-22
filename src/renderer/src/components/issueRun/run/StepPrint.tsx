@@ -51,7 +51,7 @@ export const PrintDropSlot: React.FC<{ label: string; selected: boolean; onFile:
     <>
       <button
         type="button"
-        aria-label={`Colar print no ${label}`}
+        aria-label={`Escolher ou colar print no ${label}`}
         className={`w-28 h-[72px] shrink-0 rounded-[10px] border border-dashed flex flex-col items-center justify-center gap-1 text-xs font-medium cursor-pointer transition-colors ${over || selected ? 'border-primary text-primary bg-primary/5' : 'border-border text-muted-foreground hover:bg-muted'}`}
         onClick={() => input.current?.click()}
         onDragOver={(e) => {
@@ -67,7 +67,7 @@ export const PrintDropSlot: React.FC<{ label: string; selected: boolean; onFile:
         }}
       >
         <ImageIcon className="w-4 h-4" />
-        Colar print
+        <span className="leading-tight text-center">Escolher ou colar print</span>
       </button>
       <input
         ref={input}

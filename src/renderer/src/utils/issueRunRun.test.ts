@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EvidenceResult, EvidenceSummary } from '../../../shared/evidenceTypes';
 import type { IssueRunCase } from '../../../shared/issueRun';
-import { caseChip, caseProgressText, defaultStepId, neighborCaseKey, pendingHint, pendingStepsTotal, resolveSelectedStep, runnableCases } from './issueRunRun';
+import { caseChip, caseProgressText, casesWithoutEvidence, casesWithoutSteps, defaultStepId, neighborCaseKey, pendingHint, pendingStepsTotal, resolveSelectedStep, runnableCases } from './issueRunRun';
 
 const summary = (total: number, passed: number, failed = 0, blocked = 0): EvidenceSummary => {
   const pending = total - passed - failed - blocked;
@@ -50,6 +50,16 @@ describe('pendingStepsTotal e pendingHint', () => {
     expect(pendingHint(7)).toBe('Faltam 7 passos para liberar o envio');
     expect(pendingHint(1)).toBe('Falta 1 passo para liberar o envio');
     expect(pendingHint(0)).toBe('Todos os passos têm resultado');
+  });
+  it('caso sem passos ou sem evidência também impede o envio', () => {
+    expect(casesWithoutSteps([{ summary: summary(0, 0) }, { summary: summary(2, 2) }, {}])).toBe(1);
+    expect(pendingHint(0, 1)).toBe('1 caso sem passos impede o envio');
+    expect(pendingHint(0, 0, 2)).toBe('2 casos sem evidência impedem o envio');
+    expect(pendingHint(3, 1, 1)).toBe('Faltam 3 passos para liberar o envio');
+  });
+  it('acha os marcados que ficaram sem evidência', () => {
+    const cases = [makeCase('A'), makeCase('B', { sessionId: undefined, error: 'x' }), makeCase('C', { sessionId: undefined, selected: false })];
+    expect(casesWithoutEvidence({ cases }).map((c) => c.key)).toEqual(['B']);
   });
 });
 

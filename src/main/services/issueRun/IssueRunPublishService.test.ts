@@ -80,6 +80,15 @@ describe('IssueRunPublishService', () => {
       expect(service.preview(empty.id)).toMatchObject({ canSend: false, cases: [] });
     });
 
+    it('caso marcado sem evidência não some calado: impede o envio até desmarcar', () => {
+      const run = makeRun([{ key: 'WIN-T1' }]);
+      const extra = { key: 'WIN-T2', name: 'B', selected: true, error: 'sem passos' };
+      const withExtra = store.save({ ...run, cases: [...run.cases, extra] });
+      expect(service.preview(withExtra.id)).toMatchObject({ canSend: false, problems: [expect.stringMatching(/WIN-T2 está marcado, mas não tem evidência/)] });
+      store.save({ ...withExtra, cases: [...run.cases, { ...extra, selected: false }] });
+      expect(service.preview(run.id).canSend).toBe(true);
+    });
+
     it('send recusa quando a prévia tem problemas', async () => {
       const run = makeRun([{ key: 'WIN-T1', pending: true }]);
       await expect(service.send(run.id, everything)).rejects.toThrow(/passo pendente/);
@@ -119,6 +128,40 @@ describe('IssueRunPublishService', () => {
     expect(second.zephyr.status).toBe('sent');
     expect(second.zephyr.error).toBeUndefined();
     expect(second.zephyr.cases.find((c) => c.caseKey === 'WIN-T2')?.resultId).toBe(7);
+  });
+
+  it('print que não subiu: fica parcial e o reenvio anexa só ele, no mesmo resultado', async () => {
+    const run = makeRun([{ key: 'WIN-T1' }]);
+    const sessionId = run.cases[0].sessionId as string;
+    const added = evidence.addStep(sessionId, Buffer.from('png2'), 'Gravar');
+    evidence.updateStep(sessionId, added.steps[1].id, { result: 'passed' });
+    let uploads = 0;
+    zephyrReply = (url) => (/\/attachments$/.test(url) ? (++uploads === 2 ? reply({}, 500) : reply({}, 201)) : reply({ id: 7 }, 201));
+    const first = await service.send(run.id, { ...everything, jira: false });
+    expect(first.zephyr.status).toBe('partial');
+    expect(first.zephyr.cases[0]).toMatchObject({ status: 'sent', resultId: 7, attached: 1, attachFailed: 1, failedPrints: ['passo-2-gravar.png'] });
+    expect(first.zephyr.error).toMatch(/^WIN-T1:/);
+
+    // O título mudou depois do envio: o print ainda é achado pelo número do passo.
+    evidence.updateStep(sessionId, added.steps[1].id, { title: 'Gravar o pedido' });
+    fetchImpl.mockClear();
+    const second = await service.send(run.id, { ...everything, jira: false });
+    expect(urls(/\/testresult$/)).toHaveLength(0);
+    expect(urls(/\/testresult\/7\/attachments$/)).toHaveLength(1);
+    expect(second.zephyr.status).toBe('sent');
+    expect(second.zephyr.error).toBeUndefined();
+    expect(second.zephyr.cases[0]).toMatchObject({ attached: 2, attachFailed: 0 });
+    expect(second.zephyr.cases[0].failedPrints).toBeUndefined();
+  });
+
+  it('sem o id do resultado não há como reenviar o print: não cria outro resultado', async () => {
+    const run = makeRun([{ key: 'WIN-T1' }]);
+    zephyrReply = () => reply({}, 201);
+    const first = await service.send(run.id, { ...everything, jira: false });
+    expect(first.zephyr).toMatchObject({ status: 'sent', cases: [{ attached: 0, attachFailed: 1 }] });
+    fetchImpl.mockClear();
+    await service.send(run.id, { ...everything, jira: false });
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it('todos os casos falham no Zephyr: status failed, sem lançar', async () => {

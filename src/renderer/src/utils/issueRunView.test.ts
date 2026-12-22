@@ -5,6 +5,8 @@ import {
   errorText,
   listItemHint,
   parseCaseKeys,
+  runIncomplete,
+  selectableKeys,
   stageSubtitle,
   startLabel,
   stepState,
@@ -60,6 +62,13 @@ describe('stageSubtitle', () => {
       cases: [makeCase('W-T1', { selected: true, sessionId: 'a', summary: done }), makeCase('W-T2', { selected: true, sessionId: 'b', summary: todo })]
     });
     expect(stageSubtitle(run, 'run')).toBe('caso 2 de 2');
+    expect(runIncomplete(run)).toBe(false);
+    // Já no Envio, com passos sem resultado: a trilha avisa em vez de dar a etapa por concluída.
+    expect(stageSubtitle({ ...run, stage: 'send' }, 'run')).toBe('2 passos pendentes');
+    expect(runIncomplete({ ...run, stage: 'send' })).toBe(true);
+    const finished = { ...run, stage: 'send' as const, cases: run.cases.map((c) => ({ ...c, summary: done })) };
+    expect(stageSubtitle(finished, 'run')).toBe('2 casos');
+    expect(runIncomplete(finished)).toBe(false);
   });
 });
 
@@ -92,7 +101,11 @@ describe('seleção', () => {
     expect(toggledSelection(cases, 'A-T1', false)).toEqual([]);
   });
   it('aplica localmente', () => expect(withSelection(cases, ['A-T2']).map((c) => c.selected)).toEqual([false, true]));
-  it('acha os fora do ciclo', () => expect(casesOutsideCycle(makeRun({ cases: [makeCase('A-T1', { inCycle: false }), makeCase('A-T2', { inCycle: true })] })).map((c) => c.key)).toEqual(['A-T1']));
+  it('acha os marcados fora do ciclo e não os inclui em "marcar todos"', () => {
+    const list = [makeCase('A-T1', { inCycle: false, selected: true }), makeCase('A-T2', { inCycle: true }), makeCase('A-T3', { inCycle: false }), makeCase('A-T4')];
+    expect(casesOutsideCycle(makeRun({ cases: list })).map((c) => c.key)).toEqual(['A-T1']);
+    expect(selectableKeys(list)).toEqual(['A-T2', 'A-T4']);
+  });
 });
 
 describe('startLabel', () => {

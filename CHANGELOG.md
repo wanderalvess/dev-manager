@@ -12,6 +12,17 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 - **Evidências podia gravar a tela errada**: depois de uma gravação em Servidores (RDP), Evidências usava a tela escolhida lá. E, se a janela escolhida tivesse sido fechada, o Hub gravava um monitor no lugar; agora ele avisa e pede outra.
 - **Gravação não se perde se o destino falhar**: se a evidência ou a pasta escolhida não puder receber o vídeo, ele vai para a pasta de gravações do Hub, com aviso.
 
+## [1.112.2] - 2026-12-22
+### Alterado
+- **Testar pela issue, etapa Casos**: dá para marcar todos de uma vez e clicar em qualquer ponto da linha. O aviso de casos fora do ciclo virou um só, vale apenas para os marcados e segura o **Iniciar execução** antes do clique.
+- **Testar pela issue, etapa Execução**: os campos do passo crescem com o texto, sem cortar o resultado esperado. Enquanto faltam passos, o destaque fica em **Próximo caso**, e não em **Ir para o envio**.
+- **Testar pela issue, etapa Envio**: a tabela ganhou a coluna **Pendentes**, e tudo o que impede o envio aparece numa lista no topo.
+
+### Corrigido
+- **Testar pela issue: caso marcado sumia sem aviso**: quando o Hub não conseguia preparar um dos casos, seguia só com os outros. Agora a Execução mostra qual ficou de fora e por quê, e o envio espera você iniciar de novo ou desmarcar.
+- **Testar pela issue: print que não subiu ao Zephyr**: o envio aparecia como completo e não havia como reenviar. Agora fica como **Enviado em parte**, com **Reenviar os prints que faltaram**, que anexa só eles no resultado já gravado.
+- **Testar pela issue: mensagens que diziam que estava tudo certo**: com pendências, o Envio não mostra mais "Pronto para enviar", caso sem passos não conta como concluído, e a trilha sinaliza a Execução incompleta.
+
 ## [1.112.1] - 2026-12-22
 ### Alterado
 - **Testar pela issue, etapa Versão**: as versões agora vêm agrupadas por rotina, com a branch numa etiqueta. Sem os ciclos configurados, a lista mostra um aviso com atalho para **Configurações › Git & Azure DevOps** (antes ficava uma coluna com "—") e o rodapé diz que as builds são por ciclo. Ao salvar as Configurações, a busca é refeita sozinha. À direita, a versão escolhida e o botão **Baixar e instalar** vêm primeiro; digitar a versão ficou logo abaixo.
