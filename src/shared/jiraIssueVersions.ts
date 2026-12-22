@@ -99,12 +99,25 @@ function isNewer(a: JiraVersionMention, b: JiraVersionMention): boolean {
 }
 
 /**
+ * Dá rotina à citação que não diz qual (a subtarefa costuma trazer só a versão): a única rotina de toda a busca ou,
+ * havendo várias, a única que cita a mesma versão. Sem isso a versão aparece duas vezes, com e sem a rotina.
+ */
+function fillRoutines(mentions: JiraVersionMention[]): JiraVersionMention[] {
+  const all = new Set(mentions.map((m) => m.routine).filter(Boolean));
+  return mentions.map((m) => {
+    if (m.routine) return m;
+    const candidates = all.size === 1 ? all : new Set(mentions.filter((o) => o.version === m.version && o.routine).map((o) => o.routine));
+    return candidates.size === 1 ? { ...m, routine: Array.from(candidates)[0] } : m;
+  });
+}
+
+/**
  * Uma versão por rotina e por ciclo (primeiro número: 38, 40…, que na prática é Suporte, Master ou Develop). Quando uma
  * versão é regerada por defeito, vale a citada no comentário mais recente; a mesma versão em várias issues vira uma só.
  */
 export function latestPerLine(mentions: JiraVersionMention[]): JiraVersionMention[] {
   const byLine = new Map<string, JiraVersionMention>();
-  for (const mention of mentions) {
+  for (const mention of fillRoutines(mentions)) {
     const line = `${mention.routine ?? ''}|${mention.version.split('.')[0]}`;
     const previous = byLine.get(line);
     if (!previous || isNewer(mention, previous)) byLine.set(line, mention);
@@ -149,9 +162,10 @@ export function buildBranchCycles(config: {
 export function latestPerBranch(mentions: JiraVersionMention[], cycles: BranchCycles): JiraVersionMention[] {
   const entries = Object.entries(cycles) as [VersionBranch, number][];
   if (entries.length === 0) return latestPerLine(mentions);
+  const filled = fillRoutines(mentions);
   const out: JiraVersionMention[] = [];
   for (const [branch, cycle] of entries) {
-    const ofBranch = mentions.filter((m) => Number(m.version.split('.')[0]) === cycle).map((m) => ({ ...m, branch }));
+    const ofBranch = filled.filter((m) => Number(m.version.split('.')[0]) === cycle).map((m) => ({ ...m, branch }));
     out.push(...latestPerLine(ofBranch));
   }
   return out;

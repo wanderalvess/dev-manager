@@ -145,3 +145,24 @@ describe('buildBranchCycles e latestPerBranch', () => {
     expect(latestPerBranch([mk('38.0.0.140', 'A-1'), mk('38.0.0.150', 'A-2')], {})).toHaveLength(1);
   });
 });
+
+describe('versão citada com e sem a rotina', () => {
+  const mk = (version: string, issueKey: string, routine?: string, created = '2026-12-21T20:38:00Z') => ({ version, routine, issueKey, source: 'comment' as const, created });
+
+  it('a subtarefa sem rotina não duplica a versão da issue pai', () => {
+    const out = latestPerBranch([mk('39.0.0.122', 'P-1', '2030'), mk('39.0.0.122', 'P-2')], { master: 39 });
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ version: '39.0.0.122', routine: '2030' });
+    expect(latestPerLine([mk('39.0.0.122', 'P-1', '2030'), mk('39.0.0.122', 'P-2')])).toHaveLength(1);
+  });
+
+  it('build mais nova sem rotina vale como a da única rotina da busca', () => {
+    const out = latestPerLine([mk('39.0.0.122', 'P-1', '2030', '2026-12-20T10:00:00Z'), mk('39.0.0.123', 'P-2')]);
+    expect(out).toEqual([expect.objectContaining({ version: '39.0.0.123', routine: '2030' })]);
+  });
+
+  it('com várias rotinas, herda só a que cita a mesma versão', () => {
+    const out = latestPerLine([mk('39.0.0.1', 'P-1', '2030'), mk('40.0.0.2', 'P-1', '132'), mk('40.0.0.2', 'P-2')]);
+    expect(out.map((m) => [m.version, m.routine])).toEqual([['39.0.0.1', '2030'], ['40.0.0.2', '132']]);
+  });
+});
