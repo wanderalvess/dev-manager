@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { APP_MODULE_IDS, isModuleEnabled, normalizeDisabledModules } from '../../../../shared/appModules';
+import { APP_MODULE_IDS, isModuleEnabled, normalizeDisabledModules, normalizeFavoriteModules } from '../../../../shared/appModules';
 import { NAV_THEME_GROUPS } from '../../components/header/headerNavConfig';
 import { TOUR_STEPS } from '../../components/onboarding/tourSteps';
 import { showToast } from '../../components/ToastHost';
 import { normalizeUserRole, type UserRole } from '../../../../shared/userRole';
-import { applyRoleToNavGroups, filterMountedTabs, filterNavGroups, filterTourSteps, resolveFallbackTab } from '../../utils/moduleVisibility';
+import { applyFavoritesToNavGroups, applyRoleToNavGroups, filterMountedTabs, filterNavGroups, filterTourSteps, resolveFallbackTab } from '../../utils/moduleVisibility';
 
 const findModuleLabel = (tab: string): string =>
   NAV_THEME_GROUPS.flatMap((group) => group.items).find((item) => item.id === tab)?.label ?? tab;
@@ -21,6 +21,7 @@ export function useModuleVisibility(
   settingsVersion: number
 ) {
   const [disabledModules, setDisabledModules] = useState<string[]>([]);
+  const [favoriteModules, setFavoriteModules] = useState<string[]>([]);
   const [userRole, setUserRole] = useState<UserRole | undefined>(undefined);
   // Até a primeira leitura, nenhuma página de módulo monta: evita abrir (e já disparar o polling de) uma
   // página que estava desligada só para desmontá-la logo depois.
@@ -38,6 +39,7 @@ export function useModuleVisibility(
       .then((settings) => {
         if (cancelled) return;
         setDisabledModules(normalizeDisabledModules(settings.disabledModules));
+        setFavoriteModules(normalizeFavoriteModules(settings.favoriteModules));
         setUserRole(normalizeUserRole(settings.userRole));
       })
       .catch((err) => console.warn('[App] Falha ao carregar os módulos ligados:', err))
@@ -66,8 +68,9 @@ export function useModuleVisibility(
   );
 
   const navGroups = useMemo(
-    () => applyRoleToNavGroups(filterNavGroups(NAV_THEME_GROUPS, disabledModules), userRole),
-    [disabledModules, userRole]
+    () =>
+      applyFavoritesToNavGroups(applyRoleToNavGroups(filterNavGroups(NAV_THEME_GROUPS, disabledModules), userRole), favoriteModules),
+    [disabledModules, userRole, favoriteModules]
   );
   const tourSteps = useMemo(() => filterTourSteps(TOUR_STEPS, navGroups), [navGroups]);
   const mountedTabs = useMemo(

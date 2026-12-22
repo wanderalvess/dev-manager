@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutGrid, RotateCcw } from 'lucide-react';
+import { LayoutGrid, RotateCcw, Star } from 'lucide-react';
 import { AppSettings } from '../../../../../shared/types';
 import { getEnabledModuleIds, isModuleEnabled } from '../../../../../shared/appModules';
 import { NAV_THEME_GROUPS } from '../../header/headerNavConfig';
@@ -16,6 +16,13 @@ export const ModulesTab: React.FC<ModulesTabProps> = ({ settings, setSettings })
   const enabledCount = getEnabledModuleIds(disabled).length;
   const totalCount = NAV_THEME_GROUPS.reduce((sum, group) => sum + group.items.length, 0);
 
+  const favorites = settings.favoriteModules ?? [];
+  const toggleFavorite = (id: string) =>
+    setSettings((prev) => {
+      const current = prev.favoriteModules ?? [];
+      return { ...prev, favoriteModules: current.includes(id) ? current.filter((f) => f !== id) : [...current, id] };
+    });
+
   const setModule = (id: string, enabled: boolean) =>
     setSettings((prev) => ({ ...prev, disabledModules: toggleModule(prev.disabledModules ?? [], id, enabled) }));
 
@@ -28,7 +35,8 @@ export const ModulesTab: React.FC<ModulesTabProps> = ({ settings, setSettings })
           </h3>
           <p className="text-2xs text-muted-foreground mt-0.5">
             Escolha quais páginas aparecem na barra lateral, na busca rápida (Ctrl+K) e nos atalhos Alt+N. Módulo desligado
-            não perde configurações nem dados — só sai da navegação. Ajuda e Configurações ficam sempre disponíveis.
+            não perde configurações nem dados — só sai da navegação. Ajuda e Configurações ficam sempre disponíveis. A estrela
+            leva o módulo para o grupo Favoritos, no topo do menu.
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -81,7 +89,20 @@ export const ModulesTab: React.FC<ModulesTabProps> = ({ settings, setSettings })
                         <div className="text-2xs text-muted-foreground truncate">{item.description}</div>
                       </div>
                     </div>
-                    <Switch checked={checked} onChange={(v) => setModule(item.id, v)} label={hint} disabled={isLast} />
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleFavorite(item.id)}
+                        disabled={!checked}
+                        aria-pressed={favorites.includes(item.id)}
+                        aria-label={`Favoritar ${item.label}`}
+                        title={favorites.includes(item.id) ? 'Tirar dos favoritos' : 'Favoritar'}
+                        className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <Star className={`w-4 h-4 ${favorites.includes(item.id) ? 'fill-primary text-primary' : ''}`} />
+                      </button>
+                      <Switch checked={checked} onChange={(v) => setModule(item.id, v)} label={hint} disabled={isLast} />
+                    </div>
                   </div>
                 );
               })}

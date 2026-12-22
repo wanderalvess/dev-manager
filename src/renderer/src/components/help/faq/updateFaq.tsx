@@ -41,7 +41,7 @@ export function getUpdateFaq(handleOpenLink: (url: string) => void): FaqItem[] {
                 No card <strong className="text-foreground">Versão do Aplicativo</strong>, clique em <strong className="text-foreground">&quot;Verificar&quot;</strong>.
               </li>
               <li>
-                Quando houver uma nova versão disponível, clique em <strong className="text-foreground">&quot;Baixar e Instalar&quot;</strong>. O app baixará os arquivos em segundo plano e exibirá o botão verde <strong className="text-foreground">&quot;Instalar e Reiniciar&quot;</strong>.
+                Quando houver uma nova versão disponível, clique em <strong className="text-foreground">&quot;Baixar e Instalar&quot;</strong>. O app baixará os arquivos em segundo plano e exibirá o botão verde <strong className="text-foreground">&quot;Instalar e Reiniciar&quot;</strong>. Se saiu outra versão depois, clique em <strong className="text-foreground">&quot;Buscar de novo&quot;</strong> antes de instalar.
               </li>
             </ul>
 

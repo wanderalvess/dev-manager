@@ -56,7 +56,7 @@ export const HelpAboutUpdateCard: React.FC<HelpAboutUpdateCardProps> = ({
           )}
         </span>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5">
           {isDownloaded ? (
             <button
               type="button"
@@ -82,6 +82,19 @@ export const HelpAboutUpdateCard: React.FC<HelpAboutUpdateCardProps> = ({
             >
               <RefreshCw className={`w-3 h-3 ${isChecking ? 'animate-spin' : ''}`} />
               {isError ? 'Tentar novamente' : 'Verificar'}
+            </button>
+          )}
+
+          {/* Pode ter saído outra versão depois da que foi encontrada (ou baixada): permite procurar de novo */}
+          {(isAvailable || isDownloaded) && (
+            <button
+              type="button"
+              onClick={handleCheckForUpdates}
+              className="flex items-center gap-1 px-2 py-1 bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground rounded-lg text-2xs font-medium transition cursor-pointer"
+              title="Procurar se saiu uma versão mais nova que esta"
+            >
+              <RefreshCw className="w-3 h-3" />
+              <span>Buscar de novo</span>
             </button>
           )}
 

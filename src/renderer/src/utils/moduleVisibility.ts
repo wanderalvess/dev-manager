@@ -1,3 +1,4 @@
+import { Star } from 'lucide-react';
 import { getEnabledModuleIds, isAppModuleId, isModuleEnabled, normalizeDisabledModules } from '../../../shared/appModules';
 import { isFocusModule, type UserRole } from '../../../shared/userRole';
 import type { NavThemeGroup } from '../components/header/headerNavConfig';
@@ -8,6 +9,19 @@ export function filterNavGroups(groups: NavThemeGroup[], disabledModules: readon
   return groups
     .map((group) => ({ ...group, items: group.items.filter((item) => isModuleEnabled(item.id, disabledModules)) }))
     .filter((group) => group.items.length > 0);
+}
+
+/**
+ * Tira os favoritos dos grupos de origem e junta num grupo "Favoritos" no topo (cada página aparece uma vez só).
+ * Recebe os grupos já filtrados: favorito desligado não aparece.
+ */
+export function applyFavoritesToNavGroups(groups: NavThemeGroup[], favorites: readonly string[]): NavThemeGroup[] {
+  const items = groups.flatMap((group) => group.items).filter((item) => favorites.includes(item.id));
+  if (items.length === 0) return groups;
+  const rest = groups
+    .map((group) => ({ ...group, items: group.items.filter((item) => !favorites.includes(item.id)) }))
+    .filter((group) => group.items.length > 0);
+  return [{ id: 'favorites', title: 'Favoritos', shortTitle: 'Favoritos', compactTitle: 'Favoritos', icon: Star, items }, ...rest];
 }
 
 /**

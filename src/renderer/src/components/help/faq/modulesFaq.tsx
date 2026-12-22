@@ -47,6 +47,19 @@ export function getModulesFaq(onNavigate?: (tab: string) => void): FaqItem[] {
       )
     },
     {
+      id: 'modules-favorites',
+      question: 'Como deixar os módulos que mais uso no topo do menu?',
+      category: 'Configurações',
+      tags: ['favoritos', 'favoritar', 'estrela', 'mais usados', 'menu', 'módulos', 'atalho'],
+      answer: (
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Em <strong className="text-foreground">Configurações → Navegação &amp; aparência</strong>, no quadro de módulos, clique na estrela ao lado
+          de cada um e depois em <strong className="text-foreground">Salvar</strong>. Eles saem dos grupos de origem e passam para o
+          grupo <strong className="text-foreground">Favoritos</strong>, no topo do menu. Os atalhos Alt+N continuam os mesmos.
+        </p>
+      )
+    },
+    {
       id: 'modules-menu-groups',
       question: 'Onde foram parar o Catálogo de Rotinas, os Logs e o APM no menu?',
       category: 'Configurações',

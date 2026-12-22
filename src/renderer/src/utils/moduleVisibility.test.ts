@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { APP_MODULE_IDS } from '../../../shared/appModules';
 import { NAV_THEME_GROUPS } from '../components/header/headerNavConfig';
 import { TOUR_STEPS } from '../components/onboarding/tourSteps';
-import { applyRoleToNavGroups, filterMountedTabs, filterNavGroups, filterTourSteps, resolveFallbackTab, toggleModule } from './moduleVisibility';
+import { applyFavoritesToNavGroups, applyRoleToNavGroups, filterMountedTabs, filterNavGroups, filterTourSteps, resolveFallbackTab, toggleModule } from './moduleVisibility';
 
 const allButOne = (keep: string) => APP_MODULE_IDS.filter((id) => id !== keep);
 
@@ -117,5 +117,20 @@ describe('applyRoleToNavGroups', () => {
     applyRoleToNavGroups(NAV_THEME_GROUPS, 'qa');
     expect(NAV_THEME_GROUPS[0].id).toBe('infra');
     expect(NAV_THEME_GROUPS.flatMap((g) => g.items).some((i) => i.recommended)).toBe(false);
+  });
+});
+
+describe('applyFavoritesToNavGroups', () => {
+  it('sem favorito visível, devolve os grupos como vieram', () => {
+    expect(applyFavoritesToNavGroups(NAV_THEME_GROUPS, [])).toBe(NAV_THEME_GROUPS);
+  });
+
+  it('sobe os favoritos para o topo sem repetir a página no grupo de origem', () => {
+    const groups = applyFavoritesToNavGroups(NAV_THEME_GROUPS, ['database', 'db-backups']);
+    expect(groups[0].id).toBe('favorites');
+    expect(groups[0].items.map((i) => i.id)).toEqual(['database', 'db-backups']);
+    expect(groups.some((g) => g.id === 'data')).toBe(false);
+    const ids = groups.flatMap((g) => g.items.map((i) => i.id));
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

@@ -24,7 +24,7 @@ export const RolePromptModal: React.FC<RolePromptModalProps> = ({ isOpen, onSele
       bare
       zIndexClass="z-10001"
       ariaLabel="Qual é o seu papel?"
-      panelClassName="bg-card text-card-foreground border border-border/80 rounded-xl shadow-lg max-w-md w-full p-5 sm:p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200"
+      panelClassName="bg-card text-card-foreground border border-border/80 rounded-xl shadow-lg max-w-md w-full max-h-[calc(100vh-2rem)] overflow-y-auto p-5 sm:p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200"
     >
       <div className="flex items-center space-x-3">
         <AppLogo size="md" />

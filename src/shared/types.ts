@@ -582,6 +582,8 @@ export interface AppSettings {
   favoriteRoutines: string[];
   /** Páginas da navegação desligadas pelo usuário (ids de APP_MODULE_IDS em shared/appModules.ts); ausente = todas ligadas */
   disabledModules?: string[];
+  /** Módulos favoritos: sobem para o grupo "Favoritos", no topo do menu. */
+  favoriteModules?: string[];
   webPort?: number;
   webPath?: string;
   karafSshPort?: number;

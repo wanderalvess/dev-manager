@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Adicionado
+- **Buscar de novo a atualização**: no quadro **Versão do Aplicativo**, o botão continua disponível depois que uma versão é encontrada ou baixada, para pegar uma que tenha saído em seguida.
+- **Módulos favoritos**: em **Configurações → Navegação & aparência**, a estrela ao lado de cada módulo o leva para o grupo **Favoritos**, no topo do menu.
+
+### Corrigido
+- **Pergunta do papel (Dev/QA) cortada em janela baixa**: o quadro agora rola em vez de passar da tela.
+
 ## [1.111.1] - 2026-12-22
 ### Corrigido
 - **Verificar ambiente: causa certa quando o WTA trava por causa do banco**: agora reconhece também o Oracle no ar que ainda não abriu o serviço (`ORA-12514` e parecidos), e separa disso o usuário ou a senha recusados e o host não encontrado, casos em que reiniciar o WTA não resolve. A lista de conferência passa a dizer a mesma causa do resumo.

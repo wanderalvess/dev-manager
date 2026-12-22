@@ -42,6 +42,11 @@ export function normalizeDisabledModules(value: unknown): AppModuleId[] {
   return disabled.length === APP_MODULE_IDS.length ? disabled.slice(1) : disabled;
 }
 
+/** Favoritos vindos de fora: só ids conhecidos, sem repetição, na ordem do catálogo. */
+export function normalizeFavoriteModules(value: unknown): AppModuleId[] {
+  return Array.isArray(value) ? APP_MODULE_IDS.filter((id) => value.includes(id)) : [];
+}
+
 /** Abas que não são módulos (Ajuda, Configurações) estão sempre ligadas. */
 export const isModuleEnabled = (tab: string, disabledModules: readonly string[] | undefined): boolean =>
   !isAppModuleId(tab) || !(disabledModules ?? []).includes(tab);
