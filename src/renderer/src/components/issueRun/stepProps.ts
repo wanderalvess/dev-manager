@@ -14,6 +14,8 @@ export interface IssueRunStepProps {
   onOpenAzureSettings?: () => void;
   /** Abre Configurações › Integrações & Tokens. */
   onOpenTokenSettings?: () => void;
+  /** Abre Documentação › Gerar para o TDN com a issue do fluxo. */
+  onGenerateTdnDoc?: (issueKey: string) => void;
   /** Muda quando as Configurações são salvas: as etapas Versão e Casos refazem a busca. */
   settingsVersion?: number;
 }

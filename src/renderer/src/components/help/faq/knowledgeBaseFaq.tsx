@@ -13,6 +13,27 @@ const C: React.FC<{ children: React.ReactNode }> = ({ children }) => <code class
 export function getKnowledgeBaseFaq(): FaqItem[] {
   return [
     {
+      id: 'docs-tdn-issue',
+      question: 'Como escrevo a documentação do TDN a partir de uma issue?',
+      category: CATEGORY,
+      tags: ['tdn', 'documentacao', 'jira', 'issue', 'titulo', 'solucao', 'rotulos', 'ia'],
+      answer: (
+        <div className={BODY}>
+          <p>
+            Em <B>Documentação → Gerar para o TDN</B>, informe a chave da issue. Ou, em <B>Testar pela issue</B>, clique em{' '}
+            <B>Gerar documentação TDN</B>. O Hub lê a issue no Jira e monta quatro blocos: título, situação/requisito, solução e rótulos.
+          </p>
+          <p>
+            O título segue o padrão <C>Ticket - Issue - DT - Rotina - Descrição</C>; ticket e rotina só entram quando a issue os informa (a rotina vem
+            do campo Repositório). Os outros blocos são escritos pela IA ligada no Hub, só com o texto da issue.
+          </p>
+          <p>
+            Revise, corrija e copie cada bloco. O Hub <B>não publica no TDN</B>. Sem IA configurada, o título sai pronto e você escreve o resto.
+          </p>
+        </div>
+      )
+    },
+    {
       id: 'kb-shared-base',
       question: 'O que é a Base de Conhecimento compartilhada e onde eu a uso?',
       category: CATEGORY,

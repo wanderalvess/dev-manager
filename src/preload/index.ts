@@ -8,6 +8,7 @@ import { remoteControlApi } from './remoteControlApi';
 import { integrationApi } from './integrationApi';
 import { authLockoutApi } from './authLockoutApi';
 import { knowledgeBaseApi } from './knowledgeBaseApi';
+import { tdnDocApi } from './tdnDocApi';
 import { apiScenarioApi } from './apiScenarioApi';
 import { scenarioHistoryApi } from './scenarioHistoryApi';
 import { evidenceApi } from './evidenceApi';
@@ -414,6 +415,7 @@ const electronAPI = {
   ...integrationApi,
   ...authLockoutApi,
   ...knowledgeBaseApi,
+  ...tdnDocApi,
   ...apiScenarioApi,
   ...scenarioHistoryApi,
   ...evidenceApi,

@@ -5,11 +5,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+
+## [1.116.0] - 2026-12-22
 ### Adicionado
-- **Abrir chamado**: o botão de boia no cabeçalho envia um erro, dúvida ou sugestão direto para quem mantém o Hub, pelo Google Chat. A tela em que você está já vem escolhida, a versão do Hub vai junto se você deixar marcado, e no fim aparece um protocolo.
 - **Jira & Zephyr: criar casos e ciclos pelo Hub**: a aba **Publicar no Zephyr** cria os casos de teste de uma issue e o ciclo pelo servidor MCP do Zephyr, com as pastas, as prioridades e os campos que o projeto exige. **Sugerir casos com IA** é opcional e só preenche o rascunho.
 - **Confirmação dos servidores MCP no Hub**: quando um servidor pede autorização, o Hub mostra o que será feito e as opções do próprio servidor, sem nada pré-marcado. Sem a sua resposta, nada é gravado.
 - **Guia Casos e ciclos no Zephyr**: a Central de Ajuda, em **Guias passo a passo**, explica a preparação, a publicação, o ciclo e os erros mais comuns. A própria tela ganhou **Como funciona**, com atalho para a ajuda e para cadastrar o servidor.
+- **Abrir chamado**: o botão de boia no cabeçalho envia um erro, dúvida ou sugestão direto para quem mantém o Hub, pelo Google Chat. A tela em que você está já vem escolhida, a versão do Hub vai junto se você deixar marcado, e no fim aparece um protocolo.
+- **Documentação: gerar para o TDN**: informe a chave da issue e o Hub monta título, situação/requisito, solução e rótulos, cada um editável e com botão de copiar. O título sai no padrão do time sem usar IA; os textos usam a IA ligada no Hub, só com o que está na issue. Também abre pelo botão **Gerar documentação TDN** em Testar pela issue. O Hub não publica no TDN.
 
 ## [1.115.1] - 2026-12-22
 ### Corrigido

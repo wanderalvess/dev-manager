@@ -16,6 +16,7 @@ export const AI_USAGE_SOURCE_LABELS: Record<string, string> = {
   'ia-conduz': 'IA conduz (Nova versão)',
   'perguntar-ia': 'Perguntar à documentação',
   'diagnostico-http': 'Diagnóstico de requisição HTTP',
+  'doc-tdn': 'Documentação TDN pela issue',
   mcp: 'Assistente externo (MCP)',
   outros: 'Outros'
 };

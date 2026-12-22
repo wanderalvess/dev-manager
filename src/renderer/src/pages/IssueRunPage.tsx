@@ -24,11 +24,12 @@ interface IssueRunPageProps {
   isActive?: boolean;
   onOpenAzureSettings?: () => void;
   onOpenTokenSettings?: () => void;
+  onGenerateTdnDoc?: (issueKey: string) => void;
   settingsVersion?: number;
 }
 
 /** Fluxo guiado Issue → Versão → Casos → Execução → Envio. Fica montada ao trocar de aba, então guarda o fluxo aberto. */
-export const IssueRunPage: React.FC<IssueRunPageProps> = ({ isActive = true, onOpenAzureSettings, onOpenTokenSettings, settingsVersion }) => {
+export const IssueRunPage: React.FC<IssueRunPageProps> = ({ isActive = true, onOpenAzureSettings, onOpenTokenSettings, onGenerateTdnDoc, settingsVersion }) => {
   const { run, setRun, list, busy, error, setError, create, open, remove, leave, next, back } = useIssueRun(isActive);
 
   const changeRun = (updated: IssueRun) => {
@@ -57,6 +58,7 @@ export const IssueRunPage: React.FC<IssueRunPageProps> = ({ isActive = true, onO
             onNext={next}
             onOpenAzureSettings={onOpenAzureSettings}
             onOpenTokenSettings={onOpenTokenSettings}
+            onGenerateTdnDoc={onGenerateTdnDoc}
             settingsVersion={settingsVersion}
           />
         </>

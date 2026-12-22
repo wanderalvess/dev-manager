@@ -60,6 +60,8 @@ import { IntegrationTraceService } from '../main/services/IntegrationTraceServic
 import { createIntegrationRouter } from './routes/integrationRoutes';
 import { createAuthLockoutRouter } from './routes/authLockoutRoutes';
 import { createKnowledgeBaseRouter } from './routes/knowledgeBaseRoutes';
+import { createTdnDocRouter } from './routes/tdnDocRoutes';
+import { TdnDocService } from '../main/services/TdnDocService';
 import { KnowledgeBaseService } from '../main/services/kb/KnowledgeBaseService';
 import { createApiScenarioRouter } from './routes/apiScenarioRoutes';
 import { createScenarioHistoryRouter } from './routes/scenarioHistoryRoutes';
@@ -2607,6 +2609,7 @@ app.use('/api/scenario-history', createScenarioHistoryRouter(new ScenarioHistory
 app.use('/api/api-scenarios', createApiScenarioRouter(new ApiScenarioService(configService, databaseService), broadcastWs));
 app.use('/api/auth-lockout', createAuthLockoutRouter(new AuthLockoutTestService(configService), broadcastWs, usageMetricsService));
 app.use('/api/knowledge-base', createKnowledgeBaseRouter(new KnowledgeBaseService(configService, llmService), broadcastWs));
+app.use('/api/tdn-doc', createTdnDocRouter(new TdnDocService({ getSettings: () => configService.getSettings(), fetchImpl: fetch, llm: llmService })));
 app.use('/api/support-ticket', createSupportTicketRouter(new SupportTicketService({ appVersion })));
 app.use('/api/terminal', createTerminalRouter(new TerminalSessionService(), broadcastWs, configService));
 
