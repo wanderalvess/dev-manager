@@ -18,6 +18,8 @@ try {
 }
 
 export default defineConfig({
+  // Versão exibida pela interface antes de o getAppInfo() responder (ver utils/bundledVersion.ts)
+  define: { __DEV_MANAGER_VERSION__: JSON.stringify(require('./package.json').version) },
   plugins: [
     react(),
     electron([

@@ -15,14 +15,8 @@ declare const __DEV_MANAGER_VERSION__: string | undefined;
 
 const __mcpDirname = path.dirname(fileURLToPath(import.meta.url));
 const mcpRepoRoot = path.resolve(__mcpDirname, '../..');
-const appVersion = (() => {
-  if (typeof __DEV_MANAGER_VERSION__ === 'string') return __DEV_MANAGER_VERSION__;
-  try {
-    return JSON.parse(fs.readFileSync(path.join(mcpRepoRoot, 'package.json'), 'utf-8')).version || '1.117.0';
-  } catch {
-    return '1.117.0';
-  }
-})();
+const appVersion = typeof __DEV_MANAGER_VERSION__ === 'string' ? __DEV_MANAGER_VERSION__ : readPackageVersion(mcpRepoRoot);
+import { readPackageVersion } from '../main/utils/packageVersion';
 import { ConfigService } from '../main/services/ConfigService';
 import { getKarafInstallStatus } from '../main/services/karaf/karafInstallInfo';
 import { KarafService } from '../main/services/KarafService';

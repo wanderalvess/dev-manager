@@ -1,6 +1,7 @@
 import React from 'react';
 import { Copy, Check, ShieldCheck, Laptop } from 'lucide-react';
 import { SystemAppInfo } from '../../../../../shared/types';
+import { BUNDLED_APP_VERSION } from '../../../utils/bundledVersion';
 
 interface HelpAboutPackagingPanelProps {
   appInfo: SystemAppInfo | null;
@@ -60,7 +61,7 @@ export const HelpAboutPackagingPanel: React.FC<HelpAboutPackagingPanelProps> = (
         <div className="p-3 rounded-xl bg-card/60 border border-border space-y-1 shadow-2xs">
           <span className="font-bold text-foreground block text-xs flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-success" />
-            Hub Manager {appInfo?.appVersion || '1.22.0'}.exe (Portátil)
+            Hub Manager {appInfo?.appVersion || BUNDLED_APP_VERSION}.exe (Portátil)
           </span>
           <p className="text-2xs text-muted-foreground">
             Versão autônoma que não necessita instalação. Pode ser executada diretamente de pastas de rede ou pendrives.
@@ -70,7 +71,7 @@ export const HelpAboutPackagingPanel: React.FC<HelpAboutPackagingPanelProps> = (
         <div className="p-3 rounded-xl bg-card/60 border border-border space-y-1 shadow-2xs">
           <span className="font-bold text-foreground block text-xs flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-primary" />
-            Hub Manager Setup {appInfo?.appVersion || '1.22.0'}.exe (Instalador)
+            Hub Manager Setup {appInfo?.appVersion || BUNDLED_APP_VERSION}.exe (Instalador)
           </span>
           <p className="text-2xs text-muted-foreground">
             Instalador padrão NSIS que cria atalhos no Menu Iniciar e Área de Trabalho com desinstalador integrado.

@@ -60,6 +60,6 @@ Fora desta decisão. Cada uma vira issue se for aceita.
 | Prioridade | Melhoria | Ganho |
 | :--- | :--- | :--- |
 | 1 | CHANGELOG em fragmentos: um arquivo por PR, reunidos na release | Acaba com o conflito mais frequente. **Feito** ([spec](../specs/251-changelog-em-fragmentos.md)) |
-| 2 | Versão lida do `package.json` na Ajuda e no MCP, sem número fixo no código | Tira 5 edições manuais de cada release |
+| 2 | Versão lida do `package.json` na Ajuda e no MCP, sem número fixo no código | Tira 5 edições manuais de cada release. **Feito** |
 | 3 | `check:file-size` falhar para arquivo novo acima de 300 linhas | A regra hoje só avisa |
 | 4 | Decompor `src/mcp/index.ts` por assunto | Terceiro arquivo mais disputado |

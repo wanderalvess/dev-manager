@@ -19,6 +19,7 @@ import { DatabaseService } from '../main/services/DatabaseService';
 import { OracleTracerCaptureService } from '../main/services/OracleTracerCaptureService';
 import { BackupService } from '../main/services/BackupService';
 import { BackupSchedulerService } from '../main/services/BackupSchedulerService';
+import { readPackageVersion } from '../main/utils/packageVersion';
 import { mergeBackupConfig, validateBackupConfig } from '../main/utils/backupConfigUtils';
 import { DockerService } from '../main/services/DockerService';
 import { wslService } from '../main/services/WslService';
@@ -125,13 +126,7 @@ if (typeof (globalThis as any).__filename === 'undefined') {
 dotenv.config();
 
 const repoRoot = path.resolve(__dirname, '../..');
-const appVersion = (() => {
-  try {
-    return JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf-8')).version || '1.22.0';
-  } catch {
-    return '1.22.0';
-  }
-})();
+const appVersion = readPackageVersion(repoRoot);
 
 const app = express();
 const server = http.createServer(app);

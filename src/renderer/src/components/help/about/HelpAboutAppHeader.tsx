@@ -2,6 +2,7 @@ import React from 'react';
 import { Copy, Check } from 'lucide-react';
 import { AppLogo } from '../../AppLogo';
 import { SystemAppInfo } from '../../../../../shared/types';
+import { BUNDLED_APP_VERSION } from '../../../utils/bundledVersion';
 
 interface HelpAboutAppHeaderProps {
   appInfo: SystemAppInfo | null;
@@ -21,7 +22,7 @@ export const HelpAboutAppHeader: React.FC<HelpAboutAppHeaderProps> = ({
         <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
           Hub <span className="text-primary font-bold">Manager</span>
           <span className="text-2xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-mono font-bold">
-            v{appInfo?.appVersion || '1.31.0'}
+            v{appInfo?.appVersion || BUNDLED_APP_VERSION}
           </span>
         </h3>
         <p className="text-2xs text-muted-foreground">
