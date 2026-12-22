@@ -1,7 +1,7 @@
 # Cada PR escreve sua novidade sem conflitar com os outros
 
 - **Issue:** [#251](https://github.com/wanderalvess/dev-manager/issues/251)
-- **Estado:** Rascunho
+- **Estado:** Em andamento (aceita em 2026-12-22)
 - **Autor:** @wanderalvess
 - **Módulos:** base compartilhada (build e release)
 - **Decisões relacionadas:** [0015](../decisions/0015-processo-para-varias-pessoas.md)
@@ -107,9 +107,8 @@ Ao rodar o Hub pelo código-fonte, as novidades ainda não lançadas deixam de a
 
 ## Perguntas em aberto
 
-Nenhuma muda o escopo. Para o mantenedor confirmar no aceite:
+Nenhuma. Resolvidas no aceite:
 
-1. **O CI deve exigir o arquivo em todo PR `feat` e `fix`?** Recomendação: não. Muitos `fix` são internos; o item do
-   checklist e a revisão bastam. Rever se as novidades começarem a faltar.
-2. **O CI deve recusar edição direta do `CHANGELOG.md` fora da release?** Recomendação: não. Corrigir o texto de uma
-   versão antiga é legítimo.
+1. O CI não exige o arquivo em todo PR `feat` e `fix`, porque muitos `fix` são internos. Rever se as novidades começarem a
+   faltar.
+2. O CI não recusa edição direta do `CHANGELOG.md`, porque corrigir o texto de uma versão antiga é legítimo.

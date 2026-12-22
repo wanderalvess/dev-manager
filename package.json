@@ -24,6 +24,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "check:file-size": "tsx scripts/check-changed-file-sizes.ts",
+    "changelog:check": "tsx scripts/changelog.ts check",
+    "changelog:release": "tsx scripts/changelog.ts release",
     "server": "tsx src/server/index.ts",
     "start": "tsx src/server/index.ts",
     "mcp": "tsx src/mcp/index.ts",
