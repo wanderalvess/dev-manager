@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
+
+## [1.117.0] - 2026-12-22
 ### Adicionado
 - **Documentação: botão Atualizar na Biblioteca**: procura arquivos novos, alterados ou apagados nas suas fontes e refaz a lista na hora. Só o que mudou é processado. Ao lado aparece há quanto tempo o índice foi atualizado.
 - **Evidências: esperado x obtido na prova de SQL**: cole em **Resultado esperado** o cabeçalho e as linhas copiados do Excel. O Hub compara com o resultado da consulta, coluna a coluna, aprova ou reprova o passo e mostra no relatório cada valor diferente em vermelho, com o que era esperado.
