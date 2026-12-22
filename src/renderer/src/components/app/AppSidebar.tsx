@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronsLeft, ChevronsRight, Home, Plug, Settings, type LucideIcon } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, Home, MessageSquareText, Plug, Settings, type LucideIcon } from 'lucide-react';
 import { AppLogo } from '../AppLogo';
 import type { NavThemeGroup } from '../header/headerNavConfig';
+import { requestSupportModal } from '../support/supportBus';
 
 interface AppSidebarProps {
   activeTab: string;
@@ -59,7 +60,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({ icon: Icon, label, shortcut, 
 /**
  * Menu lateral com todos os módulos visíveis, agrupados como no antigo menu do cabeçalho (só a partir de lg).
  * Recolhível numa faixa de ícones para devolver espaço às telas largas; a escolha fica salva nesta máquina.
- * O botão de recolher fica preso embaixo, fora da área que rola, para não sumir em monitor de pouca altura.
+ * Suporte e feedback e o botão de recolher ficam presos embaixo, fora da área que rola, para não sumir em monitor de pouca altura.
  */
 export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab, navGroups, onOpenWhatsNew, onOpenHome }) => {
   const [appVersion, setAppVersion] = useState<string | null>(null);
@@ -155,7 +156,14 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab,
         </div>
       </nav>
 
-      <div className="px-2.5 py-2 shrink-0 border-t border-border/80">
+      <div className="px-2.5 py-2 shrink-0 border-t border-border/80 space-y-1.5">
+        <SidebarItem
+          icon={MessageSquareText}
+          label="Suporte e feedback"
+          isActive={false}
+          collapsed={collapsed}
+          onClick={() => requestSupportModal({ page: activeTab })}
+        />
         <button
           type="button"
           onClick={toggle}

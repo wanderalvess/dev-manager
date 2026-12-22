@@ -1,4 +1,4 @@
-// Chamados do Hub Manager: a pessoa descreve o problema e ele chega por webhook ao espaço do Google Chat de quem mantém o app.
+// Suporte e feedback do Hub Manager: a pessoa descreve o que precisa e a mensagem chega por webhook ao espaço do Google Chat de quem mantém o app.
 // Sem status nem histórico por enquanto. O destino fica isolado no SupportTicketService para depois virar Jira.
 
 import { APP_MODULE_IDS } from './appModules';
@@ -10,9 +10,10 @@ export const SUPPORT_MAX_NAME = 80;
 export const SUPPORT_MAX_CONTACT = 120;
 
 export const SUPPORT_TICKET_TYPES = [
-  { id: 'bug', label: 'Erro', icon: '🐞' },
-  { id: 'question', label: 'Dúvida', icon: '❓' },
-  { id: 'idea', label: 'Sugestão', icon: '💡' }
+  { id: 'bug', label: 'Erro', hint: 'Algo não funcionou', icon: '🐞' },
+  { id: 'question', label: 'Dúvida', hint: 'Como faço isto?', icon: '❓' },
+  { id: 'idea', label: 'Sugestão', hint: 'Uma ideia de melhoria', icon: '💡' },
+  { id: 'feedback', label: 'Feedback', hint: 'O que achou do Hub', icon: '⭐' }
 ] as const;
 
 export type SupportTicketType = (typeof SUPPORT_TICKET_TYPES)[number]['id'];
@@ -20,13 +21,22 @@ export type SupportTicketType = (typeof SUPPORT_TICKET_TYPES)[number]['id'];
 export interface SupportTicketInput {
   type: SupportTicketType;
   module: string;
-  title: string;
+  /** Obrigatório, menos no feedback. */
+  title?: string;
   description: string;
-  name: string;
+  /** Obrigatório, menos no feedback, que pode ser anônimo. */
+  name?: string;
+  /** Nota de 1 a 5, só no feedback. */
+  rating?: number;
   /** E-mail ou usuário do chat, se a resposta deve ir para outro lugar. */
   contact?: string;
   /** Leva a versão do Hub e a do sistema operacional. */
   includeEnvironment: boolean;
+}
+
+export interface SupportAuthor {
+  name: string;
+  contact: string;
 }
 
 export interface SupportEnvironment {
@@ -38,6 +48,8 @@ export interface SupportEnvironment {
 export interface SupportTicketState {
   available: boolean;
   environment: SupportEnvironment;
+  /** Nome e e-mail do Git desta máquina, só para preencher o formulário (a pessoa vê e pode trocar). */
+  suggestedAuthor?: SupportAuthor;
 }
 
 export interface SupportTicketResult {
@@ -47,7 +59,7 @@ export interface SupportTicketResult {
 const clean = (value: unknown, max: number): string => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 const cleanLine = (value: unknown, max: number): string => clean(typeof value === 'string' ? value.replace(/\s+/g, ' ') : value, max);
 
-/** Valida o que veio de fora (IPC/REST). Devolve `null` quando falta título, descrição, nome ou tipo. */
+/** Valida o que veio de fora (IPC/REST). Devolve `null` quando falta algo obrigatório para o tipo. */
 export function sanitizeSupportTicketInput(raw: unknown): SupportTicketInput | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
@@ -55,10 +67,16 @@ export function sanitizeSupportTicketInput(raw: unknown): SupportTicketInput | n
   const title = cleanLine(r.title, SUPPORT_MAX_TITLE);
   const description = clean(r.description, SUPPORT_MAX_DESCRIPTION);
   const name = cleanLine(r.name, SUPPORT_MAX_NAME);
-  if (!type || !title || !description || !name) return null;
+  if (!type || !description) return null;
   const contact = cleanLine(r.contact, SUPPORT_MAX_CONTACT);
   const module = (APP_MODULE_IDS as readonly unknown[]).includes(r.module) ? (r.module as string) : SUPPORT_GENERAL_MODULE;
-  return { type, module, title, description, name, ...(contact ? { contact } : {}), includeEnvironment: r.includeEnvironment === true };
+  const base = { type, module, description, includeEnvironment: r.includeEnvironment === true };
+  const author = name ? { name, ...(contact ? { contact } : {}) } : {};
+  if (type === 'feedback') {
+    const rating = Number(r.rating);
+    return Number.isInteger(rating) && rating >= 1 && rating <= 5 ? { ...base, rating, ...author } : null;
+  }
+  return title && name ? { ...base, title, ...author } : null;
 }
 
 /** Só aceita webhook de espaço do Google Chat: a URL carrega a chave e não pode virar um POST para qualquer lugar. */
@@ -96,14 +114,15 @@ export function buildSupportTicketMessage(
   environment: SupportEnvironment
 ): string {
   const type = SUPPORT_TICKET_TYPES.find((t) => t.id === ticket.type) ?? SUPPORT_TICKET_TYPES[0];
+  const stars = '★'.repeat(ticket.rating ?? 0).padEnd(5, '☆');
   const lines = [
     `${type.icon} *${type.label}* · ${protocol}`,
-    `*${neutralize(ticket.title)}*`,
+    ticket.type === 'feedback' ? stars : `*${neutralize(ticket.title ?? '')}*`,
     '',
     neutralize(ticket.description),
     '',
     `Tela: ${moduleLabel}`,
-    `De: ${neutralize(ticket.name)}${ticket.contact ? ` (${neutralize(ticket.contact)})` : ''}`
+    ticket.name ? `De: ${neutralize(ticket.name)}${ticket.contact ? ` (${neutralize(ticket.contact)})` : ''}` : 'De: não se identificou'
   ];
   if (ticket.includeEnvironment) lines.push(`Hub ${environment.appVersion} · ${environment.system}`);
   return lines.join('\n');

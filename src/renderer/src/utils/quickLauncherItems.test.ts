@@ -64,10 +64,10 @@ describe('buildQuickLauncherItems', () => {
       routines: [routine({})],
       projects: [project({ uncommittedCount: 2 })]
     });
-    expect(items).toHaveLength(28);
-    expect(items[26].id).toBe('rt-801');
-    expect(items[27].id).toBe('repo-api');
-    expect(items[27].subtitle).toBe('Branch: main (2 mods)');
+    expect(items).toHaveLength(29);
+    expect(items[27].id).toBe('rt-801');
+    expect(items[28].id).toBe('repo-api');
+    expect(items[28].subtitle).toBe('Branch: main (2 mods)');
   });
 
   it('filtra por busca e ordena por score decrescente', () => {

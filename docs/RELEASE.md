@@ -95,7 +95,7 @@ gh pr create --base main --title "chore(release): 1.107.0" --body "Fecha a vers�
 
 ## 6. Merge e tag
 
-Com o CI verde e o PR aprovado, faça o merge. Depois, **a partir da `main` atualizada**:
+Com o CI verde, faça o merge. Depois, **a partir da `main` atualizada**:
 
 ```powershell
 git switch main
@@ -116,7 +116,7 @@ O push da tag dispara o [release.yml](../.github/workflows/release.yml), num run
 4. `npm ci --onnxruntime-node-install-cuda=skip`
 5. `npm run build:electron -- --publish never` (instalador NSIS, portátil, pasta `release/`, MCP).
    O segredo `SUPPORT_CHAT_WEBHOOK_URL` do repositório (webhook do Google Chat que recebe os chamados) entra aqui; sem ele,
-   o botão **Abrir chamado** não aparece. A URL fica dentro do instalador, que é público: se chegar spam, apague o webhook no
+   **Suporte e feedback** só guarda o feedback na máquina, sem enviar nada. A URL fica dentro do instalador, que é público: se chegar spam, apague o webhook no
    espaço, crie outro, troque o segredo e publique uma versão.
 6. `npm run release:publish`: cria a release `vX.Y.Z` com as notas do CHANGELOG e envia
    `HubManager-Setup-X.Y.Z.exe`, o `.blockmap`, o `latest.yml` e `HubManager-Portable-X.Y.Z.exe`.

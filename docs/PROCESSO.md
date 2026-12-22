@@ -53,7 +53,7 @@ flowchart LR
   B -->|2 ou 3| C[PR só com a spec<br/>e a decisão]
   C -->|aceita| E
   C -->|recusada| X[Fecha com o motivo]
-  E --> F[Revisão e CI]
+  E --> F[CI verde]
   F --> G[Merge na main]
   G --> H[PR de release]
   G --> I[Validação no ambiente real]
@@ -67,7 +67,7 @@ flowchart LR
    quando mudar ainda é barato.
 5. **Código.** Branch a partir da `main` atual e **PR em rascunho logo no primeiro push**: é assim que os outros veem
    em quais arquivos você está mexendo.
-6. **Revisão.** Ver a seção 5.
+6. **Merge.** Com o CI verde, o autor mescla. Quando pedir revisão antes: seção 5.
 7. **Validação real.** Ver a seção 6.
 
 ## 4. Trabalhar em paralelo sem colisão
@@ -98,12 +98,15 @@ Medido nos últimos 60 PRs mesclados até 2026-12-22. São os pontos de conflito
 | Papel | Decide |
 | :--- | :--- |
 | **Autor** | Como implementar dentro da spec e das regras do `AGENTS.md` |
-| **Responsável do módulo** | Nível da issue, spec e PR do módulo |
-| **Mantenedor** | Decisões (nível 3), arquivos sensíveis do [CODEOWNERS](../.github/CODEOWNERS), releases, desempate |
+| **Responsável do módulo** | Nível da issue e aceite da spec do módulo |
+| **Mantenedor** | Aceite das decisões (nível 3), releases, desempate |
 
 - **Spec que toca mais de um módulo** precisa do aceite de todos os responsáveis.
-- **O autor não aprova o próprio PR.**
-- **O aceite é a aprovação do PR**, por escrito. Conversa em chat ou reunião vira comentário na issue ou no PR; o que
+- **O merge do código depende só do CI verde.** Ninguém precisa aprovar, e o autor pode mesclar.
+- **Peça revisão mesmo assim** quando mexer no módulo de outra pessoa, em arquivo sensível do
+  [CODEOWNERS](../.github/CODEOWNERS), em comando executado, escrita em banco ou credencial. O CI não percebe esses erros.
+- **Spec e decisão continuam precisando de aceite**, por escrito, no PR delas: do responsável do módulo ou, na decisão, do
+  mantenedor. O GitHub não bloqueia o merge sem ele; é uma regra do time. Conversa em chat ou reunião vira comentário na issue ou no PR; o que
   não está escrito no repositório não foi decidido.
 - **Decisão aceita vale até ser substituída.** Quem discorda abre outra decisão, não um PR que a ignora.
 - **Mudou de rumo no meio?** Atualize a spec no mesmo PR do código. Se a mudança atinge o escopo ou os critérios de
@@ -113,7 +116,7 @@ Medido nos últimos 60 PRs mesclados até 2026-12-22. São os pontos de conflito
 
 Boa parte do Hub fala com sistemas que o CI não tem (WinThor, Azure, Zephyr, Terminal Server).
 
-**Pronto para o merge:** critérios de aceite atendidos, CI verde, revisão aprovada, Ajuda e CHANGELOG atualizados.
+**Pronto para o merge:** critérios de aceite atendidos, CI verde, Ajuda e CHANGELOG atualizados.
 
 **Validado:** alguém usou contra o sistema real. Quando isso não aconteceu antes do merge:
 

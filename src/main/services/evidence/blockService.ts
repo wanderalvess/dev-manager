@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { EVIDENCE_BLOCK_KINDS, EVIDENCE_BLOCK_MAX_CHARS, EVIDENCE_PHASES, evaluateChecks, type EvidenceBlock, type EvidenceBlockInput, type EvidenceSession, type EvidenceStep } from '../../../shared/evidenceTypes';
+import { EVIDENCE_BLOCK_KINDS, EVIDENCE_BLOCK_MAX_CHARS, EVIDENCE_PHASES, evaluateBlock, type EvidenceBlock, type EvidenceBlockInput, type EvidenceSession, type EvidenceStep } from '../../../shared/evidenceTypes';
 import type { EvidenceServiceDeps } from './dependencies';
 import { text } from './evidenceUtils';
 import { findEvidenceStep } from './stepService';
@@ -25,10 +25,11 @@ export class EvidenceBlockService {
       response: text(input.response, EVIDENCE_BLOCK_MAX_CHARS),
       meta: text(input.meta, 300),
       checks: text(input.checks, 2000),
+      expected: text(input.expected, EVIDENCE_BLOCK_MAX_CHARS),
       environment: text(input.environment, 100),
       createdAt: (this.deps.now?.() ?? new Date()).toISOString()
     };
-    block.verdict = evaluateChecks(block.checks, block);
+    block.verdict = evaluateBlock(block);
     const before = verdictsOf(step);
     step.blocks = [...(step.blocks ?? []), block];
     this.applyVerdicts(step, before);
@@ -56,8 +57,9 @@ export class EvidenceBlockService {
     if (patch.response !== undefined) block.response = text(patch.response, EVIDENCE_BLOCK_MAX_CHARS);
     if (patch.meta !== undefined) block.meta = text(patch.meta, 300);
     if (patch.checks !== undefined) block.checks = text(patch.checks, 2000);
+    if (patch.expected !== undefined) block.expected = text(patch.expected, EVIDENCE_BLOCK_MAX_CHARS);
     if (patch.environment !== undefined) block.environment = text(patch.environment, 100);
-    block.verdict = evaluateChecks(block.checks, block);
+    block.verdict = evaluateBlock(block);
     this.applyVerdicts(step, before);
     return this.sessions.write(session);
   }

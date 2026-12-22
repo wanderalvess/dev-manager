@@ -5,15 +5,23 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
 ## [Não lançado]
-### Adicionado
-- **Documentação: botão Atualizar na Biblioteca**: procura arquivos novos, alterados ou apagados nas suas fontes e refaz a lista na hora. Só o que mudou é processado. Ao lado aparece há quanto tempo o índice foi atualizado.
-
 ### Alterado
 - **Ambientes WinThor em largura total**: o assistente ocupa a janela, sem a coluna estreita no meio. Em telas
   largas, o **Início** mostra os ambientes com as tarefas ao lado; **Nova versão**, o formulário com **Antes de
   criar** ao lado; **Montar do zero**, a etapa da vez com as próximas ao lado; e **Verificar**, o estado com o log
   na altura da janela. Em telas menores, continua tudo empilhado.
+
+## [1.117.0] - 2026-12-22
+### Adicionado
+- **Documentação: botão Atualizar na Biblioteca**: procura arquivos novos, alterados ou apagados nas suas fontes e refaz a lista na hora. Só o que mudou é processado. Ao lado aparece há quanto tempo o índice foi atualizado.
+- **Evidências: esperado x obtido na prova de SQL**: cole em **Resultado esperado** o cabeçalho e as linhas copiados do Excel. O Hub compara com o resultado da consulta, coluna a coluna, aprova ou reprova o passo e mostra no relatório cada valor diferente em vermelho, com o que era esperado.
+
+### Alterado
+- **Evidências: relatório mais fácil de ler**: o resultado de SQL sai em tabela, dividida em partes quando tem muitas colunas para caber no PDF. Os passos são numerados, cada tipo de prova tem a sua cor e, no HTML, a consulta e a requisição têm botão **copiar**.
 - **Jira & Zephyr em largura total**: a tela deixou de ser uma coluna estreita. Em **Prompt para o Copilot**, os dados ficam à esquerda e o prompt com o envio à direita. Em **Publicar no Zephyr**, os casos ocupam a área principal, e a publicação e o ciclo ficam sempre à vista, ao lado.
+- **Suporte e feedback num lugar só**: chamado e feedback viraram uma tela maior, em **Suporte e feedback**, no fim do menu lateral e no Ctrl+K. Os ícones de boia e balão saíram do cabeçalho; o balão continua só em janela estreita.
+- **Feedback chega a quem mantém o Hub**: antes ficava só na sua máquina. Agora também vai para o Google Chat, sem o seu nome, a não ser que você marque **Quero me identificar**.
+- **Seu nome já vem preenchido**: o formulário sugere o nome e o e-mail do Git da máquina, e você pode trocar antes de enviar.
 - **Recarregar do topo vale para a tela aberta**: além de serviços e repositórios, o botão (e o **Recarregar esta tela** do `Ctrl+K`) relê os dados de Documentação, Docker, WinThor, Rotinas, APM e Integrações.
 
 ### Corrigido

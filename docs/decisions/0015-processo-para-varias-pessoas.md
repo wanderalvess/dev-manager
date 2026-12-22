@@ -1,8 +1,8 @@
 # 0015 — Spec antes do código e responsável por módulo
 
 - **Data:** 2026-12-22
-- **Estado:** Proposta
-- **Implementação:** parcial (documentos e modelos prontos; proteção da `main` e responsáveis pendentes)
+- **Estado:** Aceita
+- **Implementação:** parcial (documentos, modelos e proteção da `main` prontos; responsáveis e ritmo de release pendentes)
 - **Validação:** pendente (nenhuma mudança passou pelo fluxo ainda)
 - **Decisores:** mantenedor
 
@@ -36,16 +36,22 @@ em 2026-12-22:
 ## Consequências
 
 - Mudança grande demora mais para começar. Em troca, o desacordo aparece antes do código.
-- Com módulos vagos, o mantenedor é o gargalo da revisão. Distribuir responsáveis é o que destrava.
+- Com módulos vagos, o mantenedor é o gargalo do aceite das specs. Distribuir responsáveis é o que destrava.
 - Rever em três meses: se as specs estiverem sendo escritas depois do código, os gatilhos estão errados.
+
+## Proteção da `main`
+
+Ativa desde 2026-12-22 (regra "Proteger main" no GitHub): PR obrigatório e check `verify` verde, sem
+force-push nem exclusão. Não exige aprovação: com o CI verde, quem tem o papel *Write* mescla o próprio PR. O mantenedor
+preferiu não deixar PR parado à espera de revisor, sabendo que pode entrar código que ninguém mais leu. Push direto é
+bloqueado até para administradores, que só podem ignorar o check dentro de um PR.
 
 ## Pendente do mantenedor
 
-1. **Proteger a `main`**: exigir PR, o check `verify`, revisão de code owner e bloquear force-push. Enquanto houver um só
-   mantenedor, deixe-o com permissão de bypass, porque o GitHub não aceita aprovar o próprio PR.
-2. **Nomear responsáveis**, começando por Rotinas, Ambiente WinThor e Evidências, os mais movimentados.
-3. **Escolher um ritmo de release** (por exemplo, duas por semana). Hoje sai uma versão por funcionalidade, com vários
+1. **Nomear responsáveis**, começando por Rotinas, Ambiente WinThor e Evidências, os mais movimentados.
+2. **Escolher um ritmo de release** (por exemplo, duas por semana). Hoje sai uma versão por funcionalidade, com vários
    PRs disputando número de versão no mesmo dia.
+3. **Reavaliar a revisão obrigatória** se entrarem erros que uma segunda leitura teria pego.
 
 ## Melhorias candidatas
 
