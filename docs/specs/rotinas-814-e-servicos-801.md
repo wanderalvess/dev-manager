@@ -1,7 +1,7 @@
 # Rotinas, objetos de banco e serviços do WTA atualizados na mesma tela
 
 - **Issue:** a criar (o arquivo ganha o número dela no nome)
-- **Estado:** Rascunho
+- **Estado:** Entregue; falta validar num WTA real
 - **Autor:** a definir
 - **Módulos:** Catálogo de Rotinas; Karaf & OSGi e Ambiente WinThor (só o ponto de entrada)
 - **Decisões relacionadas:** [0006](../decisions/0006-ambiente-winthor-local-no-windows.md), [0008](../decisions/0008-rotinas-pelo-azure-devops.md)
