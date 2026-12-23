@@ -11,9 +11,14 @@ export function wtaUtilsModalCleanName(names: string): string {
   return names.replace(/^\//, '');
 }
 
+/** O portal fica na raiz (ela leva a /portal/#/login); /wta/ não existe no WTA e dá 404. */
+export function wtaPortalUrl(port: number | string): string {
+  return `http://localhost:${port}/`;
+}
+
 export function wtaUtilsModalPortalUrls(port: number): { portalUrl: string; installerUrl: string } {
   return {
-    portalUrl: `http://localhost:${port}/wta/`,
+    portalUrl: wtaPortalUrl(port),
     installerUrl: `http://localhost:${port}/instalador`
   };
 }

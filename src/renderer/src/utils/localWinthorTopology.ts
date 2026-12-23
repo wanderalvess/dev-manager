@@ -105,13 +105,14 @@ export function computeLocalWinthorGuide(status: LocalWinthorStatus | null, erro
       primary: { id: 'create', label: 'Abrir o assistente' }
     };
   }
-  if (t.isStackComplete && status?.wta.loginReady === false) {
+  // Vem antes de "Parado: o WSH": ele só deve ser ligado com o login do WTA de pé
+  if (t.oracle.running && t.wta.running && status?.wta.loginReady === false) {
     return {
       ...base,
       status: 'partial',
       tone: 'warning',
       title: 'O WTA abriu, mas o login ainda não responde',
-      detail: 'Se é a primeira vez, falta a configuração inicial do WTA, no navegador. Se já foi feita, espere: ele costuma levar de 5 a 10 minutos, e o assistente diz o que fazer se passar disso.',
+      detail: 'Se é a primeira vez, falta a configuração inicial do WTA, no navegador. Se já foi feita, espere: ele costuma levar de 5 a 10 minutos, e o assistente diz o que fazer se passar disso.' + (t.wsh.exists && !t.wsh.running ? ' Ligue o WSH só depois: ele depende desse login.' : ''),
       primary: { id: 'create', label: 'Abrir o assistente' }
     };
   }
