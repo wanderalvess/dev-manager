@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import type { Routine801PlanRequest, Routine801VerifyRequest } from '../shared/routine801Plan';
 import type { DockerExecResult } from '../shared/containerCommandSuggestions';
 import { delphiApi } from './delphiApi';
 import { karafStreamApi } from './karafStreamApi';
@@ -406,6 +407,9 @@ const electronAPI = {
     ipcRenderer.invoke('routine801:get-updates', customUrl),
   routine801CheckServer: (customUrl?: string) =>
     ipcRenderer.invoke('routine801:check-server', customUrl),
+  routine801GetInstalled: (serverUrl?: string) => ipcRenderer.invoke('routine801:get-installed', serverUrl),
+  routine801Plan: (request: Routine801PlanRequest) => ipcRenderer.invoke('routine801:plan', request),
+  routine801Verify: (request: Routine801VerifyRequest) => ipcRenderer.invoke('routine801:verify', request),
   routine801InstallFeatures: (request: Routine801InstallRequest) =>
     ipcRenderer.invoke('routine801:install-features', request),
 

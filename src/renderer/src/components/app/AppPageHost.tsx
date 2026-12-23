@@ -1,9 +1,10 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { ServiceStatus, GitProjectInfo } from '../../../../shared/types';
 import { QualityValidationProvider } from '../../hooks/quality/page/QualityValidationContext';
 import { ZEPHYR_PUBLISH_QUESTION } from '../../utils/helpQuestions';
 import { requestSettingsTab } from '../../utils/settingsDeepLink';
+import { onRoutinesAreaRequested } from '../../utils/routinesDeepLink';
 import type { TdnDocRequest } from '../../hooks/docs/useTdnDoc';
 import type { SettingsTab } from '../settings/settingsSearchData';
 
@@ -103,6 +104,8 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
     requestSettingsTab(tab);
     setActiveTab('settings');
   };
+  // Karaf & OSGi e Deploy mandam para Rotinas → Serviços em vez de abrir a 801 numa janela própria
+  useEffect(() => onRoutinesAreaRequested(() => setActiveTab('routines')), [setActiveTab]);
   const slot = { activeTab, visitedTabs };
   const [tdnRequest, setTdnRequest] = useState<TdnDocRequest | null>(null);
   const openTdnDoc = (issueKey: string) => {

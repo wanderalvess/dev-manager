@@ -93,7 +93,7 @@ export const CcwBatchTab: React.FC<CcwBatchTabProps> = ({
     )}
 
     {/* Configurações do Lote */}
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-card border border-border/80">
+    <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3 p-3 rounded-xl bg-card border border-border/80">
       <div className="space-y-1">
         <label className="text-xs font-bold text-foreground">Versão do WinThor na CCW</label>
         <input

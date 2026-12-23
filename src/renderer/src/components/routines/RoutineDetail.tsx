@@ -1,0 +1,72 @@
+import React, { useState } from 'react';
+import { DatabaseZap, Play, RefreshCw } from 'lucide-react';
+import type { RoutineItem } from '../../../../shared/types';
+import { isAzureRoutineName } from '../../utils/routinesPageUtils';
+import type { CcwModalTab } from '../../utils/ccwModalUtils';
+import { CcwRoutinePanel } from '../ccw/CcwRoutinePanel';
+import { DETAIL_CLASS, PRIMARY_CLASS, SECONDARY_CLASS, Segmented } from './areaUi';
+
+interface RoutineDetailProps {
+  routine: RoutineItem;
+  appPath: string;
+  running: boolean;
+  onLaunch: (routine: RoutineItem) => void;
+  onInspect: (routine: RoutineItem) => void;
+  /** A pasta mudou (instalou ou restaurou): reler. */
+  onChanged: () => void;
+  onBusyChange: (busy: boolean) => void;
+}
+
+type Source = Extract<CcwModalTab, 'download' | 'azure' | 'file' | 'rollback'>;
+
+const SOURCES: { id: Source; label: string }[] = [
+  { id: 'download', label: 'CCW' },
+  { id: 'azure', label: 'Azure' },
+  { id: 'file', label: 'Arquivo' },
+  { id: 'rollback', label: 'Histórico' }
+];
+
+/** Uma rotina: abrir, conferir o que exige do banco e trocar a versão pelas mesmas telas da janela de download. */
+export const RoutineDetail: React.FC<RoutineDetailProps> = ({ routine, appPath, running, onLaunch, onInspect, onChanged, onBusyChange }) => {
+  // A origem só consulta a rede depois de escolhida: passear pela lista não dispara chamadas
+  const [source, setSource] = useState<Source | null>(null);
+  const [busy, setBusy] = useState(false);
+  const isPackage = /\.pc$/i.test(routine.name);
+  const sources = SOURCES.filter((s) => s.id !== 'azure' || isAzureRoutineName(routine.name));
+
+  const changeBusy = (next: boolean) => {
+    setBusy(next);
+    onBusyChange(next);
+  };
+
+  return (
+    <div className={DETAIL_CLASS}>
+      <div>
+        <h2 className="font-mono text-base font-semibold break-words select-text">{routine.name}</h2>
+        <p className="text-xs text-muted-foreground break-words">
+          {routine.module}, {routine.fileVersion ? `versão ${routine.fileVersion}` : 'sem versão no arquivo'}, {routine.sizeMb}
+          {isPackage && '. Pacote que o menu do WinThor descompacta e abre'}
+        </p>
+        <p className="mt-1 font-mono text-xs text-muted-foreground break-all select-text">{routine.fullPath}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => onLaunch(routine)} disabled={running} className={PRIMARY_CLASS}>
+          {running ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+          {running ? 'Abrindo…' : 'Abrir rotina'}
+        </button>
+        <button type="button" onClick={() => onInspect(routine)} disabled={running} className={SECONDARY_CLASS}>
+          <DatabaseZap className="w-3.5 h-3.5" /> Conferir o que exige do banco
+        </button>
+      </div>
+      <section aria-label="Trocar a versão" className="@container space-y-3">
+        <h3 className="font-semibold">Trocar a versão</h3>
+        <Segmented<Source | ''> label="De onde" value={source ?? ''} options={sources} onChange={(v) => v && setSource(v)} disabled={busy} />
+        {source ? (
+          <CcwRoutinePanel activeTab={source} initialRoutineName={routine.name} appPath={appPath} onSuccess={onChanged} onBusyChange={changeBusy} />
+        ) : (
+          <p className="text-muted-foreground">Escolha de onde vem a versão nova. Em Histórico ficam as cópias .bak guardadas a cada troca.</p>
+        )}
+      </section>
+    </div>
+  );
+};

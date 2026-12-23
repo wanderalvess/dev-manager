@@ -6,6 +6,7 @@ import type {
   InfrVersionPreview,
   InfrVersionPreviewRequest
 } from '../shared/infrVersionManifest';
+import type { Routine801InstalledResult, Routine801PlanRequest, Routine801PlanResult, Routine801VerifyRequest, Routine801VerifyResult } from '../shared/routine801Plan';
 import type { InfrCheckCommandId, InfrEnvCheck, InfrRole } from '../shared/infrEnvCheck';
 import type { InfrDiagnosticRequest, InfrDiagnosticResult } from '../shared/infrDiagnosticTypes';
 import type { WeatherReport } from '../shared/weather';
@@ -294,6 +295,9 @@ export interface ElectronAPI {
   routine801GetInstallations: (customUrl?: string) => Promise<Routine801CatalogResponse>;
   routine801GetUpdates: (customUrl?: string) => Promise<Routine801CatalogResponse>;
   routine801CheckServer: (customUrl?: string) => Promise<{ ok: boolean; status: number; message: string; url: string }>;
+  routine801GetInstalled: (serverUrl?: string) => Promise<Routine801InstalledResult>;
+  routine801Plan: (request: Routine801PlanRequest) => Promise<Routine801PlanResult>;
+  routine801Verify: (request: Routine801VerifyRequest) => Promise<Routine801VerifyResult>;
   routine801InstallFeatures: (request: Routine801InstallRequest) => Promise<Routine801InstallResult>;
 
   // Build Delphi (MSBuild) e pipeline compilar → publicar → abrir

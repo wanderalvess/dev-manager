@@ -28,8 +28,8 @@ const TOOLS: ToolDef[] = [
   },
   {
     id: 'catalog801',
-    title: 'Catálogo 801',
-    description: 'Catálogo oficial de serviços e rotinas (Rotina 801 – Atualização de Serviços Web).',
+    title: 'Serviços (801)',
+    description: 'Abre Rotinas → Serviços: versões, dependências e atualização dos serviços do WTA.',
     icon: Download,
     accent: 'text-success'
   },

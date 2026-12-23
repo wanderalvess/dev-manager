@@ -76,18 +76,19 @@ export function useWtaMigrations(open: boolean) {
       return next;
     });
 
-  const updateSelected = async () => {
+  const update = async (names: string[]) => {
     setUpdating(true);
     setFeedback(null);
     try {
-      const res = await window.electronAPI.updateWtaMigrations([...selected.keys()]);
+      const res = await window.electronAPI.updateWtaMigrations(names);
       const failures = res.failed.map((f) => `${f.nome}: ${f.error}`).join('; ');
       setFeedback({ ok: res.success, text: failures ? `${res.message} ${failures}` : res.message });
       const fresh = new Map(res.items.map((m) => [m.nome, m]));
       setItems((prev) => prev.map((m) => fresh.get(m.nome) ?? m));
-      // Só o que falhou continua marcado, para tentar de novo
+      // Dos pedidos, só o que falhou continua marcado, para tentar de novo
       const failedNames = new Set(res.failed.map((f) => f.nome));
-      if (res.updated.length || res.items.length) setSelected((prev) => new Map([...prev].filter(([nome]) => failedNames.has(nome))));
+      const asked = new Set(names);
+      if (res.updated.length || res.items.length) setSelected((prev) => new Map([...prev].filter(([nome]) => !asked.has(nome) || failedNames.has(nome))));
     } catch (err) {
       setFeedback({ ok: false, text: `Não foi possível atualizar: ${(err as Error)?.message || 'erro desconhecido'}.` });
     } finally {
@@ -114,6 +115,6 @@ export function useWtaMigrations(open: boolean) {
     updating,
     error,
     feedback,
-    updateSelected
+    update
   };
 }

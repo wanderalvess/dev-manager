@@ -57,11 +57,29 @@ export function useRoutineRequirements(launch: (routine: RoutineItem) => Promise
     }
   };
 
+  /** Só confere, sem abrir a rotina; devolve o que dizer quando não há nada pendente. */
+  const inspect = async (routine: RoutineItem): Promise<string | null> => {
+    const current = ++run.current;
+    setCheckingId(routine.id);
+    const result = await check(routine);
+    if (current !== run.current) return null;
+    setCheckingId(null);
+    if (result?.pending.length) {
+      setPrompt({ routine, result, alreadyOpened: false });
+      return null;
+    }
+    if (!result || result.status === 'error') return result?.message || 'Não deu para consultar o WTA. Confira se ele está no ar e tente de novo.';
+    if (result.status === 'missing') return 'O WinThor ainda não descompactou esta versão, então a lista do que ela exige não existe no disco. Abra a rotina uma vez e confira de novo.';
+    if (result.status === 'none') return 'Esta rotina não declara nenhuma exigência do banco.';
+    const legacy = result.legacy.length ? ` ${result.legacy.length} exigência(s) de rotinas antigas não são conferidas pelo Hub.` : '';
+    return `O banco atende: ${result.okCount} objeto(s) já estão na versão exigida.${legacy}`;
+  };
+
   const close = useCallback(() => setPrompt(null), []);
   const launchNow = (routine: RoutineItem) => {
     setPrompt(null);
     void launch(routine);
   };
 
-  return { checkingId, prompt, open, close, launchNow };
+  return { checkingId, prompt, open, inspect, close, launchNow };
 }

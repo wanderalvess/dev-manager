@@ -90,7 +90,7 @@ export const NAV_THEME_GROUPS: NavThemeGroup[] = [
         label: 'Catálogo de Rotinas',
         shortLabel: 'Rotinas',
         icon: Grid,
-        description: 'Catálogo de executáveis, rotinas e atalhos',
+        description: 'Rotinas, objetos de banco (814) e serviços (801)',
         shortcut: 'Alt+6'
       },
       {
@@ -98,7 +98,7 @@ export const NAV_THEME_GROUPS: NavThemeGroup[] = [
         label: 'Karaf & OSGi',
         shortLabel: 'Karaf',
         icon: Cpu,
-        description: 'Bundles, features, catálogo 801, memória da JVM & diagnósticos do servidor OSGi'
+        description: 'Bundles, features, memória da JVM & diagnósticos do servidor OSGi'
       }
     ]
   },

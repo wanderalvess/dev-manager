@@ -2,11 +2,9 @@ import React from 'react';
 import {
   BookOpen,
   Settings,
-  Download,
   ExternalLink,
   Check,
   Copy,
-  RotateCcw,
   Activity
 } from 'lucide-react';
 import { getModulesFaq } from './faq/modulesFaq';
@@ -15,6 +13,7 @@ import { getTabsFaq } from './faq/tabsFaq';
 import { getLogsFaq } from './faq/logsFaq';
 import { getKnowledgeBaseFaq } from './faq/knowledgeBaseFaq';
 import { getRoutineDependenciesFaq } from './faq/routineDependenciesFaq';
+import { getRoutine801Faq } from './faq/routine801Faq';
 import { getIntegrationTraceFaq } from './faq/integrationTraceFaq';
 import { getAuthLockoutFaq } from './faq/authLockoutFaq';
 import { getApiScenarioFaq } from './faq/apiScenarioFaq';
@@ -436,10 +435,10 @@ export function getFaqList({
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Na aba <strong className="text-foreground">Catálogo de Rotinas</strong>, clique no ícone de <strong className="text-warning font-semibold">estrela (★)</strong> no cartão de qualquer rotina.
+            Na aba <strong className="text-foreground">Catálogo de Rotinas</strong>, clique no ícone de <strong className="text-warning font-semibold">estrela (★)</strong> na linha de qualquer rotina.
           </p>
           <p>
-            As rotinas marcadas são exibidas no topo do painel na seção "Rotinas Favoritas" para acesso instantâneo. A lista é persistida automaticamente no seu perfil de usuário local.
+            As rotinas marcadas são exibidas no topo da lista, e o filtro <strong className="text-foreground">Favoritas</strong> mostra só elas. A lista é persistida automaticamente no seu perfil de usuário local.
           </p>
         </div>
       )
@@ -551,10 +550,10 @@ export function getFaqList({
             <span className="font-semibold text-foreground block text-xs text-primary">Como utilizar:</span>
             <ul className="list-disc pl-4 space-y-1.5">
               <li>
-                <strong className="text-foreground">Botão "Atualizar Rotina (CCW)":</strong> No cabeçalho da página de Rotinas, clique no botão azul para abrir a central de download.
+                <strong className="text-foreground">Rotina que já está na pasta:</strong> Clique nela na lista e, em <strong className="text-foreground">Trocar a versão</strong>, escolha CCW, Azure, Arquivo ou Histórico. O código já vem preenchido.
               </li>
               <li>
-                <strong className="text-foreground">Atualização Rápida no Cartão:</strong> No card de qualquer rotina existente, clique no ícone de nuvem (<Download className="w-3 h-3 inline text-primary" />) para abrir o diálogo já com o código da rotina e versão preenchidos.
+                <strong className="text-foreground">Rotina que ainda não está na pasta:</strong> Clique em <strong className="text-foreground">Baixar outra</strong>, acima da lista, para abrir a janela com CCW, Azure, arquivo e a árvore da CCW.
               </li>
               <li>
                 <strong className="text-foreground">Ciclos de Evolução Atuais:</strong> A CCW adota ciclos de evolução modernos (ex: <code className="font-mono text-primary font-bold">37.00</code> padrão, <code className="font-mono text-primary">38.00</code>, <code className="font-mono text-primary">36.00</code>). O download utiliza o endpoint oficial <code className="font-mono text-primary">rotinaVersaoComDependencia</code> trazendo a rotina com dependências, com fallback inteligente e opção de sincronizar os ciclos da CCW.
@@ -592,7 +591,7 @@ export function getFaqList({
                 1. Histórico de Versões &amp; Rollback em 1 Clique (.bak)
               </span>
               <p>
-                No card de qualquer rotina, clique no ícone de retorno (<RotateCcw className="w-3 h-3 inline text-warning" />) ou na aba <strong>Histórico &amp; Rollback</strong> da central de rotinas. O sistema lista todos os arquivos <code className="font-mono text-primary">.bak</code> encontrados com data, hora e tamanho. Ao clicar em <strong>Restaurar</strong>, uma cópia preventiva de segurança (<code className="font-mono text-primary">_pre_rollback.bak</code>) é gerada automaticamente antes da substituição do executável, garantindo reversibilidade total.
+                Clique na rotina e, em <strong>Trocar a versão</strong>, escolha <strong>Histórico</strong>. O sistema lista todos os arquivos <code className="font-mono text-primary">.bak</code> encontrados com data, hora e tamanho. Ao clicar em <strong>Restaurar</strong>, uma cópia preventiva de segurança (<code className="font-mono text-primary">_pre_rollback.bak</code>) é gerada automaticamente antes da substituição do executável, garantindo reversibilidade total.
               </p>
             </div>
             <div className="pt-2 border-t border-border/50">
@@ -600,7 +599,7 @@ export function getFaqList({
                 2. Leitura Binária de Versão do Executável (PE Header / FileVersion)
               </span>
               <p>
-                O Hub Manager inspeciona o cabeçalho binário (PE Header / <code className="font-mono text-primary">.rsrc</code>) do executável sem depender de ferramentas externas do Windows. Ele extrai e exibe diretamente no card o badge verde com a <code className="font-mono text-primary">FileVersion</code> (ex: <span className="text-success font-bold">v30.0.12</span>) e a <code className="font-mono text-primary">ProductVersion</code>, facilitando a comparação visual com as versões publicadas na CCW.
+                O Hub Manager inspeciona o cabeçalho binário (PE Header / <code className="font-mono text-primary">.rsrc</code>) do executável sem depender de ferramentas externas do Windows. Ele extrai e exibe na coluna Instalada a <code className="font-mono text-primary">FileVersion</code> (ex: <span className="text-success font-bold">v30.0.12</span>) e a <code className="font-mono text-primary">ProductVersion</code>, facilitando a comparação visual com as versões publicadas na CCW.
               </p>
             </div>
             <div className="pt-2 border-t border-border/50">
@@ -608,58 +607,14 @@ export function getFaqList({
                 3. Download e Atualização em Lote (Batch Download)
               </span>
               <p>
-                No cabeçalho do catálogo, clique em <strong>Atualização em Lote</strong> para atualizar de uma só vez todas as suas rotinas favoritas, um módulo funcional inteiro (ex: <code className="font-mono text-primary">MOD-001</code>) ou uma lista personalizada de códigos. O processo exibe progresso em tempo real rotina a rotina com preservação de backups.
+                Acima da lista, clique em <strong>Atualizar em lote</strong> para atualizar de uma só vez todas as suas rotinas favoritas, um módulo funcional inteiro (ex: <code className="font-mono text-primary">MOD-001</code>) ou uma lista personalizada de códigos. O processo exibe progresso em tempo real rotina a rotina com preservação de backups.
               </p>
             </div>
           </div>
         </div>
       )
     },
-    {
-      id: 'routine-801-connection-troubleshooting',
-      question: 'Por que o Catálogo da Rotina 801 informa que localhost:8889 não responde se a porta está aberta?',
-      category: 'Deploy & OSGi',
-      tags: ['801', 'rotina 801', 'wta', 'catalogo', '8889', 'localhost', '127.0.0.1', 'karaf', 'servidor', 'instalacao', 'conexão'],
-      answer: (
-        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
-          <p>
-            No Windows, o host <code className="font-mono text-primary font-bold">localhost</code> pode ser resolvido prioritariamente para o endereço IPv6 (<code className="font-mono text-primary">::1</code>), enquanto a JVM do Apache Karaf / WTA normalmente se vincula apenas à interface IPv4 (<code className="font-mono text-primary">127.0.0.1:8889</code>).
-          </p>
-          <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
-            <span className="font-semibold text-foreground block text-xs text-primary">Como o Hub Manager trata e como resolver:</span>
-            <ul className="list-disc pl-4 space-y-1.5">
-              <li>
-                <strong className="text-foreground">Fallback automático:</strong> O Hub Manager implementa detecção automática (Happy Eyeballs) e fallback transparente de <code className="font-mono text-primary">localhost</code> para <code className="font-mono text-primary">127.0.0.1</code> ao consultar a API da Rotina 801.
-              </li>
-              <li>
-                <strong className="text-foreground">Botões rápidos no modal:</strong> No cabeçalho do Catálogo Oficial (Rotina 801), clique em <strong className="text-foreground">Conexão</strong> e utilize os botões rápidos para alternar diretamente entre <code className="font-mono text-primary">localhost</code> e <code className="font-mono text-primary">127.0.0.1</code>.
-              </li>
-              <li>
-                <strong className="text-foreground">Bundle de serviço:</strong> Os endpoints do catálogo (<code className="font-mono text-primary">/winthor/ferramenta/servidor/v1/instalacao</code> e <code className="font-mono text-primary">/atualizacao</code>) exigem que o bundle <strong className="text-foreground">ferramenta-servidor</strong> esteja ativo no container Karaf.
-              </li>
-              <li>
-                <strong className="text-foreground">Modos de Instalação:</strong> Você pode alternar no cabeçalho do catálogo entre o <strong className="text-foreground">Console Karaf</strong> (executa client.bat com streaming em tempo real dos comandos feature:repo-add e feature:install) e a <strong className="text-foreground">API WTA</strong> (dispara a instalação diretamente via endpoint REST da ferramenta servidor).
-              </li>
-              <li>
-                <strong className="text-foreground">Filtro por Família de Versão &amp; Seleção em Lote:</strong> Filtre instantaneamente as funcionalidades por linhas de versão (ex: <code className="font-mono text-primary">1.39.*</code>, <code className="font-mono text-primary">1.38.*</code>, <code className="font-mono text-primary">0.39.*</code>) e utilize o botão rápido <strong className="text-foreground">+ Selecionar N da vX.X.x</strong> para marcar todos os serviços e rotinas daquela release para instalação conjunta.
-              </li>
-              <li>
-                <strong className="text-foreground">Instalação Direta &amp; Override de Versão:</strong> Precisa instalar uma versão específica que não consta no catálogo ativo ou montar um ambiente com pacotes pontuais? Use o botão <strong className="text-foreground">+ Instalação Direta</strong> no cabeçalho ou informe a versão no campo <strong className="text-foreground">Versão Alvo (Override)</strong> na barra de lote / drawer de inspeção.
-              </li>
-              <li>
-                <strong className="text-foreground">Resolução de "No matching features":</strong> Esse erro ocorre no Karaf quando o comando <code className="font-mono text-primary">feature:install</code> é executado sem que o repositório Maven (<code className="font-mono text-primary">features.xml</code>) tenha sido registrado previamente via <code className="font-mono text-primary">feature:repo-add</code>. O Hub Manager agora infere automaticamente as coordenadas canônicas Maven do WinThor (<code className="font-mono text-primary">mvn:br.com.pcsist.winthor...</code>) e executa o <code className="font-mono text-primary">feature:repo-add</code> antes da instalação, além de oferecer o botão dedicado <strong className="text-foreground">Registrar Repositórios</strong> para pré-adicionar as features no Karaf.
-              </li>
-              <li>
-                <strong className="text-foreground">Download e Timeout Estendido:</strong> Instalar serviços ou rotinas completas baixa dezenas de dependências Maven do Nexus/Artifactory. O Hub Manager aplica timeouts dedicados de até 5 minutos para que downloads pesados nunca sejam cancelados prematuramente.
-              </li>
-              <li>
-                <strong className="text-foreground">Credenciais WTA:</strong> Caso o ambiente exija autenticação (Apache Shiro), o Hub Manager envia automaticamente o token/cookie do usuário configurado em Configurações.
-              </li>
-            </ul>
-          </div>
-        </div>
-      )
-    },
+    ...getRoutine801Faq(),
     {
       id: 'deploy-selective-step-execution',
       question: 'Como selecionar quais etapas vão rodar no fluxo automático de deploy ou pular etapas demoradas?',

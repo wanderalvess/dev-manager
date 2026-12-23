@@ -34,7 +34,7 @@ export const CcwBackupItem: React.FC<CcwBackupItemProps> = ({
 
   return (
     <div
-      className={`p-3 rounded-xl bg-card border flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all shadow-2xs ${
+      className={`p-3 rounded-xl bg-card border flex flex-col @lg:flex-row @lg:items-center justify-between gap-3 transition-all shadow-2xs ${
         isConfirmingRestore
           ? 'border-warning/60 bg-warning/5'
           : isConfirmingDelete

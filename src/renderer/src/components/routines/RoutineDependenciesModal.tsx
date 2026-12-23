@@ -43,7 +43,7 @@ export const RoutineDependenciesModal: React.FC<RoutineDependenciesModalProps> =
       confirmLabel: 'Atualizar',
       tone: 'warning'
     });
-    if (confirmed) await mig.updateSelected();
+    if (confirmed) await mig.update(chosen.map((m) => m.nome));
   };
 
   const footer = (
@@ -141,7 +141,7 @@ export const RoutineDependenciesModal: React.FC<RoutineDependenciesModalProps> =
           </div>
           <ul className="h-[42vh] overflow-y-auto divide-y divide-border/60">
             {mig.visible.map((m) => (
-              <WtaMigrationRow key={m.nome} migration={m} checked={mig.selected.has(m.nome)} disabled={busy} onToggle={mig.toggle} />
+              <WtaMigrationRow key={m.nome} migration={m} active={false} onSelect={() => mig.toggle(m)} checked={mig.selected.has(m.nome)} disabled={busy} onToggle={mig.toggle} />
             ))}
             {mig.visible.length === 0 && (
               <li className="px-3 py-8 text-center text-xs text-muted-foreground">

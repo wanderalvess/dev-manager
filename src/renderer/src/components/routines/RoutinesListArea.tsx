@@ -1,0 +1,157 @@
+import React, { useState } from 'react';
+import { DownloadCloud, FolderOpen, Layers, Play, RefreshCw, Search, Settings, Star } from 'lucide-react';
+import type { RoutineItem } from '../../../../shared/types';
+import { buildModuleOptions, filterRoutines, isAzureRoutineName, splitFavorites, type CcwInitialTab } from '../../utils/routinesPageUtils';
+import { showToast } from '../ToastHost';
+import { AREA_GRID, EmptyState, FIELD_CLASS, LIST_HEAD_CLASS, PANEL_CLASS, PRIMARY_CLASS, rowClass, SECONDARY_CLASS, Segmented, TOOLBAR_CLASS } from './areaUi';
+import { RoutineDetail } from './RoutineDetail';
+
+interface RoutinesListAreaProps {
+  routines: RoutineItem[];
+  appPath: string;
+  isLoading: boolean;
+  runningId: string | null;
+  onRefresh: () => void;
+  onToggleFavorite: (id: string) => void;
+  onLaunch: (routine: RoutineItem) => void;
+  onInspect: (routine: RoutineItem) => void;
+  onOpenCcwModal: (routineName?: string, tab?: CcwInitialTab) => void;
+  onNavigateToSettings?: () => void;
+}
+
+const GRID = 'grid grid-cols-[1.75rem_minmax(0,1fr)_5.5rem_2.25rem] @3xl:grid-cols-[1.75rem_minmax(0,1fr)_7rem_9rem_7rem_6rem]';
+
+/** Rotinas da pasta configurada: abrir, favoritar e, no detalhe, atualizar ou voltar uma versão. */
+export const RoutinesListArea: React.FC<RoutinesListAreaProps> = ({ routines, appPath, isLoading, runningId, onRefresh, onToggleFavorite, onLaunch, onInspect, onOpenCcwModal, onNavigateToSettings }) => {
+  const [search, setSearch] = useState('');
+  const [module, setModule] = useState('TODOS');
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  // Baixando ou restaurando: trocar de rotina perderia o resultado na tela
+  const [detailBusy, setDetailBusy] = useState(false);
+
+  const { favoriteRoutines, otherRoutines } = splitFavorites(filterRoutines(routines, search, module));
+  const visible = onlyFavorites ? favoriteRoutines : [...favoriteRoutines, ...otherRoutines];
+  // Durante uma operação a rotina escolhida fica, mesmo que o filtro a esconda
+  const selected = routines.find((r) => r.fullPath === selectedPath && (detailBusy || visible.includes(r))) ?? visible[0];
+
+  const select = (routine: RoutineItem) => {
+    if (detailBusy && routine.fullPath !== selected?.fullPath) {
+      showToast('Aguarde a operação desta rotina terminar.', 'info');
+      return;
+    }
+    setSelectedPath(routine.fullPath);
+  };
+
+  return (
+    <div className={AREA_GRID}>
+      <section className={PANEL_CLASS} aria-label="Rotinas da pasta">
+        <div className={TOOLBAR_CLASS}>
+          <div className="relative flex-1 min-w-44" data-tour="busca-rotina">
+            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Buscar rotina"
+              placeholder="Buscar rotina por número ou nome"
+              className={`${FIELD_CLASS} w-full pl-9`}
+            />
+          </div>
+          <Segmented
+            label="Quais rotinas"
+            value={onlyFavorites ? 'fav' : 'all'}
+            options={[{ id: 'all', label: `Todas (${routines.length})` }, { id: 'fav', label: 'Favoritas' }]}
+            onChange={(v) => setOnlyFavorites(v === 'fav')}
+          />
+          <select data-tour="filtro-modulo" aria-label="Módulo" value={module} onChange={(e) => setModule(e.target.value)} className={`${FIELD_CLASS} px-2`}>
+            {buildModuleOptions(routines).map((m) => (
+              <option key={m} value={m}>{m === 'TODOS' ? 'Todos os módulos' : m}</option>
+            ))}
+          </select>
+          <button type="button" onClick={() => onOpenCcwModal(undefined, 'download')} className={SECONDARY_CLASS} title="Baixar uma rotina que ainda não está na pasta (CCW, Azure, arquivo ou árvore da CCW)">
+            <DownloadCloud className="w-4 h-4" /> Baixar outra
+          </button>
+          <button type="button" onClick={() => onOpenCcwModal(undefined, 'batch')} className={SECONDARY_CLASS} title="Atualizar as favoritas, um módulo ou uma lista de rotinas pela CCW">
+            <Layers className="w-4 h-4" /> Atualizar em lote
+          </button>
+          <button type="button" data-tour="atualizar-catalogo" onClick={onRefresh} disabled={isLoading} className={SECONDARY_CLASS} title="Reler a pasta das rotinas" aria-label="Reler pasta">
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
+        <div className="@container flex-1 min-h-0 overflow-y-auto" data-tour="rotinas-favoritas">
+          <div className={`${GRID} ${LIST_HEAD_CLASS} items-center gap-3 px-3.5`}>
+            <span />
+            <span>Rotina</span>
+            <span className="hidden @3xl:block">Módulo</span>
+            <span>Instalada</span>
+            <span className="hidden @3xl:block">Atualiza por</span>
+            <span />
+          </div>
+          {visible.length === 0 && (
+            <EmptyState>
+              {isLoading ? (
+                'Lendo a pasta das rotinas…'
+              ) : routines.length > 0 ? (
+                onlyFavorites && !search ? 'Nenhuma favorita. Clique na estrela de uma rotina para marcá-la.' : 'Nenhuma rotina com estes filtros.'
+              ) : (
+                <>
+                  <FolderOpen className="w-8 h-8 mx-auto" />
+                  <p className="text-foreground font-semibold">Nenhuma rotina encontrada</p>
+                  <p>Confira a pasta das rotinas nas Configurações ou clique em Reler pasta.</p>
+                  {onNavigateToSettings && (
+                    <button type="button" onClick={onNavigateToSettings} className={PRIMARY_CLASS}>
+                      <Settings className="w-3.5 h-3.5" /> Configurar a pasta
+                    </button>
+                  )}
+                </>
+              )}
+            </EmptyState>
+          )}
+          <ul>
+            {visible.map((r) => (
+              <li key={r.fullPath} className={`${GRID} ${rowClass(selected?.fullPath === r.fullPath)} [content-visibility:auto] [contain-intrinsic-size:auto_3rem]`}>
+                <button
+                  type="button"
+                  data-tour="favoritar-rotina"
+                  onClick={() => onToggleFavorite(r.id)}
+                  aria-pressed={r.isFavorite}
+                  aria-label={r.isFavorite ? `Tirar ${r.name} dos favoritos` : `Marcar ${r.name} como favorita`}
+                  className="h-7 w-7 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-warning cursor-pointer"
+                >
+                  <Star className={`w-4 h-4 ${r.isFavorite ? 'text-warning fill-warning' : ''}`} />
+                </button>
+                <button type="button" onClick={() => select(r)} aria-current={selected?.fullPath === r.fullPath} title={r.fullPath} className="min-w-0 text-left truncate font-mono font-semibold text-foreground cursor-pointer">
+                  {r.name}
+                </button>
+                <span className="hidden @3xl:block truncate text-xs text-muted-foreground">{r.module}</span>
+                <span className="truncate font-mono text-xs text-foreground">{r.fileVersion ?? <span className="font-sans text-muted-foreground">sem versão</span>}</span>
+                <span className="hidden @3xl:block text-xs text-muted-foreground">{isAzureRoutineName(r.name) ? 'CCW, Azure' : 'CCW'}</span>
+                <button type="button" data-tour="executar-rotina" onClick={() => onLaunch(r)} disabled={runningId === r.id} className={`${SECONDARY_CLASS} h-8 px-0 @3xl:px-2.5`} aria-label={`Abrir ${r.name}`} title={`Abrir ${r.name}`}>
+                  {runningId === r.id ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+                  <span className="hidden @3xl:inline">{runningId === r.id ? 'Abrindo' : 'Abrir'}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+      <aside className={PANEL_CLASS} aria-label="Rotina escolhida">
+        {selected ? (
+          <RoutineDetail
+            key={selected.fullPath}
+            routine={selected}
+            appPath={appPath}
+            running={runningId === selected.id}
+            onLaunch={onLaunch}
+            onInspect={onInspect}
+            onChanged={onRefresh}
+            onBusyChange={setDetailBusy}
+          />
+        ) : (
+          <EmptyState>Escolha uma rotina da lista para abrir, atualizar ou voltar uma versão.</EmptyState>
+        )}
+      </aside>
+    </div>
+  );
+};

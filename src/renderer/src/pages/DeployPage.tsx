@@ -13,6 +13,7 @@ import { useDeployProfiles } from '../hooks/deploy/useDeployProfiles';
 import { useDeployRunner } from '../hooks/deploy/useDeployRunner';
 import { useDeployModals } from '../hooks/deploy/useDeployModals';
 import { useKarafStatus } from '../hooks/deploy/useKarafStatus';
+import { requestRoutinesArea } from '../utils/routinesDeepLink';
 import { failedStepContextPath } from '../utils/deployProfileUtils';
 
 interface DeployPageProps {
@@ -126,7 +127,7 @@ export const DeployPage: React.FC<DeployPageProps> = ({
               contextProjectPath={failedStepContextPath(activeProfile, runner.stepStatuses)}
               onRunActiveProfile={runner.handleRunActiveProfile}
               onOpenBundles={() => modals.setIsBundlesModalOpen(true)}
-              onOpenCatalog={() => modals.setIsRoutine801ModalOpen(true)}
+              onOpenCatalog={() => requestRoutinesArea('services')}
               onInstallReleaseFeature={runner.handleInstallReleaseFeature}
               onRunSuggestedDiagnostic={runner.handleRunSuggestedDiagnostic}
               onDismiss={() => runner.setActiveResolutionDiag(null)}

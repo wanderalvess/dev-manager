@@ -24,6 +24,7 @@ import { AutoUpdateService } from './services/AutoUpdateService';
 import { LlmService } from './services/LlmService';
 import { AiUsageService } from './services/AiUsageService';
 import { Routine801Service } from './services/Routine801Service';
+import { Routine801PlanService } from './services/routine801/Routine801PlanService';
 import { DelphiBuildService } from './services/DelphiBuildService';
 import { UsageMetricsService } from './services/UsageMetricsService';
 import { FeedbackService } from './services/FeedbackService';
@@ -198,6 +199,7 @@ function createWindow() {
   const aiUsageService = new AiUsageService(configService);
   const llmService = new LlmService(configService, docsIndexService, aiUsageService);
   const routine801Service = new Routine801Service(configService, karafService);
+  const routine801PlanService = new Routine801PlanService(() => configService.getSettings(), karafService, routine801Service);
   const apmService = new ApmService(5000, { configService, queryHandleFile: getApmReceiverHandlePath() });
   const qaRegressionService = new QaRegressionService(configService, databaseService);
   const qaPayloadService = new QaPayloadService(configService, databaseService);
@@ -264,6 +266,7 @@ function createWindow() {
     autoUpdateService,
     llmService,
     routine801Service,
+    routine801PlanService,
     delphiBuildService,
     apmService,
     oracleTracerCaptureService,

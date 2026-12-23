@@ -45,6 +45,7 @@ import { JiraSource } from '../main/services/docSources/JiraSource';
 import { LlmService } from '../main/services/LlmService';
 import { AiUsageService } from '../main/services/AiUsageService';
 import { Routine801Service } from '../main/services/Routine801Service';
+import { Routine801PlanService } from '../main/services/routine801/Routine801PlanService';
 import {
   ApmService,
   ApmIngestError,
@@ -82,6 +83,7 @@ import { createDelphiRouter } from './routes/delphiRoutes';
 import { createKarafStreamRouter } from './routes/karafStreamRoutes';
 import { createKarafInstallRouter, createLocalWinthorRouter } from './routes/karafInstallRoutes';
 import { createDeployWorkspaceRouter } from './routes/deployWorkspaceRoutes';
+import { createRoutine801PlanRouter } from './routes/routine801PlanRoutes';
 import { createSupportTicketRouter } from './routes/supportTicketRoutes';
 import { SupportTicketService } from '../main/services/SupportTicketService';
 import { PomGraphService } from '../main/services/PomGraphService';
@@ -2119,6 +2121,7 @@ app.post('/api/karaf/analyze-log', (req, res) => {
 });
 
 // Rotina 801: Catálogo Oficial e Instalação de Serviços Web
+app.use('/api/routine801', createRoutine801PlanRouter(new Routine801PlanService(() => configService.getSettings(), karafService, routine801Service)));
 app.get('/api/routine801/instalacao', async (req, res) => {
   try {
     const url = req.query.url ? String(req.query.url) : undefined;

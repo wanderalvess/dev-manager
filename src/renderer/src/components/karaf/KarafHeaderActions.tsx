@@ -250,10 +250,10 @@ export const KarafHeaderActions: React.FC<KarafHeaderActionsProps> = ({
         type="button"
         onClick={onOpenCatalog801}
         className="h-[30px] px-3 py-1.5 rounded-md font-medium text-xs flex items-center space-x-1.5 transition-colors bg-card hover:bg-muted border border-primary/30 text-foreground cursor-pointer shadow-2xs"
-        title="Abrir catálogo oficial de serviços e rotinas (Rotina 801)"
+        title="Ir para Rotinas → Serviços (801)"
       >
         <Download className="w-3.5 h-3.5 text-primary" />
-        <span>Catálogo 801</span>
+        <span>Serviços (801)</span>
       </button>
 
       <button

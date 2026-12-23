@@ -90,7 +90,7 @@ export const CcwCatalogTab: React.FC<CcwCatalogTabProps> = ({
           />
         </div>
 
-        <div className="max-h-60 overflow-y-auto space-y-1.5 pr-1">
+        <div className="max-h-[45vh] overflow-y-auto grid grid-cols-1 @2xl:grid-cols-2 @4xl:grid-cols-3 gap-1.5 content-start pr-1">
           {filteredCatalog.map((item) => (
             <div
               key={item.id}

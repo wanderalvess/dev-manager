@@ -1,7 +1,6 @@
 import React from 'react';
 import { GitProjectInfo, KarafBundleInfo } from '../../../../shared/types';
 import { useKarafBundleSubmodals } from '../../hooks/karaf/useKarafBundleSubmodals';
-import { Routine801CatalogModal } from '../Routine801CatalogModal';
 import { KarafInlineDiagModal } from './modals/KarafInlineDiagModal';
 import { KarafLogModal } from './modals/KarafLogModal';
 import { KarafDeployHistoryModal } from './modals/KarafDeployHistoryModal';
@@ -91,10 +90,5 @@ export const KarafBundleSubmodals: React.FC<KarafBundleSubmodalsProps> = ({
       onBundlesChanged={() => onFetchBundles()}
     />
 
-    {/* Modal Catálogo Oficial WinThor - Rotina 801 */}
-    <Routine801CatalogModal
-      isOpen={s.isRoutine801ModalOpen}
-      onClose={() => s.setIsRoutine801ModalOpen(false)}
-    />
   </>
 );

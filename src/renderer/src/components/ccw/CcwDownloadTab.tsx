@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { DownloadCloud, ShieldCheck, Loader2, RefreshCw } from 'lucide-react';
 import { DEFAULT_CCW_WINTHOR_CYCLES } from '../../../../shared/ccwRoutineCommon';
 
@@ -46,14 +46,16 @@ export const CcwDownloadTab: React.FC<CcwDownloadTabProps> = ({
   onSubmit,
   canInstall
 }) => {
+  // O detalhe da rotina e a janela podem estar abertos juntos: o id fixo ligaria o rótulo ao campo do outro
+  const uid = useId();
   const effectiveCycles = cycles && cycles.length > 0
     ? cycles
     : DEFAULT_CCW_WINTHOR_CYCLES.map((c) => c.value);
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="sm:col-span-2 space-y-1.5">
+      <div className="grid grid-cols-1 @lg:grid-cols-3 gap-3">
+        <div className="@lg:col-span-2 space-y-1.5">
           <label className="text-xs font-bold text-foreground">
             Código ou Nome da Rotina <span className="text-primary">*</span>
           </label>
@@ -114,7 +116,7 @@ export const CcwDownloadTab: React.FC<CcwDownloadTabProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3">
         <div className="space-y-1.5">
           <label className="text-xs font-bold text-foreground">
             Pasta de Módulo (Opcional)
@@ -151,19 +153,19 @@ export const CcwDownloadTab: React.FC<CcwDownloadTabProps> = ({
       <div className="flex items-center gap-2 pt-1">
         <input
           type="checkbox"
-          id="backupExistingCheck"
+          id={`${uid}-backupExistingCheck`}
           checked={backupExisting}
           onChange={(e) => onBackupExistingChange(e.target.checked)}
           className="rounded border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer"
         />
-        <label htmlFor="backupExistingCheck" className="text-xs text-foreground flex items-center gap-1.5 cursor-pointer">
+        <label htmlFor={`${uid}-backupExistingCheck`} className="text-xs text-foreground flex items-center gap-1.5 cursor-pointer">
           <ShieldCheck className="w-4 h-4 text-success" />
           <span>Criar backup automático (.bak) do executável anterior antes de substituir</span>
         </label>
       </div>
 
-      <div className="pt-3 border-t border-border/80 flex items-center justify-between gap-3">
-        <span className="text-2xs text-muted-foreground font-mono">
+      <div className="pt-3 border-t border-border/80 flex flex-wrap items-center justify-between gap-3">
+        <span className="min-w-0 break-all text-2xs text-muted-foreground font-mono">
           {appPath ? `Destino: ${appPath}` : 'Configure a pasta das rotinas em Configurações → Diretórios para instalar.'}
         </span>
         <button

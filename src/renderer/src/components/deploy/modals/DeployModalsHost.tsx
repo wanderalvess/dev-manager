@@ -4,7 +4,6 @@ import type { DeployModalsState } from '../../../hooks/deploy/useDeployModals';
 import { DeployProfileEditorModal } from '../../DeployProfileEditorModal';
 import { KarafBundleManagerModal } from '../../KarafBundleManagerModal';
 import { DeployHistoryModal } from '../../DeployHistoryModal';
-import { Routine801CatalogModal } from '../../Routine801CatalogModal';
 import { DeployQueueBuilderModal } from './DeployQueueBuilderModal';
 import { DependencyChainModal } from './DependencyChainModal';
 
@@ -49,12 +48,6 @@ export const DeployModalsHost: React.FC<DeployModalsHostProps> = ({
       activeProfile={activeProfile}
       onClose={() => modals.setIsQueueModalOpen(false)}
       onApply={onSaveProfile}
-    />
-
-    {/* Modal Catálogo Oficial WinThor - Rotina 801 */}
-    <Routine801CatalogModal
-      isOpen={modals.isRoutine801ModalOpen}
-      onClose={() => modals.setIsRoutine801ModalOpen(false)}
     />
 
     {/* Modal Histórico de Execuções de Deploy */}
