@@ -1,6 +1,7 @@
 import { spawn } from 'child_process';
 import { isValidIdentifier } from '../../utils/security';
 import { ORACLE_BOOT_GREP } from '../../../shared/infrOracleBoot';
+import { CLASS_FAILURE_GREP } from '../../../shared/infrClassFailure';
 import { execWsl } from '../../utils/wslExec';
 import { httpRequest } from '../../utils/httpRequest';
 import { wtArg } from '../../utils/windowsTerminal';
@@ -52,6 +53,10 @@ export class InfrEnvCheckService {
         // Erro do Oracle na subida, a causa dos timeouts: só da subida atual (--since) e as primeiras linhas, que são as do começo
         (role === 'wta'
           ? `; echo '@@db'; docker logs --timestamps --since "$(docker inspect -f '{{.State.StartedAt}}' ${role}-${n} 2>/dev/null)" ${role}-${n} 2>&1 | grep -aE '${ORACLE_BOOT_GREP}' | head -n 6 | cut -c1-300`
+          : '') +
+        // Bundle que não achou a classe de outro módulo, também só da subida atual
+        (role === 'wta'
+          ? `; echo '@@cls'; docker logs --timestamps --since "$(docker inspect -f '{{.State.StartedAt}}' ${role}-${n} 2>/dev/null)" ${role}-${n} 2>&1 | grep -aE '${CLASS_FAILURE_GREP}' | head -n 12 | cut -c1-600`
           : '') +
         // Linhas do entrypoint e erros do tail que sustenta o container (um WTA em TRACE cai por ele); lê o log inteiro porque o entrypoint escreve no começo
         (role === 'wta' ? `; echo '@@entry'; docker logs ${role}-${n} 2>&1 | grep -E '^\\[(OK|WARN|ERRO|AGUARDANDO)\\]|^tail: ' | tail -n 20 | cut -c1-300` : '') +
@@ -110,9 +115,12 @@ export class InfrEnvCheckService {
     if (!distro) return { success: false, output: 'Distro WSL inválida.' };
     const container = `${role}-${name.trim()}`;
     try {
-      await execWsl(['-d', distro, '--', 'docker', action, container], { timeout: 120000 });
+      // 5 min: com o disco frio, ligar o container do WTA já levou quase 2 min
+      await execWsl(['-d', distro, '--', 'docker', action, container], { timeout: 300000 });
       return { success: true, output: `${container}: ${action === 'start' ? 'ligado' : 'reiniciado'}. O Hub confere de novo enquanto ele sobe.` };
     } catch (err: any) {
+      // Encerrado pelo limite: o Docker segue com o pedido, então não é uma falha confirmada
+      if (err?.killed) return { success: false, output: `O Docker não respondeu em 5 minutos ao ${action === 'start' ? 'ligar' : 'reiniciar'} ${container}. O pedido pode continuar em andamento: verifique o ambiente de novo antes de repetir.` };
       return { success: false, output: `Não foi possível ${action === 'start' ? 'ligar' : 'reiniciar'} ${container}: ${commandFailureDetail(err)}` };
     }
   }

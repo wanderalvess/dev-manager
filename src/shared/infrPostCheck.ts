@@ -7,6 +7,7 @@
 import { KARAF_HOST_PORT, stuckBundles, type InfrContainerCheck, type InfrEnvCheck, type InfrRole } from './infrEnvCheck';
 import { exitCause, isNoisyLogLevel } from './infrExitCause';
 import { oracleBootFailure } from './infrOracleBoot';
+import { classFailure } from './infrClassFailure';
 import { wtaLoginAnswered } from './infrEnvStart';
 
 export type InfrPostStatus = 'ok' | 'warn' | 'fail' | 'wait';
@@ -147,14 +148,16 @@ export function postChecks(containers: InfrContainerCheck[], wtaHttp: InfrHttpPr
 
   // Karaf: bundle que estourou o tempo trava a subida, mesmo com a raiz respondendo
   const db = stuck.length ? oracleBootFailure(wta!) : undefined;
+  // Módulos de versões diferentes: reiniciar repete a falha, então os itens abaixo saem sem o botão
+  const cls = classFailure(wta!);
   if (stuck.length)
     items.push({
       id: 'karaf',
       status: 'fail',
       title: 'Karaf com bundles travados',
-      detail: `${stuck.slice(0, 4).join(', ')}${stuck.length > 4 ? ` e mais ${stuck.length - 4}` : ''} estouraram o tempo esperando outros serviços. ${db ? `${db.title} (${db.line}). ${db.next}` : 'Reinicie o WTA; se voltar a travar, falta uma feature de que eles dependem.'}`,
+      detail: `${stuck.slice(0, 4).join(', ')}${stuck.length > 4 ? ` e mais ${stuck.length - 4}` : ''} estouraram o tempo esperando outros serviços. ${cls ? `${cls.title}: ${cls.detail} ${cls.next}` : db ? `${db.title} (${db.line}). ${db.next}` : 'Reinicie o WTA; se voltar a travar, falta uma feature de que eles dependem.'}`,
       // Usuário ou host errado não se resolve reiniciando: sem o botão
-      ...(db && db.kind !== 'opening' ? {} : { fix: RESTART_WTA })
+      ...(cls || (db && db.kind !== 'opening') ? {} : { fix: RESTART_WTA })
     });
   else if (wtaHttp?.status && wtaHttp.status < 500) items.push({ id: 'karaf', status: 'ok', title: 'WTA respondendo', detail: `${wtaHttp.url} respondeu HTTP ${wtaHttp.status}, sem bundle travado.` });
   else items.push({ id: 'karaf', status: 'wait', title: 'WTA subindo', detail: `${wtaHttp?.url ?? 'O WTA'} ainda não responde${wtaHttp?.error ? ` (${wtaHttp.error})` : ''}. O Karaf leva alguns minutos.` });
@@ -164,7 +167,7 @@ export function postChecks(containers: InfrContainerCheck[], wtaHttp: InfrHttpPr
     items.push(
       booting
         ? { id: 'login', status: 'wait', title: 'Login ainda não registrado', detail: `${wtaLogin.url} ainda dá 404: o Karaf não terminou de subir a autenticação.` }
-        : { id: 'login', status: 'fail', title: 'Login do WinThor não subiu', detail: `${wtaLogin.url} dá 404 com o WTA ligado há mais de ${KARAF_BOOT_MINUTES} minutos. Reinicie o WTA; se continuar, veja o log do WTA.`, fix: RESTART_WTA }
+        : { id: 'login', status: 'fail', title: 'Login do WinThor não subiu', detail: `${wtaLogin.url} dá 404 com o WTA ligado há mais de ${KARAF_BOOT_MINUTES} minutos. ${cls ? cls.detail : 'Reinicie o WTA; se continuar, veja o log do WTA.'}`, ...(cls ? {} : { fix: RESTART_WTA }) }
     );
   else if (wtaLogin && wtaLoginAnswered(wtaLogin.status)) items.push({ id: 'login', status: 'ok', title: 'Login do WinThor registrado', detail: `${wtaLogin.url} respondeu HTTP ${wtaLogin.status}.` });
   else if (wtaLogin) items.push({ id: 'login', status: 'wait', title: 'Login ainda não responde', detail: `${wtaLogin.url}: ${wtaLogin.status ? `HTTP ${wtaLogin.status}` : wtaLogin.error ?? 'sem resposta'}.` });

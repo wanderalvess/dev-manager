@@ -102,4 +102,13 @@ describe('InfrEnvCheckService', () => {
     expect(args.at(-1)).toBe("docker logs --tail 200 -f wta-a\\; echo ''\\; echo 'Pressione Enter para fechar...'\\; read -r");
     expect((await service.openCheckTerminal(undefined, 'a', 'rm' as any)).success).toBe(false);
   });
+
+  it('ligar com o Docker lento: passado o limite, não afirma que falhou', async () => {
+    execFileAsync.mockRejectedValueOnce(Object.assign(new Error('Command failed'), { killed: true }));
+    const slow = await service.fixContainer(undefined, 'a', 'wta', 'start');
+    expect(slow).toMatchObject({ success: false, output: expect.stringContaining('pode continuar em andamento') });
+    expect(execFileAsync.mock.calls[0][2]).toMatchObject({ timeout: 300000 });
+    execFileAsync.mockRejectedValueOnce(Object.assign(new Error('Command failed'), { stderr: Buffer.from('port is already allocated') }));
+    expect((await service.fixContainer(undefined, 'a', 'wta', 'start')).output).toContain('port is already allocated');
+  });
 });

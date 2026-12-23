@@ -76,17 +76,19 @@ export function exitCause(c: InfrContainerCheck | undefined, oracle?: InfrContai
       return { verdict: 'O banco do mesmo ambiente parou quase junto: foi o reinício do Docker ou do WSL.', next: 'Ligue de novo, o banco primeiro e o WTA depois que ele abrir.', known: true, startFixes: true };
   }
 
+  // Conferido no wta-local: um docker stop comum termina assim, sem SIGTERM no log, porque o Karaf não sai no prazo
+  const stop = c.exitCode === 137 && c.oomKilled === false ? ' Não faltou memória; um docker stop comum também termina com este código.' : '';
   // Quem encerrou o container continua desconhecido, mas a subida já tinha falhado no banco: ligar sem ver isso repete a falha
   const db = stuckBundles(c).length ? oracleBootFailure(c) : undefined;
   if (db)
     return {
-      verdict: `Causa da parada não identificada (código de saída ${c.exitCode}), mas esta subida já tinha falhado antes: ${db.title} (${db.line}).`,
+      verdict: `Causa da parada não identificada (código de saída ${c.exitCode}), mas esta subida já tinha falhado antes: ${db.title} (${db.line}).${stop}`,
       next: db.kind === 'opening' ? 'Confira que o Oracle está aberto e só então ligue o WTA. Se repetir com o banco aberto, a porta ou o serviço do banco no wta.env está errado.' : db.next,
       known: false
     };
 
   return {
-    verdict: `Causa não identificada (código de saída ${c.exitCode}).`,
+    verdict: `Causa não identificada (código de saída ${c.exitCode}).${stop}`,
     next: 'Veja o fim do log e as linhas do entrypoint abaixo; o relatório de suporte reúne o que o Hub leu.',
     known: false
   };

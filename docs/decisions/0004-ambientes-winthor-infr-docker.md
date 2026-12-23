@@ -110,12 +110,25 @@ containers:
   entrypoint, e o relatório do Hub ainda não lê esse trecho do `karaf.log` (a falha 18 só aparece se a linha estiver no
   texto que a IA recebe).
 
+## Conferido contra os containers reais (2026-12-22)
+
+Subida do `wta-local` (imagem `linux-winthor:38-debian`) pelo código do Hub, com o `oracle-local` já aberto:
+
+- **O login não sobe por mistura de versões.** O Karaf instala `winthor-autenticacao`, `winthor-core-basic`, `-data` e
+  `-servico` em 1.17.6 e em 1.38.5.10 ao mesmo tempo. O `winthor-autenticacao` 1.17.6 não acha `TokenKeyProvider`
+  (`ClassNotFoundException`), o contexto dele falha e 10 bundles estouram o tempo esperando. Reiniciar repete a falha.
+- **O Hub reconhece esse caso** (`infrClassFailure.ts`, seção `@@cls`): exige a classe ausente **e** o contexto do mesmo bundle
+  falhando, só na subida atual, e tira o botão de reiniciar.
+- **Tempos com o disco cheio de trabalho:** `docker start` levou quase 2 min e uma verificação, 63 s. Os limites passaram a 5 min
+  (ligar/reiniciar) e 2 min (verificação). Estourar o limite de ligar não é tratado como falha confirmada.
+- **Queda sem causa conhecida** mostra também o erro do Oracle daquela subida, quando houve bundle travado. Um `docker stop`
+  comum no WTA termina em 137, sem falta de memória e sem SIGTERM no log, e o texto diz isso sem afirmar que foi a causa.
+
 ## Ainda não validado de ponta a ponta
 
-- Modo Atualizar com o catálogo real da 801 (o login do `wta-local` não subiu nos testes).
+- Modo Atualizar com o catálogo real da 801 (o login do `wta-local` não sobe: ver "Conferido contra os containers reais").
 - Chamada real da IA depois de uma falha.
 - Leitura do banco num Oracle XE (o ambiente do Nathan).
-- `docker logs --timestamps` contra um Karaf travado de verdade.
 - Propostas do canvas não feitas: progresso das 5 etapas no Acompanhar e indicador de passo.
 - Fases 1 a 3 do diagnóstico de queda contra containers reais: o roteiro do `docker inspect`, a leitura do nível de log, a captura e a pré-checagem só têm teste com dublês.
 - `DB_SERVICE`/`DB_SID`/`DB_NAME` como nome do serviço no listener e `getent`/`lsnrctl` dentro da imagem do Oracle: suposição.

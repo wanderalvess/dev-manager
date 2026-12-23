@@ -4,6 +4,7 @@
  * como comandos para copiar ou abrir no terminal.
  */
 import { oracleBootFailure } from './infrOracleBoot';
+import { classFailure } from './infrClassFailure';
 import type { BuildLogReport } from './infrBuildLog';
 import type { InfrHttpProbe, InfrPostItem } from './infrPostCheck';
 import { isValidEnvName } from './infrWinthorVersion';
@@ -44,6 +45,8 @@ export interface InfrContainerCheck {
   stuck?: string[];
   /** Primeiras linhas (com a hora) da subida atual do WTA com erro do Oracle; ver infrOracleBoot.ts */
   dbErrors?: string[];
+  /** Classe que faltou a um bundle e contexto que não foi criado, na subida atual do WTA */
+  classErrors?: string[];
 }
 
 export type InfrEnvStatus = 'ok' | 'starting' | 'fail' | 'missing';
@@ -153,15 +156,15 @@ export function wtaHostPort(ports: string[]): number | undefined {
  * docker inspect (`estado|health|reinícios|início|imagem|saída|OOM|fim|erro` ou MISSING), `@@ports` e `@@logs`.
  */
 export function parseEnvCheckOutput(output: string, name: string): InfrContainerCheck[] {
-  type Block = { inspect: string; ports: string[]; logs: string[]; stuck: string[]; db: string[]; entry: string[]; level: string[]; owners: string[] };
+  type Block = { inspect: string; ports: string[]; logs: string[]; stuck: string[]; db: string[]; cls: string[]; entry: string[]; level: string[]; owners: string[] };
   const blocks = new Map<string, Block>();
   let current: Block | null = null;
-  let section: 'inspect' | 'ports' | 'logs' | 'stuck' | 'db' | 'entry' | 'level' | 'owners' = 'inspect';
+  let section: 'inspect' | 'ports' | 'logs' | 'stuck' | 'db' | 'cls' | 'entry' | 'level' | 'owners' = 'inspect';
   for (const raw of output.split(/\r?\n/)) {
     const line = raw.replace(/\x1b\[[0-9;]*m/g, ''); // eslint-disable-line no-control-regex
     const head = /^@@c (\S+)$/.exec(line.trim());
     if (head) {
-      current = { inspect: '', ports: [], logs: [], stuck: [], db: [], entry: [], level: [], owners: [] };
+      current = { inspect: '', ports: [], logs: [], stuck: [], db: [], cls: [], entry: [], level: [], owners: [] };
       blocks.set(head[1], current);
       section = 'inspect';
       continue;
@@ -171,6 +174,7 @@ export function parseEnvCheckOutput(output: string, name: string): InfrContainer
     else if (line.trim() === '@@logs') section = 'logs';
     else if (line.trim() === '@@stuck') section = 'stuck';
     else if (line.trim() === '@@db') section = 'db';
+    else if (line.trim() === '@@cls') section = 'cls';
     else if (line.trim() === '@@entry') section = 'entry';
     else if (line.trim() === '@@level') section = 'level';
     else if (line.trim() === '@@owners') section = 'owners';
@@ -179,6 +183,7 @@ export function parseEnvCheckOutput(output: string, name: string): InfrContainer
     else if (section === 'logs' && line.trim()) current.logs.push(line.trimEnd());
     else if (section === 'stuck' && line.trim()) current.stuck.push(line.trimEnd());
     else if (section === 'db' && line.trim()) current.db.push(line.trimEnd());
+    else if (section === 'cls' && line.trim()) current.cls.push(line.trimEnd());
     else if (section === 'entry' && line.trim()) current.entry.push(line.trimEnd());
     else if (section === 'level' && line.trim()) current.level.push(line.trim());
     else if (section === 'owners' && line.trim()) current.owners.push(line.trim());
@@ -211,7 +216,8 @@ export function parseEnvCheckOutput(output: string, name: string): InfrContainer
       ports: b.ports,
       logTail: b.logs.slice(-30),
       ...(b.stuck.length ? { stuck: b.stuck.slice(-40) } : {}),
-      ...(b.db.length ? { dbErrors: b.db.slice(0, 6) } : {})
+      ...(b.db.length ? { dbErrors: b.db.slice(0, 6) } : {}),
+      ...(b.cls.length ? { classErrors: b.cls.slice(0, 12) } : {})
     };
   });
 }
@@ -297,6 +303,8 @@ export function summarizeEnvCheck(containers: InfrContainerCheck[], wtaHttp?: In
   const stuck = wtaC?.exists && wtaC.state === 'running' ? stuckBundles(wtaC) : [];
   if (stuck.length > 0) {
     const bundles = `${stuck.length > 1 ? `${stuck.length} bundles estouraram` : '1 bundle estourou'} o tempo de inicialização esperando outros serviços: ${stuck.slice(0, 4).join(', ')}${stuck.length > 4 ? ` e mais ${stuck.length - 4}` : ''}.`;
+    const cls = wtaC && classFailure(wtaC);
+    if (cls) return { status: 'fail', title: cls.title, detail: `${cls.detail} ${cls.next} Como consequência, ${bundles}` };
     // Com erro do Oracle na subida a causa é o banco, não os bundles
     const db = wtaC && oracleBootFailure(wtaC);
     if (db) return { status: 'fail', title: db.title, detail: `Na subida do WTA o banco respondeu "${db.line}". ${db.next} Como consequência, ${bundles}` };

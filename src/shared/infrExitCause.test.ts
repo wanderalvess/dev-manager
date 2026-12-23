@@ -24,7 +24,10 @@ describe('por que caiu?', () => {
   });
 
   it('137 sem OOM e sem SIGTERM: não inventa a causa', () => {
-    expect(exitCause(c({ exitCode: 137, oomKilled: false }))?.known).toBe(false);
+    const r = exitCause(c({ exitCode: 137, oomKilled: false }));
+    expect(r?.known).toBe(false);
+    expect(r?.verdict).toContain('docker stop');
+    expect(exitCause(c({ exitCode: 137 }))?.verdict).not.toContain('docker stop');
   });
 
   it('137 sem causa, com a subida já travada no banco: mostra o erro do Oracle sem afirmar quem parou', () => {
