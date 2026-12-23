@@ -375,10 +375,11 @@ estão em [docs/decisions/0004](docs/decisions/0004-ambientes-winthor-infr-docke
 `src/shared/infr*.ts` (com teste ao lado), os serviços em `src/main/services/infr/`. Comando destrutivo aparece só
 para copiar: o Hub nunca o executa.
 
-A tela chama-se **Ambiente WinThor** e o assistente, **Assistente do ambiente**. Há dois modos: containers e **Local
-(Windows)**, com Oracle, WTA (serviço `WinThor`) e WSH (serviço `winthor-integracao-core`) lidos dos serviços do
-Windows; o `WinthorASD` é outro componente, não o WTA. Decisões, o que foi testado e o que nunca rodou (instalação sem
-telas do WTA e do WSH) estão em [docs/decisions/0006](docs/decisions/0006-ambiente-winthor-local-no-windows.md).
+A tela chama-se **Ambiente WinThor** e o assistente, **Assistente do ambiente**. A pessoa escolhe **Ambiente local
+(Windows)**, **Ambiente Docker** ou **Ver os dois**; cada ambiente tem o próprio painel e assistente. No local, Oracle, WTA
+(serviço `WinThor`) e WSH (serviço `winthor-integracao-core`) são lidos dos serviços do Windows; sem Oracle instalado,
+vale o banco que o WTA usa. O `WinthorASD` é outro componente, não o WTA. Decisões, o que foi testado e o que nunca
+rodou (instalação sem telas do WSH e dos complementos do PDV) estão em [docs/decisions/0006](docs/decisions/0006-ambiente-winthor-local-no-windows.md).
 Comando PowerShell que busca serviço por nome literal vai em `try { ...; exit 0 } catch { ...; exit 1 }`: nome ausente faria
 o `-Command` sair com código 1, e o `catch` mantém o erro numa falha de verdade.
 

@@ -117,11 +117,9 @@ O que o Hub precisa respeitar:
 - Com Local escolhido, **Assistente do ambiente** abre uma conferência em vez do assistente dos containers: banco
   (serviço, listener, `tnsnames.ora` das Configurações), WTA (serviço, pasta, portas, porta respondendo fora do
   serviço) e WSH (serviço, URL do banco no `dbConfig.properties`, log, ligado sem o WTA).
-- **Não instala nada.** O que falta leva à página de Downloads da Central de Controle; o banco é da infraestrutura.
+- **Não instala nada** (valia só para esta entrega; hoje instala o WTA e o WSH, ver abaixo). O que falta leva à página de Downloads da Central de Controle; o banco é da infraestrutura.
 - A URL do banco do WSH é mostrada sem o que vier entre `thin:` e `@`; senha e usuário do arquivo nunca são lidos.
 - Atualizar o WSH é um passo a passo (opção 3 do instalador), com o lembrete dos layouts da 2650.
-- Fica para depois: conferir pelo Hub os serviços `winthor-integracao-2650` e `-config` da rotina 801, e baixar o
-  instalador do WSH pela versão (o Hub já sabe a URL pública para o modo containers).
 - Lógica pura em `src/shared/localWinthorChecklist.ts` (com teste); a janela em
   `components/winthor/LocalWinthorAssistantModal.tsx`.
 
@@ -363,3 +361,21 @@ instalador pede exatamente os campos que ele sabe responder; senão manda usar o
 Faturamento não são conhecidos (os padrões são um palpite; se não casarem, o Hub mostra "não encontrado" mesmo com o
 produto instalado e deixaria instalar de novo). O instalador do Faturamento não foi aberto por dentro: se ele tiver
 telas próprias pedindo dados, o modo silencioso usa os valores padrão.
+
+## Escolha do ambiente na tela (2026-12-23)
+
+- **Local, Docker ou os dois.** O modo era um item de um seletor pequeno no cabeçalho, e quem abria a tela sem distro
+  do WSL só via o caminho do Docker. Agora a escolha é a primeira coisa da tela, com o estado dos dois ambientes nos
+  cartões. Na primeira vez a tela pergunta e explica cada opção; depois lembra (`winthor.envView`).
+- **Um painel por ambiente** (`LocalEnvPanel`, `DockerEnvPanel`), cada um com as próprias ações. Em "Ver os dois" não
+  há dúvida sobre qual ambiente um botão liga.
+- **O guia abre por cima da tela**, na seção da etapa (`WinthorManualModal`). É o mesmo da Central de Ajuda.
+- **Banco fora dos serviços do Windows.** Sem `OracleService<SID>`, o Hub usa o endereço do `core.data.json` do WTA (ou do
+  `dbConfig.properties` do WSH) e confere se ele responde. Antes, um WTA local com o banco em container aparecia para
+  sempre como "banco não instalado". Com esse banco fora do ar, Subir WinThor não liga nada: o WTA que sobe antes do
+  banco não se recupera sozinho.
+- **Serviços da rotina 801:** conferidos pelas versões em `data/downloads` da pasta do WTA. É o que o Karaf baixou para
+  instalar, não a prova de que o bundle está ativo; sem a pasta, a tela diz que não deu para conferir.
+- **O que falta para a instalação completa:** Oracle e WinThor desktop (chamado), primeira configuração do WTA
+  (`/instalador`), instalar os serviços da 801, cadastro e layouts da 2650, certificado no `cacerts` e PDV Omni (BUS). O
+  `artemis-service` é só conferido e o `WinthorASD` continua fora.

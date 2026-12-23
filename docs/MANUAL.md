@@ -89,8 +89,8 @@ Mesmo procedimento do Oracle: chamado no mesmo portal, SLA de 1 a 2 dias, mesmo 
 > Vem do próprio Hub (decisão `docs/decisions/0006-ambiente-winthor-local-no-windows.md`), não dos PDFs.
 
 1. Abra o Hub com *Executar como administrador*. Sem isso, só a opção *Baixar e abrir o instalador* funciona.
-2. **Ambiente WinThor**, escolha **Local (Windows)** e abra o **Assistente do ambiente**.
-3. Em *Instalar o WTA*, informe o banco (pelo `tnsnames.ora` ou por endereço, porta e SID), **Loja**, **Empresa** e as portas.
+2. **Ambiente WinThor**, escolha **Ambiente local (Windows)** e abra o **Assistente do ambiente**. À esquerda ficam as etapas, com o que já existe, o que falta e quem faz; à direita, o que o Hub instala. *Ver no guia* abre a explicação de cada etapa.
+3. Em *Instalar o WTA* (o bloco some depois que o WTA está instalado), informe o banco (pelo `tnsnames.ora` ou por endereço, porta e SID), **Loja**, **Empresa** e as portas.
    - *IP ou nome do servidor*: vazio usa `localhost`. Se outros computadores vão acessar o WTA, informe o IP.
 4. Clique em *Instalar automaticamente*. Antes de baixar os 420 MB, o Hub confere:
    - **se o banco responde**: sem ele a instalação não começa, porque o WTA depende do banco para subir;
@@ -193,7 +193,7 @@ grep rootLogger <WTA_HOME>/etc/org.ops4j.pax.logging.cfg
 
 ### Instalar ou atualizar pelo Hub [Hub]
 
-Em **Ambiente WinThor → Local (Windows) → Assistente do ambiente**, com o Hub aberto como administrador:
+Em **Ambiente WinThor → Ambiente local (Windows) → Assistente do ambiente**, com o Hub aberto como administrador:
 
 - **Instalar o WSH:** escolha a versão, confira os dados do banco (vêm do WTA instalado, menos a senha) e clique em *Instalar automaticamente*.
 - **Atualizar o WSH pelo Hub:** troca só o `.jar` e guarda o atual. O `dbConfig.properties` não é alterado.
