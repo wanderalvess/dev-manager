@@ -89,6 +89,21 @@ describe('InfrEnvCheckService', () => {
     expect((await service.check(undefined, 'a')).buildLog).toBeUndefined();
   });
 
+  it('consulta as threads do WTA só quando o login dá 404, e mostra o impasse', async () => {
+    const running = '@@c oracle-a\nrunning|healthy|0|t|img\n@@ports\n@@logs\n@@c wta-a\nrunning||0|t|img\n@@ports\n8080/tcp -> 0.0.0.0:8087\n@@logs\n@@c wsh-a\nMISSING\n';
+    execFileAsync.mockImplementation(async (_c: string, args: string[]) => {
+      const script = scriptOf(args.at(-1) as string);
+      return { stdout: script.includes('jstack') ? 'Found one Java-level deadlock:\n"pool-29-thread-1":\n' : script.includes('@@c wta-a') ? running : '@@semlog\n' };
+    });
+    const asked = () => execFileAsync.mock.calls.some((call) => scriptOf(call[1].at(-1) as string).includes('jstack'));
+    httpRequest.mockResolvedValue({ status: 401 });
+    await service.check(undefined, 'a');
+    expect(asked()).toBe(false);
+    httpRequest.mockImplementation(async (url: string) => ({ status: url.includes('/login') ? 404 : 200 }));
+    expect((await service.check(undefined, 'a')).summary).toMatchObject({ status: 'fail', title: 'O WTA travou na subida' });
+    expect(asked()).toBe(true);
+  });
+
   it('nome inválido não roda nada', async () => {
     const res = await service.check(undefined, 'a; rm -rf /');
     expect(res.success).toBe(false);

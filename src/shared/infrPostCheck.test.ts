@@ -32,6 +32,8 @@ describe('validação depois da criação', () => {
     expect(items.find((i) => i.id === 'wsh')).toMatchObject({ status: 'warn', title: 'WSH chama rotas que o WTA não tem' });
     const s = refineSummary(summarizeEnvCheck(cs, http), items);
     expect(s).toMatchObject({ status: 'fail', title: 'O WTA subiu antes do banco e travou' });
+    // Com o login informado ao resumo, a falha continua aparecendo pela ordem de subida
+    expect(refineSummary(summarizeEnvCheck(cs, http, undefined, { url: 'u', status: 401 }), items)).toMatchObject({ status: 'fail', title: 'O WTA subiu antes do banco' });
   });
 
   it('tudo de pé: pronto para usar só com banco, ordem, Karaf, login e WSH ok', () => {

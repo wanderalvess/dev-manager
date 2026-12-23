@@ -14,6 +14,8 @@ interface World {
   dockerError?: string;
   /** Saída do roteiro de pré-checagem do WTA (vazia = não deu para ler) */
   preflight?: string;
+  /** Saída da consulta às threads do WTA, conforme os reinícios já feitos */
+  threads?: (restarts: number) => string;
   /** Sessão de captura que o Hub abre ao subir */
   capture?: StartEnvDeps['capture'];
 }
@@ -28,7 +30,10 @@ function build(world: World, environment: InfrEnvironment = env) {
     run: async (_distro, script) => {
       commands.push(script);
       if (world.dockerError && script.includes('docker start')) throw new Error(world.dockerError);
-      if (script.includes('base64 -d')) return world.preflight ?? '';
+      const decoded = /^echo (\S+) \| base64 -d/.exec(script);
+      if (decoded) return Buffer.from(decoded[1], 'base64').toString().includes('jstack') ? world.threads?.(commands.filter((x) => x.includes('docker restart')).length) ?? '' : world.preflight ?? '';
+      const again = /docker restart -t 30 (\S+)/.exec(script);
+      if (again) startedAt[again[1]] = t;
       const start = /docker start (\S+)/.exec(script);
       if (start) startedAt[start[1]] = t;
       const inspect = /docker inspect -f '[^']+' (\S+)/.exec(script);
@@ -54,6 +59,9 @@ function build(world: World, environment: InfrEnvironment = env) {
   const progress: StartProgress[] = [];
   return { service: new InfrStartEnvService(deps), commands, progress, onProgress: (p: StartProgress) => progress.push(p) };
 }
+
+const LOCKED = 'Found one Java-level deadlock:\n"pool-29-thread-1":\n"paxweb-extender-1-thread-1":\n';
+const restartsOf = (w: { commands: string[] }) => w.commands.filter((x) => x.includes('docker restart')).length;
 
 const up = (health = 'healthy') => () => ({ state: 'running', health });
 
@@ -138,6 +146,48 @@ describe('InfrStartEnvService', () => {
     expect(res.success).toBe(true);
     expect(res.notes.join(' ')).toContain('/instalador');
     expect(w.commands.some((x) => x.includes('docker start wsh-39'))).toBe(false);
+  });
+
+  describe('impasse na subida do WTA', () => {
+    const states = { 'oracle-39': up(), 'wta-39': up(), 'wsh-39': (s: number | undefined) => ({ state: s === undefined ? 'exited' : 'running' }) };
+
+    it('reinicia sozinho e segue até o WSH quando a subida seguinte dá certo', async () => {
+      let restarted = false;
+      const w = build({
+        state: states,
+        api: () => ({ root: 200, api: restarted ? 401 : 404 }),
+        login: { ok: true },
+        threads: () => {
+          restarted = true;
+          return LOCKED;
+        }
+      });
+      const res = await w.service.start({ name: '39' }, w.onProgress);
+      expect(res).toMatchObject({ success: true, started: ['wsh-39'] });
+      expect(restartsOf(w)).toBe(1);
+      expect(res.notes.join(' ')).toContain('reiniciou 1 vez');
+      expect(w.progress.some((p) => p.message?.includes('reiniciando (1 de 2)'))).toBe(true);
+    });
+
+    it('para depois de 2 reinícios e diz por quê, sem ligar o WSH', async () => {
+      const w = build({ state: states, api: () => ({ root: 200, api: 404 }), login: { ok: true }, threads: () => LOCKED });
+      const res = await w.service.start({ name: '39' });
+      expect(restartsOf(w)).toBe(2);
+      expect(res.notes[0]).toContain('já reiniciou o wta-39 2 vezes');
+      expect(res.started).toEqual([]);
+    });
+
+    it('raiz que demora 8 min ainda dá tempo de ver o impasse e reiniciar', async () => {
+      const w = build({ state: states, api: (t) => (t < 480 ? {} : { root: 200, api: 404 }), login: { ok: true }, threads: (n) => (n === 0 ? LOCKED : '') });
+      await w.service.start({ name: '39' });
+      expect(restartsOf(w)).toBe(1);
+    });
+
+    it('login fora sem impasse não reinicia', async () => {
+      const w = build({ state: states, api: () => ({ root: 200, api: 404 }), login: { ok: true } });
+      await w.service.start({ name: '39' });
+      expect(restartsOf(w)).toBe(0);
+    });
   });
 
   it('WTA que nunca responde é falha', async () => {

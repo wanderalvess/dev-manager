@@ -131,6 +131,13 @@ Subida do `wta-local` (imagem `linux-winthor:38-debian`) pelo código do Hub, co
   falta `TokenKeyProvider`. A limpeza seria no `install_features.sh` do INFR-Docker. A imagem 39 não foi conferida.
 - **`docker restart` pode parar e não ligar:** com o disco cheio de trabalho ele respondeu "tried to kill container, but did not
   receive an exit event" e o container ficou desligado. Conferir o estado depois.
+- **O Hub reconhece o impasse e reinicia** (`infrDeadlock.ts`): com a raiz respondendo e o login em 404, lê as threads do Karaf
+  com o `jstack` do JDK do WTA. Em Subir ambiente, um impasse comprovado reinicia o WTA na hora, no máximo 2 vezes, e o
+  resultado diz que isso aconteceu. Login fora **sem** impasse nunca reinicia. Verificar ambiente continua só lendo: mostra
+  a causa e o botão. O reinício é `docker restart || docker start`, porque o restart já deixou o container desligado.
+  A JVM só declara o impasse quando vence a espera de 5 min do Gemini (visto entre 4 e 6 min depois da raiz), daí os 8 min de
+  prazo a partir da primeira resposta da raiz, que tem 10 min para aparecer. **Validado no `wta-local` real (2026-12-23):** duas
+  subidas travaram, o Hub reiniciou as duas vezes e na terceira o login respondeu 401, em 14 min.
 - **Ler a imagem:** não usar `docker run` nela; `/opt/pcsist` é `VOLUME` e cada container copia tudo. Montar
   `wta-<nome>-data` só para leitura ou usar `docker cp`.
 - **O Hub mostra a classe ausente como observação** (`infrClassFailure.ts`, seção `@@cls`): exige a classe ausente **e** o

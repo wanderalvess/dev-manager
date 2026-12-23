@@ -2,6 +2,7 @@ import { spawn } from 'child_process';
 import { isValidIdentifier } from '../../utils/security';
 import { ORACLE_BOOT_GREP } from '../../../shared/infrOracleBoot';
 import { CLASS_FAILURE_GREP } from '../../../shared/infrClassFailure';
+import { deadlockProbeScript, parseDeadlock } from '../../../shared/infrDeadlock';
 import { execWsl } from '../../utils/wslExec';
 import { httpRequest } from '../../utils/httpRequest';
 import { wtArg } from '../../utils/windowsTerminal';
@@ -89,6 +90,7 @@ export class InfrEnvCheckService {
     const wtaHttp: InfrEnvCheck['wtaHttp'] = up ? await probe(`http://localhost:${port}/`) : undefined;
     // A raiz responde mesmo com o Karaf travado; a rota de login só existe com a autenticação no ar
     const wtaLogin = up && wtaHttp?.status ? await probe(`http://localhost:${port}${WTA_LOGIN_PATH}`, 'POST') : undefined;
+    if (wta && wtaLogin?.status === 404) wta.deadlock = await this.readDeadlock(distro, `wta-${n}`);
     const buildLog = await this.readBuildLog(distro, n);
     const post = postChecks(containers, wtaHttp, wtaLogin);
     return {
@@ -101,7 +103,7 @@ export class InfrEnvCheckService {
       wtaLogin,
       buildLog,
       post,
-      summary: refineSummary(summarizeEnvCheck(containers, wtaHttp, buildLog), post)
+      summary: refineSummary(summarizeEnvCheck(containers, wtaHttp, buildLog, wtaLogin), post)
     };
   }
 
@@ -122,6 +124,17 @@ export class InfrEnvCheckService {
       // Encerrado pelo limite: o Docker segue com o pedido, então não é uma falha confirmada
       if (err?.killed) return { success: false, output: `O Docker não respondeu em 5 minutos ao ${action === 'start' ? 'ligar' : 'reiniciar'} ${container}. O pedido pode continuar em andamento: verifique o ambiente de novo antes de repetir.` };
       return { success: false, output: `Não foi possível ${action === 'start' ? 'ligar' : 'reiniciar'} ${container}: ${commandFailureDetail(err)}` };
+    }
+  }
+
+  /** Impasse entre threads do WTA. Se não der para ler (imagem sem jstack, Docker lento), a verificação segue sem isso. */
+  private async readDeadlock(distro: string, container: string) {
+    try {
+      const b64 = Buffer.from(deadlockProbeScript(container)).toString('base64');
+      const { stdout } = await execWsl(['-d', distro, '--', 'bash', '-c', `echo ${b64} | base64 -d | bash`], { timeout: 60000 });
+      return parseDeadlock(String(stdout));
+    } catch {
+      return undefined;
     }
   }
 

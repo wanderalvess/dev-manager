@@ -5,6 +5,8 @@
  */
 import { oracleBootFailure } from './infrOracleBoot';
 import { classFailure } from './infrClassFailure';
+import { wtaLoginAnswered } from './infrEnvStart';
+import { describeDeadlock, type WtaDeadlock } from './infrDeadlock';
 import type { BuildLogReport } from './infrBuildLog';
 import type { InfrHttpProbe, InfrPostItem } from './infrPostCheck';
 import { isValidEnvName } from './infrWinthorVersion';
@@ -47,6 +49,8 @@ export interface InfrContainerCheck {
   dbErrors?: string[];
   /** Classe que faltou a um bundle e contexto que não foi criado, na subida atual do WTA */
   classErrors?: string[];
+  /** Threads do WTA presas uma na outra; só é lido com a raiz respondendo e o login fora */
+  deadlock?: WtaDeadlock;
 }
 
 export type InfrEnvStatus = 'ok' | 'starting' | 'fail' | 'missing';
@@ -250,7 +254,7 @@ export function stuckBundles(c: InfrContainerCheck): string[] {
 }
 
 /** Resumo: no ar (os três rodando e o WTA respondendo), subindo, falhou ou não existe. */
-export function summarizeEnvCheck(containers: InfrContainerCheck[], wtaHttp?: InfrEnvCheck['wtaHttp'], buildLog?: BuildLogReport): NonNullable<InfrEnvCheck['summary']> {
+export function summarizeEnvCheck(containers: InfrContainerCheck[], wtaHttp?: InfrEnvCheck['wtaHttp'], buildLog?: BuildLogReport, wtaLogin?: InfrHttpProbe): NonNullable<InfrEnvCheck['summary']> {
   const present = containers.filter((c) => c.exists);
   if (present.length === 0 && buildLog?.failure) {
     const c = buildLog.cause;
@@ -300,7 +304,11 @@ export function summarizeEnvCheck(containers: InfrContainerCheck[], wtaHttp?: In
   // Karaf travado: o log tem bundles que estouraram o tempo esperando serviços que não aparecem. Não é "subindo": o WTA
   // pode até responder na raiz, mas o login não sobe
   const wtaC = containers.find((c) => c.role === 'wta');
-  const stuck = wtaC?.exists && wtaC.state === 'running' ? stuckBundles(wtaC) : [];
+  // Impasse comprovado vem antes de tudo: explica os bundles travados e não se desfaz sozinho
+  if (wtaC?.exists && wtaC.state === 'running' && wtaC.deadlock)
+    return { status: 'fail', title: 'O WTA travou na subida', detail: `${describeDeadlock(wtaC.deadlock)} Reinicie o WTA; isso depende do momento da subida, então pode ser preciso mais de uma vez.` };
+  // Com o login respondendo o WTA está de pé: módulo atrasado é aviso da conferência, não falha do ambiente
+  const stuck = wtaC?.exists && wtaC.state === 'running' && !wtaLoginAnswered(wtaLogin?.status) ? stuckBundles(wtaC) : [];
   if (stuck.length > 0) {
     const bundles = `${stuck.length > 1 ? `${stuck.length} bundles estouraram` : '1 bundle estourou'} o tempo de inicialização esperando outros serviços: ${stuck.slice(0, 4).join(', ')}${stuck.length > 4 ? ` e mais ${stuck.length - 4}` : ''}.`;
     // Com erro do Oracle na subida a causa é o banco, não os bundles
