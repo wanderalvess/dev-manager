@@ -1,4 +1,5 @@
 // Projeto do TestComplete lido de uma pasta. Ver docs/specs/273-passo-a-passo-testcomplete.md.
+import type { TestCompleteStepSummary } from './testCompleteStepSummary';
 import type { TestCompleteScenarioSteps } from './testCompleteStepTypes';
 
 /** Conexão citada pelos scripts. A senha nunca faz parte dela. */
@@ -41,6 +42,24 @@ export interface TestCompleteScenarioDetail {
   folder: string;
   connections: TestCompleteConnection[];
   result: TestCompleteScenarioSteps;
+}
+
+/** O que a biblioteca mostra de um cenário sem abri-lo. */
+export interface TestCompleteLibraryEntry extends TestCompleteStepSummary {
+  /** Planilha ou aba que não deu para ler, ou o motivo de o cenário inteiro ter falhado. */
+  errors: string[];
+}
+
+export interface TestCompleteScenarioRef {
+  projectId: string;
+  scenarioId: string;
+}
+
+/** Um cenário do roteiro: o passo a passo, ou por que ele não pôde ser montado. */
+export interface TestCompleteRouteItem {
+  ref: TestCompleteScenarioRef;
+  detail: TestCompleteScenarioDetail | null;
+  error: string | null;
 }
 
 /** Arquivo do projeto que ficou de fora, com o motivo. */

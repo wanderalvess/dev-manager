@@ -61,7 +61,7 @@ describe('TestCompleteProject', () => {
   it('resume o cenário para a lista', async () => {
     const project = await load();
     expect(summarizeSteps(steps(project, 'Cenário 01'))).toEqual({
-      steps: 12, screenSteps: 6, checkedTables: ['NOTA_SAIDA', 'ITEM_SAIDA'], changesData: true, connections: ['caixa', 'servidor'], workbooks: ['Vendas.xls'], gaps: 0
+      steps: 12, screenSteps: 6, checkedTables: ['NOTA_SAIDA', 'ITEM_SAIDA'], tables: ['CONFIG_CAIXA', 'PARAMETRO_FILIAL', 'PRODUTO', 'NOTA_SAIDA', 'ITEM_SAIDA'], changesData: true, connections: ['caixa', 'servidor'], workbooks: ['Vendas.xls'], gaps: 0
     });
     expect(summarizeSteps(steps(project, 'Cenário 02'))).toMatchObject({ checkedTables: [], changesData: false, gaps: 0 });
   });

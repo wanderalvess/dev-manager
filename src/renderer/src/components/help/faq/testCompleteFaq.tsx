@@ -111,6 +111,26 @@ export function getTestCompleteFaq(): FaqItem[] {
       )
     },
     {
+      id: 'testcomplete-library',
+      question: 'Como achar um cenário do TestComplete e montar um roteiro com vários?',
+      category: 'Qualidade & Homologação',
+      tags: ['testcomplete', 'biblioteca', 'filtro', 'buscar cenário', 'tabela', 'planilha', 'roteiro', 'selecionados', 'altera o banco'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Na aba {strong('Passo a passo')}, a lista mostra quantos passos cada cenário tem, as tabelas que ele confere e se ele{' '}
+            {strong('altera o banco')}. Busque por número, nome, tabela, planilha ou procedimento, e filtre por rotina, projeto e pasta do
+            plano de testes.
+          </p>
+          <p>
+            Para um roteiro, marque os cenários e clique em {strong('Ver selecionados')}: eles aparecem um abaixo do outro, na ordem em que
+            foram marcados, e dá para subir, descer ou tirar cada um. Os detalhes são lidos depois que a lista aparece e só de novo quando
+            os arquivos do projeto mudam.
+          </p>
+        </div>
+      )
+    },
+    {
       id: 'testcomplete-recents',
       question: 'Como reabrir uma comparação do TestComplete ou ver o log original?',
       category: 'Qualidade & Homologação',

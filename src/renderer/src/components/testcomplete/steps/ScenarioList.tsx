@@ -1,28 +1,39 @@
-import React, { useMemo } from 'react';
-import { Loader2, RefreshCw, Search } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ListChecks, Loader2, RefreshCw } from 'lucide-react';
 import type { TestCompleteProjectListing } from '../../../../../shared/testCompleteProjectTypes';
 import { plural } from '../../../../../shared/testCompleteText';
-import { scenarioRows, searchScenarios } from '../../../utils/testCompleteStepView';
+import type { useTestCompleteRoute } from '../../../hooks/testcomplete/useTestCompleteRoute';
+import { filterOptions, filterRows, sortRows } from '../../../utils/testCompleteLibraryView';
+import type { LibraryFilters, LibrarySort, ScenarioLibrary } from '../../../utils/testCompleteLibraryView';
 import type { ScenarioRow } from '../../../utils/testCompleteStepView';
-import { BUTTON_CLASS, LONG_TEXT_CLASS, Section, TABLE_CLASS, TD_CLASS, TH_CLASS } from '../Section';
+import { BUTTON_CLASS, Section } from '../Section';
+import { LibraryFilterBar } from './LibraryFilterBar';
+import { ScenarioTable } from './ScenarioTable';
 
 /** Desenhar milhares de linhas trava a digitação da busca. */
 const MAX_ROWS = 300;
 
 interface Props {
   listings: TestCompleteProjectListing[] | null;
+  rows: ScenarioRow[];
+  library: ScenarioLibrary;
+  /** Os resumos ainda estão sendo lidos. */
+  reading: boolean;
   loading: boolean;
-  query: string;
-  onQueryChange: (query: string) => void;
+  filters: LibraryFilters;
+  onFiltersChange: (filters: LibraryFilters) => void;
+  route: ReturnType<typeof useTestCompleteRoute>;
   onOpen: (row: ScenarioRow) => void;
   onReload: () => void;
   onConfigure: () => void;
 }
 
-export const ScenarioList: React.FC<Props> = ({ listings, loading, query, onQueryChange, onOpen, onReload, onConfigure }) => {
-  const rows = useMemo(() => scenarioRows(listings ?? []), [listings]);
-  const found = useMemo(() => searchScenarios(rows, query), [rows, query]);
+export const ScenarioList: React.FC<Props> = ({ listings, rows, library, reading, loading, filters, onFiltersChange, route, onOpen, onReload, onConfigure }) => {
+  const [sort, setSort] = useState<LibrarySort>(null);
+  const options = useMemo(() => filterOptions(rows), [rows]);
+  const found = useMemo(() => sortRows(filterRows(rows, library, filters), library, sort), [rows, library, filters, sort]);
   const failed = (listings ?? []).filter((l) => l.problem);
+  const broken = rows.filter((row) => (library.get(row.key)?.errors.length ?? 0) > 0).length;
 
   if (listings === null) {
     return (
@@ -40,14 +51,32 @@ export const ScenarioList: React.FC<Props> = ({ listings, loading, query, onQuer
       </Section>
     );
   }
+  const count = plural(rows.length, 'cenário', 'cenários');
+  const hint = [
+    found.length === rows.length ? count : `${found.length} de ${count}`,
+    broken > 0 ? `${broken} com erro` : '',
+    reading ? 'lendo os detalhes' : ''
+  ].filter(Boolean);
   return (
     <Section
       title="Cenários do plano de testes"
-      hint={found.length === rows.length ? plural(rows.length, 'cenário', 'cenários') : `${found.length} de ${plural(rows.length, 'cenário', 'cenários')}`}
+      hint={hint.join(' · ')}
       actions={
-        <button type="button" onClick={onReload} disabled={loading} className={BUTTON_CLASS}>
-          {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />} Ler as pastas de novo
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {route.selected.length > 0 && (
+            <>
+              <button type="button" onClick={route.show} className={BUTTON_CLASS}>
+                <ListChecks className="w-3.5 h-3.5" /> Ver selecionados ({route.selected.length})
+              </button>
+              <button type="button" onClick={route.clear} className={BUTTON_CLASS}>
+                Limpar seleção
+              </button>
+            </>
+          )}
+          <button type="button" onClick={onReload} disabled={loading} className={BUTTON_CLASS}>
+            {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />} Ler as pastas de novo
+          </button>
+        </div>
       }
     >
       {failed.length > 0 && (
@@ -58,57 +87,10 @@ export const ScenarioList: React.FC<Props> = ({ listings, loading, query, onQuer
           </button>
         </p>
       )}
-      <label className="relative block mb-3">
-        <span className="sr-only">Buscar cenário</span>
-        <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="Buscar por número, nome, pasta do plano, rotina ou procedimento"
-          className="w-full h-9 pl-9 pr-3 rounded-[8px] border border-border bg-background text-sm text-foreground"
-        />
-      </label>
-      <div className="overflow-x-auto">
-        <table className={TABLE_CLASS}>
-          <thead>
-            <tr>
-              <th className={TH_CLASS}>Cenário</th>
-              <th className={TH_CLASS}>Rotina e projeto</th>
-              <th className={TH_CLASS}>Procedimento</th>
-            </tr>
-          </thead>
-          <tbody>
-            {found.slice(0, MAX_ROWS).map((row) => (
-              <tr key={row.key} className="hover:bg-muted/50">
-                <td className={`${TD_CLASS} ${LONG_TEXT_CLASS}`}>
-                  <button
-                    type="button"
-                    disabled={row.scenario.problem !== null}
-                    onClick={() => onOpen(row)}
-                    className="text-left font-semibold text-foreground hover:underline cursor-pointer disabled:cursor-default disabled:no-underline"
-                  >
-                    {row.scenario.name}
-                  </button>
-                  {!row.scenario.enabled && <span className="ml-2 px-1.5 rounded-full bg-muted text-muted-foreground">desabilitado</span>}
-                  <span className="block text-muted-foreground">{row.scenario.folders.join(' › ')}</span>
-                  {row.scenario.problem && <span className="block text-warning">Sem passo a passo: {row.scenario.problem}.</span>}
-                </td>
-                <td className={`${TD_CLASS} ${LONG_TEXT_CLASS}`}>
-                  <span className="text-foreground">{row.routine}</span>
-                  <span className="block text-muted-foreground">{row.project}</span>
-                </td>
-                <td className={`${TD_CLASS} ${LONG_TEXT_CLASS} text-muted-foreground`}>
-                  {row.scenario.unit ? `${row.scenario.unit}.` : ''}
-                  {row.scenario.procedure}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <LibraryFilterBar filters={filters} options={options} onChange={onFiltersChange} />
+      <ScenarioTable rows={found.slice(0, MAX_ROWS)} library={library} selected={route.selected} sort={sort} onSort={setSort} onToggle={route.toggle} onOpen={onOpen} />
       {found.length > MAX_ROWS && <p className="text-xs text-muted-foreground mt-2">Mostrando os primeiros {MAX_ROWS}. Refine a busca para ver os outros.</p>}
-      {found.length === 0 && rows.length > 0 && <p className="text-xs text-muted-foreground mt-2">Nenhum cenário com essa busca.</p>}
+      {found.length === 0 && rows.length > 0 && <p className="text-xs text-muted-foreground mt-2">Nenhum cenário com esses filtros.</p>}
     </Section>
   );
 };

@@ -1,9 +1,11 @@
 import { app, dialog, ipcMain, shell } from 'electron';
 import path from 'path';
 import type { TestCompleteExportRequest } from '../../../shared/testCompleteExport';
+import type { TestCompleteScenarioRef } from '../../../shared/testCompleteProjectTypes';
 import type { TestCompleteResult } from '../../../shared/testCompleteTypes';
 import { getAppDataDir } from '../../services/ConfigService';
 import { TestCompleteExportService } from '../../services/testcomplete/TestCompleteExportService';
+import { TestCompleteLibraryService } from '../../services/testcomplete/TestCompleteLibraryService';
 import { describeProblem, findLogProblem, TestCompleteLogService } from '../../services/testcomplete/TestCompleteLogService';
 import { TestCompleteLogViewer } from '../../services/testcomplete/TestCompleteLogViewer';
 import { TestCompleteRecentStore } from '../../services/testcomplete/TestCompleteRecentStore';
@@ -15,6 +17,9 @@ import type { IpcContext } from '../ipcContext';
 const asPaths = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item !== '') : [];
 
+const asRefs = (value: unknown): TestCompleteScenarioRef[] =>
+  (Array.isArray(value) ? value : []).map((ref) => ({ projectId: String(ref?.projectId ?? ''), scenarioId: String(ref?.scenarioId ?? '') }));
+
 /** Logs e passo a passo do TestComplete. Canais: testcomplete:* */
 export function registerTestCompleteHandlers({ mainWindow, configService }: IpcContext): void {
   const service = new TestCompleteLogService();
@@ -22,6 +27,7 @@ export function registerTestCompleteHandlers({ mainWindow, configService }: IpcC
   const recents = new TestCompleteRecentStore(path.join(getAppDataDir(), 'testcomplete-results'));
   const viewer = new TestCompleteLogViewer();
   const scenarios = new TestCompleteScenarioService();
+  const library = new TestCompleteLibraryService(path.join(getAppDataDir(), 'testcomplete-library.json'), app.getVersion());
   // As pastas vêm sempre das configurações salvas, nunca do argumento do canal: a tela só escolhe entre elas.
   const testCompleteSettings = () => readTestCompleteSettings(configService.getSettings().testComplete);
   app.on('before-quit', () => void viewer.close());
@@ -68,6 +74,8 @@ export function registerTestCompleteHandlers({ mainWindow, configService }: IpcC
   ipcMain.handle('testcomplete:read-scenario', (_, projectId: unknown, scenarioId: unknown) =>
     scenarios.read(testCompleteSettings(), String(projectId ?? ''), String(scenarioId ?? ''))
   );
+  ipcMain.handle('testcomplete:read-library', (_, projectId: unknown) => library.read(testCompleteSettings(), String(projectId ?? '')));
+  ipcMain.handle('testcomplete:read-route', (_, refs: unknown) => scenarios.readRoute(testCompleteSettings(), asRefs(refs)));
   ipcMain.handle('testcomplete:choose-export-folder', async () => {
     const picked = await dialog.showOpenDialog(mainWindow, { title: 'Escolher onde salvar', properties: ['openDirectory', 'createDirectory'] });
     return picked.canceled ? null : (picked.filePaths[0] ?? null);

@@ -19,6 +19,8 @@ export function createTestCompleteApi() {
     testCompleteChooseProjectFolder: desktopOnly,
     testCompleteListScenarios: desktopOnly,
     testCompleteReadScenario: desktopOnly,
+    testCompleteReadLibrary: desktopOnly,
+    testCompleteReadRoute: desktopOnly,
     testCompleteChooseExportFolder: desktopOnly,
     testCompleteExport: desktopOnly,
     testCompleteOpenExport: desktopOnly,

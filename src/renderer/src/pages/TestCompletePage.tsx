@@ -1,17 +1,22 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { FileBarChart, Monitor } from 'lucide-react';
 import { QualityPageShell } from '../components/quality/page/QualityPageShell';
 import { PickView } from '../components/testcomplete/pick/PickView';
 import { ResultView } from '../components/testcomplete/result/ResultView';
 import { FieldNames } from '../components/testcomplete/settings/FieldNames';
 import { ProjectFolders } from '../components/testcomplete/settings/ProjectFolders';
+import { RouteView } from '../components/testcomplete/steps/RouteView';
 import { ScenarioList } from '../components/testcomplete/steps/ScenarioList';
 import { ScenarioLoading, ScenarioView } from '../components/testcomplete/steps/ScenarioView';
 import { TestCompleteTabs } from '../components/testcomplete/TestCompleteTabs';
 import type { TestCompleteTab } from '../components/testcomplete/TestCompleteTabs';
+import { useTestCompleteLibrary } from '../hooks/testcomplete/useTestCompleteLibrary';
 import { useTestCompleteLogs } from '../hooks/testcomplete/useTestCompleteLogs';
 import { useTestCompleteProjects } from '../hooks/testcomplete/useTestCompleteProjects';
+import { useTestCompleteRoute } from '../hooks/testcomplete/useTestCompleteRoute';
 import { useTestCompleteScenario } from '../hooks/testcomplete/useTestCompleteScenario';
+import { EMPTY_LIBRARY_FILTERS } from '../utils/testCompleteLibraryView';
+import { scenarioRows } from '../utils/testCompleteStepView';
 
 /** No navegador o apiBridge marca a janela; no Electron o preload é o de verdade. */
 const isWebBridge = () => !!(window as unknown as { __HUB_WEB_BRIDGE__?: boolean }).__HUB_WEB_BRIDGE__;
@@ -19,21 +24,31 @@ const isWebBridge = () => !!(window as unknown as { __HUB_WEB_BRIDGE__?: boolean
 /** TestComplete: compara os logs da automação e mostra o passo a passo dos cenários. */
 export const TestCompletePage: React.FC = () => {
   const [tab, setTab] = useState<TestCompleteTab>('logs');
-  const [query, setQuery] = useState('');
+  const [filters, setFilters] = useState(EMPTY_LIBRARY_FILTERS);
   const logs = useTestCompleteLogs();
   const web = isWebBridge();
   const projects = useTestCompleteProjects(!web && tab !== 'logs');
   const scenario = useTestCompleteScenario();
+  const library = useTestCompleteLibrary(projects.listings, !web && tab === 'steps');
+  const route = useTestCompleteRoute();
+  const rows = useMemo(() => scenarioRows(projects.listings ?? []), [projects.listings]);
 
   const steps = () => {
     const { row, detail, error } = scenario;
+    if (!row && route.open) {
+      return <RouteView route={route} rows={rows} settings={projects.settings} onRename={projects.setFieldName} onSaveValues={projects.saveValues} />;
+    }
     if (!row) {
       return (
         <ScenarioList
           listings={projects.listings}
+          rows={rows}
+          library={library.entries}
+          reading={library.reading}
           loading={projects.loading}
-          query={query}
-          onQueryChange={setQuery}
+          filters={filters}
+          onFiltersChange={setFilters}
+          route={route}
           onOpen={scenario.open}
           onReload={projects.reload}
           onConfigure={() => setTab('settings')}

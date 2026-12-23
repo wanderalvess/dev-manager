@@ -146,8 +146,9 @@ avisar, achado ao escrever a entrega 1:
 - quando o cenário chama uma função só para descobrir um valor, como o número do caixa, deixa o passo vazio. O Hub mostra
   a consulta.
 
-O maior risco é o script usar construções que o projeto fabricado não tem. Por isso a comparação real vem no fim da entrega 2,
-antes de a biblioteca ser construída.
+O maior risco é o script usar construções que o projeto fabricado não tem. A comparação real viria no fim da entrega 2, antes
+de a biblioteca ser construída. Em 2026-12-23 o mantenedor decidiu seguir com as entregas e testar depois: até lá, a validação
+continua **simulada**.
 
 ## Perguntas em aberto
 
