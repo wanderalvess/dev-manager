@@ -67,3 +67,22 @@ describe('TestCompleteExportService', () => {
     await expect(service.export(request({ runs: [] }))).rejects.toThrow('Não há resultado');
   });
 });
+
+describe('TestCompleteExportService: passo a passo', () => {
+  const steps = { report: { title: 'Passo a passo', blocks: [{ kind: 'text' as const, text: 'abc' }] }, name: '..\\Cenário: 01', formats: ['markdown' as const, 'html' as const], directory: '', overwrite: false };
+
+  it('grava dentro da pasta mesmo com nome de cenário perigoso e não sobrescreve sem pedir', async () => {
+    const service = new TestCompleteExportService();
+    const { savedPaths } = await service.exportSteps({ ...steps, directory: dir });
+    expect(fs.readdirSync(dir).sort()).toEqual(['passo-a-passo_Cenário_01.html', 'passo-a-passo_Cenário_01.md']);
+    expect(service.wasSaved(savedPaths[0])).toBe(true);
+    await expect(service.exportSteps({ ...steps, directory: dir })).resolves.toMatchObject({ savedPaths: [] });
+  });
+
+  it('recusa sem conteúdo, sem formato e em pasta de rede', async () => {
+    const service = new TestCompleteExportService();
+    await expect(service.exportSteps({ ...steps, directory: dir, report: { title: 'x', blocks: [] } })).rejects.toThrow('Não há passo a passo');
+    await expect(service.exportSteps({ ...steps, directory: dir, formats: [] })).rejects.toThrow('ao menos um formato');
+    await expect(service.exportSteps({ ...steps, directory: '\\\\servidor\\pasta' })).rejects.toThrow('pasta de rede');
+  });
+});

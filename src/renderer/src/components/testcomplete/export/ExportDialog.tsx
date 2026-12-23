@@ -1,10 +1,11 @@
 import React from 'react';
-import { CheckCircle2, Copy, Download, ExternalLink, FolderOpen, Info, Loader2 } from 'lucide-react';
+import { Download, FolderOpen, Info, Loader2 } from 'lucide-react';
 import type { TestCompleteExportFormat } from '../../../../../shared/testCompleteExport';
 import type { TestCompleteRun } from '../../../../../shared/testCompleteTypes';
 import { useTestCompleteExport } from '../../../hooks/testcomplete/useTestCompleteExport';
 import { Modal } from '../../ui/Modal';
 import { BUTTON_CLASS, PRIMARY_BUTTON_CLASS } from '../Section';
+import { SavedFiles } from './SavedFiles';
 
 const FORMATS: { id: TestCompleteExportFormat; name: string; use: string }[] = [
   { id: 'html', name: 'HTML', use: 'Abrir no navegador sem internet, imprimir ou salvar em PDF' },
@@ -18,35 +19,6 @@ interface ExportDialogProps {
   logsFolder: string;
   onClose: () => void;
 }
-
-const nameOf = (filePath: string) => filePath.split(/[\\/]/).pop() ?? filePath;
-
-const SavedFiles: React.FC<{ exporter: ReturnType<typeof useTestCompleteExport> }> = ({ exporter }) => (
-  <div className="space-y-3" role="status">
-    <p className="flex items-center gap-2 text-sm text-foreground">
-      <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
-      <span className="[overflow-wrap:anywhere]">
-        {exporter.savedPaths.length === 1 ? 'Arquivo gravado' : `${exporter.savedPaths.length} arquivos gravados`} em {exporter.directory}
-      </span>
-    </p>
-    <ul className="divide-y divide-border rounded-lg border border-border">
-      {exporter.savedPaths.map((filePath) => (
-        <li key={filePath} className="flex flex-wrap items-center gap-2 px-3 py-2">
-          <span className="mr-auto min-w-0 [overflow-wrap:anywhere] text-xs font-medium text-foreground">{nameOf(filePath)}</span>
-          <button type="button" onClick={() => exporter.open(filePath)} className={BUTTON_CLASS}>
-            <ExternalLink className="w-3.5 h-3.5" /> Abrir
-          </button>
-          <button type="button" onClick={() => exporter.showInFolder(filePath)} className={BUTTON_CLASS}>
-            <FolderOpen className="w-3.5 h-3.5" /> Abrir pasta
-          </button>
-          <button type="button" onClick={() => exporter.copyPath(filePath)} className={BUTTON_CLASS}>
-            <Copy className="w-3.5 h-3.5" /> Copiar caminho
-          </button>
-        </li>
-      ))}
-    </ul>
-  </div>
-);
 
 const ExportForm: React.FC<{ exporter: ReturnType<typeof useTestCompleteExport>; logsFolder: string }> = ({ exporter, logsFolder }) => (
   <div className="space-y-4">
@@ -118,7 +90,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({ runs, areaLevels, lo
         </>
       }
     >
-      {done ? <SavedFiles exporter={exporter} /> : <ExportForm exporter={exporter} logsFolder={logsFolder} />}
+      {done ? <SavedFiles files={exporter} /> : <ExportForm exporter={exporter} logsFolder={logsFolder} />}
     </Modal>
   );
 };
