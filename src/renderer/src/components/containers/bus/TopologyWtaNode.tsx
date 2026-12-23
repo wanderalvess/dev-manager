@@ -1,4 +1,5 @@
 import React from 'react';
+import { wtaPortalUrl } from '../../../utils/wtaUtilsModalUtils';
 import { Globe, ExternalLink } from 'lucide-react';
 import type { DockerContainerInfo } from '../../../../../shared/types';
 import type { StackTopologyNode } from '../../../utils/dockerContainerUtils';
@@ -41,7 +42,7 @@ export const TopologyWtaNode: React.FC<TopologyWtaNodeProps> = ({ node, onOpenWt
       {node.running && node.port ? (
         <button
           type="button"
-          onClick={() => window.electronAPI?.openExternal?.(`http://localhost:${node.port}/wta/`)}
+          onClick={() => window.electronAPI?.openExternal?.(wtaPortalUrl(node.port))}
           className="px-2.5 py-1 bg-card hover:bg-muted text-foreground rounded-lg border border-border font-medium cursor-pointer transition flex items-center gap-1"
         >
           <span>Abrir portal</span>

@@ -15,7 +15,7 @@ describe('wtaUtilsModalUtils', () => {
 
   it('monta as URLs do portal e do instalador', () => {
     expect(wtaUtilsModalPortalUrls(9090)).toEqual({
-      portalUrl: 'http://localhost:9090/wta/',
+      portalUrl: 'http://localhost:9090/',
       installerUrl: 'http://localhost:9090/instalador'
     });
   });

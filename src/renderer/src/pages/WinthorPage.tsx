@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { wtaPortalUrl } from '../utils/wtaUtilsModalUtils';
 import { OnboardingTour } from '../components/onboarding/OnboardingTour';
 import { usePageTour } from '../components/onboarding/usePageTour';
 import { WINTHOR_TOUR_STEPS, WINTHOR_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/winthorTour';
@@ -100,7 +101,7 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
     [local.status, local.error, localGuide, localTopology, firstLoad, dockerGuide, dockerTopology]
   );
 
-  const openPortal = (port: string) => void window.electronAPI?.openExternal?.(`http://localhost:${port}/wta/`);
+  const openPortal = (port: string) => void window.electronAPI?.openExternal?.(wtaPortalUrl(port));
 
   const onLocalGuideAction = (id: GuideActionId) => {
     if (id === 'start-stack') void localActions.startAll();
