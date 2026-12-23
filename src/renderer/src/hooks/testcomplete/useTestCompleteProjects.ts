@@ -93,5 +93,12 @@ export function useTestCompleteProjects(active: boolean, refreshKey: string) {
       return { ...s, links };
     });
 
-  return { settings, listings, loading, hubConnections, reload: list, addProject, removeProject, setFieldName, saveValues, setLink };
+  const forgetSuite = (suite: string) =>
+    update((s) => {
+      const suiteRoutines = { ...s.suiteRoutines };
+      delete suiteRoutines[suite];
+      return { ...s, suiteRoutines };
+    });
+
+  return { forgetSuite, settings, listings, loading, hubConnections, reload: list, addProject, removeProject, setFieldName, saveValues, setLink };
 }

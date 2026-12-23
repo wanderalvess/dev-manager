@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Download, Info } from 'lucide-react';
 import { analyzeFailureCauses, DEFAULT_AREA_LEVELS, findConcentration, groupByArea } from '../../../../../shared/testCompleteAnalysis';
 import { distinctSuites } from '../../../../../shared/testCompleteCompare';
-import type { TestCompleteResult } from '../../../../../shared/testCompleteTypes';
+import type { TestCompleteResult, TestCompleteScenario } from '../../../../../shared/testCompleteTypes';
 import { formatStart, plural } from '../../../../../shared/testCompleteText';
 import { AREA_LEVEL_OPTIONS, filterFailures, folderOf, NO_FILTER, type FailureFilter } from '../../../utils/testCompleteView';
 import { BUTTON_CLASS } from '../Section';
@@ -27,7 +27,9 @@ function readLevels(): number {
   }
 }
 
-export const ResultView: React.FC<TestCompleteResult & { onBack: () => void }> = ({ runs, logs, onBack }) => {
+type Props = TestCompleteResult & { onBack: () => void; onSteps: (scenario: TestCompleteScenario, suite: string) => void };
+
+export const ResultView: React.FC<Props> = ({ runs, logs, onBack, onSteps }) => {
   const [levels, setLevels] = useState(readLevels);
   const [filter, setFilter] = useState<FailureFilter>(NO_FILTER);
   const [exporting, setExporting] = useState(false);
@@ -123,6 +125,7 @@ export const ResultView: React.FC<TestCompleteResult & { onBack: () => void }> =
                 filter={filter}
                 onText={(text) => setFilter({ ...filter, text })}
                 onClearSelection={() => setFilter({ ...NO_FILTER, text: filter.text })}
+                onSteps={(scenario) => onSteps(scenario, run.suite)}
               />
             ) : (
               <p className="rounded-xl border border-border bg-card p-4 text-sm text-foreground">Nenhuma falha nesta execução.</p>

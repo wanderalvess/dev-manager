@@ -2,15 +2,18 @@ import React, { useMemo, useState } from 'react';
 import { FileBarChart, Monitor } from 'lucide-react';
 import { QualityPageShell } from '../components/quality/page/QualityPageShell';
 import { PickView } from '../components/testcomplete/pick/PickView';
+import { FailureStepsDialog } from '../components/testcomplete/result/FailureStepsDialog';
 import { ResultView } from '../components/testcomplete/result/ResultView';
 import { ConnectionLinks } from '../components/testcomplete/settings/ConnectionLinks';
 import { FieldNames } from '../components/testcomplete/settings/FieldNames';
 import { ProjectFolders } from '../components/testcomplete/settings/ProjectFolders';
+import { SuiteRoutines } from '../components/testcomplete/settings/SuiteRoutines';
 import { RouteView } from '../components/testcomplete/steps/RouteView';
 import { ScenarioList } from '../components/testcomplete/steps/ScenarioList';
 import { ScenarioLoading, ScenarioView } from '../components/testcomplete/steps/ScenarioView';
 import { TestCompleteTabs } from '../components/testcomplete/TestCompleteTabs';
 import type { TestCompleteTab } from '../components/testcomplete/TestCompleteTabs';
+import { useTestCompleteFromFailure } from '../hooks/testcomplete/useTestCompleteFromFailure';
 import { useTestCompleteLibrary } from '../hooks/testcomplete/useTestCompleteLibrary';
 import { useTestCompleteLogs } from '../hooks/testcomplete/useTestCompleteLogs';
 import { useTestCompleteProjects } from '../hooks/testcomplete/useTestCompleteProjects';
@@ -32,6 +35,10 @@ export const TestCompletePage: React.FC<{ isActive: boolean; settingsVersion: nu
   const scenario = useTestCompleteScenario();
   const library = useTestCompleteLibrary(projects.listings, !web && tab === 'steps');
   const route = useTestCompleteRoute();
+  const failure = useTestCompleteFromFailure((row) => {
+    setTab('steps');
+    void scenario.open(row);
+  });
   const rows = useMemo(() => scenarioRows(projects.listings ?? []), [projects.listings]);
 
   const steps = () => {
@@ -96,11 +103,14 @@ export const TestCompletePage: React.FC<{ isActive: boolean; settingsVersion: nu
             <ProjectFolders projects={projects.settings.projects} listings={projects.listings} onAdd={projects.addProject} onRemove={projects.removeProject} />
             <ConnectionLinks listings={projects.listings} links={projects.settings.links} hubConnections={projects.hubConnections} onLink={projects.setLink} />
           </div>
-          <FieldNames names={projects.settings.fieldNames} onRemove={(target) => projects.setFieldName(target, '')} />
+          <div className="space-y-4 min-w-0">
+            <FieldNames names={projects.settings.fieldNames} onRemove={(target) => projects.setFieldName(target, '')} />
+            <SuiteRoutines routines={projects.settings.suiteRoutines} onRemove={projects.forgetSuite} />
+          </div>
         </div>
       );
     }
-    return logs.result ? <ResultView {...logs.result} onBack={logs.closeResult} /> : <PickView logs={logs} />;
+    return logs.result ? <ResultView {...logs.result} onBack={logs.closeResult} onSteps={failure.start} /> : <PickView logs={logs} />;
   };
 
   return (
@@ -111,6 +121,7 @@ export const TestCompletePage: React.FC<{ isActive: boolean; settingsVersion: nu
     >
       {!web && <TestCompleteTabs tab={tab} onChange={setTab} />}
       <div className="flex-1 overflow-y-auto px-4 py-3 md:px-5 md:py-4">{content()}</div>
+      <FailureStepsDialog finder={failure} onConfigure={() => setTab('settings')} />
     </QualityPageShell>
   );
 };

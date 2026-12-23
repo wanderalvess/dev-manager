@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, X } from 'lucide-react';
+import { ListOrdered, Search, X } from 'lucide-react';
 import { areaName } from '../../../../../shared/testCompleteAnalysis';
 import type { TestCompleteScenario } from '../../../../../shared/testCompleteTypes';
 import { failureReason } from '../../../../../shared/testCompleteText';
@@ -14,6 +14,7 @@ interface FailuresPanelProps {
   filter: FailureFilter;
   onText: (text: string) => void;
   onClearSelection: () => void;
+  onSteps: (scenario: TestCompleteScenario) => void;
 }
 
 const COLUMNS = [
@@ -36,7 +37,7 @@ const Details: React.FC<{ lines: string[] }> = ({ lines }) => (
   </>
 );
 
-export const FailuresPanel: React.FC<FailuresPanelProps> = ({ scenarios, total, levels, filter, onText, onClearSelection }) => (
+export const FailuresPanel: React.FC<FailuresPanelProps> = ({ scenarios, total, levels, filter, onText, onClearSelection, onSteps }) => (
   <Section
     title="Cenários com falha"
     hint={scenarios.length === total ? `${total} nesta execução` : `Mostrando ${scenarios.length} de ${total}`}
@@ -75,7 +76,12 @@ export const FailuresPanel: React.FC<FailuresPanelProps> = ({ scenarios, total, 
               return (
                 <tr key={i}>
                   <td className={`${TD_CLASS} text-muted-foreground ${LONG_TEXT_CLASS}`}>{areaName(scenario, levels)}</td>
-                  <td className={`${TD_CLASS} text-foreground ${LONG_TEXT_CLASS}`}>{scenario.name}</td>
+                  <td className={`${TD_CLASS} text-foreground ${LONG_TEXT_CLASS}`}>
+                    {scenario.name}
+                    <button type="button" onClick={() => onSteps(scenario)} className="mt-1 flex items-center gap-1 text-primary hover:underline cursor-pointer">
+                      <ListOrdered className="w-3.5 h-3.5" /> Ver passo a passo
+                    </button>
+                  </td>
                   <td className={TD_CLASS}>{fields.length ? <FieldChips fields={fields} /> : '-'}</td>
                   <td className={`${TD_CLASS} text-foreground ${LONG_TEXT_CLASS}`}><Details lines={details} /></td>
                 </tr>

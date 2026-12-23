@@ -170,6 +170,25 @@ export function getTestCompleteFaq(): FaqItem[] {
       )
     },
     {
+      id: 'testcomplete-failure-steps',
+      question: 'Um cenário falhou no log do TestComplete. Como reproduzir à mão?',
+      category: 'Qualidade & Homologação',
+      tags: ['testcomplete', 'falha', 'log', 'passo a passo', 'reproduzir', 'rotina', 'suíte'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            No resultado, em {strong('Cenários com falha')}, clique em {strong('Ver passo a passo')}. Na primeira vez de cada suíte, o
+            Hub pergunta de que rotina ela é, já com uma sugestão, e lembra da resposta. Se o cenário estiver em mais de uma pasta,
+            você escolhe qual abrir.
+          </p>
+          <p>
+            É preciso ter a pasta do projeto informada em {strong('Configurações')}. O cenário é procurado pelo nome: se não for achado,
+            atualize a pasta do projeto ou escolha outra rotina.
+          </p>
+        </div>
+      )
+    },
+    {
       id: 'testcomplete-recents',
       question: 'Como reabrir uma comparação do TestComplete ou ver o log original?',
       category: 'Qualidade & Homologação',
