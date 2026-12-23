@@ -99,7 +99,8 @@ export function getTestCompleteFaq(): FaqItem[] {
             </li>
           </ol>
           <p>
-            O Hub {strong('não executa nada')}: os SQLs são só para copiar. Valor que a automação calcula na hora, como o número do caixa,
+            O Hub {strong('nunca executa um comando que altera dados')}: esses são só para copiar. O único que ele roda é o SELECT da
+            conferência, em {strong('Rodar e comparar')}, quando você clica. Valor que a automação calcula na hora, como o número do caixa,
             vira um campo no alto da página e preenche os SQLs. Para trocar o nome de um campo, clique nele. A correção vale nesta máquina.
           </p>
           <p>
