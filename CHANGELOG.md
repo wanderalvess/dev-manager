@@ -4,17 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
-## [Não lançado]
-### Alterado
-- **Ambientes WinThor em largura total**: o assistente ocupa a janela, sem a coluna estreita no meio. Em telas
-  largas, o **Início** mostra os ambientes com as tarefas ao lado; **Nova versão**, o formulário com **Antes de
-  criar** ao lado; **Montar do zero**, a etapa da vez com as próximas ao lado; e **Verificar**, o estado com o log
-  na altura da janela. Em telas menores, continua tudo empilhado.
-
-## [1.117.0] - 2026-12-22
+## [1.118.0] - 2026-12-23
 ### Adicionado
-- **Documentação: botão Atualizar em Documentos**: procura arquivos novos, alterados ou apagados nas suas fontes e refaz a lista na hora. Só o que mudou é processado. Ao lado aparece há quanto tempo o índice foi atualizado.
-- **Evidências: esperado x obtido na prova de SQL**: cole em **Resultado esperado** o cabeçalho e as linhas copiados do Excel. O Hub compara com o resultado da consulta, coluna a coluna, aprova ou reprova o passo e mostra no relatório cada valor diferente em vermelho, com o que era esperado.
+- **Ambiente WinThor → Docker**: ao subir um ambiente, o Hub reconhece quando o WTA travou na subida e o reinicia sozinho, até 2 vezes. Em Verificar ambiente, essa causa aparece com o botão de reiniciar.
+- **Servidores (RDP): recolher a lista de conexões**: **Recolher lista**, no rodapé da lista, a troca por uma faixa estreita e deixa mais espaço para a sessão. Cada servidor aparece com a sigla do nome e o estado da conexão; clicar seleciona e duplo clique conecta. A escolha fica salva neste computador.
+- **TestComplete**: tela nova em Qualidade que lê os logs `.mht` do TestComplete. Com um log, mostra a aprovação, o resultado por área, onde as falhas se concentram, os campos com valor diferente do esperado e a lista de cenários com falha. Com dois ou mais, mostra também a evolução e o que passou a falhar ou a aprovar entre as execuções.
+- **TestComplete**: botão **Exportar** no resultado, em HTML, Markdown e JSON. O HTML é um arquivo só e abre sem internet. O relatório leva todas as execuções lidas, o que mudou entre elas, as causas e a lista completa de falhas, na pasta dos logs ou em outra, e o Hub pergunta antes de substituir um arquivo.
+- **TestComplete**: **Comparações recentes** na tela de escolha, com os 20 últimos resultados. Reabre sem ler os logs de novo, mesmo que o `.mht` tenha saído do lugar, e **Apagar todas** limpa a lista.
+- **TestComplete**: **Abrir log completo** mostra no navegador o log original de cada execução, com as mensagens e as telas capturadas pelo TestComplete, só nesta máquina.
 
 ### Alterado
 - **Documentação reorganizada, de oito áreas para quatro**: **Documentos** (ler, buscar, adicionar pasta), **Perguntar** (o único lugar com IA), **Escrever** (a partir de uma issue ou do código) e **Código × TDN** (resumo, ligar páginas e divergências). Fontes & índice virou **Configurar**, no rodapé do menu. Nenhuma função saiu.
@@ -22,6 +19,45 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 - **Documentação: Código × TDN com uma carga só**: Resumo, Ligar páginas e Divergências usam os mesmos dados e mudam juntas depois de importar. Sem a base compartilhada, aparece um aviso só, com o botão para conectar.
 - **Documentação: Escrever e Configurar usam a largura da tela**: na issue, situação e solução ficam lado a lado. Em Configurar, as fontes ficam à esquerda, e a busca e a IA à direita, com os detalhes técnicos recolhidos.
 - **Documentação sem documentos**: a tela diz o próximo passo e traz o botão dele, em vez de apontar para um botão que não estava ali.
+- **Ambientes WinThor em largura total**: o assistente ocupa a janela, sem a coluna estreita no meio. Em telas
+  largas, o **Início** mostra os ambientes com as tarefas ao lado; **Nova versão**, o formulário com **Antes de
+  criar** ao lado; **Montar do zero**, a etapa da vez com as próximas ao lado; e **Verificar**, o estado com o log
+  na altura da janela. Em telas menores, continua tudo empilhado.
+- **Ambiente WinThor → Docker**: quando o WTA parou e o Hub não sabe quem o encerrou, a verificação agora mostra se aquela subida já tinha falhado no banco e o que conferir antes de ligar de novo.
+- **Ambiente WinThor**: a tela começa pela escolha entre Ambiente local (Windows), Ambiente Docker ou Ver os dois, com o estado de cada um. Cada ambiente tem o próprio painel, com as ações e o próximo passo.
+- **Assistente do ambiente local**: mostra as etapas em ordem, quem faz cada uma e o link para a seção do guia. Também confere os serviços da rotina 801 e a mensageria (Artemis) do WTA.
+- **Assistente do ambiente local**: avisa quando o login do WTA não responde, com o botão que abre a configuração inicial, e instala os serviços da rotina 801 que faltam (2650, config e o 2660, opcional).
+- **Assistente do ambiente local**: confere se o certificado sp01-ZEUS-CA está no Java do WSH e, se faltar ou estiver vencido, mostra o comando para importar.
+- **Central de Ajuda**: o guia de montagem do ambiente WinThor explica como instalar o WTA e o WSH pelo Hub e o que fazer quando o WTA abre mas o login dá 404.
+
+### Corrigido
+- **Documentação: PDF, Word, Confluence e Jira abrem no leitor**: PDF e Word aparecem como texto legível. Páginas do Confluence e issues do Jira, que apareciam vazias, são lidas da origem.
+- **Documentação: documento que não abre não aparece mais como vazio**: o leitor diz que não conseguiu ler e o que fazer. No Hub pelo navegador, pasta escrita com `/` também abre.
+- **Ambiente WinThor → Docker**: a verificação do ambiente espera até 2 minutos pela leitura dos logs, em vez de desistir com 1 minuto quando o log do WTA é grande.
+- **Ambiente WinThor → Docker**: ligar ou reiniciar um container pelo Hub espera até 5 minutos. Antes, um Docker lento aparecia como falha com o container ainda ligando.
+- **Ambiente WinThor → Docker**: quando o WTA não termina de subir, o Hub avisa que pode ser preciso reiniciar mais de uma vez e aponta o módulo que falhou por estar em versão que não combina com os outros.
+- **Ambiente WinThor → Docker**: com o login do WTA respondendo, um módulo atrasado no log aparece como aviso. Antes a verificação dizia que o login não subia.
+- **Ambiente WinThor → Docker**: ao subir um ambiente, o Hub dá até 10 minutos para o WTA responder e mais 8 para o login. Antes desistia em 6 minutos no total.
+- **Karaf em container**: o console do Karaf, a lista de features na atualização do WSH e o ensaio da Nova versão falhavam com "java command not found" em imagens do WTA sem Java no caminho. Agora usam o JDK do próprio WTA.
+- **Ambiente WinThor**: com o banco em container ou em outro servidor, o ambiente local aparecia como "banco não instalado". Agora o Hub confere o banco que o WTA usa e não liga o WTA se ele não responder.
+- **Rotina 801**: em "API WTA", registrar repositórios instalava os pacotes. Agora o Hub avisa que só o Console Karaf registra sem instalar.
+- **Documentação: PDF sumia no aplicativo instalado**: arquivos `.pdf` das pastas e anexos em PDF do Confluence ficavam fora da lista e da busca, sem aviso. Clique em **Atualizar** para incluí-los.
+- **Instalação do WTA sem telas** (Ambiente WinThor → Local): o banco é conferido antes de baixar os 420 MB do instalador, e não depois.
+- **Instalação do WTA sem telas**: se já existe um JDK do WinThor que não é o Java 8, o Hub avisa e não instala, em vez de deixar o WTA falhar na subida.
+- **Instalação do WTA sem telas**: o endereço do WTA também é acertado em banco identificado por SID. Quando o ajuste falha, o resultado mostra o motivo e o que trocar, sem reiniciar o serviço à toa.
+- **Ambiente WinThor → Local**: uma falha do PowerShell ao ler os serviços aparece como erro, e não mais como "nenhum serviço instalado". A tela também atualiza mais rápido quando o banco do WSH está fora.
+- **Conexão Oracle por SID**: não conectava em nenhuma tela do Hub (erro NJS-515). Agora conecta.
+- **Ambiente WinThor → Local**: o Hub dizia que o banco do WSH não respondia mesmo com ele no ar, quando o próprio WSH tinha regravado o `dbConfig.properties`.
+
+### Segurança
+- **Ambiente WinThor → Local**: usuário e senha embutidos na URL do banco do WSH podiam aparecer na tela quando o WSH tinha regravado o arquivo. Agora são sempre descartados.
+
+## [1.117.0] - 2026-12-22
+### Adicionado
+- **Documentação: botão Atualizar na Biblioteca**: procura arquivos novos, alterados ou apagados nas suas fontes e refaz a lista na hora. Só o que mudou é processado. Ao lado aparece há quanto tempo o índice foi atualizado.
+- **Evidências: esperado x obtido na prova de SQL**: cole em **Resultado esperado** o cabeçalho e as linhas copiados do Excel. O Hub compara com o resultado da consulta, coluna a coluna, aprova ou reprova o passo e mostra no relatório cada valor diferente em vermelho, com o que era esperado.
+
+### Alterado
 - **Evidências: relatório mais fácil de ler**: o resultado de SQL sai em tabela, dividida em partes quando tem muitas colunas para caber no PDF. Os passos são numerados, cada tipo de prova tem a sua cor e, no HTML, a consulta e a requisição têm botão **copiar**.
 - **Jira & Zephyr em largura total**: a tela deixou de ser uma coluna estreita. Em **Prompt para o Copilot**, os dados ficam à esquerda e o prompt com o envio à direita. Em **Publicar no Zephyr**, os casos ocupam a área principal, e a publicação e o ciclo ficam sempre à vista, ao lado.
 - **Suporte e feedback num lugar só**: chamado e feedback viraram uma tela maior, em **Suporte e feedback**, no fim do menu lateral e no Ctrl+K. Os ícones de boia e balão saíram do cabeçalho; o balão continua só em janela estreita.
@@ -30,9 +66,7 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 - **Recarregar do topo vale para a tela aberta**: além de serviços e repositórios, o botão (e o **Recarregar esta tela** do `Ctrl+K`) relê os dados de Documentação, Docker, WinThor, Rotinas, APM e Integrações.
 
 ### Corrigido
-- **Documentação: PDF, Word, Confluence e Jira abrem no leitor**: PDF e Word aparecem como texto legível. Páginas do Confluence e issues do Jira, que apareciam vazias, são lidas da origem.
-- **Documentação: documento que não abre não aparece mais como vazio**: o leitor diz que não conseguiu ler e o que fazer. No Hub pelo navegador, pasta escrita com `/` também abre.
-- **Documentação: lista parada depois da reindexação automática**: com **Atualizar sozinho quando um arquivo mudar** ligado, o aviso aparecia, mas a lista só mudava ao reabrir o Hub.
+- **Documentação: lista parada depois da reindexação automática**: com **Reindexar sozinho quando um arquivo mudar** ligado, o aviso aparecia, mas a lista só mudava ao reabrir o Hub.
 
 ## [1.116.0] - 2026-12-22
 ### Adicionado
