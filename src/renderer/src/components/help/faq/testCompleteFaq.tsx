@@ -44,6 +44,39 @@ export function getTestCompleteFaq(): FaqItem[] {
           </p>
         </div>
       )
+    },
+    {
+      id: 'testcomplete-export',
+      question: 'Como exportar o resultado do TestComplete em HTML, Markdown ou JSON?',
+      category: 'Qualidade & Homologação',
+      tags: ['testcomplete', 'exportar', 'relatório', 'html', 'pdf', 'markdown', 'json', 'compartilhar', 'imprimir', 'qa'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <ol className="list-decimal pl-4 space-y-1.5">
+            <li>
+              Com o resultado na tela, clique em {strong('Exportar')}. O relatório segue os {strong('Níveis da área')} escolhidos ali.
+            </li>
+            <li>
+              Marque os formatos. {strong('HTML')} é um arquivo só, que abre no navegador sem internet; para ter um PDF, abra e use{' '}
+              {code('Ctrl+P')}. {strong('Markdown')} serve para o Obsidian, o VS Code ou uma issue. {strong('JSON')} leva os dados para outra análise.
+            </li>
+            <li>
+              Escolha a pasta dos logs ou outra desta máquina. Se o arquivo já existir, o Hub pergunta antes de substituir.
+            </li>
+          </ol>
+          <p>
+            {strong('O que vai no arquivo:')} todas as execuções lidas, o que mudou de cada uma para a seguinte, o resultado por área, as causas e a
+            lista completa de falhas, com os valores inteiros. O filtro da lista na tela não muda o que é exportado.
+          </p>
+          <p>
+            {strong('Antes de enviar para fora:')} o arquivo leva nome de máquina, de usuário e valores do banco de testes.
+          </p>
+          <p>
+            {strong('Não gravou?')} Feche o arquivo se ele estiver aberto em outro programa ou escolha uma pasta em que você possa gravar. O Hub não
+            grava direto em pasta de rede ({code('\\\\servidor')}): salve nesta máquina e copie depois.
+          </p>
+        </div>
+      )
     }
   ];
 }

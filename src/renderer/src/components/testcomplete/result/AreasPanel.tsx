@@ -1,6 +1,6 @@
 import React from 'react';
 import type { TestCompleteArea } from '../../../../../shared/testCompleteAnalysis';
-import { formatStart } from '../../../utils/testCompleteView';
+import { formatStart } from '../../../../../shared/testCompleteText';
 import { Section } from '../Section';
 import { StatusBar, StatusLegend } from './StatusBars';
 

@@ -2,7 +2,8 @@ import React from 'react';
 import { Search, X } from 'lucide-react';
 import { areaName } from '../../../../../shared/testCompleteAnalysis';
 import type { TestCompleteScenario } from '../../../../../shared/testCompleteTypes';
-import { failureReason, type FailureFilter } from '../../../utils/testCompleteView';
+import { failureReason } from '../../../../../shared/testCompleteText';
+import type { FailureFilter } from '../../../utils/testCompleteView';
 import { BUTTON_CLASS, LONG_TEXT_CLASS, Section, TABLE_CLASS, TD_CLASS, TH_CLASS } from '../Section';
 import { FieldChips } from './CausesPanel';
 

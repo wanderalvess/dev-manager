@@ -16,8 +16,8 @@ export const TestCompletePage: React.FC = () => {
       <Monitor className="w-5 h-5 text-muted-foreground shrink-0" />
       <p>Esta tela funciona só no aplicativo instalado: os logs ficam na sua máquina, e o Hub aberto no navegador não tem acesso a eles.</p>
     </div>
-  ) : logs.runs ? (
-    <ResultView runs={logs.runs} onBack={logs.closeResult} />
+  ) : logs.result ? (
+    <ResultView {...logs.result} onBack={logs.closeResult} />
   ) : (
     <PickView logs={logs} />
   );

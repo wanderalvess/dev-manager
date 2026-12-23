@@ -1,7 +1,8 @@
 import React from 'react';
 import { countByStatus } from '../../../../../shared/testCompleteAnalysis';
 import type { TestCompleteRun } from '../../../../../shared/testCompleteTypes';
-import { describeDelta, formatDuration, formatPercent, plural } from '../../../utils/testCompleteView';
+import { formatDuration, formatPercent, plural } from '../../../../../shared/testCompleteText';
+import { describeDelta } from '../../../utils/testCompleteView';
 
 const TONE = { good: 'text-success', bad: 'text-danger', neutral: 'text-muted-foreground' } as const;
 

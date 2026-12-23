@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TestCompleteLogCheck, TestCompleteRun } from '../../../../shared/testCompleteTypes';
 import { showToast } from '../../components/ToastHost';
 import { errorText } from '../../utils/issueRunView';
+import { folderOf, sortByLogStart } from '../../utils/testCompleteView';
 
 export interface LogRow {
   filePath: string;
@@ -12,12 +13,18 @@ export interface LogRow {
   progress: number;
 }
 
+export interface TestCompleteResult {
+  runs: TestCompleteRun[];
+  /** Pasta do log mais novo: é onde a exportação sugere salvar. */
+  logsFolder: string;
+}
+
 const nameOf = (filePath: string) => filePath.split(/[\\/]/).pop() ?? filePath;
 
 /** Logs escolhidos e a leitura deles, um por vez: dois logs grandes juntos disputariam o disco. */
 export function useTestCompleteLogs() {
   const [rows, setRows] = useState<LogRow[]>([]);
-  const [runs, setRuns] = useState<TestCompleteRun[] | null>(null);
+  const [result, setResult] = useState<TestCompleteResult | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const known = useRef(new Set<string>());
   const queue = useRef<Promise<void>>(Promise.resolve());
@@ -100,7 +107,9 @@ export function useTestCompleteLogs() {
       guarded(async () => {
         setAnalyzing(true);
         try {
-          setRuns(await window.electronAPI.testCompleteAnalyze(rows.filter((row) => row.check?.log).map((row) => row.filePath)));
+          const ready = sortByLogStart(rows.filter((row) => row.check?.log)).map((row) => row.filePath);
+          const runs = await window.electronAPI.testCompleteAnalyze(ready);
+          setResult({ runs, logsFolder: folderOf(ready[ready.length - 1]) });
         } finally {
           setAnalyzing(false);
         }
@@ -108,5 +117,5 @@ export function useTestCompleteLogs() {
     [guarded, rows]
   );
 
-  return { rows, runs, analyzing, chooseFiles, chooseFolder, drop, remove, analyze, closeResult: () => setRuns(null) };
+  return { rows, result, analyzing, chooseFiles, chooseFolder, drop, remove, analyze, closeResult: () => setResult(null) };
 }

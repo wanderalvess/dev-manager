@@ -1,4 +1,6 @@
-import { dialog, ipcMain } from 'electron';
+import { dialog, ipcMain, shell } from 'electron';
+import type { TestCompleteExportRequest } from '../../../shared/testCompleteExport';
+import { TestCompleteExportService } from '../../services/testcomplete/TestCompleteExportService';
 import { TestCompleteLogService } from '../../services/testcomplete/TestCompleteLogService';
 import { safeSend } from '../../utils/ipcSend';
 import type { IpcContext } from '../ipcContext';
@@ -9,6 +11,7 @@ const asPaths = (value: unknown): string[] =>
 /** Logs do TestComplete. Canais: testcomplete:* */
 export function registerTestCompleteHandlers({ mainWindow }: IpcContext): void {
   const service = new TestCompleteLogService();
+  const exporter = new TestCompleteExportService();
 
   ipcMain.handle('testcomplete:choose-files', async () => {
     const picked = await dialog.showOpenDialog(mainWindow, {
@@ -28,4 +31,18 @@ export function registerTestCompleteHandlers({ mainWindow }: IpcContext): void {
     service.inspect(String(filePath ?? ''), (progress) => safeSend(mainWindow, 'testcomplete:progress', progress))
   );
   ipcMain.handle('testcomplete:analyze', (_, filePaths: unknown) => service.analyze(asPaths(filePaths)));
+  ipcMain.handle('testcomplete:choose-export-folder', async () => {
+    const picked = await dialog.showOpenDialog(mainWindow, { title: 'Escolher onde salvar', properties: ['openDirectory', 'createDirectory'] });
+    return picked.canceled ? null : (picked.filePaths[0] ?? null);
+  });
+  ipcMain.handle('testcomplete:export', (_, request: TestCompleteExportRequest) => exporter.export(request));
+  ipcMain.handle('testcomplete:open-export', async (_, filePath: unknown) => {
+    if (typeof filePath !== 'string' || !exporter.wasSaved(filePath)) return false;
+    return (await shell.openPath(filePath)) === '';
+  });
+  ipcMain.handle('testcomplete:show-export', (_, filePath: unknown) => {
+    if (typeof filePath !== 'string' || !exporter.wasSaved(filePath)) return false;
+    shell.showItemInFolder(filePath);
+    return true;
+  });
 }

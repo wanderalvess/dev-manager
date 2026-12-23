@@ -1,7 +1,7 @@
 import React from 'react';
 import { countByStatus } from '../../../../../shared/testCompleteAnalysis';
 import type { TestCompleteRun } from '../../../../../shared/testCompleteTypes';
-import { formatDuration, formatPercent, formatStart } from '../../../utils/testCompleteView';
+import { formatDuration, formatPercent, formatStart } from '../../../../../shared/testCompleteText';
 import { Section, TABLE_CLASS, TD_CLASS, TH_CLASS } from '../Section';
 import { StatusBar, StatusLegend } from './StatusBars';
 

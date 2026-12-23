@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { DivergentField, FailureCauses } from '../../../../../shared/testCompleteAnalysis';
 import type { FailureFilter } from '../../../utils/testCompleteView';
-import { divergenceText, formatPercent, plural } from '../../../utils/testCompleteView';
+import { divergenceText, formatPercent, plural } from '../../../../../shared/testCompleteText';
 import { BUTTON_CLASS, LONG_TEXT_CLASS, Section, TABLE_CLASS, TD_CLASS, TH_CLASS } from '../Section';
 
 type Select = (filter: Omit<FailureFilter, 'text'>) => void;
