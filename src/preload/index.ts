@@ -96,8 +96,9 @@ import type {
   BatchRoutineDownloadResult,
   CcwCatalogResponse,
   KarafWtaStatusResult,
-  RoutineDependenciesResult,
-  RoutineDependenciesUpdateResult,
+  RoutineRequirementsResult,
+  WtaMigrationsSearchResult,
+  WtaMigrationsUpdateResult,
   PathStatusInfo,
   SelectFileOptions,
   SystemAppInfo,
@@ -519,10 +520,12 @@ const electronAPI = {
   launchRoutine: (fullPath: string, forceDirect?: boolean): Promise<RoutineLaunchResult> =>
     ipcRenderer.invoke('routines:launch', fullPath, forceDirect),
   checkRoutineKarafStatus: (): Promise<KarafWtaStatusResult> => ipcRenderer.invoke('routines:check-karaf-status'),
-  getRoutineDependencies: (routine: string): Promise<RoutineDependenciesResult> =>
-    ipcRenderer.invoke('routines:get-dependencies', routine),
-  updateRoutineDependencies: (routine: string): Promise<RoutineDependenciesUpdateResult> =>
-    ipcRenderer.invoke('routines:update-dependencies', routine),
+  getRoutineRequirements: (fullPath: string): Promise<RoutineRequirementsResult> =>
+    ipcRenderer.invoke('routines:requirements', fullPath),
+  searchWtaMigrations: (query: string, page?: number): Promise<WtaMigrationsSearchResult> =>
+    ipcRenderer.invoke('routines:migrations-search', query, page),
+  updateWtaMigrations: (nomes: string[]): Promise<WtaMigrationsUpdateResult> =>
+    ipcRenderer.invoke('routines:migrations-update', nomes),
   launchMappedProgram: (id: string): Promise<boolean> => ipcRenderer.invoke('routines:launch-mapped', id),
   toggleFavoriteRoutine: (id: string): Promise<AppSettings> => ipcRenderer.invoke('routines:toggle-favorite', id),
   downloadCcwRoutine: (req: RoutineDownloadRequest): Promise<RoutineDownloadResult> =>

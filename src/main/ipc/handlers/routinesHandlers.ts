@@ -25,12 +25,16 @@ export function registerRoutinesHandlers(ctx: IpcContext): void {
     return routinesService.checkKarafWtaStatus();
   });
 
-  ipcMain.handle('routines:get-dependencies', async (_, routine: string) => {
-    return routinesService.getRoutineDependencies(routine);
+  ipcMain.handle('routines:requirements', async (_, fullPath: string) => {
+    return routinesService.getRoutineRequirements(fullPath);
   });
 
-  ipcMain.handle('routines:update-dependencies', async (_, routine: string) => {
-    return routinesService.updateRoutineDependencies(routine);
+  ipcMain.handle('routines:migrations-search', async (_, query: string, page?: number) => {
+    return routinesService.searchWtaMigrations(String(query ?? ''), page);
+  });
+
+  ipcMain.handle('routines:migrations-update', async (_, nomes: string[]) => {
+    return routinesService.updateWtaMigrations(nomes);
   });
 
   ipcMain.handle('routines:launch-mapped', async (_, id: string) => {

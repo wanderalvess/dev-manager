@@ -499,7 +499,7 @@ export interface KarafWtaStatusResult {
   message: string;
 }
 
-/** Objeto de banco (migration) do WTA: pacote, permissão etc. exigido por uma rotina. */
+/** Objeto de banco (migration) do WTA: tabela, pacote, permissão etc. que as rotinas exigem. */
 export interface WtaMigration {
   nome: string;
   descricao: string;
@@ -513,22 +513,48 @@ export interface WtaMigration {
   updatable: boolean;
 }
 
-export interface RoutineDependenciesResult {
+/** Uma página dos objetos de banco do WTA. */
+export interface WtaMigrationsSearchResult {
   success: boolean;
-  routine: string;
-  /** Dependências conhecidas da rotina, já com a situação no banco */
   items: WtaMigration[];
-  /** Nomes que o WTA não devolveu na busca */
-  notFound: string[];
+  page: number;
+  hasMore: boolean;
   message?: string;
 }
 
-export interface RoutineDependenciesUpdateResult {
+export interface WtaMigrationsUpdateResult {
   success: boolean;
-  routine: string;
   updated: string[];
   failed: { nome: string; error: string }[];
+  /** Situação dos objetos relida depois da atualização */
+  items: WtaMigration[];
   message: string;
+}
+
+/** Um item do `.DEP`: o que a rotina exige do banco para abrir. */
+export interface RoutineRequirement {
+  /** Objeto do WTA (`PCMOV`) ou rotina antiga (`PCINFTAB.PC`) */
+  alvo: string;
+  /** Opção da rotina antiga; 0 nos objetos do WTA */
+  opcao: string;
+  /** Versão mínima */
+  versao: string;
+  descricao: string;
+}
+
+export interface RoutineRequirementsResult {
+  /**
+   * `checked`: comparado com o banco; `none`: a rotina não exige nada; `missing`: o WinThor ainda não descompactou esta
+   * versão, então a lista não está disponível; `error`: não deu para consultar.
+   */
+  status: 'checked' | 'none' | 'missing' | 'error';
+  /** Objetos do WTA abaixo da versão mínima; sem `migration` quando o WTA não conhece o objeto */
+  pending: { requirement: RoutineRequirement; migration?: WtaMigration }[];
+  /** Quantos objetos do WTA já atendem */
+  okCount: number;
+  /** Opções de rotinas antigas, que o WTA não informa */
+  legacy: RoutineRequirement[];
+  message?: string;
 }
 
 export interface PathStatusInfo {

@@ -1,12 +1,22 @@
 import type { WtaMigration } from './types';
 
-/**
- * Objetos de banco que impedem a rotina de abrir (aviso "É necessário atualizar as rotinas abaixo", PCINF000).
- * Cada nome é buscado exato em `migrations/search`.
- */
-export const ROUTINE_DEPENDENCIES: Record<string, string[]> = {
-  '814': ['LOGISTICA', 'PERMISSAO_ACESSO.930']
-};
+/** Tamanho de página de `migrations/search`, o mesmo que a rotina 814 usa. */
+export const MIGRATIONS_PAGE_SIZE = 25;
+const MAX_QUERY_TERMS = 30;
+const MAX_NAME_LENGTH = 128;
+
+/** Nome plausível de objeto do WTA (vem da tela/REST e vai para a URL e a comparação exata). */
+export function isValidMigrationName(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= MAX_NAME_LENGTH && /^\S+$/.test(value);
+}
+
+/** Separa a busca em nomes: "PCMOV, PCNFENT" ou um por linha, como no aviso do PCINF000. */
+export function parseMigrationQuery(query: string): string[] {
+  const terms = String(query ?? '')
+    .split(/[\s,;]+/)
+    .filter(isValidMigrationName);
+  return [...new Set(terms)].slice(0, MAX_QUERY_TERMS);
+}
 
 /** Compara versões "02.01.01.000" / "2.1.01.000" campo a campo. */
 export function compareWtaVersions(a: string, b: string): number {
@@ -21,7 +31,12 @@ export function compareWtaVersions(a: string, b: string): number {
 
 /** Falta instalar ou está abaixo da versão disponível. */
 export function isMigrationPending(m: WtaMigration): boolean {
-  return compareWtaVersions(m.versaoAtual, m.versao) < 0;
+  return compareWtaVersions(m.versaoAtual ?? '', m.versao ?? '') < 0;
+}
+
+/** Nunca instalado no banco (versão 00.00.00.000). */
+export function isMigrationMissing(m: WtaMigration): boolean {
+  return compareWtaVersions(m.versaoAtual ?? '', '0') === 0;
 }
 
 /** O que a UI manda de volta ao WTA: sem campos de estado da tela (`$selected`). */

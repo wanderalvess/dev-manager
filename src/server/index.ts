@@ -673,12 +673,16 @@ app.get('/api/routines/karaf-status', async (_req, res) => {
   res.json(await routinesService.checkKarafWtaStatus());
 });
 
-app.get('/api/routines/:routine/dependencies', async (req, res) => {
-  res.json(await routinesService.getRoutineDependencies(req.params.routine));
+app.post('/api/routines/requirements', async (req, res) => {
+  res.json(await routinesService.getRoutineRequirements(req.body?.fullPath));
 });
 
-app.post('/api/routines/:routine/dependencies/update', async (req, res) => {
-  res.json(await routinesService.updateRoutineDependencies(req.params.routine));
+app.get('/api/routines/migrations', async (req, res) => {
+  res.json(await routinesService.searchWtaMigrations(String(req.query.nome ?? ''), Number(req.query.page) || 0));
+});
+
+app.post('/api/routines/migrations/update', async (req, res) => {
+  res.json(await routinesService.updateWtaMigrations(req.body?.nomes));
 });
 
 app.post('/api/routines/launch', async (req, res) => {
