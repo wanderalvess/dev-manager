@@ -2,6 +2,7 @@ import { execFile } from 'child_process';
 import util from 'util';
 import path from 'path';
 import fs from 'fs';
+import { fileURLToPath } from 'url';
 
 export const execFileAsync = util.promisify(execFile);
 
@@ -177,6 +178,23 @@ export function isSafePath(targetPath: string, allowedBaseDir?: string): boolean
       return targetCheck === baseCheck || targetCheck.startsWith(baseCheck + path.sep);
     }
     return fs.existsSync(normalizedTarget);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Indica se uma URL `file://` aponta exatamente para `filePath`. Usada para a janela do app só navegar para o
+ * próprio `index.html`: um `.html` qualquer do disco (arrastado para a janela, por exemplo) carregaria com a
+ * ponte do preload e poderia chamar tudo o que a interface chama.
+ */
+export function isSameLocalFile(url: string, filePath: string): boolean {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'file:' || !filePath) return false;
+    const target = path.normalize(fileURLToPath(parsed));
+    const expected = path.normalize(path.resolve(filePath));
+    return process.platform === 'win32' ? target.toLowerCase() === expected.toLowerCase() : target === expected;
   } catch {
     return false;
   }

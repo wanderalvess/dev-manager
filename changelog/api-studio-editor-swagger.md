@@ -1,0 +1,2 @@
+### Adicionado
+- **API Studio → Editor Swagger**: um editor no estilo do editor.swagger.io dentro do Hub. Cole um Swagger 2.0 ou OpenAPI 3 (JSON ou YAML), abra um arquivo ou importe por URL, e a documentação aparece ao lado, com os erros apontados na linha. **Executar** chama a API pelo próprio Hub (sem bloqueio de CORS), usando as variáveis e o token do ambiente, e **Copiar cURL** leva a mesma chamada para o terminal.
