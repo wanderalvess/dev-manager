@@ -379,8 +379,8 @@ A tela chama-se **Ambiente WinThor** e o assistente, **Assistente do ambiente**.
 (Windows)**, com Oracle, WTA (serviço `WinThor`) e WSH (serviço `winthor-integracao-core`) lidos dos serviços do
 Windows; o `WinthorASD` é outro componente, não o WTA. Decisões, o que foi testado e o que nunca rodou (instalação sem
 telas do WTA e do WSH) estão em [docs/decisions/0006](docs/decisions/0006-ambiente-winthor-local-no-windows.md).
-Comando PowerShell que busca serviço por nome literal termina com `; exit 0` (nome ausente faz o `-Command` sair com
-código 1).
+Comando PowerShell que busca serviço por nome literal vai em `try { ...; exit 0 } catch { ...; exit 1 }`: nome ausente faria
+o `-Command` sair com código 1, e o `catch` mantém o erro numa falha de verdade.
 
 Na instalação sem telas do WTA o instalador deixa o texto `$serverhost` em `IPMOBILE` e `URL_MENSAGEIRO` de
 `PCPARAMFILIAL`; o WTA confere esse IP ao subir e se desliga. O Hub troca por `localhost` logo depois do instalador,

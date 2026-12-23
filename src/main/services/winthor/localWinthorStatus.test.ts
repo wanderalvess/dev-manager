@@ -4,7 +4,10 @@ const execFileMock = vi.hoisted(() => vi.fn());
 
 vi.mock('child_process', () => ({ execFile: execFileMock }));
 
-import { getLocalWinthorStatus } from './localWinthorStatus';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { getLocalWinthorStatus, readWtaDbFile } from './localWinthorStatus';
 
 type ExecCallback = (err: Error | null, result?: { stdout: string; stderr: string }) => void;
 
@@ -21,6 +24,23 @@ function fakePowerShell(stdout: string): { commands: string[] } {
 /** Sem pasta do Karaf configurada: a leitura cai na pasta padrão do instalador, que pode nem existir. */
 const noSettings = {} as Parameters<typeof getLocalWinthorStatus>[0];
 
+describe('readWtaDbFile', () => {
+  it('lê o banco do etc do WTA e devolve undefined sem o arquivo', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wta-core-'));
+    try {
+      expect(readWtaDbFile(root)).toBeUndefined();
+      fs.mkdirSync(path.join(root, 'etc'));
+      fs.writeFileSync(
+        path.join(root, 'etc', 'br.com.pcsist.winthor.core.data.json'),
+        JSON.stringify([{ vendor: 'oracle', hostname: 'h', port: 1538, dbusername: 'U', dbpassword: 'cifrada', schema: 'S' }])
+      );
+      expect(readWtaDbFile(root)).toEqual({ host: 'h', port: 1538, service: 'S', user: 'U' });
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('getLocalWinthorStatus (Windows)', () => {
   afterEach(() => execFileMock.mockReset());
 
@@ -31,7 +51,7 @@ describe('getLocalWinthorStatus (Windows)', () => {
       const res = await getLocalWinthorStatus(noSettings);
       expect(res.success).toBe(true);
       expect(commands).toHaveLength(1);
-      expect(commands[0]).toMatch(/Get-Service -Name .*ConvertTo-Json -Compress; exit 0$/);
+      expect(commands[0]).toMatch(/Get-Service -Name .*ConvertTo-Json -Compress; exit 0 \} catch \{.*exit 1 \}$/);
     }
   );
 

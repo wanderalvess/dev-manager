@@ -104,10 +104,6 @@ export function pickLocalWinthorServices(services: LocalServiceInfo[]): { oracle
 
 export type LocalWinthorStatusResponse = { success: true; status: LocalWinthorStatus } | { success: false; error: string };
 
-/**
- * db.datasource.url do dbConfig.properties do WSH, só o endereço: o que vier entre "thin:" e "@" (usuário/senha, que
- * a URL do Oracle aceita ali) é descartado.
- */
 /** Host e porta de uma URL JDBC do Oracle (`@//h:p/servico`, `@h:p/servico` ou `@h:p:sid`); porta ausente vale 1521. */
 export function jdbcOracleEndpoint(url: string | undefined): { host: string; port: number } | undefined {
   const m = /@\/{0,2}([^\s:/,()=@]+)(?::(\d{1,5}))?/.exec(url ?? '');
@@ -116,9 +112,15 @@ export function jdbcOracleEndpoint(url: string | undefined): { host: string; por
   return port >= 1 && port <= 65535 ? { host: m[1], port } : undefined;
 }
 
+/**
+ * db.datasource.url do dbConfig.properties do WSH, só o endereço: o que vier entre "thin:" e "@" (usuário/senha, que
+ * a URL do Oracle aceita ali) é descartado.
+ * O WSH regrava o arquivo no formato do Java, com `\:` no lugar de `:`: sem desfazer isso a senha não era descartada e a
+ * porta não era lida.
+ */
 export function wshDbUrlFromProperties(text: string): string | undefined {
   const line = text.split(/\r?\n/).find((l) => /^\s*db\.datasource\.url\s*[=:]/.test(l));
   const value = line?.replace(/^\s*db\.datasource\.url\s*[=:]\s*/, '').trim();
   if (!value) return undefined;
-  return value.replace(/(jdbc:oracle:thin:)[^@]*@/i, '$1@');
+  return value.replace(/\\(.)/g, '$1').replace(/(jdbc:oracle:thin:)[^@]*@/i, '$1@');
 }
