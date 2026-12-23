@@ -17,7 +17,7 @@ const cardClass = (selected: boolean) =>
 
 /** Seletor de tipo de alvo com acabamento tátil. */
 export const CcwBatchTargetSelector: React.FC<CcwBatchTargetSelectorProps> = ({ value, onChange }) => (
-  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+  <div className="grid grid-cols-1 @lg:grid-cols-3 gap-2.5">
     <button type="button" onClick={() => onChange('favorites')} className={cardClass(value === 'favorites')}>
       <div className="flex items-center justify-between">
         <div className="p-1 rounded-md bg-warning/10 text-warning">

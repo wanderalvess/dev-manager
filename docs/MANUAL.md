@@ -183,6 +183,8 @@ Pelo Hub: o **Assistente do ambiente** local confere se o certificado está no J
 
 ### Serviços pela rotina 801 do WTA [WSH]
 
+**[Hub]** Dá para fazer o mesmo no Hub, em *Rotinas → Serviços (801)*: ele mostra as dependências antes de instalar e confere a versão depois.
+
 1. WTA, rotina **801 – Atualização de Serviços Web**, botão *Instalações*.
 2. Instale `winthor-integracao-2650` na última versão de produção. Ele pede `winthor-integracao-config` como dependência. Isso cria no banco as tabelas, sequences e triggers do WSH.
 3. Para a rotina 2660, instale também `winthor-integracao-2660` (pede `winthor-integracao-config` e `winthor-integracao-ferramenta`).

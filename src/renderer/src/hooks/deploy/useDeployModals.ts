@@ -6,7 +6,6 @@ export function useDeployModals() {
   const [editingProfile, setEditingProfile] = useState<DeployProfile | null>(null);
   const [isBundlesModalOpen, setIsBundlesModalOpen] = useState<boolean>(false);
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState<boolean>(false);
-  const [isRoutine801ModalOpen, setIsRoutine801ModalOpen] = useState<boolean>(false);
   const [isQueueModalOpen, setIsQueueModalOpen] = useState<boolean>(false);
   const [isChainModalOpen, setIsChainModalOpen] = useState<boolean>(false);
   const [historyList, setHistoryList] = useState<DeployProfileHistoryEntry[]>([]);
@@ -45,8 +44,6 @@ export function useDeployModals() {
     setIsBundlesModalOpen,
     isHistoryModalOpen,
     setIsHistoryModalOpen,
-    isRoutine801ModalOpen,
-    setIsRoutine801ModalOpen,
     isQueueModalOpen,
     setIsQueueModalOpen,
     isChainModalOpen,

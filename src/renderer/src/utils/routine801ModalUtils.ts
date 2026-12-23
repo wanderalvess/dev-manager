@@ -54,8 +54,13 @@ export const resolveEffectiveFeature = (
   return { ...feature, versao: (customVersion && customVersion.trim()) || feature.versao };
 };
 
+/** Sem o prefixo que o Electron põe no erro do processo principal. */
 const rejectionDetail = (r: PromiseSettledResult<unknown>): string | false =>
-  r.status === 'rejected' && ((r.reason as { message?: string } | undefined)?.message || String(r.reason));
+  r.status === 'rejected' &&
+  ((r.reason as { message?: string } | undefined)?.message || String(r.reason)).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+
+/** Ninguém escutando no endereço: o Node devolve AggregateError quando tenta IPv4 e IPv6. */
+const isServerDown = (detail: string): boolean => /^AggregateError|ECONNREFUSED|fetch failed/i.test(detail);
 
 export const getCatalogFailureDetail = (
   updates: PromiseSettledResult<unknown>,
@@ -63,4 +68,6 @@ export const getCatalogFailureDetail = (
 ): string => rejectionDetail(installs) || rejectionDetail(updates) || 'Não foi possível estabelecer conexão.';
 
 export const buildCatalogFailureMessage = (targetUrl: string, detail: string): string =>
-  `Falha na comunicação com a Rotina 801 em ${targetUrl}: ${detail}. Verifique se o Karaf/WTA está em execução e se a porta está acessível.`;
+  isServerDown(detail)
+    ? `O WTA não respondeu em ${targetUrl}. Inicie o WTA (no Ambiente Dev) ou confira o endereço, e clique em Reconsultar.`
+    : `Falha na comunicação com a Rotina 801 em ${targetUrl}: ${detail}. Verifique se o Karaf/WTA está em execução e se a porta está acessível.`;

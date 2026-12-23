@@ -1,4 +1,4 @@
-import React, { type ReactNode } from 'react';
+import React, { useId, type ReactNode } from 'react';
 import { Cloud, Loader2, Search, ShieldCheck, FolderOpen, Check } from 'lucide-react';
 import type { AzureRoutineBuildsResult, AzureRoutineRelease } from '../../../../shared/types';
 import type { AzureBranchFilterKey, AzureBranchKind } from '../../../../shared/azureBranchFilter';
@@ -56,13 +56,15 @@ export const CcwAzureTab: React.FC<CcwAzureTabProps> = ({
   onSearch,
   onSubmit
 }) => {
+  // O detalhe da rotina e a janela podem estar abertos juntos: o id fixo ligaria o rótulo ao campo do outro
+  const uid = useId();
   const builds = branchView.builds;
   const releases = branchView.releases;
   const canInstall = Boolean(routineInput.trim() && version.trim()) && !isInstalling;
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <div className="grid grid-cols-1 lg:grid-cols-[5fr_6fr] gap-4 lg:gap-5 items-start">
+      <div className="grid grid-cols-1 @4xl:grid-cols-[5fr_6fr] gap-4 @4xl:gap-5 items-start">
         {/* Coluna do pedido: o que baixar */}
         <div className="space-y-4 min-w-0">
           <p className="text-2xs text-muted-foreground leading-relaxed">
@@ -73,14 +75,14 @@ export const CcwAzureTab: React.FC<CcwAzureTabProps> = ({
 
           {issueSearch}
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="sm:col-span-2 space-y-1.5">
-              <label htmlFor="azure-routine-input" className="text-xs font-bold text-foreground">
+          <div className="grid grid-cols-1 @lg:grid-cols-3 gap-3">
+            <div className="@lg:col-span-2 space-y-1.5">
+              <label htmlFor={`${uid}-azure-routine-input`} className="text-xs font-bold text-foreground">
                 Código da Rotina <span className="text-primary">*</span>
               </label>
               <div className="flex gap-2">
                 <input
-                  id="azure-routine-input"
+                  id={`${uid}-azure-routine-input`}
                   type="text"
                   required
                   placeholder="Ex: 132, PCSIS132 ou 2030 (PDV)"
@@ -107,11 +109,11 @@ export const CcwAzureTab: React.FC<CcwAzureTabProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="azure-version-input" className="text-xs font-bold text-foreground">
+              <label htmlFor={`${uid}-azure-version-input`} className="text-xs font-bold text-foreground">
                 Versão liberada <span className="text-primary">*</span>
               </label>
               <input
-                id="azure-version-input"
+                id={`${uid}-azure-version-input`}
                 type="text"
                 required
                 placeholder="Ex: 30.1.2.45"
@@ -137,7 +139,7 @@ export const CcwAzureTab: React.FC<CcwAzureTabProps> = ({
         {/* Coluna das versões encontradas */}
         <div className="space-y-4 min-w-0">
           {!buildsResult?.success && (
-            <div className="rounded-xl border border-dashed border-border min-h-40 lg:min-h-[22rem] flex flex-col items-center justify-center gap-2 p-6 text-center">
+            <div className="rounded-xl border border-dashed border-border min-h-40 @4xl:min-h-[22rem] flex flex-col items-center justify-center gap-2 p-6 text-center">
               {isLoadingBuilds ? (
                 <Loader2 className="w-6 h-6 animate-spin text-primary" />
               ) : (
@@ -165,7 +167,7 @@ export const CcwAzureTab: React.FC<CcwAzureTabProps> = ({
               <span className="text-xs font-bold text-foreground">
                 Releases liberadas de {buildsResult.releaseDefinitionName} ({releases.length})
               </span>
-              <ul className="max-h-56 lg:max-h-[24vh] overflow-y-auto rounded-xl border border-border divide-y divide-border/60">
+              <ul className="max-h-56 @4xl:max-h-[24vh] overflow-y-auto rounded-xl border border-border divide-y divide-border/60">
                 {releases.map((r) => {
                   const selected = r.version === version.trim();
                   return (
@@ -224,7 +226,7 @@ export const CcwAzureTab: React.FC<CcwAzureTabProps> = ({
                     : buildsResult.message || 'Nenhuma build concluída com sucesso.'}
                 </p>
               ) : (
-                <ul className="max-h-48 lg:max-h-[34vh] overflow-y-auto rounded-xl border border-border divide-y divide-border/60">
+                <ul className="max-h-48 @4xl:max-h-[34vh] overflow-y-auto rounded-xl border border-border divide-y divide-border/60">
                   {builds.map((b) => {
                     const selected = b.version === version.trim();
                     return (
@@ -257,12 +259,12 @@ export const CcwAzureTab: React.FC<CcwAzureTabProps> = ({
         <div className="flex items-center gap-2">
           <input
             type="checkbox"
-            id="azureBackupExistingCheck"
+            id={`${uid}-azureBackupExistingCheck`}
             checked={backupExisting}
             onChange={(e) => onBackupExistingChange(e.target.checked)}
             className="rounded border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer"
           />
-          <label htmlFor="azureBackupExistingCheck" className="text-xs text-foreground flex items-center gap-1.5 cursor-pointer">
+          <label htmlFor={`${uid}-azureBackupExistingCheck`} className="text-xs text-foreground flex items-center gap-1.5 cursor-pointer">
             <ShieldCheck className="w-4 h-4 text-success" />
             <span>Criar backup automático (.bak) do que for substituído</span>
           </label>

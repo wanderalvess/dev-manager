@@ -151,7 +151,6 @@ export const LocalWinthorAssistantModal: React.FC<LocalWinthorAssistantModalProp
       </div>
       {search801 !== null && (
         <Routine801CatalogModal
-          isOpen
           target={{ serverUrl: wtaUrl, search: search801 }}
           onClose={() => {
             setSearch801(null);

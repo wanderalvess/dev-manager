@@ -5,7 +5,6 @@ import { KarafBundleInfo, BundleSnapshot } from '../../../../shared/types';
 export function useKarafBundleSubmodals() {
   const [uninstallTarget, setUninstallTarget] = useState<KarafBundleInfo | null>(null);
   const [isFeaturesModalOpen, setIsFeaturesModalOpen] = useState(false);
-  const [isRoutine801ModalOpen, setIsRoutine801ModalOpen] = useState(false);
   const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
   const [updatingTargetBundle, setUpdatingTargetBundle] = useState<KarafBundleInfo | null>(null);
   const [initialInstallCoords, setInitialInstallCoords] = useState('');
@@ -43,8 +42,6 @@ export function useKarafBundleSubmodals() {
     setUninstallTarget,
     isFeaturesModalOpen,
     setIsFeaturesModalOpen,
-    isRoutine801ModalOpen,
-    setIsRoutine801ModalOpen,
     isInstallModalOpen,
     setIsInstallModalOpen,
     updatingTargetBundle,

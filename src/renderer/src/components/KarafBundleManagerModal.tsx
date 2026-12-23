@@ -20,6 +20,7 @@ import { KarafBundleScopeBar } from './karaf/KarafBundleScopeBar';
 import { KarafBundleTable } from './karaf/KarafBundleTable';
 import { KarafBundleErrorBanner } from './karaf/KarafBundleErrorBanner';
 import { KarafBundleSubmodals } from './karaf/KarafBundleSubmodals';
+import { requestRoutinesArea } from '../utils/routinesDeepLink';
 import { Modal } from './ui/Modal';
 
 interface KarafBundleManagerModalProps {
@@ -64,7 +65,6 @@ export const KarafBundleManagerModal: React.FC<KarafBundleManagerModalProps> = (
     submodals.detailsTarget ||
     submodals.isInstallModalOpen ||
     submodals.isFeaturesModalOpen ||
-    submodals.isRoutine801ModalOpen ||
     submodals.isSnapshotModalOpen ||
     submodals.isDeployHistoryModalOpen ||
     submodals.isLogModalOpen ||
@@ -117,7 +117,10 @@ export const KarafBundleManagerModal: React.FC<KarafBundleManagerModalProps> = (
         onOpenSnapshots={() => submodals.setIsSnapshotModalOpen(true)}
         onOpenFeatures={() => submodals.setIsFeaturesModalOpen(true)}
         onOpenDeployHistory={() => submodals.setIsDeployHistoryModalOpen(true)}
-        onOpenCatalog801={() => submodals.setIsRoutine801ModalOpen(true)}
+        onOpenCatalog801={() => {
+          onClose();
+          requestRoutinesArea('services');
+        }}
         onOpenInstall={() => submodals.handleOpenInstall()}
         onRefresh={() => fetchBundles()}
         onClose={onClose}

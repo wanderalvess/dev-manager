@@ -76,4 +76,14 @@ describe('routine801ModalUtils', () => {
     expect(getCatalogFailureDetail(ok, ok)).toBe('Não foi possível estabelecer conexão.');
     expect(buildCatalogFailureMessage('http://h', 'd')).toContain('em http://h: d.');
   });
+
+  it('com o WTA parado, diz o que fazer em vez do erro cru do Electron', () => {
+    const down: PromiseSettledResult<unknown> = {
+      status: 'rejected',
+      reason: new Error("Error invoking remote method 'routine801:get-installations': AggregateError")
+    };
+    const message = buildCatalogFailureMessage('http://h', getCatalogFailureDetail(down, down));
+    expect(message).toContain('O WTA não respondeu em http://h');
+    expect(message).not.toMatch(/AggregateError|remote method/);
+  });
 });

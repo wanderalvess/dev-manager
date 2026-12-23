@@ -71,8 +71,8 @@ export const HELP_OVERVIEW_STEPS: HelpOverviewStep[] = [
     badge: 'Rotinas',
     title: 'Catálogo de Rotinas',
     description:
-      'Localização instantânea de executáveis Delphi (.exe e .pc), download direto e atualização pela Central de Controle WinThor (CCW) com backup .bak automático.',
-    chips: () => ['Delphi .exe', 'CCW Download', 'Backup .bak'],
+      'Localização instantânea de executáveis Delphi (.exe e .pc), atualização pela CCW ou Azure com backup .bak, objetos de banco da 814 e serviços da 801 na mesma tela.',
+    chips: () => ['Rotinas', 'Banco (814)', 'Serviços (801)'],
     linkLabel: 'Ir para Rotinas',
     cardClass: 'border-primary/20 hover:border-primary/60',
     numberClass: 'bg-primary/10 text-primary border border-primary/25',

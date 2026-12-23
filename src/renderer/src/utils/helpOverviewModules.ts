@@ -114,7 +114,7 @@ export const HELP_OVERVIEW_MODULES: HelpOverviewModule[] = [
     navTarget: 'routines',
     icon: Grid,
     title: 'Catálogo de Rotinas',
-    description: 'Executáveis WinThor (.exe/.pc), download CCW e rollback .bak.',
+    description: 'Rotinas da pasta (CCW, Azure, .bak), objetos de banco (814) e serviços (801).',
     shortcut: 'Alt+6',
     hoverBorderClass: 'hover:border-primary/50',
     iconClass: 'text-primary',

@@ -9,7 +9,7 @@ import { KarafToolCards, type KarafTool } from '../components/karaf/page/KarafTo
 import { KarafBundleManagerModal } from '../components/KarafBundleManagerModal';
 import { KarafFeaturesModal } from '../components/karaf/modals/KarafFeaturesModal';
 import { KarafJvmMemoryModal } from '../components/KarafJvmMemoryModal';
-import { Routine801CatalogModal } from '../components/Routine801CatalogModal';
+import { requestRoutinesArea } from '../utils/routinesDeepLink';
 import { useKarafStatus } from '../hooks/deploy/useKarafStatus';
 import { useKarafDiagnostics } from '../hooks/deploy/useKarafDiagnostics';
 import { useKarafConsole } from '../hooks/karafConsole/KarafConsoleContext';
@@ -24,7 +24,7 @@ const STATUS_STYLE: Record<'online' | 'offline' | 'checking', { label: string; c
   checking: { label: 'Verificando…', className: 'bg-muted text-muted-foreground' }
 };
 
-/** Gestão e diagnóstico do Apache Karaf: bundles, features, catálogo 801, memória da JVM e diagnósticos rápidos. */
+/** Gestão e diagnóstico do Apache Karaf: bundles, features, memória da JVM e diagnósticos rápidos. */
 export const KarafPage: React.FC<KarafPageProps> = ({ projects }) => {
   const tour = usePageTour(KARAF_TOUR_STORAGE_KEY);
   const karaf = useKarafStatus();
@@ -48,7 +48,7 @@ export const KarafPage: React.FC<KarafPageProps> = ({ projects }) => {
               </span>
             </h1>
             <p className="sr-only">
-              Bundles, features, catálogo 801, memória da JVM e diagnósticos do servidor OSGi.
+              Bundles, features, memória da JVM e diagnósticos do servidor OSGi.
             </p>
           </div>
         </div>
@@ -95,7 +95,7 @@ export const KarafPage: React.FC<KarafPageProps> = ({ projects }) => {
         </div>
       </div>
 
-      <KarafToolCards onOpen={setOpenTool} />
+      <KarafToolCards onOpen={(tool) => (tool === 'catalog801' ? requestRoutinesArea('services') : setOpenTool(tool))} />
 
       <KarafDiagnosticsPanel
         isDeploying={false}
@@ -105,7 +105,6 @@ export const KarafPage: React.FC<KarafPageProps> = ({ projects }) => {
 
       <KarafBundleManagerModal isOpen={openTool === 'bundles'} onClose={closeTool} projects={projects} />
       <KarafFeaturesModal isOpen={openTool === 'features'} onClose={closeTool} />
-      <Routine801CatalogModal isOpen={openTool === 'catalog801'} onClose={closeTool} />
       <KarafJvmMemoryModal isOpen={openTool === 'jvm'} onClose={closeTool} />
 
       <OnboardingTour

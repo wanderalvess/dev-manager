@@ -18,6 +18,7 @@ import type { AutoUpdateService } from '../services/AutoUpdateService';
 import type { LlmService } from '../services/LlmService';
 import type { AiUsageService } from '../services/AiUsageService';
 import type { Routine801Service } from '../services/Routine801Service';
+import type { Routine801PlanService } from '../services/routine801/Routine801PlanService';
 import type { ApmService } from '../services/ApmService';
 import type { OracleTracerCaptureService } from '../services/OracleTracerCaptureService';
 import type { QaRegressionService } from '../services/QaRegressionService';
@@ -60,6 +61,7 @@ export interface IpcContext {
   autoUpdateService?: AutoUpdateService;
   llmService: LlmService;
   routine801Service: Routine801Service;
+  routine801PlanService: Routine801PlanService;
   apmService: ApmService;
   oracleTracerCaptureService: OracleTracerCaptureService;
   qaRegressionService: QaRegressionService;

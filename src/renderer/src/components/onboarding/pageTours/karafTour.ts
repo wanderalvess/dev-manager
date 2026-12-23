@@ -6,7 +6,7 @@ export const KARAF_TOUR_STEPS: TourStep[] = [
   {
     target: 'karaf-tools',
     title: 'Ferramentas do Karaf',
-    desc: 'Cada cartão abre um painel: Bundles OSGi, Features e repositórios, Catálogo 801 e Memória da JVM.'
+    desc: 'Bundles OSGi, Features e repositórios e Memória da JVM abrem um painel. Serviços (801) leva para a tela Rotinas.'
   },
   {
     target: 'console-dock',

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useId, useEffect, useState } from 'react';
 import { Loader2, Search, ListTree } from 'lucide-react';
 import type { JiraIssueVersionsResult, JiraVersionMention } from '../../../../shared/types';
 import { formatAzureBuildDate } from '../../utils/ccwModalUtils';
@@ -37,6 +37,8 @@ export const JiraIssueSearch: React.FC<JiraIssueSearchProps> = ({
   onPickVersion,
   selectedVersion
 }) => {
+  // O detalhe da rotina e a janela podem estar abertos juntos: o id fixo ligaria o rótulo ao campo do outro
+  const uid = useId();
   // Filtro por branch: escolher uma já seleciona a última build dela, pronta para baixar
   const [branch, setBranch] = useState<'all' | NonNullable<JiraVersionMention['branch']>>('all');
   const [showOthers, setShowOthers] = useState(false);
@@ -59,12 +61,12 @@ export const JiraIssueSearch: React.FC<JiraIssueSearchProps> = ({
 
   return (
   <div className="space-y-2 rounded-xl border border-border p-3">
-    <label htmlFor="jira-issue-input" className="text-xs font-bold text-foreground flex items-center gap-1.5">
+    <label htmlFor={`${uid}-jira-issue-input`} className="text-xs font-bold text-foreground flex items-center gap-1.5">
       <ListTree className="w-4 h-4 text-info" /> Buscar pela issue pai (Jira)
     </label>
     <div className="flex gap-2">
       <input
-        id="jira-issue-input"
+        id={`${uid}-jira-issue-input`}
         type="text"
         placeholder="Ex: WIN-1234 ou o link da issue no Jira"
         value={issueInput}

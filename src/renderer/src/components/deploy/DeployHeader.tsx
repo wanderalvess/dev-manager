@@ -127,7 +127,7 @@ export const DeployHeader: React.FC<DeployHeaderProps> = ({
             type="button"
             onClick={onOpenKaraf}
             className={`${toolbarBtn} border-border`}
-            title="Bundles, features, catálogo 801, memória da JVM e diagnósticos do Karaf"
+            title="Bundles, features, memória da JVM e diagnósticos do Karaf"
           >
             <Cpu className="w-4 h-4 text-muted-foreground" />
             <span>Karaf</span>

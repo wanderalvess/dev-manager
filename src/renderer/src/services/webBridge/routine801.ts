@@ -3,6 +3,7 @@ import type {
   Routine801InstallRequest,
   Routine801InstallResult
 } from '../../../../shared/types';
+import type { Routine801InstalledResult, Routine801PlanRequest, Routine801PlanResult, Routine801VerifyRequest, Routine801VerifyResult } from '../../../../shared/routine801Plan';
 import type { ElectronAPI } from '../../../../preload/index';
 import type { BridgeDeps } from './core';
 
@@ -24,6 +25,15 @@ export function createRoutine801Api({ apiFetch }: BridgeDeps) {
       const query = customUrl ? `?url=${encodeURIComponent(customUrl)}` : '';
       return apiFetch(`/api/routine801/health${query}`);
     },
+
+    routine801GetInstalled: async (serverUrl?: string): Promise<Routine801InstalledResult> =>
+      apiFetch(`/api/routine801/installed${serverUrl ? `?url=${encodeURIComponent(serverUrl)}` : ''}`),
+
+    routine801Plan: async (request: Routine801PlanRequest): Promise<Routine801PlanResult> =>
+      apiFetch('/api/routine801/plan', { method: 'POST', body: JSON.stringify(request) }),
+
+    routine801Verify: async (request: Routine801VerifyRequest): Promise<Routine801VerifyResult> =>
+      apiFetch('/api/routine801/verify', { method: 'POST', body: JSON.stringify(request) }),
 
     routine801InstallFeatures: async (request: Routine801InstallRequest): Promise<Routine801InstallResult> => {
       return apiFetch('/api/routine801/install', {

@@ -6,7 +6,7 @@ const C: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 const B: React.FC<{ children: React.ReactNode }> = ({ children }) => <strong className="text-foreground">{children}</strong>;
 
-/** Ajuda do botão "Rotina 814" do Catálogo de Rotinas (objetos de banco que impedem uma rotina de abrir). */
+/** Ajuda da área "Objetos de banco (814)" do Catálogo de Rotinas (objetos de banco que impedem uma rotina de abrir). */
 export function getRoutineDependenciesFaq(): FaqItem[] {
   return [
     {
@@ -31,14 +31,14 @@ export function getRoutineDependenciesFaq(): FaqItem[] {
           <ol className="list-decimal pl-4 space-y-1.5">
             <li>
               No <B>Catálogo de Rotinas</B> (<kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-2xs text-foreground font-bold">Alt+6</kbd>),
-              clique em <B>Rotina 814</B>.
+              abra a aba <B>Objetos de banco (814)</B>.
             </li>
             <li>
               Digite os nomes da coluna <B>Opção/Objeto de banco</B> do aviso, separados por vírgula (ex.: <C>PKG_DADOSBANCARIOS, PCMOV</C>), e clique em{' '}
               <B>Buscar</B>. Parte do nome também serve; vazio lista tudo.
             </li>
             <li>
-              Marque os pendentes e clique em <B>Atualizar selecionados</B>. O Hub atualiza um a um e confere se a versão instalada mudou. Depois, abra a
+              Marque os pendentes e clique em <B>Atualizar</B>. O Hub atualiza um a um e confere se a versão instalada mudou. Depois, abra a
               rotina de novo.
             </li>
           </ol>

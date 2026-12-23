@@ -19,6 +19,9 @@ export const useRoutine801Catalog = (isOpen: boolean, fixedUrl?: string) => {
   const [isTestingConnection, setIsTestingConnection] = useState<boolean>(false);
   const [connectionHealth, setConnectionHealth] = useState<{ ok: boolean; message: string } | null>(null);
 
+  /** Catálogos que o WTA não devolveu na última consulta: a lista vazia deles não quer dizer "nada" */
+  const [missing, setMissing] = useState({ updates: false, available: false });
+
   const fetchCatalogs = async (overrideUrl?: string) => {
     const targetUrl = (overrideUrl || serverUrlInput).trim();
     setIsLoading(true);
@@ -30,11 +33,13 @@ export const useRoutine801Catalog = (isOpen: boolean, fixedUrl?: string) => {
           window.electronAPI.routine801GetInstallations(targetUrl)
         ]);
 
+        setMissing({ updates: updatesData.status === 'rejected', available: installsData.status === 'rejected' });
         let hasSuccess = false;
         if (updatesData.status === 'fulfilled') {
           setUpdatesCatalog(updatesData.value);
           hasSuccess = true;
         } else {
+          setUpdatesCatalog(EMPTY_CATALOG);
           console.warn('[Rotina 801] Falha ao obter atualizações:', updatesData.reason);
         }
 
@@ -42,6 +47,7 @@ export const useRoutine801Catalog = (isOpen: boolean, fixedUrl?: string) => {
           setInstallsCatalog(installsData.value);
           hasSuccess = true;
         } else {
+          setInstallsCatalog(EMPTY_CATALOG);
           console.warn('[Rotina 801] Falha ao obter instalações:', installsData.reason);
         }
 
@@ -50,6 +56,9 @@ export const useRoutine801Catalog = (isOpen: boolean, fixedUrl?: string) => {
           setErrorBanner(buildCatalogFailureMessage(targetUrl, detail));
           setConnectionHealth({ ok: false, message: detail });
         } else {
+          // Só um dos catálogos falhou: a lista dele vazia não quer dizer "nada a atualizar"
+          if (updatesData.status === 'rejected') setErrorBanner(`O WTA não devolveu as atualizações: ${getCatalogFailureDetail(updatesData, installsData)}`);
+          else if (installsData.status === 'rejected') setErrorBanner(`O WTA não devolveu os serviços disponíveis para instalar: ${getCatalogFailureDetail(updatesData, installsData)}`);
           setConnectionHealth({ ok: true, message: 'Conectado e respondendo' });
         }
       }
@@ -132,6 +141,7 @@ export const useRoutine801Catalog = (isOpen: boolean, fixedUrl?: string) => {
     setServerUrlInput,
     isTestingConnection,
     connectionHealth,
+    missing,
     fetchCatalogs,
     handleTestConnection,
     handleSaveServerUrl

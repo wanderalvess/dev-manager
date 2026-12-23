@@ -138,7 +138,7 @@ const NAVIGATION_ACTIONS: NavigationActionSpec[] = [
     id: 'act-routines',
     tab: 'routines',
     title: 'Catálogo de Rotinas',
-    subtitle: 'Executar executáveis (.EXE e .PC)',
+    subtitle: 'Rotinas (.EXE e .PC), objetos de banco (814) e serviços (801)',
     badge: 'Alt+6',
     icon: Grid
   },
