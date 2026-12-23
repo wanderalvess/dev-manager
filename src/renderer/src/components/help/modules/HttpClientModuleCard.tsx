@@ -39,6 +39,9 @@ export const HttpClientModuleCard: React.FC<HttpClientModuleCardProps> = ({ onNa
             <strong className="text-foreground">Login WinThor:</strong> o botão <em>Obter token</em>, na janela de variáveis, autentica com LOGIN e SENHA contra <code className="font-mono text-primary">/winthor/autenticacao/v1/login</code> com injeção automática de Bearer Token.
           </li>
           <li>
+            <strong className="text-foreground">Editor Swagger:</strong> o botão <em>Editor Swagger</em>, no topo, abre o texto da especificação (Swagger 2.0 ou OpenAPI 3, em JSON ou YAML) ao lado da documentação. <em>Abrir arquivo</em> e <em>Importar URL</em> trazem um documento; <em>Converter</em> troca entre JSON e YAML. Em cada operação, <em>Executar</em> envia pelo Hub e <em>Copiar cURL</em> leva a chamada para o terminal. O que é digitado em <em>Autorizar</em> não é gravado, e o <code className="font-mono text-primary font-bold">{'{{TOKEN}}'}</code> do ambiente só vai sozinho quando o servidor é <code className="font-mono text-primary">{'{{host}}'}</code>.
+          </li>
+          <li>
             <strong className="text-foreground">Monaco Editor &amp; Formatação:</strong> Editor de body JSON com coloração sintática, formatação Beautify e visualizador de respostas.
           </li>
         </ul>

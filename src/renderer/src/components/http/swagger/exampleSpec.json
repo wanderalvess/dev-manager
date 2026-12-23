@@ -1,0 +1,147 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "API de Exemplo - Produtos",
+    "version": "v1",
+    "description": "Documento fictício para conhecer o editor. Apague e cole a sua especificação.",
+    "contact": {
+      "name": "Equipe de Exemplo",
+      "url": "https://example.com",
+      "email": "suporte@example.com"
+    },
+    "license": {
+      "name": "Apache 2.0",
+      "url": "http://www.apache.org/licenses/LICENSE-2.0.html"
+    }
+  },
+  "basePath": "/api/exemplo/v1",
+  "tags": [{ "name": "Produtos", "description": "Cadastro de produtos" }],
+  "schemes": ["http", "https"],
+  "paths": {
+    "/produtos": {
+      "get": {
+        "tags": ["Produtos"],
+        "summary": "Busca produtos",
+        "description": "Lista produtos de forma paginada, com filtro opcional por nome.",
+        "operationId": "listarProdutos",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Número da página, começando em 1",
+            "required": false,
+            "type": "string",
+            "default": "1"
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "Quantidade de produtos por página",
+            "required": false,
+            "type": "string",
+            "default": "10"
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "description": "Filtra pelo nome do produto",
+            "required": false,
+            "type": "string",
+            "x-example": "Caneta"
+          }
+        ],
+        "responses": {
+          "200": { "description": "Busca realizada com sucesso", "schema": { "$ref": "#/definitions/ProdutoPagina" } },
+          "401": { "description": "Usuário não autenticado" },
+          "500": { "description": "Erro interno", "schema": { "$ref": "#/definitions/Erro" } }
+        },
+        "security": [{ "Authorization": [] }]
+      },
+      "post": {
+        "tags": ["Produtos"],
+        "summary": "Cadastra um produto",
+        "operationId": "cadastrarProduto",
+        "consumes": ["application/json"],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "description": "Dados do novo produto",
+            "required": true,
+            "schema": { "$ref": "#/definitions/Produto" }
+          }
+        ],
+        "responses": {
+          "201": { "description": "Produto cadastrado", "schema": { "$ref": "#/definitions/Produto" } },
+          "400": { "description": "Dados inválidos", "schema": { "$ref": "#/definitions/Erro" } },
+          "401": { "description": "Usuário não autenticado" }
+        },
+        "security": [{ "Authorization": [] }]
+      }
+    },
+    "/produtos/{id}": {
+      "get": {
+        "tags": ["Produtos"],
+        "summary": "Busca um produto pelo identificador",
+        "operationId": "buscarProduto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Identificador do produto",
+            "required": true,
+            "type": "string",
+            "x-example": "1"
+          }
+        ],
+        "responses": {
+          "200": { "description": "Produto encontrado", "schema": { "$ref": "#/definitions/Produto" } },
+          "404": { "description": "Produto não encontrado", "schema": { "$ref": "#/definitions/Erro" } }
+        },
+        "security": [{ "Authorization": [] }]
+      }
+    }
+  },
+  "securityDefinitions": {
+    "Authorization": {
+      "description": "Informe `Bearer <token>`; as operações protegidas enviam esse valor no header Authorization.",
+      "type": "apiKey",
+      "name": "Authorization",
+      "in": "header"
+    }
+  },
+  "definitions": {
+    "Produto": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "id": { "type": "string", "example": "1", "description": "Identificador do produto" },
+        "name": { "type": "string", "example": "Caneta azul", "description": "Nome do produto" },
+        "price": { "type": "number", "format": "double", "example": 2.5, "description": "Preço de venda" },
+        "active": { "type": "boolean", "example": true, "description": "Indica se o produto está à venda" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "example": "2024-01-15T10:30:00Z",
+          "description": "Data e hora do cadastro"
+        }
+      }
+    },
+    "ProdutoPagina": {
+      "type": "object",
+      "properties": {
+        "items": { "type": "array", "items": { "$ref": "#/definitions/Produto" } },
+        "hasNext": { "type": "boolean", "example": false, "description": "Indica se existe outra página" }
+      }
+    },
+    "Erro": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string", "description": "Código do erro" },
+        "message": { "type": "string", "description": "Mensagem do erro" },
+        "details": { "type": "array", "description": "Erros relacionados", "items": { "$ref": "#/definitions/Erro" } }
+      }
+    }
+  }
+}
