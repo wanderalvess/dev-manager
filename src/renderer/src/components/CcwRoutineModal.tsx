@@ -93,7 +93,7 @@ export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({
       open
       onClose={handleClose}
       bare
-      panelClassName="cockpit-panel border border-border/80 w-full max-w-2xl rounded-xl shadow-xl flex flex-col max-h-[90vh] overflow-hidden"
+      panelClassName="cockpit-panel border border-border/80 w-full max-w-6xl rounded-xl shadow-xl flex flex-col max-h-[90vh] overflow-hidden"
       closeOnBackdrop={false}
       closeOnEscape={false}
     >

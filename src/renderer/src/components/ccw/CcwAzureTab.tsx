@@ -62,189 +62,212 @@ export const CcwAzureTab: React.FC<CcwAzureTabProps> = ({
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <p className="text-2xs text-muted-foreground leading-relaxed">
-        Baixa a rotina direto do Azure DevOps. A versão liberada é a da <strong>release</strong> (estágios da CCW: Suporte,
-        Corrente, Produção) e o download sai da build dela. Escolha uma da lista ou digite a que o desenvolvedor informou na
-        issue, com ou sem o <code>#</code>. Vale para rotinas do WinThor e para a 2030 (PDV).
-      </p>
+      <div className="grid grid-cols-1 lg:grid-cols-[5fr_6fr] gap-4 lg:gap-5 items-start">
+        {/* Coluna do pedido: o que baixar */}
+        <div className="space-y-4 min-w-0">
+          <p className="text-2xs text-muted-foreground leading-relaxed">
+            Baixa a rotina direto do Azure DevOps. A versão liberada é a da <strong>release</strong> (estágios da CCW: Suporte,
+            Corrente, Produção) e o download sai da build dela. Escolha uma da lista ou digite a que o desenvolvedor informou na
+            issue, com ou sem o <code>#</code>. Vale para rotinas do WinThor e para a 2030 (PDV).
+          </p>
 
-      {issueSearch}
+          {issueSearch}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="sm:col-span-2 space-y-1.5">
-          <label htmlFor="azure-routine-input" className="text-xs font-bold text-foreground">
-            Código da Rotina <span className="text-primary">*</span>
-          </label>
-          <div className="flex gap-2">
-            <input
-              id="azure-routine-input"
-              type="text"
-              required
-              placeholder="Ex: 132, PCSIS132 ou 2030 (PDV)"
-              value={routineInput}
-              onChange={(e) => onRoutineInputChange(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  onSearch();
-                }
-              }}
-              className="flex-1 bg-card border border-input rounded-[10px] px-3.5 py-2.5 text-sm text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring font-mono"
-            />
-            <button
-              type="button"
-              onClick={onSearch}
-              disabled={isLoadingBuilds || !routineInput.trim()}
-              className="px-3 py-2 bg-card border border-border hover:bg-muted rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            >
-              {isLoadingBuilds ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-              <span>Buscar versões</span>
-            </button>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="sm:col-span-2 space-y-1.5">
+              <label htmlFor="azure-routine-input" className="text-xs font-bold text-foreground">
+                Código da Rotina <span className="text-primary">*</span>
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="azure-routine-input"
+                  type="text"
+                  required
+                  placeholder="Ex: 132, PCSIS132 ou 2030 (PDV)"
+                  value={routineInput}
+                  onChange={(e) => onRoutineInputChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      onSearch();
+                    }
+                  }}
+                  className="flex-1 min-w-0 bg-card border border-input rounded-[10px] px-3.5 py-2.5 text-sm text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={onSearch}
+                  disabled={isLoadingBuilds || !routineInput.trim()}
+                  className="shrink-0 whitespace-nowrap px-3 py-2 bg-card border border-border hover:bg-muted rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {isLoadingBuilds ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                  <span>Buscar versões</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="azure-version-input" className="text-xs font-bold text-foreground">
+                Versão liberada <span className="text-primary">*</span>
+              </label>
+              <input
+                id="azure-version-input"
+                type="text"
+                required
+                placeholder="Ex: 30.1.2.45"
+                value={version}
+                onChange={(e) => onVersionChange(e.target.value)}
+                className="w-full bg-card border border-input rounded-[10px] px-3 py-2.5 text-sm text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring font-mono"
+              />
+            </div>
           </div>
-        </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="azure-version-input" className="text-xs font-bold text-foreground">
-            Versão liberada <span className="text-primary">*</span>
-          </label>
-          <input
-            id="azure-version-input"
-            type="text"
-            required
-            placeholder="Ex: 30.1.2.45"
-            value={version}
-            onChange={(e) => onVersionChange(e.target.value)}
-            className="w-full bg-card border border-input rounded-[10px] px-3 py-2.5 text-sm text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring font-mono"
-          />
-        </div>
-      </div>
-
-      {buildsResult?.destinationDir && (
-        <div className="flex items-start gap-2 text-2xs text-muted-foreground font-mono break-all">
-          <FolderOpen className="w-3.5 h-3.5 shrink-0 mt-px text-info" />
-          <span>
-            Destino ({buildsResult.kind === 'pdv' ? 'PDV' : 'WinThor'}):{' '}
-            <span className="text-foreground font-semibold">{buildsResult.destinationDir}</span>
-            {buildsResult.deliveredAs === 'package' ? ' — pacote .zip extraído na pasta' : ` — ${buildsResult.pipelineName}.PC`}
-          </span>
-        </div>
-      )}
-
-      {buildsResult?.success && (
-        <AzureBranchFilterBar
-          value={branchKey}
-          onChange={onBranchKeyChange}
-          filters={branchView.filters}
-          hiddenCount={branchView.hiddenCount}
-        />
-      )}
-
-      {buildsResult?.success && releases.length > 0 && (
-        <div className="space-y-1.5">
-          <span className="text-xs font-bold text-foreground">
-            Releases liberadas de {buildsResult.releaseDefinitionName} ({releases.length})
-          </span>
-          <ul className="max-h-56 overflow-y-auto rounded-xl border border-border divide-y divide-border/60">
-            {releases.map((r) => {
-              const selected = r.version === version.trim();
-              return (
-                <li key={r.releaseId}>
-                  <button
-                    type="button"
-                    onClick={() => onSelectRelease(r)}
-                    className={`w-full px-3 py-2 flex flex-col gap-1 text-left text-xs cursor-pointer transition-colors ${
-                      selected ? 'bg-primary/10' : 'hover:bg-muted/40'
-                    }`}
-                  >
-                    <span className="flex items-center gap-3 w-full">
-                      <span className="w-4 shrink-0">{selected && <Check className="w-4 h-4 text-primary" />}</span>
-                      <span className="font-mono font-bold text-foreground">{r.version}</span>
-                      <span className="text-2xs text-muted-foreground">{r.name}</span>
-                      <span className="text-2xs text-muted-foreground">{formatAzureBuildDate(r.createdOn)}</span>
-                      <span className="text-2xs text-muted-foreground truncate ml-auto">
-                        {[r.createdBy, r.branch].filter(Boolean).join(' · ')}
-                      </span>
-                    </span>
-                    <span className="flex flex-wrap gap-1 pl-7">
-                      {r.stages.map((s) => (
-                        <span
-                          key={s.name}
-                          title={`${s.name}: ${s.status || 'sem status'}`}
-                          className={`text-2xs font-semibold px-1.5 py-0.5 rounded ${STAGE_TONE_CLASS[azureStageTone(s.status)]}`}
-                        >
-                          {s.name}
-                        </span>
-                      ))}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-
-      {buildsResult?.success && buildsResult.buildsMessage && (
-        <p className="text-2xs text-muted-foreground">Builds: {buildsResult.buildsMessage}</p>
-      )}
-      {buildsResult?.success && buildsResult.releasesMessage && (
-        <p className="text-2xs text-muted-foreground">Releases: {buildsResult.releasesMessage}</p>
-      )}
-
-      {buildsResult?.success && (builds.length > 0 || releases.length === 0) && (
-        <div className="space-y-1.5">
-          <span className="text-xs font-bold text-foreground">
-            Builds do pipeline {buildsResult.pipelineName} ({builds.length})
-          </span>
-          {builds.length === 0 ? (
-            <p className="text-2xs text-muted-foreground">
-              {branchView.hiddenCount > 0
-                ? 'Nenhuma build nas branches escolhidas. Use "Mostrar todas as branches" para ver as demais.'
-                : buildsResult.message || 'Nenhuma build concluída com sucesso.'}
-            </p>
-          ) : (
-            <ul className="max-h-48 overflow-y-auto rounded-xl border border-border divide-y divide-border/60">
-              {builds.map((b) => {
-                const selected = b.version === version.trim();
-                return (
-                  <li key={b.buildId}>
-                    <button
-                      type="button"
-                      onClick={() => onVersionChange(b.version)}
-                      className={`w-full px-3 py-2 flex items-center gap-3 text-left text-xs cursor-pointer transition-colors ${
-                        selected ? 'bg-primary/10' : 'hover:bg-muted/40'
-                      }`}
-                    >
-                      <span className="w-4 shrink-0">{selected && <Check className="w-4 h-4 text-primary" />}</span>
-                      <span className="font-mono font-bold text-foreground">{b.version}</span>
-                      <span className="text-2xs text-muted-foreground">{formatAzureBuildDate(b.finishTime)}</span>
-                      <span className="text-2xs text-muted-foreground truncate ml-auto">
-                        {[b.requestedFor, b.sourceBranch].filter(Boolean).join(' · ')}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+          {buildsResult?.destinationDir && (
+            <div className="flex items-start gap-2 text-2xs text-muted-foreground font-mono break-all">
+              <FolderOpen className="w-3.5 h-3.5 shrink-0 mt-px text-info" />
+              <span>
+                Destino ({buildsResult.kind === 'pdv' ? 'PDV' : 'WinThor'}):{' '}
+                <span className="text-foreground font-semibold">{buildsResult.destinationDir}</span>
+                {buildsResult.deliveredAs === 'package' ? ' — pacote .zip extraído na pasta' : ` — ${buildsResult.pipelineName}.PC`}
+              </span>
+            </div>
           )}
         </div>
-      )}
 
-      <div className="flex items-center gap-2 pt-1">
-        <input
-          type="checkbox"
-          id="azureBackupExistingCheck"
-          checked={backupExisting}
-          onChange={(e) => onBackupExistingChange(e.target.checked)}
-          className="rounded border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer"
-        />
-        <label htmlFor="azureBackupExistingCheck" className="text-xs text-foreground flex items-center gap-1.5 cursor-pointer">
-          <ShieldCheck className="w-4 h-4 text-success" />
-          <span>Criar backup automático (.bak) do que for substituído</span>
-        </label>
+        {/* Coluna das versões encontradas */}
+        <div className="space-y-4 min-w-0">
+          {!buildsResult?.success && (
+            <div className="rounded-xl border border-dashed border-border min-h-40 lg:min-h-[22rem] flex flex-col items-center justify-center gap-2 p-6 text-center">
+              {isLoadingBuilds ? (
+                <Loader2 className="w-6 h-6 animate-spin text-primary" />
+              ) : (
+                <Search className="w-6 h-6 text-muted-foreground" />
+              )}
+              <p className="text-xs text-muted-foreground max-w-xs">
+                {isLoadingBuilds
+                  ? 'Buscando releases e builds no Azure...'
+                  : buildsResult?.message || 'Informe a rotina e clique em "Buscar versões" para ver as releases e builds aqui.'}
+              </p>
+            </div>
+          )}
+
+          {buildsResult?.success && (
+            <AzureBranchFilterBar
+              value={branchKey}
+              onChange={onBranchKeyChange}
+              filters={branchView.filters}
+              hiddenCount={branchView.hiddenCount}
+            />
+          )}
+
+          {buildsResult?.success && releases.length > 0 && (
+            <div className="space-y-1.5">
+              <span className="text-xs font-bold text-foreground">
+                Releases liberadas de {buildsResult.releaseDefinitionName} ({releases.length})
+              </span>
+              <ul className="max-h-56 lg:max-h-[24vh] overflow-y-auto rounded-xl border border-border divide-y divide-border/60">
+                {releases.map((r) => {
+                  const selected = r.version === version.trim();
+                  return (
+                    <li key={r.releaseId}>
+                      <button
+                        type="button"
+                        onClick={() => onSelectRelease(r)}
+                        className={`w-full px-3 py-2 flex flex-col gap-1 text-left text-xs cursor-pointer transition-colors ${
+                          selected ? 'bg-primary/10' : 'hover:bg-muted/40'
+                        }`}
+                      >
+                        <span className="flex items-center gap-3 w-full">
+                          <span className="w-4 shrink-0">{selected && <Check className="w-4 h-4 text-primary" />}</span>
+                          <span className="shrink-0 font-mono font-bold text-foreground">{r.version}</span>
+                          <span className="shrink-0 text-2xs text-muted-foreground">{r.name}</span>
+                          <span className="shrink-0 text-2xs text-muted-foreground">{formatAzureBuildDate(r.createdOn)}</span>
+                          <span className="text-2xs text-muted-foreground truncate ml-auto">
+                            {[r.createdBy, r.branch].filter(Boolean).join(' · ')}
+                          </span>
+                        </span>
+                        <span className="flex flex-wrap gap-1 pl-7">
+                          {r.stages.map((s) => (
+                            <span
+                              key={s.name}
+                              title={`${s.name}: ${s.status || 'sem status'}`}
+                              className={`text-2xs font-semibold px-1.5 py-0.5 rounded ${STAGE_TONE_CLASS[azureStageTone(s.status)]}`}
+                            >
+                              {s.name}
+                            </span>
+                          ))}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {buildsResult?.success && buildsResult.buildsMessage && (
+            <p className="text-2xs text-muted-foreground">Builds: {buildsResult.buildsMessage}</p>
+          )}
+          {buildsResult?.success && buildsResult.releasesMessage && (
+            <p className="text-2xs text-muted-foreground">Releases: {buildsResult.releasesMessage}</p>
+          )}
+
+          {buildsResult?.success && (builds.length > 0 || releases.length === 0) && (
+            <div className="space-y-1.5">
+              <span className="text-xs font-bold text-foreground">
+                Builds do pipeline {buildsResult.pipelineName} ({builds.length})
+              </span>
+              {builds.length === 0 ? (
+                <p className="text-2xs text-muted-foreground">
+                  {branchView.hiddenCount > 0
+                    ? 'Nenhuma build nas branches escolhidas. Use "Mostrar todas as branches" para ver as demais.'
+                    : buildsResult.message || 'Nenhuma build concluída com sucesso.'}
+                </p>
+              ) : (
+                <ul className="max-h-48 lg:max-h-[34vh] overflow-y-auto rounded-xl border border-border divide-y divide-border/60">
+                  {builds.map((b) => {
+                    const selected = b.version === version.trim();
+                    return (
+                      <li key={b.buildId}>
+                        <button
+                          type="button"
+                          onClick={() => onVersionChange(b.version)}
+                          className={`w-full px-3 py-2 flex items-center gap-3 text-left text-xs cursor-pointer transition-colors ${
+                            selected ? 'bg-primary/10' : 'hover:bg-muted/40'
+                          }`}
+                        >
+                          <span className="w-4 shrink-0">{selected && <Check className="w-4 h-4 text-primary" />}</span>
+                          <span className="font-mono font-bold text-foreground">{b.version}</span>
+                          <span className="text-2xs text-muted-foreground">{formatAzureBuildDate(b.finishTime)}</span>
+                          <span className="text-2xs text-muted-foreground truncate ml-auto">
+                            {[b.requestedFor, b.sourceBranch].filter(Boolean).join(' · ')}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="pt-3 border-t border-border/80 flex items-center justify-end gap-3">
+      <div className="pt-3 border-t border-border/80 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            id="azureBackupExistingCheck"
+            checked={backupExisting}
+            onChange={(e) => onBackupExistingChange(e.target.checked)}
+            className="rounded border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer"
+          />
+          <label htmlFor="azureBackupExistingCheck" className="text-xs text-foreground flex items-center gap-1.5 cursor-pointer">
+            <ShieldCheck className="w-4 h-4 text-success" />
+            <span>Criar backup automático (.bak) do que for substituído</span>
+          </label>
+        </div>
+
         <button
           type="submit"
           disabled={!canInstall}
