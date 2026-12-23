@@ -4,6 +4,8 @@ import { QuickLauncherModal } from './components/QuickLauncherModal';
 import { AppPageHost } from './components/app/AppPageHost';
 import { AppSidebar } from './components/app/AppSidebar';
 import { AppGlobalModals } from './components/app/AppGlobalModals';
+import { TabStrip } from './components/app/tabs/TabStrip';
+import { useOpenTabs } from './hooks/app/useOpenTabs';
 import { ConsoleDock } from './components/console/ConsoleDock';
 import { KarafConsoleProvider } from './hooks/karafConsole/KarafConsoleContext';
 import { useAppShellNavigation } from './hooks/app/useAppShellNavigation';
@@ -31,6 +33,7 @@ export const App: React.FC = () => {
   // Toda navegação passa por `navigate`, que barra páginas de módulos desligados em Configurações → Módulos.
   const modules = useModuleVisibility(activeTab, setActiveTab, visitedTabs, data.settingsVersion);
   const { navigate } = modules;
+  const openTabs = useOpenTabs(activeTab, navigate, modules.disabledModules);
   // Pergunta única do papel: só abre quando nada mais está na frente (abertura, onboarding, tour, convites).
   const rolePrompt = useUserRolePrompt(
     modules.isLoaded &&
@@ -58,6 +61,7 @@ export const App: React.FC = () => {
       <AppSidebar
         activeTab={activeTab}
         setActiveTab={navigate}
+        onOpenInBackground={openTabs.openInBackground}
         navGroups={modules.navGroups}
         onOpenWhatsNew={onboarding.handleOpenWhatsNew}
         onOpenHome={onboarding.handleSplashReopen}
@@ -75,6 +79,8 @@ export const App: React.FC = () => {
         onOpenWhatsNew={onboarding.handleOpenWhatsNew}
         onOpenHome={onboarding.handleSplashReopen}
       />
+
+      <TabStrip activeTab={activeTab} onSelect={navigate} openTabs={openTabs} />
 
       {/* Modal de Busca Rápida (Ctrl+K) */}
       <QuickLauncherModal

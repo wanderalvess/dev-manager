@@ -10,6 +10,7 @@ import { SidebarItem } from './sidebar/SidebarItem';
 interface AppSidebarProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  onOpenInBackground: (tab: string) => void;
   /** Grupos já filtrados pelos módulos ligados em Configurações → Módulos. */
   navGroups: NavThemeGroup[];
   onOpenWhatsNew?: () => void;
@@ -32,7 +33,7 @@ function readCollapsed(): boolean {
  * Recolhível numa faixa com um ícone por grupo, para devolver espaço às telas largas; a escolha fica salva nesta máquina.
  * Integrações, Configurações, Suporte e o botão de recolher ficam presos embaixo, fora da área que rola.
  */
-export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab, navGroups, onOpenWhatsNew, onOpenHome }) => {
+export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab, onOpenInBackground, navGroups, onOpenWhatsNew, onOpenHome }) => {
   const [appVersion, setAppVersion] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(readCollapsed);
 
@@ -104,6 +105,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab,
             group={group}
             activeTab={activeTab}
             setActiveTab={setActiveTab}
+            onOpenInBackground={onOpenInBackground}
             isOpen={isOpen(group.id)}
             hasActive={activeGroupId === group.id}
             collapsed={collapsed}
@@ -120,6 +122,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab,
             isActive={activeTab === 'integrations'}
             collapsed={collapsed}
             onClick={() => setActiveTab('integrations')}
+            onOpenInBackground={() => onOpenInBackground('integrations')}
           />
           <SidebarItem
             icon={Settings}
@@ -127,6 +130,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab,
             isActive={activeTab === 'settings'}
             collapsed={collapsed}
             onClick={() => setActiveTab('settings')}
+            onOpenInBackground={() => onOpenInBackground('settings')}
           />
         </div>
         <SidebarItem
