@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { readTestCompleteLog } from './testCompleteLogReader';
-import { TestCompleteLogService } from './TestCompleteLogService';
+import { findLogProblem, TestCompleteLogService } from './TestCompleteLogService';
 import { fakeTestCompleteLog } from './testing/fakeTestCompleteLog';
 
 let dir: string;
@@ -54,7 +54,9 @@ describe('TestCompleteLogService', () => {
     const older = save('antigo.mht', 1000);
     await service.inspect(newer);
     await service.inspect(older);
-    expect((await service.analyze([newer, older])).map((run) => run.fileName)).toEqual(['antigo.mht', 'novo.mht']);
+    const { runs, logs } = await service.analyze([newer, older]);
+    expect(runs.map((run) => run.fileName)).toEqual(['antigo.mht', 'novo.mht']);
+    expect(logs).toEqual([older, newer].map((filePath) => ({ filePath, sizeBytes: fs.statSync(filePath).size, problem: null })));
     expect(readLog).toHaveBeenCalledTimes(2);
     save('antigo.mht', 123456789);
     fs.utimesSync(older, new Date(), new Date(Date.now() + 5000));
@@ -78,6 +80,17 @@ describe('TestCompleteLogService', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('diz por que o log de um resultado guardado não abre mais', async () => {
+    const file = save('guardado.mht', 1000);
+    const { size } = fs.statSync(file);
+    expect(await findLogProblem(file, size)).toBeNull();
+    fs.appendFileSync(file, 'outro conteúdo');
+    expect(await findLogProblem(file, size)).toContain('não é mais o desta análise');
+    fs.rmSync(file);
+    expect(await findLogProblem(file, size)).toContain('não foi encontrado');
+    expect(await findLogProblem('\\\\servidor\\logs\\a.mht', size)).toContain('pasta de rede');
   });
 
   it('diz qual arquivo impediu a análise', async () => {

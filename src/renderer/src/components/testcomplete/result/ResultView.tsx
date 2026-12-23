@@ -2,9 +2,9 @@ import React, { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Download, Info } from 'lucide-react';
 import { analyzeFailureCauses, DEFAULT_AREA_LEVELS, findConcentration, groupByArea } from '../../../../../shared/testCompleteAnalysis';
 import { distinctSuites } from '../../../../../shared/testCompleteCompare';
-import type { TestCompleteRun } from '../../../../../shared/testCompleteTypes';
+import type { TestCompleteResult } from '../../../../../shared/testCompleteTypes';
 import { formatStart, plural } from '../../../../../shared/testCompleteText';
-import { AREA_LEVEL_OPTIONS, filterFailures, NO_FILTER, type FailureFilter } from '../../../utils/testCompleteView';
+import { AREA_LEVEL_OPTIONS, filterFailures, folderOf, NO_FILTER, type FailureFilter } from '../../../utils/testCompleteView';
 import { BUTTON_CLASS } from '../Section';
 import { ExportDialog } from '../export/ExportDialog';
 import { SuiteWarning } from '../pick/PickView';
@@ -27,7 +27,7 @@ function readLevels(): number {
   }
 }
 
-export const ResultView: React.FC<{ runs: TestCompleteRun[]; logsFolder: string; onBack: () => void }> = ({ runs, logsFolder, onBack }) => {
+export const ResultView: React.FC<TestCompleteResult & { onBack: () => void }> = ({ runs, logs, onBack }) => {
   const [levels, setLevels] = useState(readLevels);
   const [filter, setFilter] = useState<FailureFilter>(NO_FILTER);
   const [exporting, setExporting] = useState(false);
@@ -78,7 +78,7 @@ export const ResultView: React.FC<{ runs: TestCompleteRun[]; logsFolder: string;
           <Download className="w-3.5 h-3.5" /> Exportar
         </button>
       </div>
-      {exporting && <ExportDialog runs={runs} areaLevels={levels} logsFolder={logsFolder} onClose={() => setExporting(false)} />}
+      {exporting && <ExportDialog runs={runs} areaLevels={levels} logsFolder={folderOf(logs[logs.length - 1].filePath)} onClose={() => setExporting(false)} />}
 
       <SuiteWarning suites={distinctSuites(runs)} />
       {run.scenariosWithoutDetail > 0 && (
@@ -91,13 +91,16 @@ export const ResultView: React.FC<{ runs: TestCompleteRun[]; logsFolder: string;
       )}
 
       {run.scenarios.length === 0 ? (
-        <p className="rounded-xl border border-border bg-card p-6 text-sm text-foreground">
-          Este log não tem nenhum cenário com log de teste próprio. Confira se a suíte chegou a rodar e se o log exportado é o da suíte inteira.
-        </p>
+        <>
+          <p className="rounded-xl border border-border bg-card p-6 text-sm text-foreground">
+            Este log não tem nenhum cenário com log de teste próprio. Confira se a suíte chegou a rodar e se o log exportado é o da suíte inteira.
+          </p>
+          <RunsPanel runs={runs} logs={logs} />
+        </>
       ) : (
         <>
           <SummaryCards run={run} previous={runs[runs.length - 2]} />
-          {runs.length > 1 && <RunsPanel runs={runs} />}
+          {runs.length > 1 && <RunsPanel runs={runs} logs={logs} />}
           <div className="grid gap-4 xl:grid-cols-2 items-start">
             <div className="space-y-4 min-w-0">
               <AreasPanel areas={areas} startedAt={run.startedAt} onSelect={(area) => select({ label: `Área: ${area}`, areas: [area] })} />
@@ -125,7 +128,7 @@ export const ResultView: React.FC<{ runs: TestCompleteRun[]; logsFolder: string;
               <p className="rounded-xl border border-border bg-card p-4 text-sm text-foreground">Nenhuma falha nesta execução.</p>
             )}
           </div>
-          {runs.length === 1 && <RunsPanel runs={runs} />}
+          {runs.length === 1 && <RunsPanel runs={runs} logs={logs} />}
         </>
       )}
     </div>

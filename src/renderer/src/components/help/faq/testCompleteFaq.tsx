@@ -77,6 +77,29 @@ export function getTestCompleteFaq(): FaqItem[] {
           </p>
         </div>
       )
+    },
+    {
+      id: 'testcomplete-recents',
+      question: 'Como reabrir uma comparação do TestComplete ou ver o log original?',
+      category: 'Qualidade & Homologação',
+      tags: ['testcomplete', 'recentes', 'histórico', 'reabrir', 'log completo', 'log original', 'print', 'navegador', 'apagar', 'qa'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            {strong('Comparações recentes')}, na tela de escolha, guarda nesta máquina os 20 últimos resultados. Clique em um para abrir sem ler os
+            logs de novo. Analisar os mesmos logs outra vez atualiza o resultado, sem repetir na lista. {strong('Apagar todas')} limpa a lista e não
+            mexe nos {code('.mht')} nem nos relatórios exportados.
+          </p>
+          <p>
+            {strong('Abrir log completo')}, ao lado da data de cada execução, mostra no navegador o log original do TestComplete, com as mensagens e as
+            telas capturadas. Só esta máquina acessa esse endereço, e ele para de funcionar quando você fecha o Hub.
+          </p>
+          <p>
+            {strong('O log completo não abre?')} O Hub não copia o {code('.mht')}: se ele foi movido, apagado ou trocado por outro com o mesmo nome, a
+            tela diz o motivo. O resultado continua disponível. Para ver o log, devolva o arquivo ao lugar ou analise-o de novo onde ele está agora.
+          </p>
+        </div>
+      )
     }
   ];
 }

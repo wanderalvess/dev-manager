@@ -7,6 +7,7 @@ import { PRIMARY_BUTTON_CLASS, Section } from '../Section';
 import { LogPicker } from './LogPicker';
 import { LogTable } from './LogTable';
 import { PickerGuide } from './PickerGuide';
+import { RecentResults } from './RecentResults';
 
 /** Suítes diferentes não bloqueiam: quem escolheu pode ter um motivo, e o aviso basta. */
 export const SuiteWarning: React.FC<{ suites: string[] }> = ({ suites }) =>
@@ -39,6 +40,7 @@ export const PickView: React.FC<{ logs: ReturnType<typeof useTestCompleteLogs> }
             </div>
           </Section>
         )}
+        <RecentResults onOpen={logs.showResult} />
       </div>
       <PickerGuide />
     </div>
