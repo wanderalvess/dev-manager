@@ -336,8 +336,13 @@ export class Routine801Service {
     // Modo 1: Execução via API REST da Ferramenta Servidor (WTA)
     if (executeVia === 'api') {
       const baseUrl = this.getServerUrl(serverUrl);
-      const actionDesc = action === 'repo_add_only' ? 'registro de repositório' : 'instalação';
-      onChunk(`[API] Enviando solicitação de ${actionDesc} de ${effectiveFeatures.length} pacote(s) para ${baseUrl}...\r\n`);
+      if (action === 'repo_add_only') {
+        // O endpoint da API só instala: enviar aqui instalaria o que a pessoa pediu apenas para registrar
+        const err = 'A API do WTA não registra repositório sem instalar. Escolha Console Karaf para só registrar. Nada foi instalado.';
+        onChunk(`[ERRO] ${err}\r\n`);
+        return { success: false, output: err, installedCount: 0, failedCount: effectiveFeatures.length };
+      }
+      onChunk(`[API] Enviando solicitação de instalação de ${effectiveFeatures.length} pacote(s) para ${baseUrl}...\r\n`);
 
       try {
         const apiPath = `${baseUrl}/winthor/ferramenta/servidor/v1/sistema/instala-com-dependencias`;
