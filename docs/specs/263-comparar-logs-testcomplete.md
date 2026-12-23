@@ -1,7 +1,7 @@
 # O QA vê o que quebrou na automação do TestComplete sem instalar nada
 
 - **Issue:** [#263](https://github.com/wanderalvess/dev-manager/issues/263)
-- **Estado:** Rascunho
+- **Estado:** Entregue; falta validar a comparação com dois logs reais
 - **Autor:** @wanderalvess
 - **Módulos:** TestComplete (novo, em Qualidade)
 - **Decisões relacionadas:** nenhuma
@@ -113,8 +113,9 @@ mudança de escopo volta para esta spec.
 
 - **Automática:** logs fabricados cobrindo nomes repetidos, cenário que mudou de área, arquivo incompleto, valores longos,
   acentos e as duas codificações que o `.mht` usa (base64 e quoted-printable).
-- **Real:** conferir com um `.mht` de verdade contra o relatório da ferramenta em Python. Depende dos QAs, que têm os logs. Até
-  isso acontecer, a validação é **simulada**.
+- **Real:** conferir com `.mht` de verdade contra o relatório da ferramenta em Python.
+  - Análise de um log: conferida no [#268](https://github.com/wanderalvess/dev-manager/pull/268), com o JSON idêntico ao dela.
+  - Comparação: **simulada**, só com logs fabricados. Depende dos QAs, que têm os logs: são precisos dois da mesma suíte.
 
 ## Perguntas em aberto
 
