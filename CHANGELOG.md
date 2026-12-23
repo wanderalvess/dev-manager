@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.119.0] - 2026-12-23
+### Adicionado
+- **TestComplete: passo a passo dos cenários**: informe a pasta do projeto em **Configurações** e veja como reproduzir à mão cada cenário, com os SQLs de antes, as teclas e os campos, os valores esperados no banco e os comandos para voltar ao normal. O Hub só lê os arquivos do projeto e nunca executa comandos que alteram o banco.
+- **TestComplete: biblioteca e roteiro**: a lista de cenários mostra passos, tabelas conferidas e quem altera o banco, com busca por tabela ou planilha e filtros por rotina, projeto e pasta do plano. Marque vários e veja o roteiro na ordem que quiser.
+- **TestComplete: exportar o passo a passo**: salve o cenário ou o roteiro em HTML (abre sem internet e imprime em PDF) ou em Markdown, com os nomes de campo e os valores que você ajustou.
+- **TestComplete: rodar e comparar**: ligue o banco do projeto a uma conexão Oracle ou PostgreSQL do Hub e, na conferência do cenário, rode o SELECT e veja esperado x obtido, campo a campo. Só consultas, quando você clica.
+- **TestComplete: da falha ao passo a passo**: em cada cenário com falha de um log, **Ver passo a passo** abre o cenário do projeto para reproduzir à mão. O Hub pergunta a rotina da suíte uma vez só.
+
 ## [1.118.1] - 2026-12-23
 ### Corrigido
 - **Ambiente WinThor**: "Abrir o portal do WTA" levava a uma página 404. Agora abre o endereço certo, no ambiente local e no Docker.
