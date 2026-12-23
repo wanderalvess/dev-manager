@@ -27,6 +27,23 @@ describe('por que caiu?', () => {
     expect(exitCause(c({ exitCode: 137, oomKilled: false }))?.known).toBe(false);
   });
 
+  it('137 sem causa, com a subida já travada no banco: mostra o erro do Oracle sem afirmar quem parou', () => {
+    const run = (ora: string) =>
+      exitCause(
+        c({
+          exitCode: 137,
+          oomKilled: false,
+          startedAt: '2026-11-04T01:50:27Z',
+          stuck: ["2026-11-04T01:59:19Z org.springframework.context.ApplicationContextException: Application context initialization for 'ferramenta-acesso' has timed out waiting for (x)"],
+          dbErrors: [`2026-11-04T01:51:05Z ${ora}`]
+        })
+      );
+    const opening = run('ORA-12514, TNS:listener does not currently know of service');
+    expect(opening).toMatchObject({ known: false, verdict: expect.stringContaining('ORA-12514') });
+    expect(opening?.next).toContain('ligue o WTA');
+    expect(run('ORA-01017: invalid username/password')?.next).toContain('usuário e a senha');
+  });
+
   it('1 com variável obrigatória: ambiente incompleto, com o nome da variável', () => {
     const r = exitCause(c({ exitCode: 1, entryLines: ["[ERRO] Variável obrigatória 'DB_USER' não definida no wta.env."] }));
     expect(r).toMatchObject({ known: true, catalogId: 16 });

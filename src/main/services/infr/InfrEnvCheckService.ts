@@ -62,7 +62,8 @@ export class InfrEnvCheckService {
     try {
       // Em base64: o wsl.exe expande o $ dos argumentos antes de o bash da distro ver o script
       const b64 = Buffer.from(script).toString('base64');
-      const { stdout } = await execWsl(['-d', distro, '--', 'bash', '-c', `echo ${b64} | base64 -d | bash`], { timeout: 60000, maxBuffer: 8 * 1024 * 1024 });
+      // 2 min: a primeira leitura do log inteiro do WTA, com o disco frio, já levou 50 s
+      const { stdout } = await execWsl(['-d', distro, '--', 'bash', '-c', `echo ${b64} | base64 -d | bash`], { timeout: 120000, maxBuffer: 8 * 1024 * 1024 });
       output = String(stdout);
     } catch (err: any) {
       return { success: false, error: `Não foi possível ler os containers na distro ${distro}: ${commandFailureDetail(err)}`, distro, name: n, containers: [] };

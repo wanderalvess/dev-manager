@@ -3,7 +3,8 @@
  * entrypoint e do tail, nível de log do WTA, e o estado do Oracle do mesmo ambiente) num veredito e um próximo passo.
  * Função pura: uma linha da tabela do plano por caso.
  */
-import type { InfrContainerCheck } from './infrEnvCheck';
+import { stuckBundles, type InfrContainerCheck } from './infrEnvCheck';
+import { oracleBootFailure } from './infrOracleBoot';
 
 export interface InfrExitCause {
   /** Frase curta: o que aconteceu */
@@ -74,6 +75,15 @@ export function exitCause(c: InfrContainerCheck | undefined, oracle?: InfrContai
     if (Number.isFinite(mine) && Number.isFinite(db) && Math.abs(mine - db) <= SAME_STOP_MS)
       return { verdict: 'O banco do mesmo ambiente parou quase junto: foi o reinício do Docker ou do WSL.', next: 'Ligue de novo, o banco primeiro e o WTA depois que ele abrir.', known: true, startFixes: true };
   }
+
+  // Quem encerrou o container continua desconhecido, mas a subida já tinha falhado no banco: ligar sem ver isso repete a falha
+  const db = stuckBundles(c).length ? oracleBootFailure(c) : undefined;
+  if (db)
+    return {
+      verdict: `Causa da parada não identificada (código de saída ${c.exitCode}), mas esta subida já tinha falhado antes: ${db.title} (${db.line}).`,
+      next: db.kind === 'opening' ? 'Confira que o Oracle está aberto e só então ligue o WTA. Se repetir com o banco aberto, a porta ou o serviço do banco no wta.env está errado.' : db.next,
+      known: false
+    };
 
   return {
     verdict: `Causa não identificada (código de saída ${c.exitCode}).`,
