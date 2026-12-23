@@ -100,7 +100,8 @@ arquivo leva nome de máquina, de usuário e valores do banco de testes.
 
 ## Entregas
 
-1. **Leitura e análise.** Funções puras com teste em `src/shared/`. Sem tela, inofensivo sozinho.
+1. **Leitura e análise.** Funções puras com teste em `src/shared/`; a leitura do arquivo fica em
+   `src/main/services/testcomplete/`. Sem tela, inofensivo sozinho.
 2. **Tela.** Escolha dos logs, resultado de uma execução e comparação, com menu, mapa de módulos, Ajuda, métrica e novidade.
 3. **Exportar** em HTML, Markdown e JSON.
 4. **Comparações recentes e Abrir log completo.**
