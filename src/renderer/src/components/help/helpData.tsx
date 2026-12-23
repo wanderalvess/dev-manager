@@ -21,6 +21,7 @@ import { getScenarioEvidenceFaq } from './faq/scenarioEvidenceFaq';
 import { getZephyrEvidenceFaq } from './faq/zephyrEvidenceFaq';
 import { getZephyrPublishFaq } from './faq/zephyrPublishFaq';
 import { getIssueRunFaq } from './faq/issueRunFaq';
+import { getTestCompleteFaq } from './faq/testCompleteFaq';
 import { getHttpMcpFaq } from './faq/httpMcpFaq';
 import { getRemoteControlFaq } from './faq/remoteControlFaq';
 import { getDeployCancellationFaq } from './faq/deployCancellationFaq';
@@ -1940,6 +1941,7 @@ export function getFaqList({
     ...getZephyrEvidenceFaq(),
     ...getZephyrPublishFaq(),
     ...getIssueRunFaq(),
+    ...getTestCompleteFaq(),
     ...getHttpMcpFaq(),
     ...getDeployCancellationFaq(onNavigate),
     ...getInfrVersionFaq(),

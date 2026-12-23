@@ -44,3 +44,18 @@ export interface TestCompleteRun {
   /** Cenários cujo detalhe não veio no arquivo: a causa deles é desconhecida, e não "sem erro". */
   scenariosWithoutDetail: number;
 }
+
+/** O que a lista de logs mostra antes da análise. Sem `log`, `problem` diz o motivo e como resolver. */
+export interface TestCompleteLogCheck {
+  filePath: string;
+  fileName: string;
+  sizeBytes: number;
+  log: { suite: string; startedAt: number | null; machine: string; scenarios: number } | null;
+  problem: string | null;
+}
+
+export interface TestCompleteReadProgress {
+  filePath: string;
+  readBytes: number;
+  totalBytes: number;
+}

@@ -51,6 +51,7 @@ Os nomes são os do menu do Hub. Serviços ficam em `src/main/services/`; telas,
 | :--- | :--- | :--- | :--- | :--- |
 | Homologação, Regressivo e Test Runners | `QaPayloadService`, `QaRegressionService`, `TestRunnerService` | `quality/` | | vago |
 | TAUT (Cypress) | `TautAutomationService` | `quality/taut/` | | vago |
+| TestComplete | `testcomplete/` | `testcomplete/` | | vago |
 | Validação de Cenários | `ApiScenarioService`, `ScenarioHistoryService`, `ScenarioEvidenceService`, `apiScenarios/` | página `QualityScenariosPage` | | vago |
 | Testar pela issue | `issueRun/` | `issueRun/` | [0011](decisions/0011-perfil-de-trabalho-e-baixar-tudo.md) | vago |
 | Evidências | `EvidenceService`, `evidence/` | `evidence/`, `recording/` | | vago |

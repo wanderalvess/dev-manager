@@ -37,6 +37,7 @@ const QualityRegressionPage = lazy(() =>
 const QualityRunnersPage = lazy(() => import('../../pages/QualityRunnersPage').then((m) => ({ default: m.QualityRunnersPage })));
 const QualityTautPage = lazy(() => import('../../pages/QualityTautPage').then((m) => ({ default: m.QualityTautPage })));
 const EvidencePage = lazy(() => import('../../pages/EvidencePage').then((m) => ({ default: m.EvidencePage })));
+const TestCompletePage = lazy(() => import('../../pages/TestCompletePage').then((m) => ({ default: m.TestCompletePage })));
 const IssueRunPage = lazy(() => import('../../pages/IssueRunPage').then((m) => ({ default: m.IssueRunPage })));
 const QaJiraZephyrPage = lazy(() => import('../../pages/QaJiraZephyrPage').then((m) => ({ default: m.QaJiraZephyrPage })));
 const QualityScenariosPage = lazy(() =>
@@ -233,6 +234,9 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
             <QualityScenariosPage isActive={activeTab === 'quality-scenarios'} />
           </PageSlot>
         </QualityValidationProvider>
+        <PageSlot id="quality-testcomplete" {...slot}>
+          <TestCompletePage />
+        </PageSlot>
         <PageSlot id="issue-run" {...slot}>
           <IssueRunPage
             isActive={activeTab === 'issue-run'}
