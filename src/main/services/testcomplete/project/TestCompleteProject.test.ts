@@ -43,6 +43,8 @@ describe('TestCompleteProject', () => {
       '6 screen IncluirItem', '7 screen IncluirItem', '8 screen Pagar', '9 check ValidarNota', '10 check ValidarItens',
       '11 restore MudarParametro', '12 restore FazerCarga'
     ]);
+    // A consulta que descobre o caixa aparece porque o cenário chama a função.
+    expect(result.steps[0].queries).toMatchObject([{ connection: 'caixa', sql: 'SELECT NUMCAIXA FROM CONFIG_CAIXA', changesData: false }]);
     expect(result.steps[3].queries.map((q) => q.sql)).toEqual([
       "UPDATE PRODUTO SET BLOQUEADO = 'N', DTBLOQUEIO = NULL WHERE CODPROD = 1234",
       "UPDATE PRODUTO SET BLOQUEADO = 'N', DTBLOQUEIO = NULL WHERE CODPROD = 1235"
@@ -59,7 +61,7 @@ describe('TestCompleteProject', () => {
   it('resume o cenário para a lista', async () => {
     const project = await load();
     expect(summarizeSteps(steps(project, 'Cenário 01'))).toEqual({
-      steps: 12, screenSteps: 6, checkedTables: ['NOTA_SAIDA', 'ITEM_SAIDA'], changesData: true, connections: ['servidor'], workbooks: ['Vendas.xls'], gaps: 0
+      steps: 12, screenSteps: 6, checkedTables: ['NOTA_SAIDA', 'ITEM_SAIDA'], changesData: true, connections: ['caixa', 'servidor'], workbooks: ['Vendas.xls'], gaps: 0
     });
     expect(summarizeSteps(steps(project, 'Cenário 02'))).toMatchObject({ checkedTables: [], changesData: false, gaps: 0 });
   });

@@ -1,5 +1,6 @@
 import { ipcRenderer, webUtils } from 'electron';
 import type { TestCompleteExportRequest, TestCompleteExportResult } from '../shared/testCompleteExport';
+import type { TestCompleteProjectListing, TestCompleteScenarioDetail } from '../shared/testCompleteProjectTypes';
 import type {
   TestCompleteLogCheck,
   TestCompleteReadProgress,
@@ -24,6 +25,11 @@ export const testCompleteApi = {
   testCompleteClearRecents: (): Promise<void> => ipcRenderer.invoke('testcomplete:clear-recents'),
   /** Abre no navegador o log original, com as telas e as mensagens do TestComplete. */
   testCompleteOpenLog: (filePath: string): Promise<void> => ipcRenderer.invoke('testcomplete:open-log', filePath),
+  testCompleteChooseProjectFolder: (): Promise<string | null> => ipcRenderer.invoke('testcomplete:choose-project-folder'),
+  /** Lê as pastas salvas nas configurações e os cenários de cada uma. */
+  testCompleteListScenarios: (): Promise<TestCompleteProjectListing[]> => ipcRenderer.invoke('testcomplete:list-scenarios'),
+  testCompleteReadScenario: (projectId: string, scenarioId: string): Promise<TestCompleteScenarioDetail> =>
+    ipcRenderer.invoke('testcomplete:read-scenario', projectId, scenarioId),
   testCompleteChooseExportFolder: (): Promise<string | null> => ipcRenderer.invoke('testcomplete:choose-export-folder'),
   testCompleteExport: (request: TestCompleteExportRequest): Promise<TestCompleteExportResult> => ipcRenderer.invoke('testcomplete:export', request),
   /** Abre um arquivo exportado nesta sessão; qualquer outro caminho é recusado. */

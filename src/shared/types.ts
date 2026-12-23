@@ -1,3 +1,4 @@
+import type { TestCompleteSettings } from './testCompleteSettings';
 import type { UsageBaselineOverrides } from './usageBaselines';
 import type { UserRole } from './userRole';
 import type { UsageReportSettings } from './usageReport';
@@ -554,6 +555,8 @@ export interface PiiMaskingSettings {
 }
 
 export interface AppSettings {
+  /** Passo a passo do TestComplete: pastas dos projetos, nomes simples e valores informados. */
+  testComplete?: TestCompleteSettings;
   /**
    * Mascaramento de dados pessoais (CPF, CNPJ, e-mail, telefone, campos de pessoa), por destino. Cada um é
    * ligado por padrão; `false` desliga (ex.: o QA que precisa ver o antes e o depois).

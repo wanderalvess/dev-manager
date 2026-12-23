@@ -79,6 +79,38 @@ export function getTestCompleteFaq(): FaqItem[] {
       )
     },
     {
+      id: 'testcomplete-steps',
+      question: 'Como reproduzir à mão um cenário do TestComplete?',
+      category: 'Qualidade & Homologação',
+      tags: ['testcomplete', 'passo a passo', 'cenário', 'reproduzir', 'script', 'sql', 'planilha', 'ddt', 'valores esperados', 'projeto', 'qa'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <ol className="list-decimal pl-4 space-y-1.5">
+            <li>
+              Em {strong('Qualidade → TestComplete → Configurações')}, informe a rotina e a pasta do projeto, a que tem a subpasta{' '}
+              {code('Script')}. Uma rotina pode ter várias pastas.
+            </li>
+            <li>
+              Na aba {strong('Passo a passo')}, busque o cenário pelo número, nome, pasta do plano, rotina ou procedimento e clique nele.
+            </li>
+            <li>
+              Siga as partes na ordem: {strong('Antes de começar')}, {strong('Na tela')}, {strong('Conferir no banco')} e{' '}
+              {strong('Voltar ao normal')}. Antes de cada comando que altera o banco, rode o SELECT e anote o resultado.
+            </li>
+          </ol>
+          <p>
+            O Hub {strong('não executa nada')}: os SQLs são só para copiar. Valor que a automação calcula na hora, como o número do caixa,
+            vira um campo no alto da página e preenche os SQLs. Para trocar o nome de um campo, clique nele. A correção vale nesta máquina.
+          </p>
+          <p>
+            {strong('Aparece “trecho não lido”?')} O script usa um comando que o Hub não entende. A linha mostra o arquivo e o número, para
+            conferir no projeto. {strong('Mudou o script?')} Basta abrir o cenário de novo ou clicar em {strong('Atualizar')}. Os arquivos do
+            projeto não são alterados, e a senha do {code('BD.ini')} não aparece na tela nem é guardada.
+          </p>
+        </div>
+      )
+    },
+    {
       id: 'testcomplete-recents',
       question: 'Como reabrir uma comparação do TestComplete ou ver o log original?',
       category: 'Qualidade & Homologação',

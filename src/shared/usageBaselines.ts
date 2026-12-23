@@ -31,6 +31,7 @@ export const USAGE_BASELINE_DEFINITIONS: readonly UsageBaselineDefinition[] = [
   { key: 'qa/test-runner-execute', module: 'qa', label: 'Rodar suíte de testes', defaultMinutes: 10 },
   { key: 'qa/taut-run-tests', module: 'qa', label: 'Rodar testes Cypress (TAUT)', defaultMinutes: 10 },
   { key: 'qa/testcomplete-analyze', module: 'qa', label: 'Conferir à mão as falhas do log do TestComplete', defaultMinutes: 20 },
+  { key: 'qa/testcomplete-open-scenario', module: 'qa', label: 'Entender nos scripts como reproduzir um cenário', defaultMinutes: 15 },
   { key: 'qa/api-scenario-run', module: 'qa', label: 'Chamar uma API à mão e conferir status e campos da resposta', defaultMinutes: 5 },
   { key: 'qa/api-evidence-export', module: 'qa', label: 'Montar à mão a evidência da execução da API', defaultMinutes: 5 },
   { key: 'qa/issue-run-start', module: 'qa', label: 'Montar à mão a execução dos casos do Zephyr de uma issue', defaultMinutes: 10 },
