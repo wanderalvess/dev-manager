@@ -123,7 +123,7 @@ export async function openWtaKarafClient(ctx: DockerContext, containerName: stri
   }
 
   const clientCmd =
-    'if [ -x /opt/pcsist/produtos/winthor/bin/client ]; then /opt/pcsist/produtos/winthor/bin/client; elif [ -x /opt/pcsist/apache-karaf/bin/client ]; then /opt/pcsist/apache-karaf/bin/client; elif [ -x /opt/karaf/bin/client ]; then /opt/karaf/bin/client; else bash; fi';
+    'if [ -x /opt/pcsist/produtos/winthor/bin/client ]; then JAVA_HOME=/opt/pcsist/produtos/winthor-jdk /opt/pcsist/produtos/winthor/bin/client; elif [ -x /opt/pcsist/apache-karaf/bin/client ]; then /opt/pcsist/apache-karaf/bin/client; elif [ -x /opt/karaf/bin/client ]; then /opt/karaf/bin/client; else bash; fi';
 
   try {
     if (ctx.useWsl && ctx.targetWslDistro) {

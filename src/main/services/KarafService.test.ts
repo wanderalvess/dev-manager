@@ -1272,7 +1272,7 @@ winthor-repo | mvn:br.com.totvs.winthor/features/1.0.0/xml/features
       expect(res.code).toBe(0);
       const [command, args] = runProcSpy.mock.calls[0];
       expect(command).toBe('wsl.exe');
-      expect(args).toEqual(['-d', 'ubuntu2604-winthor', '--', 'docker', 'exec', 'wta-develop', '/opt/pcsist/produtos/winthor/bin/client', '-u', 'karaf', '-p', 'karaf', 'bundle:list']);
+      expect(args).toEqual(['-d', 'ubuntu2604-winthor', '--', 'docker', 'exec', '-e', 'JAVA_HOME=/opt/pcsist/produtos/winthor-jdk', 'wta-develop', '/opt/pcsist/produtos/winthor/bin/client', '-u', 'karaf', '-p', 'karaf', 'bundle:list']);
       // A linha mostrada também não promete uma porta que não é usada
       expect(chunks.join('')).not.toContain('-a 8187');
     });
@@ -1281,7 +1281,7 @@ winthor-repo | mvn:br.com.totvs.winthor/features/1.0.0/xml/features
       configService.saveSettings({ karafDockerContainer: 'wta-master' });
       const runProcSpy = vi.spyOn(processUtils, 'runCapturedProcess').mockResolvedValue({ code: 0, stdout: 'ok', stderr: '' });
       await karafService.executeKarafCommand('bundle:list', () => {});
-      expect((runProcSpy.mock.calls[0][1] as string[]).slice(3, 6)).toEqual(['docker', 'exec', 'wta-master']);
+      expect((runProcSpy.mock.calls[0][1] as string[]).slice(3, 8)).toEqual(['docker', 'exec', '-e', 'JAVA_HOME=/opt/pcsist/produtos/winthor-jdk', 'wta-master']);
     });
 
     it('o deploy por Maven para antes de compilar e explica por que não vale para container', async () => {

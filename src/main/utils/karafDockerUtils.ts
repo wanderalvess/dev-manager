@@ -9,6 +9,9 @@ import { execFileAsync, isValidIdentifier } from './security';
 /** Onde o cliente fica na imagem do WTA: o Karaf é o /opt/pcsist/produtos/winthor (o mesmo do C:\pcsist\produtos\winthor no Windows). */
 export const KARAF_CONTAINER_CLIENT = '/opt/pcsist/produtos/winthor/bin/client';
 
+/** A imagem do WTA não tem java no PATH nem JAVA_HOME: num `docker exec` o cliente sai com "java command not found". */
+export const KARAF_CONTAINER_JAVA_HOME = 'JAVA_HOME=/opt/pcsist/produtos/winthor-jdk';
+
 const CONTAINER_NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;
 
 /**
@@ -45,7 +48,7 @@ export function stripSshPort(clientArgs: string[]): string[] {
 export function buildDockerClientArgs(distro: string, container: string, clientArgs: string[]): { command: string; args: string[] } {
   return {
     command: 'wsl.exe',
-    args: ['-d', distro, '--', 'docker', 'exec', container, KARAF_CONTAINER_CLIENT, ...stripSshPort(clientArgs)]
+    args: ['-d', distro, '--', 'docker', 'exec', '-e', KARAF_CONTAINER_JAVA_HOME, container, KARAF_CONTAINER_CLIENT, ...stripSshPort(clientArgs)]
   };
 }
 

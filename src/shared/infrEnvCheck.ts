@@ -125,7 +125,7 @@ export function infrCheckCommands(name: string, wtaPort?: number): InfrCheckComm
     { id: 'logs-wta', label: 'Log do WTA', command: `docker logs --tail 200 -f wta-${n}` },
     { id: 'logs-wsh', label: 'Log do WSH', command: `docker logs --tail 200 -f wsh-${n}` },
     // Console do Karaf do ambiente certo: não depende da porta do host, que pode ser de outro ambiente
-    { id: 'karaf-client', label: 'Console do Karaf deste ambiente', command: `docker exec -it wta-${n} ${WTA_HOME}/bin/client` },
+    { id: 'karaf-client', label: 'Console do Karaf deste ambiente', command: `docker exec -it -e JAVA_HOME=${WTA_JDK_HOME} wta-${n} ${WTA_HOME}/bin/client` },
     { id: 'oracle-locks', label: 'Sessões e objetos bloqueados do banco (só leitura)', command: oracleLocksCommand(n) },
     { id: 'truststore-wta', label: 'CAs extras no truststore do WTA (só leitura)', command: truststoreCommand(`wta-${n}`, `${WTA_JDK_HOME}/bin/keytool`, WTA_CACERTS, 'WTA') },
     { id: 'truststore-wsh', label: 'CAs extras no truststore do WSH (só leitura)', command: truststoreCommand(`wsh-${n}`, WSH_KEYTOOL, WSH_CACERTS, 'WSH') },

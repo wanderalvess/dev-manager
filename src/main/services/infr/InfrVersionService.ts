@@ -42,7 +42,7 @@ import {
   type PreflightItem,
   type PreflightSnapshot
 } from '../../../shared/infrPreflight';
-import { KARAF_CONTAINER_CLIENT } from '../../utils/karafDockerUtils';
+import { KARAF_CONTAINER_CLIENT, KARAF_CONTAINER_JAVA_HOME } from '../../utils/karafDockerUtils';
 import { mergeDependencyFixes, resolveDependencies } from '../../../shared/infrFeatureDependencies';
 import { buildEnvFile, envFieldsFor, parseEnvLines, pickEnv, type InfrEnvTarget } from '../../../shared/infrEnvConfig';
 import type { InfrEnvSaveRequest, InfrEnvTemplate, InfrManifestSaveRequest, InfrManifestSaveResult } from '../../../shared/infrVersionManifest';
@@ -393,7 +393,7 @@ export class InfrVersionService {
     if (changes.length > MAX) trace(`Ensaio limitado às ${MAX} primeiras das ${changes.length} features trocadas`);
     // Um comando por linha de um arquivo (o cliente não pode ler o stdin do roteiro)
     const list = commands.join('\n');
-    const script = `cat > /tmp/hub-ensaio.txt <<'HUB_EOF'\n${list}\nHUB_EOF\nwhile IFS= read -r l; do echo "> $l"; ${KARAF_CONTAINER_CLIENT} "$l" < /dev/null 2>&1; done < /tmp/hub-ensaio.txt\nrm -f /tmp/hub-ensaio.txt\n`;
+    const script = `cat > /tmp/hub-ensaio.txt <<'HUB_EOF'\n${list}\nHUB_EOF\nwhile IFS= read -r l; do echo "> $l"; ${KARAF_CONTAINER_JAVA_HOME} ${KARAF_CONTAINER_CLIENT} "$l" < /dev/null 2>&1; done < /tmp/hub-ensaio.txt\nrm -f /tmp/hub-ensaio.txt\n`;
     trace(`Ensaio: ${simulated} features, ${newRepos.length} repositórios acrescentados e retirados do Karaf de ${container}`);
     try {
       const out = await this.runScriptInContainer(distro, container, script, 600000);
