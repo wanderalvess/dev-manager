@@ -74,7 +74,7 @@ export interface GuideHubTask {
 
 export const GUIDE_HUB_TASKS: GuideHubTask[] = [
   { task: 'Começar do zero', manual: 'MANUAL_INSTALACAO.md inteiro', hub: 'Assistente do ambiente → Montar do zero (confere cada etapa e diz o que falta)' },
-  { task: 'Escolher o ambiente que o Hub usa', manual: 'editar a URL do WTA, a da 801 e a porta SSH à mão', hub: 'Ambiente WinThor → Ambiente (aponta Subir WinThor, topologia, WTA, 801 e Karaf para ele)' },
+  { task: 'Escolher o ambiente que o Hub usa', manual: 'editar a URL do WTA, a da 801 e a porta SSH à mão', hub: 'Ambiente WinThor → Ambiente Docker → Versão (aponta Subir WinThor, topologia, WTA, 801 e Karaf para ele)' },
   { task: 'Ver o que está rodando', manual: 'docker ps, docker logs', hub: 'Assistente do ambiente → Ambientes, Ambiente WinThor (topologia) e a tela Containers' },
   { task: 'Subir o banco', manual: 'oracle_setup.sh + import_dump.sh', hub: 'Assistente do ambiente → Montar do zero; avulso, Subir só o banco; o dump, em Montar do zero' },
   { task: 'Subir o WTA', manual: 'criar wta.env + wta_setup.sh', hub: 'Assistente do ambiente → Montar do zero; avulso, Subir só o WTA (a versão preenche nome e portas)' },
@@ -103,6 +103,11 @@ export interface GuideProblem {
 }
 
 export const GUIDE_PROBLEMS: GuideProblem[] = [
+  {
+    symptom: 'O WTA abre, mas o login dá 404 e não sai disso',
+    cause: 'O WTA ligou antes do banco, ou dois módulos dele se travaram na subida (acontece numa vez e na outra não)',
+    fix: 'Com o banco no ar, usar Iniciar: o Hub reconhece o travamento e reinicia o WTA até 2 vezes. Verificar ambiente mostra a causa.'
+  },
   {
     symptom: 'WSH encerra com "Versão exigida … Versão instalada"',
     cause: 'Alguma feature do WTA está abaixo da versão mínima que o jar do WSH exige',

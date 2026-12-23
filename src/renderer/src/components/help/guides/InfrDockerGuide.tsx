@@ -1,5 +1,6 @@
 import React from 'react';
 import { InfrDockerDiagram } from './InfrDockerDiagram';
+import { scrollToGuideSection } from './guideScroll';
 import { GUIDE_BOOT, GUIDE_HUB_TASKS, GUIDE_LOCATIONS, GUIDE_PROBLEMS, GUIDE_PROJECTS, GUIDE_VERSIONS } from './infrDockerGuideData';
 
 const H2 = 'text-base font-bold text-foreground mt-8 mb-2 scroll-mt-4';
@@ -58,7 +59,6 @@ export const InfrDockerGuide: React.FC<{ openLink?: (url: string) => void }> = (
       {text}
     </a>
   );
-  const goTo = (id: string) => document.getElementById(`infr-guia-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (
     <article className="space-y-3">
@@ -73,7 +73,7 @@ export const InfrDockerGuide: React.FC<{ openLink?: (url: string) => void }> = (
             <button
               key={id}
               type="button"
-              onClick={() => goTo(id)}
+              onClick={(e) => scrollToGuideSection(e.currentTarget.closest('article'), `infr-guia-${id}`)}
               className="px-2.5 py-1 rounded-full border border-border/80 text-2xs text-foreground/80 hover:bg-muted cursor-pointer"
             >
               {label}

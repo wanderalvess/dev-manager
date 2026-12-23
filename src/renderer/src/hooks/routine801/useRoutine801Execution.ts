@@ -17,6 +17,8 @@ interface UseRoutine801ExecutionParams {
   setErrorBanner: (message: string | null) => void;
   setIsConsoleExpanded: (expanded: boolean) => void;
   clearSelection: () => void;
+  /** Instala só pela API do servidor aberto: o console Karaf é o das Configurações, que pode ser outro ambiente */
+  apiOnly?: boolean;
 }
 
 export const useRoutine801Execution = ({
@@ -25,10 +27,11 @@ export const useRoutine801Execution = ({
   fetchCatalogs,
   setErrorBanner,
   setIsConsoleExpanded,
-  clearSelection
+  clearSelection,
+  apiOnly = false
 }: UseRoutine801ExecutionParams) => {
   const [isExecuting, setIsExecuting] = useState<boolean>(false);
-  const [executeVia, setExecuteVia] = useState<'karaf_cli' | 'api'>('karaf_cli');
+  const [executeVia, setExecuteVia] = useState<'karaf_cli' | 'api'>(apiOnly ? 'api' : 'karaf_cli');
   const [executingTargetName, setExecutingTargetName] = useState<string | null>(null);
   const [lastResult, setLastResult] = useState<Routine801InstallResult | null>(null);
 

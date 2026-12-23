@@ -1,24 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { LocalWinthorStatus } from '../../../../shared/localWinthorEnv';
-import { LOCAL_ENV_STORAGE_KEY, LOCAL_ENV_VALUE } from '../../utils/localWinthorTopology';
 
 const POLL_MS = 5000;
+/** Só o cartão da escolha mostra o ambiente: basta saber de vez em quando se ele está no ar. */
+const POLL_HIDDEN_MS = 30_000;
 
 /**
- * Ambiente WinThor instalado no Windows: guarda se o seletor está em "Local" e, enquanto estiver (e a tela ativa),
- * relê os serviços do Windows a cada poucos segundos. Só leitura.
+ * Ambiente WinThor instalado no Windows: relê os serviços enquanto a tela está ativa, a cada poucos segundos quando
+ * o ambiente local está aberto (`visible`) e mais devagar quando só o resumo dele aparece. Só leitura.
  */
-export function useLocalWinthor(isActive: boolean | undefined) {
-  const [selected, setSelectedState] = useState(() => localStorage.getItem(LOCAL_ENV_STORAGE_KEY) === LOCAL_ENV_VALUE);
+export function useLocalWinthor(isActive: boolean | undefined, visible: boolean) {
   const [status, setStatus] = useState<LocalWinthorStatus | null>(null);
   const [error, setError] = useState<string | undefined>();
   const [loading, setLoading] = useState(false);
-
-  const setSelected = useCallback((value: boolean) => {
-    if (value) localStorage.setItem(LOCAL_ENV_STORAGE_KEY, LOCAL_ENV_VALUE);
-    else localStorage.removeItem(LOCAL_ENV_STORAGE_KEY);
-    setSelectedState(value);
-  }, []);
 
   const refresh = useCallback(async () => {
     const read = window.electronAPI?.getLocalWinthorStatus;
@@ -41,13 +35,13 @@ export function useLocalWinthor(isActive: boolean | undefined) {
   }, []);
 
   useEffect(() => {
-    if (!selected || isActive === false) return undefined;
+    if (isActive === false) return undefined;
     void refresh();
-    const timer = setInterval(() => void refresh(), POLL_MS);
+    const timer = setInterval(() => void refresh(), visible ? POLL_MS : POLL_HIDDEN_MS);
     return () => clearInterval(timer);
-  }, [selected, isActive, refresh]);
+  }, [visible, isActive, refresh]);
 
-  return { selected, setSelected, status, error, loading, refresh };
+  return { status, error, loading, refresh };
 }
 
 export type LocalWinthorState = ReturnType<typeof useLocalWinthor>;

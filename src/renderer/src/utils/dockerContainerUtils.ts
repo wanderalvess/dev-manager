@@ -124,6 +124,8 @@ export interface StackTopologyNode {
   hint?: string;
   /** Selo quando não existe; o padrão é NÃO CRIADO (containers) */
   absentLabel?: string;
+  /** Existe, mas não é daqui (banco do ambiente local em container ou em outro servidor): o Hub não liga nem para */
+  external?: boolean;
 }
 
 export interface StackTopology {

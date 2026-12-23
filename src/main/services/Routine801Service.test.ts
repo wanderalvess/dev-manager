@@ -471,6 +471,12 @@ describe('Routine801Service', () => {
       expect(result.success).toBe(true);
     });
 
+    it('registrar repositório pela API é recusado sem chamar o WTA: o endpoint só instala', async () => {
+      const result = await service.installFeatures({ funcionalidades: [feature] as never, action: 'repo_add_only', executeVia: 'api' });
+      expect(result).toMatchObject({ success: false, installedCount: 0 });
+      expect(vi.mocked(httpRequest)).not.toHaveBeenCalled();
+    });
+
     it('a instalação pela API não declara sucesso quando o WTA responde 200 sem corpo e não há sessão', async () => {
       vi.mocked(httpRequest).mockResolvedValueOnce(res(200, ''));
       const result = await service.installFeatures({ funcionalidades: [feature] as never, executeVia: 'api' });

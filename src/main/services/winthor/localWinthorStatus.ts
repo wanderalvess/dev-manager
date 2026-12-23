@@ -5,19 +5,26 @@ import net from 'net';
 import { promisify } from 'util';
 import type { AppSettings } from '../../../shared/types';
 import {
+  LOCAL_ROUTINE_SERVICES,
   LOCAL_SERVICE_PATTERNS,
   jdbcOracleEndpoint,
   parseGetServiceJson,
   pickLocalWinthorServices,
+  sortVersions,
   wshDbUrlFromProperties,
+  type LocalExternalDb,
+  type LocalRoutineService,
   type LocalServiceInfo,
   type LocalWinthorStatus,
   type LocalWinthorStatusResponse
 } from '../../../shared/localWinthorEnv';
 import { parseWtaCoreData, type WtaDbSuggestion } from '../../../shared/localWshInstall';
 import { getKarafInstallStatus, readKarafInstallInfo } from '../karaf/karafInstallInfo';
+import { createLoginWatch } from './wtaLoginProbe';
+import { readWshCertificate } from './wshTruststore';
 
 const execFileAsync = promisify(execFile);
+const watchLogin = createLoginWatch();
 
 /** Pasta padrão do instalador do WinThor Anywhere: só a primeira tentativa quando a pasta do Karaf não está configurada. */
 const DEFAULT_WTA_ROOT = 'C:\\pcsist\\produtos\\winthor';
@@ -76,6 +83,31 @@ async function withWshDbReachable(wsh: LocalWinthorStatus['wsh']): Promise<Local
   return endpoint ? { ...wsh, dbReachable: await tcpOpen(endpoint.host, endpoint.port, 1500) } : wsh;
 }
 
+/** O banco que o WTA usa (core.data.json) ou, sem ele, o do WSH, quando não há Oracle instalado como serviço aqui. */
+async function readExternalDb(wtaRoot: string | undefined, wshDbUrl: string | undefined): Promise<LocalExternalDb | undefined> {
+  const wtaDb = wtaRoot ? readWtaDbFile(wtaRoot) : undefined;
+  const endpoint = wtaDb ?? jdbcOracleEndpoint(wshDbUrl);
+  if (!endpoint) return undefined;
+  const { host, port } = endpoint;
+  return { host, port, from: wtaDb ? 'WTA' : 'WSH', reachable: await tcpOpen(host, port, 1500) };
+}
+
+/**
+ * Versões dos serviços da rotina 801 que o WTA já baixou. A pasta `data` é do Karaf e pode ter sido limpa: sem
+ * `data/downloads` devolve undefined ("não deu para conferir"), que é diferente de "não está instalado".
+ */
+export function readRoutineServices(wtaRoot: string): LocalRoutineService[] | undefined {
+  const downloads = path.join(wtaRoot, 'data', 'downloads');
+  if (!fs.existsSync(downloads)) return undefined;
+  return LOCAL_ROUTINE_SERVICES.map(({ name, folder, optional }) => {
+    try {
+      return { name, optional, versions: sortVersions(fs.readdirSync(path.join(downloads, folder))) };
+    } catch {
+      return { name, optional, versions: [] };
+    }
+  });
+}
+
 /** Banco que o WTA instalado usa (core.data.json), para o formulário do WSH sugerir o mesmo. Sem senha. */
 export function readWtaDbSuggestion(settings: Pick<AppSettings, 'karafPath' | 'karafEnvironment'>): WtaDbSuggestion | undefined {
   if (process.platform !== 'win32') return undefined;
@@ -113,24 +145,29 @@ export async function getLocalWinthorStatus(settings: Pick<AppSettings, 'karafPa
     const httpPort = install.found ? install.httpPort : undefined;
     const tnsnames = (settings.oracleTnsnamesPath ?? '').trim();
     // Juntas: com o banco do WSH fora, a conferência dele gasta o tempo limite inteiro
-    const [httpOpen, wsh] = await Promise.all([
+    const wshInstall = readWshInstall(install.found ? install.root : undefined);
+    const [httpOpen, wsh, external] = await Promise.all([
       httpPort ? portOpen(httpPort) : false,
-      withWshDbReachable({ ...picked.wsh, ...readWshInstall(install.found ? install.root : undefined) })
+      withWshDbReachable({ ...picked.wsh, ...wshInstall }),
+      picked.oracle.service ? undefined : readExternalDb(install.found ? install.root : undefined, wshInstall.dbUrl)
     ]);
     return {
       success: true,
       status: {
         supported: true,
-        oracle: { ...picked.oracle, tnsnamesPath: tnsnames || undefined, tnsnamesFound: tnsnames ? fs.existsSync(tnsnames) : undefined },
+        oracle: { ...picked.oracle, tnsnamesPath: tnsnames || undefined, tnsnamesFound: tnsnames ? fs.existsSync(tnsnames) : undefined, external },
         wta: {
           service: picked.wtaService,
           root: install.found ? install.root : undefined,
           httpPort,
           sshPort: install.found ? install.sshPort : undefined,
           httpOpen,
-          javaHome: install.found ? install.javaHome : undefined
+          loginReady: watchLogin(httpPort, httpOpen),
+          javaHome: install.found ? install.javaHome : undefined,
+          artemis: picked.artemis,
+          routineServices: install.found ? readRoutineServices(install.root) : undefined
         },
-        wsh
+        wsh: { ...wsh, certificate: readWshCertificate(wsh.root, install.found ? install.root : undefined) }
       }
     };
   } catch (err) {

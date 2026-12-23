@@ -2,8 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import type { Routine801Feature } from '../../../../shared/types';
 import { extractVersionFamilies, filterRoutine801Features } from '../../utils/routine801UiUtils';
 
-export const useRoutine801Filters = (currentList: Routine801Feature[]) => {
-  const [searchQuery, setSearchQuery] = useState<string>('');
+export const useRoutine801Filters = (currentList: Routine801Feature[], initialSearch = '') => {
+  const [searchQuery, setSearchQuery] = useState<string>(initialSearch);
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [versionFilter, setVersionFilter] = useState<string>('ALL');

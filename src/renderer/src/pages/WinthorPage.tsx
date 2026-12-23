@@ -6,11 +6,14 @@ import { computeStackTopology } from '../utils/dockerContainerUtils';
 import { WinthorHeader } from '../components/winthor/WinthorHeader';
 import { WinthorModals } from '../components/winthor/WinthorModals';
 import { LocalWinthorAssistantModal } from '../components/winthor/LocalWinthorAssistantModal';
-import { WinthorEmptyState } from '../components/winthor/WinthorEmptyState';
-import { WinthorGuide } from '../components/winthor/WinthorGuide';
+import { WinthorEnvChoice } from '../components/winthor/WinthorEnvChoice';
+import { LocalEnvPanel } from '../components/winthor/LocalEnvPanel';
+import { DockerEnvPanel } from '../components/winthor/DockerEnvPanel';
+import { WinthorManualModal, type WinthorManual } from '../components/winthor/WinthorManualModal';
 import { computeWinthorGuide, type GuideActionId } from '../utils/winthorGuide';
 import { onInfrFirstStepsRequested, takePendingInfrFirstSteps } from '../utils/infrDeepLink';
-import { ContainerTopologyBus } from '../components/containers/topology/ContainerTopologyBus';
+import { envSummary, showsEnv } from '../utils/winthorEnvChoice';
+import { ContainersSequenceBanner } from '../components/containers/header/ContainersSequenceBanner';
 import { usePageRefresh } from '../hooks/app/usePageRefresh';
 import { useDockerData } from '../hooks/containers/useDockerData';
 import { useContainerErrors } from '../hooks/containers/useContainerErrors';
@@ -23,6 +26,7 @@ import { useContainerToolModals } from '../hooks/containers/useContainerToolModa
 import { useWslSnapshots } from '../hooks/containers/useWslSnapshots';
 import { useInfrBootstrap } from '../hooks/containers/useInfrBootstrap';
 import { useActiveEnvironment } from '../hooks/containers/useActiveEnvironment';
+import { useWinthorEnvView } from '../hooks/containers/useWinthorEnvView';
 import { useLocalWinthor } from '../hooks/containers/useLocalWinthor';
 import { useLocalWinthorActions } from '../hooks/containers/useLocalWinthorActions';
 import { computeLocalWinthorGuide, localStackTopology } from '../utils/localWinthorTopology';
@@ -31,9 +35,13 @@ interface WinthorPageProps {
   isActive?: boolean;
 }
 
-/** Stack WinThor (Oracle XE, WTA, WSH) e distros WSL2: topologia, subir a sequência, snapshots e bootstrap INFR. */
+/**
+ * Ambiente WinThor (banco Oracle, WTA e WSH): a pessoa escolhe o instalado no Windows, o de containers ou os dois, e cada
+ * um tem o próprio painel com estado, próximo passo, ações e assistente.
+ */
 export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
   const tour = usePageTour(WINTHOR_TOUR_STORAGE_KEY);
+  const { view, setView } = useWinthorEnvView();
 
   const data = useDockerData(isActive);
   const errors = useContainerErrors(data);
@@ -48,127 +56,130 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
 
   // Pedido do onboarding (etapa Ambiente → Começar do zero): abre o assistente em Primeiros passos
   useEffect(() => {
-    if (isActive && takePendingInfrFirstSteps()) infr.openInfrModal('firstSteps');
-    return onInfrFirstStepsRequested(() => infr.openInfrModal('firstSteps'));
-  }, [isActive]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Montar do zero é do Docker: a tela por trás do assistente acompanha
+    const openFirstSteps = () => {
+      if (!showsEnv(view, 'docker')) setView(view === 'local' ? 'both' : 'docker');
+      infr.openInfrModal('firstSteps');
+    };
+    if (isActive && takePendingInfrFirstSteps()) openFirstSteps();
+    return onInfrFirstStepsRequested(openFirstSteps);
+  }, [isActive, view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Relê os ambientes quando algum container muda de estado, não a cada poll
   const containersSignature = useMemo(() => data.containers.map((c) => `${c.names}:${c.state}`).join('|'), [data.containers]);
   const activeEnv = useActiveEnvironment(data.selectedDistro || data.daemonStatus?.wslDistro || undefined, containersSignature);
-  const local = useLocalWinthor(isActive);
-  const refreshData = local.selected ? local.refresh : data.loadDockerData;
+  const local = useLocalWinthor(isActive, showsEnv(view, 'local'));
+  const refreshData = async () => void (await Promise.all([local.refresh(), data.loadDockerData()]));
   usePageRefresh('winthor', refreshData);
   const localActions = useLocalWinthorActions(local);
   const [localAssistantOpen, setLocalAssistantOpen] = useState(false);
-  // O assistente do ambiente escolhido: a conferência do Windows (Local) ou o dos containers
-  const openAssistant = () => (local.selected ? setLocalAssistantOpen(true) : infr.openInfrModal());
-  // A faixa de progresso é a mesma: a sequência dos containers ou a dos serviços do Windows
-  const sequenceProgress = local.selected ? localActions.progress : sequence.sequenceProgress;
-  // Uma topologia só para a tela: a dos serviços do Windows (Local) ou a dos containers
-  const stackTopology = useMemo(
-    () => (local.selected ? localStackTopology(local.status) : computeStackTopology(data.containers, activeEnv.activeName)),
-    [local.selected, local.status, data.containers, activeEnv.activeName]
-  );
-  // Sem distro do WinThor e sem containers: a tela vira o ponto de partida do zero
+  const [manual, setManual] = useState<WinthorManual | null>(null);
+
+  const localTopology = useMemo(() => localStackTopology(local.status), [local.status]);
+  const dockerTopology = useMemo(() => computeStackTopology(data.containers, activeEnv.activeName), [data.containers, activeEnv.activeName]);
   // Só a primeira leitura mostra "Lendo…": o polling relê a cada 12s e não pode esconder o guia nem a tela a cada vez
   const firstLoad = data.isLoading && !data.daemonStatus;
-  const noWinthorDistro =
-    !local.selected &&
-    !firstLoad && data.containers.length === 0 && !data.availableDistros.some((d) => d.name.toLowerCase().includes('winthor'));
+  const winthorDistro = useMemo(() => data.availableDistros.find((d) => d.name.toLowerCase().includes('winthor'))?.name, [data.availableDistros]);
+  const noWinthorDistro = !firstLoad && data.containers.length === 0 && !winthorDistro;
 
   const startStack = async () => {
-    if (local.selected) return void localActions.startAll();
     const res = await envs.handleStartWinThorSequence(activeEnv.group);
     if (res?.success && res.notes.length) activeEnv.notify(res.notes.join(' '));
   };
 
-  const winthorDistro = useMemo(() => data.availableDistros.find((d) => d.name.toLowerCase().includes('winthor'))?.name, [data.availableDistros]);
-
-  const guide = useMemo(
-    () =>
-      local.selected
-        ? computeLocalWinthorGuide(local.status, local.error, localActions.progress.running)
-        : computeWinthorGuide({ daemonRunning: data.daemonStatus ? data.daemonStatus.running : null, sequenceRunning: sequence.sequenceProgress.running, selectedDistro: data.selectedDistro, winthorDistro, topology: stackTopology }),
-    [local.selected, local.status, local.error, localActions.progress.running, data.daemonStatus, sequence.sequenceProgress.running, data.selectedDistro, winthorDistro, stackTopology]
+  const localGuide = useMemo(() => computeLocalWinthorGuide(local.status, local.error, localActions.progress.running), [local.status, local.error, localActions.progress.running]);
+  const dockerGuide = useMemo(
+    () => computeWinthorGuide({ daemonRunning: data.daemonStatus ? data.daemonStatus.running : null, sequenceRunning: sequence.sequenceProgress.running, selectedDistro: data.selectedDistro, winthorDistro, topology: dockerTopology }),
+    [data.daemonStatus, sequence.sequenceProgress.running, data.selectedDistro, winthorDistro, dockerTopology]
+  );
+  const summaries = useMemo(
+    () => ({
+      local: envSummary('local', local.status || local.error ? localGuide : null, localTopology),
+      docker: envSummary('docker', firstLoad ? null : dockerGuide, dockerTopology)
+    }),
+    [local.status, local.error, localGuide, localTopology, firstLoad, dockerGuide, dockerTopology]
   );
 
-  const onGuideAction = (id: GuideActionId, value?: string) => {
+  const openPortal = (port: string) => void window.electronAPI?.openExternal?.(`http://localhost:${port}/wta/`);
+
+  const onLocalGuideAction = (id: GuideActionId) => {
+    if (id === 'start-stack') void localActions.startAll();
+    else if (id === 'start-local-db') void localActions.startAll({ wtaByBat: true });
+    else if (id === 'stop-stack') void localActions.stopAll();
+    else if (id === 'create') setLocalAssistantOpen(true);
+    else if (id === 'open-portal') openPortal(localTopology.wta.port);
+  };
+
+  const onDockerGuideAction = (id: GuideActionId, value?: string) => {
     if (id === 'use-distro' && value) void wsl.handleSelectDistro(value);
     else if (id === 'start-docker') void wsl.handleStartDockerDaemon();
     else if (id === 'start-stack') void startStack();
-    else if (id === 'start-local-db') void localActions.startAll({ wtaByBat: true });
-    else if (id === 'stop-stack') void localActions.stopAll();
-    else if (id === 'create') openAssistant();
-    else if (id === 'open-portal') window.electronAPI?.openExternal?.(`http://localhost:${stackTopology.wta.port}/wta/`);
-    else if (id === 'update-wsh') tools.openWshTools(stackTopology.wsh.container, 'update');
+    else if (id === 'create') infr.openInfrModal();
+    else if (id === 'open-portal') openPortal(dockerTopology.wta.port);
+    else if (id === 'update-wsh') tools.openWshTools(dockerTopology.wsh.container, 'update');
   };
 
   return (
     <div className="flex flex-col h-full w-full bg-background overflow-hidden select-none">
       <WinthorHeader
-        daemonStatus={data.daemonStatus}
-        selectedDistro={data.selectedDistro}
-        availableDistros={data.availableDistros}
-        isSwitchingDistro={wsl.isSwitchingDistro}
-        isOpeningWslTerminal={wsl.isOpeningWslTerminal}
-        isTerminatingDistro={wsl.isTerminatingDistro}
-        onSelectDistro={wsl.handleSelectDistro}
-        onOpenWslTerminal={wsl.handleOpenWslTerminal}
-        onTerminateDistro={wsl.handleTerminateDistro}
-        onStartDockerDaemon={wsl.handleStartDockerDaemon}
-        isStartingDaemon={wsl.isStartingDaemon}
-        sequenceProgress={sequenceProgress}
-        containersCount={data.containers.length}
-        onStartWinThorSequence={startStack}
-        activeEnv={activeEnv}
-        local={local}
-        onStopLocal={() => void localActions.stopAll()}
-        onOpenSnapshotsModal={snapshots.openSnapshotsModal}
-        onOpenInfrModal={openAssistant}
-        isLoading={local.selected ? local.loading : data.isLoading}
-        onRefreshData={refreshData}
+        daemonStatus={showsEnv(view, 'docker') ? data.daemonStatus : null}
+        isLoading={local.loading || data.isLoading}
+        onRefreshData={() => void refreshData()}
         onOpenTour={tour.open}
         copyWslIp={wsl.copyWslIp}
         wslIpFeedback={wsl.wslIpFeedback}
       />
 
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-8">
-        {noWinthorDistro ? (
-          <WinthorEmptyState
-            hasWsl={data.availableDistros.length > 0}
-            onStart={() => infr.openInfrModal('firstSteps')}
-            onOpenSnapshots={snapshots.openSnapshotsModal}
-          />
-        ) : (
-          <>
-          {local.selected && !local.status && !local.error ? (
-            <p className="mx-7 mt-3 text-xs text-muted-foreground" role="status">Lendo os serviços do Windows…</p>
-          ) : !local.selected && firstLoad ? (
-            <p className="mx-7 mt-3 text-xs text-muted-foreground" role="status">Lendo o estado do Docker e dos containers… (pode levar alguns segundos)</p>
-          ) : (
-            <WinthorGuide guide={guide} onAction={onGuideAction} />
-          )}
-          <ContainerTopologyBus
-            stackTopology={stackTopology}
-            selectedDistro={data.selectedDistro}
-            daemonStatus={data.daemonStatus}
-            onOpenWslTerminal={() => wsl.handleOpenWslTerminal()}
-            onOpenOracleTools={tools.openOracleTools}
-            onOpenWtaTools={tools.openWtaTools}
-            onOpenWshTools={(c, tab) => tools.openWshTools(c, tab)}
-            copyFeedback={logs.copyFeedback}
-            onCopyText={(text, key) => logs.copyToClipboard(text, key)}
-            containers={data.containers}
-            local={local.selected ? { supported: local.status?.supported ?? false } : undefined}
-            onOpenLogs={(c) => void logs.handleOpenLogs(c)}
-            emptyState={local.selected || firstLoad ? undefined : { onCreate: guide.status === 'not-created' ? openAssistant : undefined }}
-            localActions={local.selected ? { busy: localActions.progress.running, start: (role) => void localActions.startRole(role), stop: (role) => void localActions.stopRole(role) } : undefined}
-          />
-          </>
+        <WinthorEnvChoice view={view} onChange={setView} summaries={summaries} onOpenManual={(kind) => setManual({ kind })} />
+
+        {[localActions.progress, sequence.sequenceProgress].map(
+          (progress, i) =>
+            progress.running && (
+              <ContainersSequenceBanner key={i} currentName={progress.currentName} index={progress.index} total={progress.total} waitingSeconds={progress.waitingSeconds} message={progress.message} />
+            )
+        )}
+
+        {view && (
+          <div className={`mx-7 mt-5 grid grid-cols-1 gap-6 items-start ${view === 'both' ? 'xl:grid-cols-2' : ''}`}>
+            {showsEnv(view, 'local') && (
+              <LocalEnvPanel
+                local={local}
+                actions={localActions}
+                topology={localTopology}
+                guide={localGuide}
+                onGuideAction={onLocalGuideAction}
+                onOpenAssistant={() => setLocalAssistantOpen(true)}
+                onOpenWshTools={(tab) => tools.openWshTools(null, tab)}
+                copyFeedback={logs.copyFeedback}
+                onCopyText={(text, key) => logs.copyToClipboard(text, key)}
+              />
+            )}
+            {showsEnv(view, 'docker') && (
+              <DockerEnvPanel
+                data={data}
+                wsl={wsl}
+                logs={logs}
+                tools={tools}
+                activeEnv={activeEnv}
+                topology={dockerTopology}
+                guide={dockerGuide}
+                firstLoad={firstLoad}
+                nothingHere={noWinthorDistro}
+                sequenceRunning={sequence.sequenceProgress.running}
+                onStart={() => void startStack()}
+                onGuideAction={onDockerGuideAction}
+                onOpenAssistant={() => infr.openInfrModal()}
+                onOpenFirstSteps={() => infr.openInfrModal('firstSteps')}
+                onOpenSnapshots={snapshots.openSnapshotsModal}
+              />
+            )}
+          </div>
         )}
       </div>
 
-      <LocalWinthorAssistantModal open={localAssistantOpen && local.selected} onClose={() => setLocalAssistantOpen(false)} local={local} />
+      <LocalWinthorAssistantModal open={localAssistantOpen} onClose={() => setLocalAssistantOpen(false)} local={local} onOpenManual={(section) => setManual({ kind: 'local', section })} />
+      <WinthorManualModal manual={manual} onClose={() => setManual(null)} />
 
       <WinthorModals data={data} errors={errors} wsl={wsl} tools={tools} snapshots={snapshots} infr={infr} logs={logs} onStartContainer={(c) => void actions.handleContainerAction(c, 'start')} />
 

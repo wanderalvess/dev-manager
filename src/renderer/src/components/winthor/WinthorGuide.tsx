@@ -32,7 +32,7 @@ const ICON: Record<Guide['status'], React.ReactNode> = {
 export const WinthorGuide: React.FC<WinthorGuideProps> = ({ guide, onAction }) => {
   const tone = TONE[guide.tone];
   return (
-    <section className={`mx-7 mt-3 rounded-[14px] border p-4 space-y-3 ${tone.box}`} aria-label="Próximo passo do ambiente WinThor" data-tour="winthor-guide">
+    <section className={`rounded-[14px] border p-4 space-y-3 ${tone.box}`} aria-label="Próximo passo do ambiente WinThor" data-tour="winthor-guide">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0 flex-1">
           <span className={`mt-0.5 shrink-0 ${tone.icon}`}>{ICON[guide.status]}</span>

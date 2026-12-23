@@ -6,7 +6,7 @@ Fontes usadas (todas enviadas pelo time):
 - **[WSH]** *WSH – Winthor Smart Hub – Integrações* (PDF do TDN, 114 páginas).
 - **[WTA]** *Tutorial WinThor Anywhere v1.11* (PDF, PC Sistemas, 2019).
 
-> **O que este manual não cobre.** Nenhuma das fontes explica como **apontar o Karaf para um banco específico**. O nível de log (TRACE) do Karaf está na seção do WTA, mas vem do repositório, não dos PDFs. Essas seções estão em [Lacunas](#lacunas-o-que-ainda-falta-nas-fontes). A página da Central de Atendimento (seção *Linha Winthor*) recusou acesso automatizado e não foi lida.
+> **O que este manual não cobre.** Nenhuma das fontes explica como **apontar o Karaf para um banco específico**. As partes marcadas com **[Hub]** (instalação pelo Hub, login que não sobe e nível de log do Karaf) vêm do repositório, não dos PDFs. Essas seções estão em [Lacunas](#lacunas-o-que-ainda-falta-nas-fontes). A página da Central de Atendimento (seção *Linha Winthor*) recusou acesso automatizado e não foi lida.
 >
 > **Segredos.** Os PDFs trazem senhas, `client_secret`, senha de certificado e usuário do BUS. Elas **não foram copiadas** aqui. Pegue-as no documento original ou com o responsável do time.
 
@@ -84,6 +84,41 @@ Mesmo procedimento do Oracle: chamado no mesmo portal, SLA de 1 a 2 dias, mesmo 
 6. Avance por *Pacotes de Instalação* e *Resumo* até concluir.
 7. Estrutura criada: `C:\pcsist\produtos\{artemis, winthor-jdk, winthor}` (Linux: `/opt/pcsist/produtos`). **Não mude essa estrutura.**
 
+### Instalar pelo Hub, no Windows [Hub]
+
+> Vem do próprio Hub (decisão `docs/decisions/0006-ambiente-winthor-local-no-windows.md`), não dos PDFs.
+
+1. Abra o Hub com *Executar como administrador*. Sem isso, só a opção *Baixar e abrir o instalador* funciona.
+2. **Ambiente WinThor**, escolha **Ambiente local (Windows)** e abra o **Assistente do ambiente**. À esquerda ficam as etapas, com o que já existe, o que falta e quem faz; à direita, o que o Hub instala. *Ver no guia* abre a explicação de cada etapa.
+3. Em *Instalar o WTA* (o bloco some depois que o WTA está instalado), informe o banco (pelo `tnsnames.ora` ou por endereço, porta e SID), **Loja**, **Empresa** e as portas.
+   - *IP ou nome do servidor*: vazio usa `localhost`. Se outros computadores vão acessar o WTA, informe o IP.
+4. Clique em *Instalar automaticamente*. Antes de baixar os 420 MB, o Hub confere:
+   - **se o banco responde**: sem ele a instalação não começa, porque o WTA depende do banco para subir;
+   - **se o JDK já existente é o Java 8**: outra versão em `winthor-jdk` faz o WTA falhar na subida.
+5. No fim, o Hub espera o login do WTA responder e, se preciso, reinicia o serviço `WinThor` até 2 vezes.
+
+### WTA no ar, mas o login não sobe (erro 404) [Hub]
+
+> Vem de testes do Hub com o WTA no Windows e em Docker (dezembro de 2026), não dos PDFs.
+
+**Sintoma:** a página inicial do WTA abre, mas o login dá 404 e continua assim. No log aparece `has timed out waiting for`.
+
+Confira nesta ordem:
+
+1. **O banco está respondendo?** O WTA que liga antes do banco não se recupera sozinho. Ligue o banco e depois reinicie o WTA.
+2. **Já deu tempo?** O WTA costuma levar de 5 a 10 minutos, e mais com a máquina ocupada.
+3. **O WTA travou na subida?** Às vezes dois módulos internos esperam um pelo outro para sempre. Depende do momento da subida: a mesma instalação sobe numa vez e trava na outra. **Reinicie o WTA**; pode ser preciso mais de uma vez.
+   - **Docker:** use *Iniciar* (Assistente do ambiente → Ambientes) ou *Subir ambiente* (Containers). O Hub reconhece o travamento e reinicia sozinho, até 2 vezes. *Verificar ambiente* mostra a causa e o botão *Reiniciar o WTA*, mas não reinicia por conta própria.
+   - **Windows:** reinicie o serviço `WinThor` em `services.msc`.
+
+Para confirmar o travamento, liste as threads no console do Karaf (`threads --locks`). Em Docker, o console precisa do Java do próprio WTA (troque `wta-local` pelo seu container):
+
+```bash
+docker exec -it -e JAVA_HOME=/opt/pcsist/produtos/winthor-jdk wta-local /opt/pcsist/produtos/winthor/bin/client
+```
+
+Sem o `JAVA_HOME`, algumas imagens respondem `java command not found`. O comando pronto está em *Verificar ambiente*.
+
 ### Linux por console [WTA]
 
 ```bash
@@ -98,6 +133,8 @@ Na tela de boas-vindas digite `1` e Enter; o resto é pergunta e resposta, com o
 1. O navegador abre sozinho. Se não abrir: `http://<host>:<porta>/instalador` (por exemplo `http://localhost:8080/instalador`).
 2. Confira a lista de rotinas padrão e clique em *Continuar*. Se aparecer *Dependências* de banco (tabela, procedure, function), atualize o que for listado e marque de novo.
 3. *Instalar*. Depois de instalar, o acesso é `http://<host>:<porta>/`. Entre com usuário e senha do WinThor.
+
+No Hub: o **Assistente do ambiente** local confere se o login do WTA responde. Se não responder, mostra o botão *Abrir a configuração*.
 
 ### Rotinas do WinThor dentro do WTA [WTA]
 
@@ -142,11 +179,15 @@ grep rootLogger <WTA_HOME>/etc/org.ops4j.pax.logging.cfg
 3. A senha padrão do `cacerts` é `changeit`.
 4. *Import Trusted Certificate* e selecione o certificado `sp01-ZEUS-CA`.
 
+Pelo Hub: o **Assistente do ambiente** local confere se o certificado está no Java que o WSH usa (normalmente `C:\pcsist\produtos\winthor-jdk\jre`). Se faltar ou estiver vencido, mostra o comando para copiar. Rode-o como administrador e reinicie o WSH.
+
 ### Serviços pela rotina 801 do WTA [WSH]
 
 1. WTA, rotina **801 – Atualização de Serviços Web**, botão *Instalações*.
 2. Instale `winthor-integracao-2650` na última versão de produção. Ele pede `winthor-integracao-config` como dependência. Isso cria no banco as tabelas, sequences e triggers do WSH.
 3. Para a rotina 2660, instale também `winthor-integracao-2660` (pede `winthor-integracao-config` e `winthor-integracao-ferramenta`).
+
+Pelo Hub: no **Assistente do ambiente** local, quando falta um desses serviços e o login do WTA responde, aparece *Instalar pela 801*. A janela já abre com o serviço procurado e instala no WTA deste Windows. Precisa do usuário e da senha do WTA em Configurações.
 
 ### Instalar o executável [WSH] [CI]
 
@@ -155,6 +196,15 @@ grep rootLogger <WTA_HOME>/etc/org.ops4j.pax.logging.cfg
   2. **Alterar o arquivo de configuração**: troca senha de banco etc.
   3. **Atualização da versão**: troca só o `.jar` e mantém as propriedades.
 - O WSH roda como o serviço do Windows **WSH – Winthor Smart Hub** (`services.msc`).
+
+### Instalar ou atualizar pelo Hub [Hub]
+
+Em **Ambiente WinThor → Ambiente local (Windows) → Assistente do ambiente**, com o Hub aberto como administrador:
+
+- **Instalar o WSH:** escolha a versão, confira os dados do banco (vêm do WTA instalado, menos a senha) e clique em *Instalar automaticamente*.
+- **Atualizar o WSH pelo Hub:** troca só o `.jar` e guarda o atual. O `dbConfig.properties` não é alterado.
+
+O serviço do WSH pode aparecer como em execução e estar parado em "Banco de dados indisponível" no log. Nesse caso, resolva o banco primeiro.
 
 ### Rotina 2650 no menu do WinThor [CI]
 
@@ -361,6 +411,6 @@ Peça o pacote ao DEV/QA do SYNC. Exige o PDV Omni instalado [CI].
 Nada nos três PDFs explica o que segue; **não inventei os passos**.
 
 1. **Nível de log (TRACE) no Karaf.** Estava como "trava" por engano; é *trace*. Está na seção [Nível de log do Karaf](#nível-de-log-do-karaf-trace-hub), mas **não vem dos PDFs**: vem dos documentos do próprio repositório. Falta confirmar caminhos e comandos no WTA do cliente.
-2. **Apontar o Karaf para um banco específico.** O WTA guarda a conexão informada no instalador (usuário, senha, host, porta, alias ou TNS), mas as fontes não dizem em qual arquivo do Karaf ela fica nem como trocá-la depois de instalado. Para o WSH, a resposta está em `dbConfig.properties` ([seção 5](#5-wsh-winthor-smart-hub)).
+2. **Apontar o Karaf para um banco específico.** O WTA guarda a conexão informada no instalador (usuário, senha, host, porta, alias ou TNS), mas os PDFs não dizem onde ela fica. Nos testes do Hub, ela está em `etc\br.com.pcsist.winthor.core.data.json`, com a senha cifrada. Trocar o banco editando esse arquivo **não foi testado**. Para o WSH, a resposta está em `dbConfig.properties` ([seção 5](#5-wsh-winthor-smart-hub)).
 3. **Artigos da Central de Atendimento (seção Linha Winthor).** O acesso automatizado foi recusado. Se você colar o texto dos artigos sobre Karaf, trava e banco, eu os incorporo.
 4. **Oracle 11g:** só há o processo de chamado, sem o passo a passo da instalação em si.

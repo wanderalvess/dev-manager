@@ -105,7 +105,7 @@ export function computeWinthorGuide(i: GuideInput): WinthorGuide {
   }
 
   if (i.sequenceRunning) {
-    return { ...base, status: 'starting', tone: 'info', title: 'Subindo o ambiente…', detail: 'O Hub liga o banco, espera ficar pronto, liga o WTA e por fim o WSH. Acompanhe na faixa acima; leva de 1 a 3 minutos.' };
+    return { ...base, status: 'starting', tone: 'info', title: 'Subindo o ambiente…', detail: 'O Hub liga o banco, espera ficar pronto, liga o WTA e por fim o WSH. Acompanhe na faixa acima; o WTA costuma levar de 5 a 10 minutos.' };
   }
 
   if (i.topology.isStackComplete) {
@@ -131,7 +131,7 @@ export function computeWinthorGuide(i: GuideInput): WinthorGuide {
     title: orphan ? 'O banco está parado, mas há serviços ligados' : anyRunning ? `Parte do ambiente está parada: ${join(stopped)}` : 'O ambiente está parado',
     detail: orphan
       ? 'O WTA e o WSH dependem do banco. Subir o ambiente de novo religa tudo na ordem certa.'
-      : 'Clique em Subir WinThor: o Hub liga o banco (Oracle), espera ficar pronto, liga o WTA e por fim o WSH, sempre nessa ordem. Leva de 1 a 3 minutos.',
+      : 'Clique em Subir WinThor: o Hub liga o banco (Oracle), espera ficar pronto, liga o WTA e por fim o WSH, sempre nessa ordem. O WTA costuma levar de 5 a 10 minutos.',
     primary: { id: 'start-stack', label: 'Subir WinThor' }
   };
 }

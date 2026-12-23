@@ -7,7 +7,7 @@ vi.mock('child_process', () => ({ execFile: execFileMock }));
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { getLocalWinthorStatus, readWtaDbFile } from './localWinthorStatus';
+import { getLocalWinthorStatus, readRoutineServices, readWtaDbFile } from './localWinthorStatus';
 
 type ExecCallback = (err: Error | null, result?: { stdout: string; stderr: string }) => void;
 
@@ -60,5 +60,23 @@ describe('getLocalWinthorStatus (Windows)', () => {
     const res = await getLocalWinthorStatus(noSettings);
     expect(res.success).toBe(true);
     if (res.success) expect(res.status.wta.service).toBeUndefined();
+  });
+});
+
+describe('readRoutineServices', () => {
+  it('sem data/downloads não dá para conferir; com ela, versões em ordem e o que falta vazio', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wta-801-'));
+    try {
+      expect(readRoutineServices(root)).toBeUndefined();
+      const base = path.join(root, 'data', 'downloads', 'br', 'com', 'pcsist', 'winthor', 'rotina', 'winthor-integracao-2650-features');
+      for (const v of ['1.38.10.1', '1.38.7.23', 'resolver-status.properties']) fs.mkdirSync(path.join(base, v), { recursive: true });
+      expect(readRoutineServices(root)).toEqual([
+        { name: 'winthor-integracao-2650', versions: ['1.38.7.23', '1.38.10.1'] },
+        { name: 'winthor-integracao-config', versions: [] },
+        { name: 'winthor-integracao-2660', optional: true, versions: [] }
+      ]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });

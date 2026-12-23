@@ -16,6 +16,8 @@ interface Routine801InspectorProps {
   onChangeCustomVersion: (value: string) => void;
   onCopy: (text: string, key: string) => void;
   onClose: () => void;
+  /** Falso no modo API, que só sabe instalar */
+  canRegister: boolean;
   onExecute: (features: Routine801Feature[], action: 'install' | 'repo_add_only') => void;
 }
 
@@ -45,6 +47,7 @@ export const Routine801Inspector: React.FC<Routine801InspectorProps> = ({
   onChangeCustomVersion,
   onCopy,
   onClose,
+  canRegister,
   onExecute
 }) => (
   <div className="w-[380px] lg:w-[420px] bg-card border-l border-border flex flex-col z-20 shadow-lg animate-in slide-in-from-right-4 duration-150 overflow-hidden shrink-0">
@@ -239,15 +242,17 @@ export const Routine801Inspector: React.FC<Routine801InspectorProps> = ({
         Fechar
       </button>
 
-      <button
-        onClick={() => effectiveFeature && onExecute([effectiveFeature], 'repo_add_only')}
-        disabled={isExecuting}
-        className="w-full sm:w-auto flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded font-medium border border-border bg-card hover:bg-muted text-foreground transition-colors disabled:opacity-50"
-        title="Apenas adiciona o repositório Maven no Karaf (feature:repo-add) sem instalar"
-      >
-        <Server className="w-3.5 h-3.5 text-primary" />
-        <span>Apenas Repositório</span>
-      </button>
+      {canRegister && (
+        <button
+          onClick={() => effectiveFeature && onExecute([effectiveFeature], 'repo_add_only')}
+          disabled={isExecuting}
+          className="w-full sm:w-auto flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded font-medium border border-border bg-card hover:bg-muted text-foreground transition-colors disabled:opacity-50"
+          title="Apenas adiciona o repositório Maven no Karaf (feature:repo-add) sem instalar"
+        >
+          <Server className="w-3.5 h-3.5 text-primary" />
+          <span>Apenas Repositório</span>
+        </button>
+      )}
 
       <button
         onClick={() => effectiveFeature && onExecute([effectiveFeature], 'install')}

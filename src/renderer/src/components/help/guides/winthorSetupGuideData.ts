@@ -18,7 +18,7 @@ export const SETUP_GUIDE_SOURCES =
   'Baseado em três documentos do time: "Configuração inicial integração", o TDN do Winthor Smart Hub e o "Tutorial WinThor Anywhere v1.11". Senhas, client secret e tokens ficam nos documentos originais.';
 
 export const SETUP_GUIDE_GAPS =
-  'Apontar o Karaf para um banco específico não está nesses documentos, então este guia não ensina esse passo. Para o WSH, o banco é definido no dbConfig.properties (seção WSH). O nível de log do Karaf (TRACE) vem dos documentos do próprio Hub, não dos três documentos do time.';
+  'Apontar o Karaf para um banco específico não está nesses documentos, então este guia não ensina esse passo. Para o WSH, o banco é definido no dbConfig.properties (seção WSH). A instalação pelo Hub, o login que não sobe e o nível de log do Karaf (TRACE) vêm dos documentos do próprio Hub, não dos três documentos do time.';
 
 export const SETUP_SECTIONS: SetupSection[] = [
   {
@@ -69,7 +69,7 @@ export const SETUP_SECTIONS: SetupSection[] = [
           'Informe a conta de serviço no formato DOMINIO\\conta (administrador é o recomendado). No Linux esse passo não aparece.',
           'Defina as portas HTTP (libere no firewall), SSH, RMI e Mensageiro. Se houver proxy, marque "Utilizar Proxy".',
           'Conclua o instalador. Ele cria artemis, winthor-jdk e winthor em C:\\pcsist\\produtos (Linux: /opt/pcsist/produtos). Não mude essa estrutura.',
-          'No navegador, abra http://<host>:<porta>/instalador, confira as rotinas, atualize as dependências de banco que forem listadas e clique em Instalar. Depois entre em http://<host>:<porta>/ com usuário e senha do WinThor.'
+          'No navegador, abra http://<host>:<porta>/instalador, confira as rotinas, atualize as dependências de banco que forem listadas e clique em Instalar. No ambiente local, o Assistente do ambiente mostra o botão "Abrir a configuração" enquanto o login não responde. Depois entre em http://<host>:<porta>/ com usuário e senha do WinThor.'
         ]
       },
       { kind: 'code', text: 'chmod +x winthor-setup-<versão>.run\nsudo ./winthor-setup-<versão>.run' },
@@ -77,6 +77,53 @@ export const SETUP_SECTIONS: SetupSection[] = [
         kind: 'note',
         text: 'Linux por console: rode os dois comandos acima, digite 1 na boas-vindas e responda às perguntas, que seguem os mesmos passos. Rotinas do WinThor (não web) pelo menu do WTA só abrem em Windows com WinThor Start instalado.'
       }
+    ]
+  },
+  {
+    id: 'wta-hub',
+    label: 'WTA pelo Hub',
+    title: 'Instalar o WTA e o WSH pelo Hub (Windows)',
+    blocks: [
+      {
+        kind: 'ol',
+        items: [
+          'Abra o Hub com "Executar como administrador". Sem isso, só funciona "Baixar e abrir o instalador".',
+          'Em Ambiente WinThor, escolha "Ambiente local (Windows)" e abra o Assistente do ambiente. À esquerda ficam as etapas, com o que já existe e o que falta; à direita, o que o Hub instala.',
+          'Em "Instalar o WTA" (o bloco some depois que o WTA está instalado), informe o banco (pelo tnsnames.ora ou por endereço, porta e SID), Loja, Empresa e portas. "IP ou nome do servidor" vazio usa localhost; informe o IP se outros computadores vão acessar.',
+          'Clique em "Instalar automaticamente". Antes de baixar os 420 MB, o Hub confere se o banco responde e se o JDK já existente é o Java 8. Se algum falhar, ele avisa e não instala.',
+          'No fim, o Hub espera o login do WTA responder e, se preciso, reinicia o serviço WinThor até 2 vezes.',
+          'Para o WSH, no mesmo assistente: "Instalar o WSH" faz a primeira instalação; "Atualizar o WSH pelo Hub" troca só o .jar, guarda o atual e não altera o dbConfig.properties.'
+        ]
+      },
+      {
+        kind: 'note',
+        text: 'O serviço do WSH pode aparecer em execução e estar parado em "Banco de dados indisponível" no log. Nesse caso, resolva o banco primeiro.'
+      }
+    ]
+  },
+  {
+    id: 'wta-login',
+    label: 'Login do WTA dá 404',
+    title: 'WTA no ar, mas o login não sobe (erro 404)',
+    blocks: [
+      { kind: 'p', text: 'A página inicial do WTA abre, mas o login dá 404 e continua assim. No log aparece "has timed out waiting for". Confira nesta ordem:' },
+      {
+        kind: 'ol',
+        items: [
+          'O banco está respondendo? O WTA que liga antes do banco não se recupera sozinho: ligue o banco e depois reinicie o WTA.',
+          'Já deu tempo? O WTA costuma levar de 5 a 10 minutos, e mais com a máquina ocupada.',
+          'O WTA travou na subida? Às vezes dois módulos internos esperam um pelo outro para sempre. A mesma instalação sobe numa vez e trava na outra. Reinicie o WTA; pode ser preciso mais de uma vez.'
+        ]
+      },
+      {
+        kind: 'ul',
+        items: [
+          'Docker: use "Iniciar" (Assistente do ambiente → Ambientes) ou "Subir ambiente" (Containers). O Hub reconhece o travamento e reinicia sozinho, até 2 vezes. "Verificar ambiente" mostra a causa e o botão "Reiniciar o WTA", mas não reinicia por conta própria.',
+          'Windows: reinicie o serviço WinThor em services.msc.'
+        ]
+      },
+      { kind: 'p', text: 'Para confirmar, abra o console do Karaf e rode threads --locks. Em Docker, o console precisa do Java do próprio WTA (troque wta-local pelo seu container):' },
+      { kind: 'code', text: 'docker exec -it -e JAVA_HOME=/opt/pcsist/produtos/winthor-jdk \\\n  wta-local /opt/pcsist/produtos/winthor/bin/client' }
     ]
   },
   {
@@ -115,8 +162,8 @@ export const SETUP_SECTIONS: SetupSection[] = [
       {
         kind: 'ol',
         items: [
-          'Certificado no Java: abra o Portecle (portecle.jar), "Open keystore file" no cacerts do Java (senha padrão changeit) e importe o certificado sp01-ZEUS-CA.',
-          'WTA, rotina 801 (Atualização de Serviços Web), botão Instalações: instale winthor-integracao-2650 na última versão de produção. Ele pede winthor-integracao-config; isso cria as tabelas do WSH no banco.',
+          'Certificado no Java: abra o Portecle (portecle.jar), "Open keystore file" no cacerts do Java (senha padrão changeit) e importe o certificado sp01-ZEUS-CA. No ambiente local, o Assistente do ambiente confere se ele já está no Java do WSH e, se faltar, mostra o comando pronto para importar.',
+          'WTA, rotina 801 (Atualização de Serviços Web), botão Instalações: instale winthor-integracao-2650 na última versão de produção. Ele pede winthor-integracao-config; isso cria as tabelas do WSH no banco. No ambiente local, o Assistente do ambiente mostra "Instalar pela 801" quando falta algum; precisa do usuário e da senha do WTA em Configurações.',
           'Para a rotina 2660, instale também winthor-integracao-2660 na 801 e, na rotina 530 do WinThor, habilite "Permite controlar opção Atualização de dados para Integração".',
           'Baixe o instalador do WSH (servicos.pcinformatica.com.br/autoservico/instaladores/WSH/ ou com o dev/QA do WSH). No passo 3 escolha: instalação completa, alterar arquivo de configuração ou atualizar a versão (troca só o .jar).',
           'Cadastre a rotina 2650: rotina 529, módulo 26, sub-módulo 3, nova linha com sequência 0, código 2650, nome "Winthor Smart Hub", Exibir menu S e Rotina Web S. Depois pesquise 2650 no WTA.'
