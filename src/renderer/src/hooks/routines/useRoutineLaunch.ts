@@ -6,7 +6,8 @@ export function useRoutineLaunch(setKarafStatus: Dispatch<SetStateAction<KarafWt
   const [runningId, setRunningId] = useState<string | null>(null);
   const [launchFeedback, setLaunchFeedback] = useState<LaunchFeedback | null>(null);
 
-  const handleLaunchRoutine = async (routine: RoutineItem, forceDirect = false) => {
+  /** Abre a rotina; devolve se o pedido de abertura deu certo. */
+  const handleLaunchRoutine = async (routine: RoutineItem, forceDirect = false): Promise<boolean> => {
     setRunningId(routine.id);
     setLaunchFeedback(null);
     try {
@@ -32,6 +33,7 @@ export function useRoutineLaunch(setKarafStatus: Dispatch<SetStateAction<KarafWt
           // Em caso de sucesso pelo WinThor Start, sabemos que o Karaf está online
           setKarafStatus((prev) => (prev ? { ...prev, online: true } : null));
         }
+        return result.success;
       }
     } catch (err: any) {
       console.error(`[RoutinesPage] Erro ao disparar rotina:`, err);
@@ -44,6 +46,7 @@ export function useRoutineLaunch(setKarafStatus: Dispatch<SetStateAction<KarafWt
     } finally {
       setTimeout(() => setRunningId(null), 1500);
     }
+    return false;
   };
 
   return { runningId, launchFeedback, setLaunchFeedback, handleLaunchRoutine };

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { CcwRoutineModal } from '../components/CcwRoutineModal';
 import { DelphiBuildModal } from '../components/delphi/DelphiBuildModal';
 import { RoutineDependenciesModal } from '../components/routines/RoutineDependenciesModal';
+import { RoutineRequirementsModal } from '../components/routines/RoutineRequirementsModal';
 import { OnboardingTour } from '../components/onboarding/OnboardingTour';
 import { usePageTour } from '../components/onboarding/usePageTour';
 import { ROUTINES_TOUR_STEPS, ROUTINES_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/routinesTour';
@@ -12,6 +13,7 @@ import { useKarafStatus } from '../hooks/routines/useKarafStatus';
 import { useRoutinesCatalog } from '../hooks/routines/useRoutinesCatalog';
 import { useMappedPrograms } from '../hooks/routines/useMappedPrograms';
 import { useRoutineLaunch } from '../hooks/routines/useRoutineLaunch';
+import { useRoutineRequirements } from '../hooks/routines/useRoutineRequirements';
 import { RoutinesHeader } from '../components/routines/RoutinesHeader';
 import { KarafWarningBanner, AppPathWarning } from '../components/routines/RoutinesAlerts';
 import { LaunchFeedbackBanner } from '../components/routines/LaunchFeedbackBanner';
@@ -69,6 +71,8 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({
   } = useMappedPrograms(settingsVersion, loadRoutines);
   usePageRefresh('routines', loadRoutines);
   const { runningId, launchFeedback, setLaunchFeedback, handleLaunchRoutine } = useRoutineLaunch(setKarafStatus);
+  // Antes de abrir, confere no banco o que a rotina exige
+  const requirements = useRoutineRequirements(handleLaunchRoutine);
 
   const modules = buildModuleOptions(routines);
   const filteredRoutines = filterRoutines(routines, searchTerm, selectedModule);
@@ -135,10 +139,10 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({
         routinesCount={routines.length}
         favoriteRoutines={favoriteRoutines}
         otherRoutines={otherRoutines}
-        runningId={runningId}
+        runningId={runningId ?? requirements.checkingId}
         onNavigateToSettings={onNavigateToSettings}
         onToggleFavorite={handleToggleFavorite}
-        onLaunch={(routine) => handleLaunchRoutine(routine)}
+        onLaunch={(routine) => void requirements.open(routine)}
         onOpenCcwModal={handleOpenCcwModal}
       />
 
@@ -158,10 +162,11 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({
       <RoutineDependenciesModal
         open={isRoutine814Open}
         onClose={() => setIsRoutine814Open(false)}
-        routineCode="814"
         routine={routines.find((r) => /(^|[^0-9])814([^0-9]|$)/.test(r.name))}
         onLaunch={(routine) => handleLaunchRoutine(routine)}
       />
+
+      {requirements.prompt && <RoutineRequirementsModal key={requirements.prompt.routine.id} prompt={requirements.prompt} onClose={requirements.close} onLaunch={requirements.launchNow} />}
 
       <DelphiBuildModal open={isDelphiBuildOpen} onClose={() => setIsDelphiBuildOpen(false)} />
 

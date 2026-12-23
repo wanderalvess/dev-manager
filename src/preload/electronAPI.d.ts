@@ -61,8 +61,9 @@ import type {
   RoutineItem,
   RoutineLaunchResult,
   KarafWtaStatusResult,
-  RoutineDependenciesResult,
-  RoutineDependenciesUpdateResult,
+  RoutineRequirementsResult,
+  WtaMigrationsSearchResult,
+  WtaMigrationsUpdateResult,
   PomInfo,
   PathStatusInfo,
   SelectFileOptions,
@@ -341,8 +342,9 @@ export interface ElectronAPI {
   listRoutines: () => Promise<RoutineItem[]>;
   launchRoutine: (fullPath: string, forceDirect?: boolean) => Promise<RoutineLaunchResult>;
   checkRoutineKarafStatus: () => Promise<KarafWtaStatusResult>;
-  getRoutineDependencies: (routine: string) => Promise<RoutineDependenciesResult>;
-  updateRoutineDependencies: (routine: string) => Promise<RoutineDependenciesUpdateResult>;
+  getRoutineRequirements: (fullPath: string) => Promise<RoutineRequirementsResult>;
+  searchWtaMigrations: (query: string, page?: number) => Promise<WtaMigrationsSearchResult>;
+  updateWtaMigrations: (nomes: string[]) => Promise<WtaMigrationsUpdateResult>;
   launchMappedProgram: (id: string) => Promise<boolean>;
   toggleFavoriteRoutine: (id: string) => Promise<AppSettings>;
 

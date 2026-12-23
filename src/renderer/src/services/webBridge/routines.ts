@@ -15,8 +15,9 @@ import type {
   JiraIssueVersionsResult,
   AzureRoutineInstallRequest,
   KarafWtaStatusResult,
-  RoutineDependenciesResult,
-  RoutineDependenciesUpdateResult
+  RoutineRequirementsResult,
+  WtaMigrationsSearchResult,
+  WtaMigrationsUpdateResult
 } from '../../../../shared/types';
 import type { AzureInstallProgress } from '../../../../shared/azureInstallProgress';
 import type { ElectronAPI } from '../../../../preload/index';
@@ -41,13 +42,21 @@ export function createRoutinesApi({ apiFetch, wsManager }: BridgeDeps) {
       return apiFetch<KarafWtaStatusResult>('/api/routines/karaf-status');
     },
 
-    getRoutineDependencies: async (routine: string): Promise<RoutineDependenciesResult> => {
-      return apiFetch<RoutineDependenciesResult>(`/api/routines/${encodeURIComponent(routine)}/dependencies`);
+    getRoutineRequirements: async (fullPath: string): Promise<RoutineRequirementsResult> => {
+      return apiFetch<RoutineRequirementsResult>('/api/routines/requirements', {
+        method: 'POST',
+        body: JSON.stringify({ fullPath })
+      });
     },
 
-    updateRoutineDependencies: async (routine: string): Promise<RoutineDependenciesUpdateResult> => {
-      return apiFetch<RoutineDependenciesUpdateResult>(`/api/routines/${encodeURIComponent(routine)}/dependencies/update`, {
-        method: 'POST'
+    searchWtaMigrations: async (query: string, page = 0): Promise<WtaMigrationsSearchResult> => {
+      return apiFetch<WtaMigrationsSearchResult>(`/api/routines/migrations?nome=${encodeURIComponent(query)}&page=${page}`);
+    },
+
+    updateWtaMigrations: async (nomes: string[]): Promise<WtaMigrationsUpdateResult> => {
+      return apiFetch<WtaMigrationsUpdateResult>('/api/routines/migrations/update', {
+        method: 'POST',
+        body: JSON.stringify({ nomes })
       });
     },
 

@@ -29,110 +29,136 @@ function setup(handler: (url: string, init: RequestInit) => Response, access: Pa
   return { service: new RoutineDependenciesService(wta, fetchFn), calls };
 }
 
-const searchHandler = (state: Record<string, ReturnType<typeof mig>>) => (url: string, init: RequestInit) => {
+/** WTA de mentira: busca por trecho, em páginas de 25, e a atualização muda a versão instalada. */
+const wtaHandler = (db: ReturnType<typeof mig>[]) => (url: string, init: RequestInit) => {
   if (url.includes('/migrations/search')) {
-    const nome = decodeURIComponent(/nome=([^&]+)/.exec(url)![1]);
-    return json(state[nome] ? [state[nome]] : []);
+    const q = new URL(url).searchParams;
+    const rows = db.filter((m) => m.nome.toUpperCase().includes(q.get('nome')!.toUpperCase()));
+    const start = Number(q.get('page')) * 25;
+    return json(rows.slice(start, start + 25));
   }
-  if (url.includes('/database/update')) {
-    const body = JSON.parse(String(init.body)) as { nome: string };
-    state[body.nome] = { ...state[body.nome], versaoAtual: state[body.nome].versao };
-    return json({});
-  }
-  return json({}, 404);
+  const target = db.find((m) => m.nome === (JSON.parse(String(init.body)) as { nome: string }).nome)!;
+  target.versaoAtual = target.versao;
+  return json({});
 };
 
-describe('RoutineDependenciesService', () => {
-  it('consulta cada objeto, manda cookie e Bearer sem o prefixo suukie= e normaliza a URL', async () => {
-    const state = { LOGISTICA: mig('LOGISTICA'), 'PERMISSAO_ACESSO.930': mig('PERMISSAO_ACESSO.930', { versaoAtual: '2.1.01.000' }) };
-    const { service, calls } = setup(searchHandler(state));
-    const res = await service.getDependencies('814');
+const posts = (calls: { init: RequestInit }[]) => calls.filter((c) => c.init.method === 'POST');
 
-    expect(res.success).toBe(true);
-    expect(res.items.map((m) => m.nome)).toEqual(['LOGISTICA', 'PERMISSAO_ACESSO.930']);
-    expect(calls[0].url).toBe('http://localhost:8889/winthor/ferramenta/servidor/v1/migrations/search?versao-winthor=Latest&nome=LOGISTICA&page=0&size=25');
-    expect(calls[1].url).toContain('nome=PERMISSAO_ACESSO.930');
+describe('RoutineDependenciesService', () => {
+  it('busca vazia lista tudo em páginas, com cookie e Bearer sem o prefixo suukie=', async () => {
+    const db = Array.from({ length: 30 }, (_, i) => mig(`OBJ_${i}`));
+    const { service, calls } = setup(wtaHandler(db));
+    const first = await service.search('');
+    expect(first).toMatchObject({ success: true, page: 0, hasMore: true });
+    expect(first.items).toHaveLength(25);
+    expect(await service.search('', 1)).toMatchObject({ page: 1, hasMore: false, items: db.slice(25) });
+
+    expect(calls[0].url).toBe('http://localhost:8889/winthor/ferramenta/servidor/v1/migrations/search?versao-winthor=Latest&nome=&page=0&size=25');
     const headers = calls[0].init.headers as Record<string, string>;
     expect(headers.Cookie).toBe('suukie=TOKEN');
     expect(headers.Authorization).toBe('Bearer TOKEN');
   });
 
-  it('lista o que o WTA não retornou e usa só o nome exato', async () => {
-    const { service } = setup(() => json([mig('LOGISTICA_OUTRO')]));
-    const res = await service.getDependencies('814');
-    expect(res.items).toEqual([]);
-    expect(res.notFound).toEqual(['LOGISTICA', 'PERMISSAO_ACESSO.930']);
+  it('aceita vários nomes, sem repetir, com o nome exato primeiro', async () => {
+    const { service } = setup(wtaHandler([mig('PCMOVCOMPLE'), mig('PCMOV'), mig('PCNFENT'), mig('OUTRO')]));
+    const res = await service.search('PCMOV, PCNFENT PCMOVCOMP');
+    expect(res.items.map((m) => m.nome)).toEqual(['PCMOV', 'PCNFENT', 'PCMOVCOMPLE']);
   });
 
-  it('atualiza só os pendentes e atualizáveis, sem mandar $selected', async () => {
-    const state = {
-      LOGISTICA: mig('LOGISTICA'),
-      'PERMISSAO_ACESSO.930': mig('PERMISSAO_ACESSO.930', { versaoAtual: '2.1.01.000' })
-    };
-    const { service, calls } = setup(searchHandler(state));
-    const res = await service.updateDependencies('814');
-
-    expect(res).toMatchObject({ success: true, updated: ['LOGISTICA'], failed: [] });
-    const posts = calls.filter((c) => c.init.method === 'POST');
-    expect(posts).toHaveLength(1);
-    expect(posts[0].url).toContain('/database/update?versao-winthor=Latest');
-    expect(JSON.parse(String(posts[0].init.body))).not.toHaveProperty('$selected');
+  it('atualiza só os escolhidos, com o objeto do WTA, e confere a versão depois', async () => {
+    const { service, calls } = setup(wtaHandler([mig('PCMOV'), mig('PCMOVCOMPLE')]));
+    const res = await service.update(['PCMOV', 'PCMOV']);
+    expect(res).toMatchObject({ success: true, updated: ['PCMOV'], failed: [], items: [{ nome: 'PCMOV', versaoAtual: '2.1.01.000' }] });
+    expect(posts(calls)).toHaveLength(1);
+    expect(JSON.parse(String(posts(calls)[0].init.body))).toEqual(mig('PCMOV'));
   });
 
-  it('não atualiza nada quando já está tudo na versão', async () => {
-    const state = { LOGISTICA: mig('LOGISTICA', { versaoAtual: '2.1.01.000' }), 'PERMISSAO_ACESSO.930': mig('PERMISSAO_ACESSO.930', { versaoAtual: '2.1.01.000' }) };
-    const { service, calls } = setup(searchHandler(state));
-    const res = await service.updateDependencies('814');
-    expect(res.message).toMatch(/Nenhum objeto pendente/);
-    expect(calls.some((c) => c.init.method === 'POST')).toBe(false);
+  it('acha o nome exato mesmo depois da primeira página', async () => {
+    const db = [...Array.from({ length: 27 }, (_, i) => mig(`PARAMETRO_${i}`)), mig('PARAMETRO')];
+    expect(await setup(wtaHandler(db)).service.update(['PARAMETRO'])).toMatchObject({ success: true, updated: ['PARAMETRO'] });
+  });
+
+  it('não reenvia o que já está atualizado nem o que o WTA não deixa atualizar', async () => {
+    const { service, calls } = setup(wtaHandler([mig('OK', { versaoAtual: '2.1.01.000' }), mig('TRAVADO', { updatable: false })]));
+    expect((await service.update(['OK'])).message).toMatch(/já estavam atualizados/);
+    expect((await service.update(['TRAVADO', 'SUMIU'])).failed.map((f) => f.nome)).toEqual(['TRAVADO', 'SUMIU']);
+    expect(posts(calls)).toHaveLength(0);
+  });
+
+  it('200 sem mudar a versão instalada conta como falha', async () => {
+    const { service } = setup((url) => (url.includes('/database/update') ? json(null) : json([mig('PCMOV')])));
+    const res = await service.update(['PCMOV']);
+    expect(res).toMatchObject({ success: false, updated: [] });
+    expect(res.failed[0].error).toMatch(/versão instalada não mudou/);
+  });
+
+  it('uma falha não impede os demais', async () => {
+    const ok = wtaHandler([mig('A1'), mig('B1')]);
+    const { service } = setup((url, init) => (init.method === 'POST' && String(init.body).includes('A1') ? json({}, 500) : ok(url, init)));
+    expect(await service.update(['A1', 'B1'])).toMatchObject({ success: false, updated: ['B1'], failed: [{ nome: 'A1', error: 'HTTP 500' }] });
   });
 
   it('em 401 refaz o login uma vez e repete com o token novo', async () => {
     let first = true;
     const login = vi.fn(async () => 'NOVO');
-    const { service, calls } = setup((url) => {
-      if (first) {
-        first = false;
-        return json({}, 401);
-      }
-      return json(url.includes('LOGISTICA') ? [mig('LOGISTICA')] : []);
+    const { service, calls } = setup(() => {
+      const status = first ? 401 : 200;
+      first = false;
+      return json([], status);
     }, { login });
-    const res = await service.getDependencies('814');
-
-    expect(res.success).toBe(true);
+    expect((await service.search('X')).success).toBe(true);
     expect(login).toHaveBeenCalledTimes(1);
     expect((calls[1].init.headers as Record<string, string>).Authorization).toBe('Bearer NOVO');
   });
 
-  it('reporta recusa do WTA, falha de rede e falha parcial da atualização', async () => {
-    expect((await setup(() => json({}, 500)).service.getDependencies('814')).message).toMatch(/HTTP 500/);
-
+  it('distingue recusa, resposta estranha e WTA fora do ar', async () => {
+    expect((await setup(() => json({}, 500)).service.search('')).message).toMatch(/HTTP 500/);
+    expect((await setup(() => json({ html: 1 })).service.search('')).message).toMatch(/formato inesperado/);
     const down = setup(() => {
       throw new Error('ECONNREFUSED');
     });
-    expect((await down.service.getDependencies('814')).message).toMatch(/WTA inacessível: ECONNREFUSED/);
-
-    const state = { LOGISTICA: mig('LOGISTICA'), 'PERMISSAO_ACESSO.930': mig('PERMISSAO_ACESSO.930') };
-    const partial = setup((url, init) => (url.includes('/database/update') && JSON.parse(String(init.body)).nome === 'LOGISTICA' ? json({}, 500) : searchHandler(state)(url, init)));
-    const res = await partial.service.updateDependencies('814');
-    expect(res).toMatchObject({ success: false, updated: ['PERMISSAO_ACESSO.930'], failed: [{ nome: 'LOGISTICA', error: 'HTTP 500' }] });
+    expect((await down.service.search('')).message).toMatch(/WTA inacessível: ECONNREFUSED/);
   });
 
-  it('recusa rotina desconhecida ou código que não é número, sem chamar o WTA', async () => {
+  it('recusa nomes inválidos e URL insegura sem chamar o WTA', async () => {
     const { service, calls } = setup(() => json([]));
-    for (const routine of ['999', 'constructor', '__proto__', '814; rm', '']) {
-      const res = await service.getDependencies(routine);
-      expect(res.success).toBe(false);
-      expect(res.message).toMatch(/Sem dependências conhecidas/);
+    for (const bad of [[], [''], ['A B'], [1], ['x'.repeat(200)], 'PCMOV', undefined]) {
+      expect((await service.update(bad as string[])).success).toBe(false);
     }
     expect(calls).toHaveLength(0);
+
+    const unsafe = setup(() => json([]), { getWtaUrl: () => 'http://169.254.169.254/latest' });
+    expect((await unsafe.service.search('')).message).toMatch(/inválida ou insegura/);
+    expect(unsafe.calls).toHaveLength(0);
   });
 
-  it('recusa URL do WTA insegura (metadados de nuvem) sem enviar o token', async () => {
-    const { service, calls } = setup(() => json([]), { getWtaUrl: () => 'http://169.254.169.254/latest' });
-    const res = await service.getDependencies('814');
-    expect(res.success).toBe(false);
-    expect(res.message).toMatch(/inválida ou insegura/);
-    expect(calls).toHaveLength(0);
+  describe('checkRequirements', () => {
+    const req = (alvo: string, versao: string, opcao = '0') => ({ alvo, opcao, versao, descricao: '' });
+
+    it('pendente é só o que está abaixo da versão mínima, não da mais nova', async () => {
+      const db = [
+        mig('PCMOV', { versao: '9.0.23.000', versaoAtual: '8.0.11.000' }),
+        mig('PARAMETRO', { versao: '9.0.174.000', versaoAtual: '9.0.147.000' }),
+        mig('PKG_X', { versao: '9.0.01.000' })
+      ];
+      const { service, calls } = setup(wtaHandler(db));
+      const res = await service.checkRequirements([req('PCINFTAB.PC', '23.00.10.501', '2752'), req('PCMOV', '9.0.14.000'), req('PARAMETRO', '9.0.135.000'), req('PKG_X', '9.0.01.000'), req('SUMIU', '1.0.00.000')]);
+      expect(res).toMatchObject({ status: 'checked', okCount: 1 });
+      expect(res.pending.map((p) => [p.requirement.alvo, p.migration?.versaoAtual])).toEqual([['PCMOV', '8.0.11.000'], ['PKG_X', '00.00.00.000'], ['SUMIU', undefined]]);
+      expect(res.legacy.map((r) => r.opcao)).toEqual(['2752']);
+      expect(posts(calls)).toHaveLength(0);
+    });
+
+    it('sem objetos do WTA não consulta; com o WTA fora do ar devolve erro na primeira', async () => {
+      const none = setup(() => json([]));
+      expect(await none.service.checkRequirements([req('PCINFTAB.PC', '1', '9')])).toMatchObject({ status: 'checked', pending: [] });
+      expect(none.calls).toHaveLength(0);
+
+      const down = setup(() => {
+        throw new Error('ECONNREFUSED');
+      });
+      expect(await down.service.checkRequirements([req('A', '1'), req('B', '1')])).toMatchObject({ status: 'error', message: 'WTA inacessível: ECONNREFUSED.' });
+      expect(down.calls).toHaveLength(1);
+    });
   });
 });

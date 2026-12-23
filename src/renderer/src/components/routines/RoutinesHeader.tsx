@@ -137,7 +137,7 @@ export const RoutinesHeader: React.FC<RoutinesHeaderProps> = ({
             type="button"
             onClick={onOpenRoutine814}
             className="h-10 px-3 bg-card hover:bg-muted text-foreground border border-border rounded-[10px] text-sm font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
-            title="Abrir a rotina 814 e atualizar os objetos de banco que impedem de abrir"
+            title="Consultar e atualizar os objetos de banco que impedem uma rotina de abrir"
           >
             <DatabaseZap className="w-4 h-4 text-muted-foreground" />
             <span>Rotina 814</span>

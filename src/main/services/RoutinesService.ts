@@ -16,12 +16,15 @@ import {
   BatchRoutineDownloadRequest,
   BatchRoutineItemProgress,
   BatchRoutineDownloadResult,
-  RoutineDependenciesResult,
-  RoutineDependenciesUpdateResult,
+  RoutineRequirementsResult,
+  WtaMigrationsSearchResult,
+  WtaMigrationsUpdateResult,
   AzureRoutineBuildsResult,
   AzureRoutineInstallRequest
 } from '../../shared/types';
 import { RoutineDependenciesService } from './routines/RoutineDependenciesService';
+import { parseRoutineDep } from '../../shared/routineRequirements';
+import { findRoutineDep } from '../utils/routineDepFile';
 import { AzureRoutineService } from './routines/AzureRoutineService';
 import type { AzureInstallProgressListener } from '../../shared/azureInstallProgress';
 import { AzurePipelineService } from './AzurePipelineService';
@@ -167,14 +170,30 @@ export class RoutinesService {
     login: () => this.loginWta()
   });
 
-  /** Situação no banco dos objetos que a rotina exige (ex.: 814 → LOGISTICA e PERMISSAO_ACESSO.930). */
-  public getRoutineDependencies(routine: string): Promise<RoutineDependenciesResult> {
-    return this.routineDependencies.getDependencies(routine);
+  /** Objetos de banco do WTA (os da rotina 814), com a versão instalada e a disponível. */
+  public searchWtaMigrations(query: string, page?: number): Promise<WtaMigrationsSearchResult> {
+    return this.routineDependencies.search(query, page);
   }
 
-  /** Atualiza no banco os objetos pendentes da rotina; a tela confirma antes de chamar. */
-  public updateRoutineDependencies(routine: string): Promise<RoutineDependenciesUpdateResult> {
-    return this.routineDependencies.updateDependencies(routine);
+  /** O que a rotina exige do banco (o `.DEP` dela) e ainda não está na versão mínima. Só consulta. */
+  public async getRoutineRequirements(routinePath: string): Promise<RoutineRequirementsResult> {
+    const fail = (status: 'missing' | 'none' | 'error', message?: string): RoutineRequirementsResult => ({ status, pending: [], okCount: 0, legacy: [], message });
+    const basePath = this.configService.getSettings().appPath;
+    if (typeof routinePath !== 'string' || !basePath || !isSafePath(routinePath, basePath)) return fail('error', 'Rotina fora da pasta configurada.');
+    try {
+      const dep = findRoutineDep(path.resolve(routinePath));
+      if (dep.status !== 'found') return fail(dep.status);
+      const requirements = parseRoutineDep(dep.xml);
+      if (!requirements) return fail('error', `Não foi possível ler ${path.basename(dep.path)}.`);
+      return await this.routineDependencies.checkRequirements(requirements);
+    } catch (err) {
+      return fail('error', `Não foi possível ler as dependências da rotina: ${(err as Error)?.message || 'erro desconhecido'}.`);
+    }
+  }
+
+  /** Atualiza no banco os objetos escolhidos; a tela confirma antes de chamar. */
+  public updateWtaMigrations(nomes: string[]): Promise<WtaMigrationsUpdateResult> {
+    return this.routineDependencies.update(nomes);
   }
 
   /**
