@@ -4,6 +4,29 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.120.0] - 2026-12-23
+### Adicionado
+- **Abas de páginas abertas**: cada página aberta ganha uma aba abaixo do cabeçalho, para alternar com um clique. Ctrl+clique no menu abre em outra aba sem sair da atual; o × ou a rodinha do mouse fecham; o botão direito fecha as outras ou as da direita; arraste para reordenar. As que não cabem ficam em **+N telas**. Fechar a aba não apaga o que estava na página.
+- **API Studio → Editor Swagger**: um editor no estilo do editor.swagger.io dentro do Hub. Cole um Swagger 2.0 ou OpenAPI 3 (JSON ou YAML), abra um arquivo ou importe por URL, e a documentação aparece ao lado, com os erros apontados na linha. **Executar** chama a API pelo próprio Hub (sem bloqueio de CORS), usando as variáveis e o token do ambiente, e **Copiar cURL** leva a mesma chamada para o terminal.
+
+### Alterado
+- **Abertura nova: o Hub se monta na sua frente**: em vez do logo no centro, a abertura mostra o Hub como um conjunto de cubos, um por área do app. Cada cubo ganha a cor do tema quando a área fica pronta, com o nome ao lado, e no fim o conjunto pousa na tela de início e vira os seus atalhos. Dura o mesmo tempo de antes e o `Esc` continua pulando.
+- **Tela de início redesenhada**: os módulos mais usados na semana viram uma colmeia de cubos, cada um abrindo a sua aba; a hora aparece em destaque, com o clima ao lado; e o dia fica num painel só, à direita. Em **Ambientes**, cada ambiente WinThor é uma torre de cubos, um andar por container (banco, WTA e WSH), verde quando está rodando. Em janela estreita os atalhos viram uma lista.
+- **Menu lateral com grupos que abrem e fecham**: Infraestrutura, Observabilidade, Banco de Dados, Desenvolvimento e Qualidade viraram pastas. O grupo da página em que você está abre sozinho, o de Favoritos já vem aberto e o que você abrir ou fechar fica salvo. Com o menu recolhido aparece um ícone por grupo, e clicar nele abre o menu já naquele grupo.
+- **Integrações e Configurações** ficam fixas no pé do menu, sempre à vista, e a página ativa ganhou destaque na cor do tema.
+
+### Corrigido
+- **Painel web: tela sem carregar fora de `localhost:3000`**: ao abrir o painel por IP, nome da máquina ou outra porta, o CSS e o JavaScript voltavam com erro 403. Agora o próprio endereço do painel é aceito (fora de `localhost`, só com `API_KEY` definida), sem precisar de `ALLOWED_ORIGINS`.
+
+### Segurança
+- **Painel web: chave de API testada pelo WebSocket**: errar a chave na conexão em tempo real não contava para o bloqueio de tentativas, só nas rotas REST. Agora os dois dividem o mesmo limite, e um acerto no meio não devolve tentativas a quem está errando (atrás de NAT ou do Docker todos chegam com o mesmo IP).
+- **Painel web: proteção contra clickjacking**: outra página não consegue mais abrir o painel dentro de um iframe. As respostas também deixaram de anunciar o Express e as da API não ficam em cache.
+- **Painel web: aviso de chave fraca**: ao subir exposto na rede com uma `API_KEY` curta ou repetitiva, o servidor avisa no log e sugere como gerar uma forte.
+- **Script injetado não roda na interface**: o app empacotado e o painel web só executam os scripts que saíram do build. Antes, HTML injetado num texto exibido (log, resposta de API, documento) poderia rodar com acesso às funções do Hub.
+- **Janela do app só abre a própria interface**: arrastar um arquivo `.html` para a janela não o carrega mais com acesso às funções do Hub.
+- **Dependências**: `mysql2` (injeção de SQL), `ws` (queda por consumo de memória), `electron-updater` e `hono` atualizados para as versões corrigidas.
+- **Imagem Docker**: `config.json`, chaves e pastas de dados locais ficam fora do contexto de build.
+
 ## [1.119.0] - 2026-12-23
 ### Adicionado
 - **TestComplete: passo a passo dos cenários**: informe a pasta do projeto em **Configurações** e veja como reproduzir à mão cada cenário, com os SQLs de antes, as teclas e os campos, os valores esperados no banco e os comandos para voltar ao normal. O Hub só lê os arquivos do projeto e nunca executa comandos que alteram o banco.
