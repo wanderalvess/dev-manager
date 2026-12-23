@@ -235,7 +235,7 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
           </PageSlot>
         </QualityValidationProvider>
         <PageSlot id="quality-testcomplete" {...slot}>
-          <TestCompletePage />
+          <TestCompletePage isActive={activeTab === 'quality-testcomplete'} settingsVersion={settingsVersion} />
         </PageSlot>
         <PageSlot id="issue-run" {...slot}>
           <IssueRunPage

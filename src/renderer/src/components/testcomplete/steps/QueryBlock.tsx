@@ -2,10 +2,12 @@ import React from 'react';
 import { Check, Copy } from 'lucide-react';
 import type { TestCompleteConnection } from '../../../../../shared/testCompleteProjectTypes';
 import type { TestCompleteStepQuery } from '../../../../../shared/testCompleteStepTypes';
+import type { CheckState } from '../../../hooks/testcomplete/useTestCompleteCheck';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 import { conditionText, fillText } from '../../../utils/testCompleteStepText';
 import { formatSql } from '../../../utils/testCompleteStepView';
 import { BUTTON_CLASS, LONG_TEXT_CLASS } from '../Section';
+import { CheckRun } from './CheckRun';
 
 const SqlBox: React.FC<{ title: string; hint?: string; sql: string }> = ({ title, hint, sql }) => {
   const { copy, copiedKey } = useCopyToClipboard();
@@ -29,10 +31,11 @@ interface Props {
   query: TestCompleteStepQuery;
   connections: TestCompleteConnection[];
   values: ReadonlyMap<string, string>;
+  /** Só nas conferências: os outros comandos são para copiar. */
+  check: CheckState | null;
 }
 
-/** O Hub não executa nada daqui: os comandos são só para copiar. */
-export const QueryBlock: React.FC<Props> = ({ query, connections, values }) => {
+export const QueryBlock: React.FC<Props> = ({ query, connections, values, check }) => {
   const connection = connections.find((c) => c.name.toLowerCase() === query.connection.toLowerCase());
   const sql = formatSql(fillText(query.sql, values));
   const condition = conditionText(query.conditions);
@@ -55,6 +58,7 @@ export const QueryBlock: React.FC<Props> = ({ query, connections, values }) => {
       ) : (
         <SqlBox title="Consulta" sql={sql} />
       )}
+      {check && <CheckRun state={check} />}
     </div>
   );
 };

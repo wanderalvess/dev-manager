@@ -4,14 +4,19 @@ import { EMPTY_TESTCOMPLETE_SETTINGS, readTestCompleteSettings } from '../../../
 import type { TestCompleteSettings } from '../../../../shared/testCompleteSettings';
 import { showToast } from '../../components/ToastHost';
 import { errorText } from '../../utils/issueRunView';
+import type { HubConnection } from './useTestCompleteCheck';
 
 type Change = (current: TestCompleteSettings) => TestCompleteSettings;
 
-/** Pastas, nomes e valores salvos, e os cenários de cada pasta. `active`: a aba que precisa deles está aberta. */
-export function useTestCompleteProjects(active: boolean) {
+/**
+ * Pastas, nomes e valores salvos, e os cenários de cada pasta. `active`: a aba que precisa deles está na tela.
+ * `refreshKey` muda com a aba e com as configurações do Hub, como uma conexão nova em Banco de Dados.
+ */
+export function useTestCompleteProjects(active: boolean, refreshKey: string) {
   const [settings, setSettings] = useState<TestCompleteSettings>(EMPTY_TESTCOMPLETE_SETTINGS);
   const [listings, setListings] = useState<TestCompleteProjectListing[] | null>(null);
   const [loading, setLoading] = useState(false);
+  const [hubConnections, setHubConnections] = useState<HubConnection[]>([]);
   const current = useRef(settings);
   const saving = useRef<Promise<unknown>>(Promise.resolve());
   const request = useRef(0);
@@ -30,20 +35,26 @@ export function useTestCompleteProjects(active: boolean) {
     }
   }, []);
 
-  // A cada volta para a aba: um `git pull` ou uma importação das configurações já aparece.
+  // A cada volta para a tela ou troca de aba: um `git pull` ou uma conexão nova já aparece.
   useEffect(() => {
     if (!active) return;
     void (async () => {
       try {
         await saving.current;
-        current.current = readTestCompleteSettings((await window.electronAPI.getSettings()).testComplete);
+        const saved = await window.electronAPI.getSettings();
+        current.current = readTestCompleteSettings(saved.testComplete);
         setSettings(current.current);
+        setHubConnections(
+          (saved.databaseConnections ?? [])
+            .filter((c) => c.type === 'oracle' || c.type === 'postgres')
+            .map((c) => ({ id: c.id, name: c.name, readOnly: c.readOnly === true, production: c.isProduction === true }))
+        );
       } catch (err) {
         showToast(`Não foi possível ler as configurações. ${errorText(err)}`, 'error');
       }
       await list();
     })();
-  }, [active, list]);
+  }, [active, refreshKey, list]);
 
   /** Grava só o campo do TestComplete, uma mudança por vez para nenhuma sobrescrever a outra. */
   const update = useCallback(
@@ -73,5 +84,14 @@ export function useTestCompleteProjects(active: boolean) {
     });
   const saveValues = (values: Record<string, string>) => update((s) => ({ ...s, values: { ...s.values, ...values } }));
 
-  return { settings, listings, loading, reload: list, addProject, removeProject, setFieldName, saveValues };
+  /** Conexão vazia desfaz a ligação. */
+  const setLink = (key: string, connectionId: string) =>
+    update((s) => {
+      const links = { ...s.links };
+      if (connectionId) links[key] = connectionId;
+      else delete links[key];
+      return { ...s, links };
+    });
+
+  return { settings, listings, loading, hubConnections, reload: list, addProject, removeProject, setFieldName, saveValues, setLink };
 }

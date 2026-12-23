@@ -57,6 +57,7 @@ export const TRACKED_USAGE_ACTIONS: readonly TrackedUsageAction[] = [
   // Passo a passo: conta o cenário aberto, sem nome de projeto nem de cenário
   { module: 'qa', action: 'testcomplete-open-scenario', ipc: 'testcomplete:read-scenario' },
   { module: 'qa', action: 'testcomplete-open-scenario', ipc: 'testcomplete:read-route' },
+  { module: 'qa', action: 'testcomplete-run-check', ipc: 'testcomplete:run-check' },
   // Sem `rest`: a rota responde na hora com um ticket, então ela mesma registra o uso quando a execução termina
   { module: 'qa', action: 'auth-lockout-run', ipc: 'auth-lockout:run' },
   { module: 'qa', action: 'api-scenario-run', ipc: 'api-scenario:run', rest: 'POST /api/api-scenarios/run' },

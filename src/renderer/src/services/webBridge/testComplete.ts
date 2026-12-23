@@ -24,6 +24,7 @@ export function createTestCompleteApi() {
     testCompleteChooseExportFolder: desktopOnly,
     testCompleteExport: desktopOnly,
     testCompleteExportSteps: desktopOnly,
+    testCompleteRunCheck: desktopOnly,
     testCompleteOpenExport: desktopOnly,
     testCompleteShowExport: desktopOnly,
     onTestCompleteProgress: () => () => {}

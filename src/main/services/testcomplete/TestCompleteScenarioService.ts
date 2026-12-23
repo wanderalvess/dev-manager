@@ -23,11 +23,11 @@ export function configuredProject(settings: TestCompleteSettings, projectId: str
   return configured;
 }
 
-function detailOf(project: TestCompleteProject, { routine, folder }: TestCompleteProjectFolder, scenarioId: string): TestCompleteScenarioDetail {
+function detailOf(project: TestCompleteProject, { id, routine, folder }: TestCompleteProjectFolder, scenarioId: string): TestCompleteScenarioDetail {
   const scenario = project.scenarios.find((s) => s.id === scenarioId);
   if (!scenario) throw new TestCompleteProjectError('O cenário não está mais no plano de testes. Volte à lista.');
   if (scenario.problem) throw new TestCompleteProjectError(`Não dá para montar o passo a passo: ${scenario.problem}.`);
-  return { scenario, routine, folder, connections: project.connections, result: project.readSteps(scenarioId) };
+  return { projectId: id, scenario, routine, folder, connections: project.connections, result: project.readSteps(scenarioId) };
 }
 
 /** Lê os projetos configurados. Nada fica guardado entre um pedido e outro, para um `git pull` já aparecer. */
@@ -37,9 +37,9 @@ export class TestCompleteScenarioService {
     for (const { id, routine, folder } of settings.projects) {
       try {
         const project = await TestCompleteProject.load(folder, allowedFolders(settings));
-        listings.push({ id, routine, folder, problem: null, scenarios: project.scenarios, problems: project.problems });
+        listings.push({ id, routine, folder, problem: null, connections: project.connections, scenarios: project.scenarios, problems: project.problems });
       } catch (error) {
-        listings.push({ id, routine, folder, problem: explain(error), scenarios: [], problems: [] });
+        listings.push({ id, routine, folder, problem: explain(error), connections: [], scenarios: [], problems: [] });
       }
     }
     return listings;

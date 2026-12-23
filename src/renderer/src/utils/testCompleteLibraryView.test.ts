@@ -20,10 +20,11 @@ const rows = scenarioRows([
     routine: 'Rotina A',
     folder: 'C:\\projetos\\vendas',
     problem: null,
+    connections: [],
     problems: [],
     scenarios: [scenario('Cenário 10', ['Venda', 'Desconto']), scenario('Cenário 2', ['Venda'], false)]
   },
-  { id: 'b', routine: 'Rotina B', folder: 'C:\\projetos\\caixa', problem: null, problems: [], scenarios: [scenario('Cenário 3', ['Vendas antigas'])] }
+  { id: 'b', routine: 'Rotina B', folder: 'C:\\projetos\\caixa', problem: null, connections: [], problems: [], scenarios: [scenario('Cenário 3', ['Vendas antigas'])] }
 ]);
 
 const entry = (extra: Partial<TestCompleteLibraryEntry>): TestCompleteLibraryEntry => ({

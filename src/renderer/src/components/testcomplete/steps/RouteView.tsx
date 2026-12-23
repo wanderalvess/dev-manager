@@ -3,6 +3,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Download, Loader2, RefreshCw, X } from '
 import type { TestCompleteSettings } from '../../../../../shared/testCompleteSettings';
 import { plural } from '../../../../../shared/testCompleteText';
 import { useMachineValues } from '../../../hooks/testcomplete/useMachineValues';
+import type { HubConnection } from '../../../hooks/testcomplete/useTestCompleteCheck';
 import type { useTestCompleteRoute } from '../../../hooks/testcomplete/useTestCompleteRoute';
 import { scrollToAnchor } from '../../../utils/testCompleteStepParts';
 import { neededValues } from '../../../utils/testCompleteStepView';
@@ -21,12 +22,13 @@ interface Props {
   /** Para dar nome aos cenários enquanto são lidos e aos que falharam. */
   rows: ScenarioRow[];
   settings: TestCompleteSettings;
+  hubConnections: HubConnection[];
   onRename: RenameField;
   onSaveValues: (values: Record<string, string>) => void;
 }
 
 /** Os cenários marcados, um abaixo do outro, na ordem escolhida. */
-export const RouteView: React.FC<Props> = ({ route, rows, settings, onRename, onSaveValues }) => {
+export const RouteView: React.FC<Props> = ({ route, rows, settings, hubConnections, onRename, onSaveValues }) => {
   const [technical, setTechnical] = useState(false);
   const [exporting, setExporting] = useState(false);
   const machine = useMachineValues(settings.values, onSaveValues);
@@ -89,8 +91,9 @@ export const RouteView: React.FC<Props> = ({ route, rows, settings, onRename, on
                     <>
                       <Notices notices={item.detail.result.notices} />
                       <ScenarioParts
-                        steps={item.detail.result.steps}
-                        connections={item.detail.connections}
+                        detail={item.detail}
+                        links={settings.links}
+                        hubConnections={hubConnections}
                         options={options}
                         technical={technical}
                         onRename={onRename}

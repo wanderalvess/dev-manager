@@ -12,9 +12,11 @@ export interface TestCompleteSettings {
   fieldNames: Record<string, string>;
   /** Último valor informado para o que a automação calcula na hora, pelo nome em minúsculas. */
   values: Record<string, string>;
+  /** Id da conexão do Hub ligada a cada banco do projeto, pela chave de `linkKey`. */
+  links: Record<string, string>;
 }
 
-export const EMPTY_TESTCOMPLETE_SETTINGS: TestCompleteSettings = { projects: [], fieldNames: {}, values: {} };
+export const EMPTY_TESTCOMPLETE_SETTINGS: TestCompleteSettings = { projects: [], fieldNames: {}, values: {}, links: {} };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -28,5 +30,5 @@ export function readTestCompleteSettings(value: unknown): TestCompleteSettings {
     (p): p is TestCompleteProjectFolder =>
       isRecord(p) && typeof p.id === 'string' && typeof p.routine === 'string' && typeof p.folder === 'string' && p.folder !== ''
   );
-  return { projects, fieldNames: textMap(value.fieldNames), values: textMap(value.values) };
+  return { projects, fieldNames: textMap(value.fieldNames), values: textMap(value.values), links: textMap(value.links) };
 }
