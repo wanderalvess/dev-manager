@@ -24,6 +24,7 @@ Spec entregue não é reescrita para acompanhar o código: mudança posterior é
 | :--- | :--- | :--- | :--- |
 | [#251](https://github.com/wanderalvess/dev-manager/issues/251) | [Cada PR escreve sua novidade sem conflitar](251-changelog-em-fragmentos.md) | Base compartilhada (release) | Entregue; falta validar na primeira release |
 | [#263](https://github.com/wanderalvess/dev-manager/issues/263) | [Comparar logs do TestComplete](263-comparar-logs-testcomplete.md) | TestComplete (novo) | Entregue; falta validar com dois logs reais |
+| [#273](https://github.com/wanderalvess/dev-manager/issues/273) | [Passo a passo dos cenários do TestComplete](273-passo-a-passo-testcomplete.md) | TestComplete | Rascunho |
 
 ## Documentos anteriores a este formato
 
