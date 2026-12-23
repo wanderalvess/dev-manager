@@ -158,7 +158,7 @@ describe('nível de log, porta do Karaf e comandos novos (fase 2)', () => {
   it('karaf-client usa o container do ambiente; oracle-locks só lê; o nível de log é só para copiar', () => {
     const list = infrCheckCommands('dev', 8087);
     const by = (id: string) => list.find((c) => c.id === id)!;
-    expect(by('karaf-client').command).toBe('docker exec -it wta-dev /opt/pcsist/produtos/winthor/bin/client');
+    expect(by('karaf-client').command).toBe('docker exec -it -e JAVA_HOME=/opt/pcsist/produtos/winthor-jdk wta-dev /opt/pcsist/produtos/winthor/bin/client');
     expect(by('oracle-locks').command).toContain('oracle-dev');
     expect(by('oracle-locks').command).toContain(String.raw`v\$session`);
     expect(by('oracle-locks').command).not.toMatch(/\b(delete|update|drop|alter system|kill)\b/i);

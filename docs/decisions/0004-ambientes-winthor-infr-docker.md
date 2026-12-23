@@ -110,12 +110,48 @@ containers:
   entrypoint, e o relatório do Hub ainda não lê esse trecho do `karaf.log` (a falha 18 só aparece se a linha estiver no
   texto que a IA recebe).
 
+## Conferido contra os containers reais (2026-12-22)
+
+Subida do `wta-local` (imagem `linux-winthor:38-debian`) pelo código do Hub, com o `oracle-local` já aberto:
+
+- **O login não sobe por um impasse (deadlock) na subida, não pela mistura de versões.** Testado em 2026-12-23 numa cópia do
+  volume (removida depois), com o login dando 404 antes de qualquer mudança:
+  - Sem os cinco bundles do core 1.17.6, o `ClassNotFoundException` some e o login segue 404.
+  - O dump de threads (`jstack -l`) mostra a `TelemetriaService` do `ferramenta-servidor` e a `paxweb-extender-1` presas uma
+    na outra; a `EclipseGeminiBlueprintExtenderThread-1` espera por elas e o `winthor-core-data` nunca publica `WinthorParam`.
+    É o mesmo travamento do WTA local no Windows ([0006](0006-ambiente-winthor-local-no-windows.md)).
+  - Sem o `ferramenta-servidor` 1.11.7.2 (retirado com o Karaf no ar), o login respondeu 401, o esperado para senha errada.
+    Mas na subida limpa seguinte o impasse voltou, agora só com o 1.35.0.3, e o login ficou em 404. **Retirar os módulos
+    antigos não corrige**; o 401 dependeu do momento da subida.
+  - É uma corrida: este mesmo WTA respondeu login até 2026-11-03 com as duas versões. O contorno é reiniciar, às vezes mais
+    de uma vez; a correção é no `ferramenta-servidor` ou no Gemini Blueprint, fora do Hub.
+- **As duas versões existem e dão um erro à parte.** A base da imagem (WTA 1.9.3, `utils/pcsist.tar.gz`) traz o core 1.17.6, e
+  a lista da 38 instala o 1.38.5.10 por cima sem retirar o antigo, que fica sem feature dona (só sai com
+  `bundle:uninstall`). O `winthor-autenticacao` 1.17.6 importa os pacotes em `[1.17,2)`, o Karaf o liga aos do 1.38.5.10 e
+  falta `TokenKeyProvider`. A limpeza seria no `install_features.sh` do INFR-Docker. A imagem 39 não foi conferida.
+- **`docker restart` pode parar e não ligar:** com o disco cheio de trabalho ele respondeu "tried to kill container, but did not
+  receive an exit event" e o container ficou desligado. Conferir o estado depois.
+- **O Hub reconhece o impasse e reinicia** (`infrDeadlock.ts`): com a raiz respondendo e o login em 404, lê as threads do Karaf
+  com o `jstack` do JDK do WTA. Em Subir ambiente, um impasse comprovado reinicia o WTA na hora, no máximo 2 vezes, e o
+  resultado diz que isso aconteceu. Login fora **sem** impasse nunca reinicia. Verificar ambiente continua só lendo: mostra
+  a causa e o botão. O reinício é `docker restart || docker start`, porque o restart já deixou o container desligado.
+  A JVM só declara o impasse quando vence a espera de 5 min do Gemini (visto entre 4 e 6 min depois da raiz), daí os 8 min de
+  prazo a partir da primeira resposta da raiz, que tem 10 min para aparecer. **Validado no `wta-local` real (2026-12-23):** duas
+  subidas travaram, o Hub reiniciou as duas vezes e na terceira o login respondeu 401, em 14 min.
+- **Ler a imagem:** não usar `docker run` nela; `/opt/pcsist` é `VOLUME` e cada container copia tudo. Montar
+  `wta-<nome>-data` só para leitura ou usar `docker cp`.
+- **O Hub mostra a classe ausente como observação** (`infrClassFailure.ts`, seção `@@cls`): exige a classe ausente **e** o
+  contexto do mesmo bundle falhando, só na subida atual. Não troca o título nem tira o botão de reiniciar.
+- **Tempos com o disco cheio de trabalho:** `docker start` levou quase 2 min e uma verificação, 63 s. Os limites passaram a 5 min
+  (ligar/reiniciar) e 2 min (verificação). Estourar o limite de ligar não é tratado como falha confirmada.
+- **Queda sem causa conhecida** mostra também o erro do Oracle daquela subida, quando houve bundle travado. Um `docker stop`
+  comum no WTA termina em 137, sem falta de memória e sem SIGTERM no log, e o texto diz isso sem afirmar que foi a causa.
+
 ## Ainda não validado de ponta a ponta
 
-- Modo Atualizar com o catálogo real da 801 (o login do `wta-local` não subiu nos testes).
+- Modo Atualizar com o catálogo real da 801 (o login do `wta-local` não sobe: ver "Conferido contra os containers reais").
 - Chamada real da IA depois de uma falha.
 - Leitura do banco num Oracle XE (o ambiente do Nathan).
-- `docker logs --timestamps` contra um Karaf travado de verdade.
 - Propostas do canvas não feitas: progresso das 5 etapas no Acompanhar e indicador de passo.
 - Fases 1 a 3 do diagnóstico de queda contra containers reais: o roteiro do `docker inspect`, a leitura do nível de log, a captura e a pré-checagem só têm teste com dublês.
 - `DB_SERVICE`/`DB_SID`/`DB_NAME` como nome do serviço no listener e `getent`/`lsnrctl` dentro da imagem do Oracle: suposição.

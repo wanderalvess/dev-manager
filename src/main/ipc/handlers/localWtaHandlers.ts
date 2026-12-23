@@ -41,7 +41,7 @@ export function registerLocalWtaHandlers(ctx: IpcContext): void {
     dbReachable: (host, port) => tcpOpen(host, port, 3000),
     runDbUpdate: async (db, sql, binds) => {
       const res = await ctx.databaseService.executeQuery(
-        { id: 'wta-local-install', name: 'WTA local', type: 'oracle', host: db.host, port: db.port, database: db.service, user: db.user, password: db.password, oracleMode: 'serviceName' },
+        { id: 'wta-local-install', name: 'WTA local', type: 'oracle', host: db.host, port: db.port, database: db.service, user: db.user, password: db.password, oracleMode: db.mode },
         sql,
         1,
         binds

@@ -7,6 +7,8 @@
 import { KARAF_HOST_PORT, stuckBundles, type InfrContainerCheck, type InfrEnvCheck, type InfrRole } from './infrEnvCheck';
 import { exitCause, isNoisyLogLevel } from './infrExitCause';
 import { oracleBootFailure } from './infrOracleBoot';
+import { classFailure } from './infrClassFailure';
+import { describeDeadlock } from './infrDeadlock';
 import { wtaLoginAnswered } from './infrEnvStart';
 
 export type InfrPostStatus = 'ok' | 'warn' | 'fail' | 'wait';
@@ -121,11 +123,14 @@ export function postChecks(containers: InfrContainerCheck[], wtaHttp: InfrHttpPr
 
   // Ordem: o WTA que liga antes do banco abrir fica com os serviços que leem o banco travados (Nathan, homolog). Os dois
   // ligando juntos (a distro voltando) não contam, e só é problema se algo travou: com tudo de pé a ordem não importa
-  const stuck = stuckBundles(wta!);
+  const late = stuckBundles(wta!);
   const booting = minutesUp(wta, now) < KARAF_BOOT_MINUTES;
-  const hurt = stuck.length > 0 || (wtaLogin?.status === 404 && !booting) || (!booting && wshMissingRoutes(wsh).length > 0);
   const wtaAt = wta?.startedAt ? Date.parse(wta.startedAt) : NaN;
   const dbAt = oracle?.startedAt ? Date.parse(oracle.startedAt) : NaN;
+  // Login no ar, banco aberto antes do WTA e WSH achando as rotas: nada confirma estrago, os atrasados viram só aviso
+  const harmless = wtaLoginAnswered(wtaLogin?.status) && !(dbAt - wtaAt > ORDER_TOLERANCE_MS) && wshMissingRoutes(wsh).length === 0;
+  const stuck = harmless ? [] : late;
+  const hurt = stuck.length > 0 || (wtaLogin?.status === 404 && !booting) || (!booting && wshMissingRoutes(wsh).length > 0);
   if (isUp(oracle) && Number.isFinite(wtaAt) && Number.isFinite(dbAt)) {
     items.push(
       dbAt - wtaAt > ORDER_TOLERANCE_MS && hurt
@@ -147,20 +152,33 @@ export function postChecks(containers: InfrContainerCheck[], wtaHttp: InfrHttpPr
 
   // Karaf: bundle que estourou o tempo trava a subida, mesmo com a raiz respondendo
   const db = stuck.length ? oracleBootFailure(wta!) : undefined;
-  if (stuck.length)
+  // Módulo que não achou uma classe: vai como observação, sem trocar a causa nem tirar o reinício
+  const cls = classFailure(wta!);
+  if (wta!.deadlock)
+    items.push({ id: 'karaf', status: 'fail', title: 'WTA travado na subida', detail: `${describeDeadlock(wta!.deadlock)} Reinicie o WTA; pode ser preciso mais de uma vez.`, fix: RESTART_WTA });
+  else if (stuck.length)
     items.push({
       id: 'karaf',
       status: 'fail',
       title: 'Karaf com bundles travados',
-      detail: `${stuck.slice(0, 4).join(', ')}${stuck.length > 4 ? ` e mais ${stuck.length - 4}` : ''} estouraram o tempo esperando outros serviços. ${db ? `${db.title} (${db.line}). ${db.next}` : 'Reinicie o WTA; se voltar a travar, falta uma feature de que eles dependem.'}`,
+      detail: `${stuck.slice(0, 4).join(', ')}${stuck.length > 4 ? ` e mais ${stuck.length - 4}` : ''} estouraram o tempo esperando outros serviços. ${db ? `${db.title} (${db.line}). ${db.next}` : 'Reinicie o WTA; pode ser preciso mais de uma vez. Se travar sempre nos mesmos, falta uma feature de que eles dependem.'}${cls ? ` ${cls.detail}` : ''}`,
       // Usuário ou host errado não se resolve reiniciando: sem o botão
       ...(db && db.kind !== 'opening' ? {} : { fix: RESTART_WTA })
+    });
+  else if (late.length)
+    items.push({
+      id: 'karaf',
+      status: 'warn',
+      title: 'WTA no ar, com módulo atrasado no log',
+      detail: `O login responde, mas o log mostra ${late.slice(0, 4).join(', ')}${late.length > 4 ? ` e mais ${late.length - 4}` : ''} sem terminar de subir. O WTA repete no log linhas da subida anterior; se alguma função dele falhar, confira com "bundle:list" no console do Karaf.`
     });
   else if (wtaHttp?.status && wtaHttp.status < 500) items.push({ id: 'karaf', status: 'ok', title: 'WTA respondendo', detail: `${wtaHttp.url} respondeu HTTP ${wtaHttp.status}, sem bundle travado.` });
   else items.push({ id: 'karaf', status: 'wait', title: 'WTA subindo', detail: `${wtaHttp?.url ?? 'O WTA'} ainda não responde${wtaHttp?.error ? ` (${wtaHttp.error})` : ''}. O Karaf leva alguns minutos.` });
 
   // Login: a rota da autenticação registrada é o sinal de que o WinThor está usável
-  if (wtaLogin?.status === 404)
+  if (wtaLogin?.status === 404 && wta!.deadlock)
+    items.push({ id: 'login', status: 'fail', title: 'Login do WinThor não subiu', detail: `${wtaLogin.url} dá 404 porque o WTA travou na subida.`, fix: RESTART_WTA });
+  else if (wtaLogin?.status === 404)
     items.push(
       booting
         ? { id: 'login', status: 'wait', title: 'Login ainda não registrado', detail: `${wtaLogin.url} ainda dá 404: o Karaf não terminou de subir a autenticação.` }

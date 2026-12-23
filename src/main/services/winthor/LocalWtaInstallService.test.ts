@@ -88,6 +88,7 @@ describe('LocalWtaInstallService', () => {
       expect(result.success).toBe(false);
       expect(result.error).toContain('localhost:1538');
       expect(deps.dbReachable).toHaveBeenCalledWith('localhost', 1538);
+      expect(deps.download).not.toHaveBeenCalled();
     });
 
     it('não reinicia o WTA quando a API não sobe por falta do banco', async () => {
@@ -142,9 +143,73 @@ describe('LocalWtaInstallService', () => {
       expect(progress.join('\n')).toContain('IPMOBILE');
     });
 
+    it('sem conseguir acertar o endereço, espera uma vez e não reinicia à toa', async () => {
+      deps.runDbUpdate = vi.fn(async () => {
+        throw new Error('ORA-00942 segredo9');
+      });
+      deps.apiAnswers = vi.fn(async () => false);
+      deps.restartService = vi.fn(async () => true);
+      const result = await new LocalWtaInstallService(deps, stage, wait).install({ ...answers, useTns: false, dbHost: 'localhost', dbPort: '1538', dbSid: 'FREEPDB1', dbUser: 'LOCAL' });
+      expect(result).toMatchObject({ success: true, apiReady: false, hostFixError: expect.stringContaining('IPMOBILE') });
+      expect(result.hostFixError).not.toContain('segredo9');
+      expect(deps.restartService).not.toHaveBeenCalled();
+    });
+
+    it('com o banco digitado, tenta por SID só quando o listener não conhece o nome do serviço', async () => {
+      const modes: string[] = [];
+      deps.runDbUpdate = vi.fn(async (db) => {
+        modes.push(db.mode);
+        if (db.mode === 'serviceName') throw new Error('ORA-12514: não encontrado pelo Listener');
+        return 1;
+      });
+      const ok = await new LocalWtaInstallService(deps, stage, wait).install({ ...answers, useTns: false, dbHost: 'localhost', dbPort: '1538', dbSid: 'FREEPDB1', dbUser: 'LOCAL' });
+      expect(ok.hostFixError).toBeUndefined();
+      expect(modes).toEqual(['serviceName', 'sid', 'sid']);
+    });
+
+    it('senha recusada não é tentada de novo por SID (cada tentativa conta para o bloqueio do usuário)', async () => {
+      deps.runDbUpdate = vi.fn(async () => {
+        throw new Error('Falha de autenticação');
+      });
+      const result = await new LocalWtaInstallService(deps, stage, wait).install({ ...answers, useTns: false, dbHost: 'localhost', dbPort: '1538', dbSid: 'FREEPDB1', dbUser: 'LOCAL' });
+      expect(result.hostFixError).toContain('Falha de autenticação');
+      expect(deps.runDbUpdate).toHaveBeenCalledTimes(1);
+    });
+
     it('não espera nada quando o ambiente não oferece a conferência', async () => {
       const result = await new LocalWtaInstallService(deps, stage, wait).install(answers);
       expect(result).toMatchObject({ success: true, apiReady: true });
+    });
+  });
+
+  describe('JDK que já existe ao lado', () => {
+    const withJdk = (release?: string) => {
+      const home = path.join(stage, 'produtos', 'winthor-jdk');
+      fs.mkdirSync(path.join(home, 'bin'), { recursive: true });
+      fs.writeFileSync(path.join(home, 'bin', 'java.exe'), '');
+      if (release) fs.writeFileSync(path.join(home, 'release'), release);
+    };
+    // A pasta de instalação é validada como caminho do Windows; no CI (Linux) o temporário não serve
+    const local = () => ({ ...answers, installPath: path.join(stage, 'produtos', 'winthor') });
+
+    it.skipIf(process.platform !== 'win32')('recusa antes de baixar quando não é o Java 8', async () => {
+      withJdk('JAVA_VERSION="11.0.2"\nOS_NAME="Windows"\n');
+      const result = await new LocalWtaInstallService(deps, stage).install(local());
+      expect(result.error).toContain('Java 11.0.2');
+      expect(deps.download).not.toHaveBeenCalled();
+    });
+
+    it.skipIf(process.platform !== 'win32')('mantém o Java 8 e, sem conseguir ler a versão, só avisa', async () => {
+      for (const release of ['JAVA_VERSION="1.8.0_232"\r\n', undefined]) {
+        fs.rmSync(path.join(stage, 'produtos'), { recursive: true, force: true });
+        withJdk(release);
+        deps.current = vi.fn().mockResolvedValueOnce({ serviceExists: false }).mockResolvedValue({ serviceExists: true });
+        const progress: string[] = [];
+        const result = await new LocalWtaInstallService(deps, stage).install(local(), (p) => progress.push(p.message));
+        expect(result.success).toBe(true);
+        expect(progress.join('\n')).toContain(release ? 'Java 1.8.0_232' : 'não consegui ler a versão');
+        expect(recordSeen).toContain('key="jdk.install" value="false"');
+      }
     });
   });
 

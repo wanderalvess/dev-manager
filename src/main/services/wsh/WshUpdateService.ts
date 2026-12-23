@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 import { isValidIdentifier } from '../../utils/security';
 import { execWsl } from '../../utils/wslExec';
-import { KARAF_CONTAINER_CLIENT } from '../../utils/karafDockerUtils';
+import { KARAF_CONTAINER_CLIENT, KARAF_CONTAINER_JAVA_HOME } from '../../utils/karafDockerUtils';
 import { parseInstalledFeaturesOutput } from '../../utils/karafListParsers';
 import { parseWshDependencies } from '../../../shared/infrVersionManifest';
 import {
@@ -108,7 +108,7 @@ export class WshUpdateService {
 
   /** Features que o WTA tem instaladas, para conferir o que o jar novo exige. */
   private async wtaFeatures(distro: string, wta: string): Promise<{ name: string; version: string }[]> {
-    const out = await this.wsl(distro, ['docker', 'exec', wta, KARAF_CONTAINER_CLIENT, 'feature:list -i'], 90000);
+    const out = await this.wsl(distro, ['docker', 'exec', '-e', KARAF_CONTAINER_JAVA_HOME, wta, KARAF_CONTAINER_CLIENT, 'feature:list -i'], 90000);
     return parseInstalledFeaturesOutput(out).map((f) => ({ name: f.name, version: f.version }));
   }
 

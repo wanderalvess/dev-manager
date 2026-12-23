@@ -4,6 +4,12 @@ import type { DatabaseConnectionConfig, QueryResult } from '../../../shared/type
 import { sanitizeRows } from '../../utils/databaseValueUtils';
 import { normalizeSqlForExecution, stripLeadingComments } from '../../../shared/sqlStatementUtils';
 import type { DatabaseContext, OracleConnection } from './databaseContext';
+import { buildOracleConnectDescriptor } from '../../../shared/oracleCliConnect';
+
+/** `host:porta/serviço`; por SID vai o descritor completo, porque o driver recusa `host:porta:SID` (NJS-515). */
+export function oracleConnectString(config: Pick<DatabaseConnectionConfig, 'host' | 'port' | 'database' | 'oracleMode'>): string {
+  return config.oracleMode === 'sid' ? buildOracleConnectDescriptor(config) : `${config.host}:${config.port || 1521}/${config.database}`;
+}
 
 function initOracleThickClient(ctx: DatabaseContext, oracledb: any, libDir?: string): void {
   if (ctx.oracleClientInitialized) return;
@@ -74,11 +80,7 @@ export async function getOracleConnection(
     initOracleThickClient(ctx, oracledb, config.oracleClientPath);
   }
 
-  // Montar string de conexão Oracle
-  // Para Service Name: host:port/serviceName
-  // Para SID: host:port:SID
-  const separator = config.oracleMode === 'sid' ? ':' : '/';
-  const connectString = `${config.host}:${config.port || 1521}${separator}${config.database}`;
+  const connectString = oracleConnectString(config);
 
   try {
     const conn = await oracledb.getConnection({

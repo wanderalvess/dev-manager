@@ -5,6 +5,7 @@ vi.mock('./security', async (orig) => ({ ...(await orig<object>()), execFileAsyn
 
 const {
   KARAF_CONTAINER_CLIENT,
+  KARAF_CONTAINER_JAVA_HOME,
   buildDockerClientArgs,
   dockerKarafLabel,
   isDockerKaraf,
@@ -56,7 +57,7 @@ describe('buildDockerClientArgs', () => {
   it('roda o cliente do Karaf dentro do container pela distro, sem a porta do host', () => {
     expect(buildDockerClientArgs('ubuntu2604-winthor', 'wta-develop', ['-u', 'karaf', '-p', 'karaf', '-a', '8187', 'bundle:list'])).toEqual({
       command: 'wsl.exe',
-      args: ['-d', 'ubuntu2604-winthor', '--', 'docker', 'exec', 'wta-develop', KARAF_CONTAINER_CLIENT, '-u', 'karaf', '-p', 'karaf', 'bundle:list']
+      args: ['-d', 'ubuntu2604-winthor', '--', 'docker', 'exec', '-e', KARAF_CONTAINER_JAVA_HOME, 'wta-develop', KARAF_CONTAINER_CLIENT, '-u', 'karaf', '-p', 'karaf', 'bundle:list']
     });
   });
 

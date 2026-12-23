@@ -24,12 +24,13 @@ const DEFAULT_WTA_ROOT = 'C:\\pcsist\\produtos\\winthor';
 
 /**
  * Os padrões são constantes do app (nunca texto do usuário), então podem ir direto na linha do PowerShell.
- * O `exit 0` no fim é necessário: um nome sem serviço (ex.: `WinThor` numa máquina sem WTA) deixa `$?` falso mesmo com
+ * O `exit 0` é necessário: um nome sem serviço (ex.: `WinThor` numa máquina sem WTA) deixa `$?` falso mesmo com
  * `SilentlyContinue`, e o `powershell -Command` sairia com código 1, derrubando a leitura justamente no caso "sem WTA".
+ * O `catch` mantém o código 1 numa falha de verdade, que senão apareceria na tela como "nenhum serviço".
  */
 async function queryServices(): Promise<LocalServiceInfo[]> {
   const names = LOCAL_SERVICE_PATTERNS.map((p) => `'${p}'`).join(',');
-  const command = `Get-Service -Name ${names} -ErrorAction SilentlyContinue | Select-Object Name,DisplayName,@{n='Status';e={[int]$_.Status}} | ConvertTo-Json -Compress; exit 0`;
+  const command = `try { Get-Service -Name ${names} -ErrorAction SilentlyContinue | Select-Object Name,DisplayName,@{n='Status';e={[int]$_.Status}} | ConvertTo-Json -Compress; exit 0 } catch { [Console]::Error.WriteLine($_); exit 1 }`;
   const { stdout } = await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', command], { timeout: 8000, windowsHide: true });
   return parseGetServiceJson(stdout);
 }
@@ -80,9 +81,13 @@ export function readWtaDbSuggestion(settings: Pick<AppSettings, 'karafPath' | 'k
   if (process.platform !== 'win32') return undefined;
   const configured = getKarafInstallStatus(settings);
   const install = configured.success && configured.info.found ? configured.info : readKarafInstallInfo(DEFAULT_WTA_ROOT);
-  if (!install.found) return undefined;
+  return install.found ? readWtaDbFile(install.root) : undefined;
+}
+
+/** O banco do core.data.json de uma pasta do WTA; undefined sem o arquivo ou com ele ilegível. */
+export function readWtaDbFile(root: string): WtaDbSuggestion | undefined {
   try {
-    return parseWtaCoreData(fs.readFileSync(path.join(install.root, 'etc', 'br.com.pcsist.winthor.core.data.json'), 'utf-8'));
+    return parseWtaCoreData(fs.readFileSync(path.join(root, 'etc', 'br.com.pcsist.winthor.core.data.json'), 'utf-8'));
   } catch {
     return undefined;
   }
@@ -107,6 +112,11 @@ export async function getLocalWinthorStatus(settings: Pick<AppSettings, 'karafPa
     const install = configured.success && configured.info.found ? configured.info : readKarafInstallInfo(DEFAULT_WTA_ROOT);
     const httpPort = install.found ? install.httpPort : undefined;
     const tnsnames = (settings.oracleTnsnamesPath ?? '').trim();
+    // Juntas: com o banco do WSH fora, a conferência dele gasta o tempo limite inteiro
+    const [httpOpen, wsh] = await Promise.all([
+      httpPort ? portOpen(httpPort) : false,
+      withWshDbReachable({ ...picked.wsh, ...readWshInstall(install.found ? install.root : undefined) })
+    ]);
     return {
       success: true,
       status: {
@@ -117,10 +127,10 @@ export async function getLocalWinthorStatus(settings: Pick<AppSettings, 'karafPa
           root: install.found ? install.root : undefined,
           httpPort,
           sshPort: install.found ? install.sshPort : undefined,
-          httpOpen: httpPort ? await portOpen(httpPort) : false,
+          httpOpen,
           javaHome: install.found ? install.javaHome : undefined
         },
-        wsh: await withWshDbReachable({ ...picked.wsh, ...readWshInstall(install.found ? install.root : undefined) })
+        wsh
       }
     };
   } catch (err) {

@@ -7,7 +7,10 @@ import type { ActiveEnvInfo } from './infrActiveEnv';
 import type { StartCaptureInfo } from './infrStartCapture';
 
 export const ORACLE_READY_TIMEOUT_S = 360;
-export const WTA_READY_TIMEOUT_S = 360;
+/** Até a raiz do WTA responder: com o disco ocupado já levou mais de 8 min */
+export const WTA_READY_TIMEOUT_S = 600;
+/** Da primeira resposta da raiz até o login: a JVM só declara o impasse quando vencem os 5 min de espera dos módulos (visto: 356 s) */
+export const WTA_API_TIMEOUT_S = 480;
 /** O WSH tem de ficar rodando, sem reiniciar, por este tempo para contar como no ar */
 export const WSH_STABLE_S = 30;
 export const WSH_GIVE_UP_S = 90;

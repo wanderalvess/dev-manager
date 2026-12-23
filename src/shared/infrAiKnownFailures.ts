@@ -117,8 +117,8 @@ export const KNOWN_FAILURES: KnownFailure[] = [
     name: 'WTA que não termina de subir',
     symptom:
       '"O WTA não termina de subir"; a raiz do WTA responde HTTP 200 mas o login (/winthor/autenticacao/v1/login) dá 404 por mais de 8 minutos; o log do WTA tem “Application context initialization for <bundle> has timed out waiting for ...” e "Existem pacotes em transição, postergando a análise de saúde".',
-    cause: 'o Karaf travou: bundles (Spring DM/blueprint) estouraram o tempo esperando serviços de outros bundles que não aparecem. Diferente do Karaf ainda subindo (item 7): aqui o tempo passou e não vai terminar sozinho.',
-    fix: 'ver os bundles citados com docker logs --tail 200 wta-<nome>; reiniciar o WTA (docker restart wta-<nome>) às vezes destrava; se o mesmo bundle estoura de novo, falta uma feature ou um serviço de que ele depende (conferir a lista de features da versão e o WSH/Oracle no ar).',
+    cause: 'o Karaf travou: bundles (Spring DM/blueprint) estouraram o tempo esperando serviços de outros bundles que não aparecem. Diferente do Karaf ainda subindo (item 7): aqui o tempo passou e não vai terminar sozinho. Causa já vista por dump de threads: impasse (deadlock) na subida entre a telemetria do ferramenta-servidor e a carga dos módulos web, que prende o winthor-core-data antes de publicar WinthorParam; é uma corrida, então a mesma configuração às vezes sobe e às vezes trava.',
+    fix: 'ver os bundles citados com docker logs --tail 200 wta-<nome>; reiniciar o WTA (docker restart wta-<nome>) às vezes destrava, e pode ser preciso mais de uma vez; "threads --locks" no console do Karaf mostra se há impasse; se o mesmo bundle estoura de novo, falta uma feature ou um serviço de que ele depende (conferir a lista de features da versão e o WSH/Oracle no ar).',
     pattern: /O WTA não termina de subir|has timed out waiting|pacotes em transi/i
   },
   {
@@ -173,6 +173,16 @@ export const KNOWN_FAILURES: KnownFailure[] = [
       'o WTA tentou abrir o pool na subida e nada atendia no host e porta do Oracle (listener ou banco ainda subindo, parado, ou porta errada). Os contextos Spring esperaram os serviços que dependem do pool, estouraram o tempo e ficam quebrados: o pool que abre depois não os recupera. Os erros de bundle são consequência.',
     fix: 'ver a primeira linha do erro: o hostname e a porta do tenant. Conferir que o Oracle do mesmo ambiente está no ar e saudável (docker ps) e que aceita conexão naquela porta; só depois reiniciar o WTA (docker restart wta-<nome>, ou parar e ligar o serviço no modo local no Windows). Reiniciar o WTA com o Oracle ainda fora repete o erro. Se for no Windows (modo local), o host do banco vem da configuração do WTA em C:\\pcsist, e o serviço do Oracle ou o listener tem que estar de pé antes do serviço do WTA.',
     pattern: /Network Adapter could not establish|ORA-(?:12505|12514|12526|12528|12537|12541|01033|01034|01109)/i
+  },
+  {
+    id: 20,
+    name: 'módulos do WTA em duas versões ao mesmo tempo',
+    symptom:
+      'o WTA responde na raiz, mas o login dá 404; no log, "ClassNotFoundException: <classe> not found by <bundle> [n]" seguido de "Unable to create application context for [<bundle>]" (visto: TokenKeyProvider e winthor-autenticacao), e depois vários bundles com "has timed out waiting for".',
+    cause:
+      'a base da imagem (WTA 1.9.3) traz módulos do core em 1.17.6 no featuresBoot, e a lista da versão instala os novos (visto: 1.38.5.10) sem retirar os antigos. O bundle antigo aceita pacotes de 1.17 até 2, é ligado aos do novo e quebra. Não é, sozinho, a causa do login fora: numa cópia sem os módulos antigos este erro sumiu e o login continuou em 404 pelo impasse do item 13, e o mesmo WTA já respondeu login com as duas versões.',
+    fix: 'confirmar com bundle:list | grep <bundle> no console do Karaf (duas versões do mesmo bundle) e tratar o login fora pelo item 13. Reiniciar não tira este erro, mas pode subir o login. Limpar os bundles antigos é na montagem da imagem (install_features.sh do INFR-Docker); não afirme que isso resolve o login.',
+    pattern: /ClassNotFoundException: \S+ not found by |n[aã]o achou a classe \S+, que vem de outro m[oó]dulo/i
   }
 ];
 

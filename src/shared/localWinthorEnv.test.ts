@@ -77,6 +77,13 @@ describe('wshDbUrlFromProperties', () => {
     expect(wshDbUrlFromProperties('db.datasource.url = jdbc:oracle:thin:user/senha@host:1521:ORCL')).toBe('jdbc:oracle:thin:@host:1521:ORCL');
   });
 
+  it('desfaz o escape do Java (\\:) para ler a porta e descartar a senha', () => {
+    const url = wshDbUrlFromProperties('db.datasource.url=jdbc\\:oracle\\:thin\\:@//localhost\\:1538/FREEPDB1');
+    expect(url).toBe('jdbc:oracle:thin:@//localhost:1538/FREEPDB1');
+    expect(jdbcOracleEndpoint(url)).toEqual({ host: 'localhost', port: 1538 });
+    expect(wshDbUrlFromProperties('db.datasource.url=jdbc\\:oracle\\:thin\\:user/senha@host\\:1521\\:ORCL')).toBe('jdbc:oracle:thin:@host:1521:ORCL');
+  });
+
   it('sem a propriedade devolve undefined', () => {
     expect(wshDbUrlFromProperties('db.datasource.username=x')).toBeUndefined();
   });

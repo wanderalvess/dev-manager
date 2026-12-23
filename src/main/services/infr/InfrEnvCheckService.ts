@@ -1,6 +1,8 @@
 import { spawn } from 'child_process';
 import { isValidIdentifier } from '../../utils/security';
 import { ORACLE_BOOT_GREP } from '../../../shared/infrOracleBoot';
+import { CLASS_FAILURE_GREP } from '../../../shared/infrClassFailure';
+import { deadlockProbeScript, parseDeadlock } from '../../../shared/infrDeadlock';
 import { execWsl } from '../../utils/wslExec';
 import { httpRequest } from '../../utils/httpRequest';
 import { wtArg } from '../../utils/windowsTerminal';
@@ -53,6 +55,10 @@ export class InfrEnvCheckService {
         (role === 'wta'
           ? `; echo '@@db'; docker logs --timestamps --since "$(docker inspect -f '{{.State.StartedAt}}' ${role}-${n} 2>/dev/null)" ${role}-${n} 2>&1 | grep -aE '${ORACLE_BOOT_GREP}' | head -n 6 | cut -c1-300`
           : '') +
+        // Bundle que não achou a classe de outro módulo, também só da subida atual
+        (role === 'wta'
+          ? `; echo '@@cls'; docker logs --timestamps --since "$(docker inspect -f '{{.State.StartedAt}}' ${role}-${n} 2>/dev/null)" ${role}-${n} 2>&1 | grep -aE '${CLASS_FAILURE_GREP}' | head -n 12 | cut -c1-600`
+          : '') +
         // Linhas do entrypoint e erros do tail que sustenta o container (um WTA em TRACE cai por ele); lê o log inteiro porque o entrypoint escreve no começo
         (role === 'wta' ? `; echo '@@entry'; docker logs ${role}-${n} 2>&1 | grep -E '^\\[(OK|WARN|ERRO|AGUARDANDO)\\]|^tail: ' | tail -n 20 | cut -c1-300` : '') +
         // Nível de log do WTA (lido do arquivo, funciona com o container parado) e quem publica a porta do console do Karaf no host
@@ -62,7 +68,8 @@ export class InfrEnvCheckService {
     try {
       // Em base64: o wsl.exe expande o $ dos argumentos antes de o bash da distro ver o script
       const b64 = Buffer.from(script).toString('base64');
-      const { stdout } = await execWsl(['-d', distro, '--', 'bash', '-c', `echo ${b64} | base64 -d | bash`], { timeout: 60000, maxBuffer: 8 * 1024 * 1024 });
+      // 2 min: a primeira leitura do log inteiro do WTA, com o disco frio, já levou 50 s
+      const { stdout } = await execWsl(['-d', distro, '--', 'bash', '-c', `echo ${b64} | base64 -d | bash`], { timeout: 120000, maxBuffer: 8 * 1024 * 1024 });
       output = String(stdout);
     } catch (err: any) {
       return { success: false, error: `Não foi possível ler os containers na distro ${distro}: ${commandFailureDetail(err)}`, distro, name: n, containers: [] };
@@ -83,6 +90,7 @@ export class InfrEnvCheckService {
     const wtaHttp: InfrEnvCheck['wtaHttp'] = up ? await probe(`http://localhost:${port}/`) : undefined;
     // A raiz responde mesmo com o Karaf travado; a rota de login só existe com a autenticação no ar
     const wtaLogin = up && wtaHttp?.status ? await probe(`http://localhost:${port}${WTA_LOGIN_PATH}`, 'POST') : undefined;
+    if (wta && wtaLogin?.status === 404) wta.deadlock = await this.readDeadlock(distro, `wta-${n}`);
     const buildLog = await this.readBuildLog(distro, n);
     const post = postChecks(containers, wtaHttp, wtaLogin);
     return {
@@ -95,7 +103,7 @@ export class InfrEnvCheckService {
       wtaLogin,
       buildLog,
       post,
-      summary: refineSummary(summarizeEnvCheck(containers, wtaHttp, buildLog), post)
+      summary: refineSummary(summarizeEnvCheck(containers, wtaHttp, buildLog, wtaLogin), post)
     };
   }
 
@@ -109,10 +117,24 @@ export class InfrEnvCheckService {
     if (!distro) return { success: false, output: 'Distro WSL inválida.' };
     const container = `${role}-${name.trim()}`;
     try {
-      await execWsl(['-d', distro, '--', 'docker', action, container], { timeout: 120000 });
+      // 5 min: com o disco frio, ligar o container do WTA já levou quase 2 min
+      await execWsl(['-d', distro, '--', 'docker', action, container], { timeout: 300000 });
       return { success: true, output: `${container}: ${action === 'start' ? 'ligado' : 'reiniciado'}. O Hub confere de novo enquanto ele sobe.` };
     } catch (err: any) {
+      // Encerrado pelo limite: o Docker segue com o pedido, então não é uma falha confirmada
+      if (err?.killed) return { success: false, output: `O Docker não respondeu em 5 minutos ao ${action === 'start' ? 'ligar' : 'reiniciar'} ${container}. O pedido pode continuar em andamento: verifique o ambiente de novo antes de repetir.` };
       return { success: false, output: `Não foi possível ${action === 'start' ? 'ligar' : 'reiniciar'} ${container}: ${commandFailureDetail(err)}` };
+    }
+  }
+
+  /** Impasse entre threads do WTA. Se não der para ler (imagem sem jstack, Docker lento), a verificação segue sem isso. */
+  private async readDeadlock(distro: string, container: string) {
+    try {
+      const b64 = Buffer.from(deadlockProbeScript(container)).toString('base64');
+      const { stdout } = await execWsl(['-d', distro, '--', 'bash', '-c', `echo ${b64} | base64 -d | bash`], { timeout: 60000 });
+      return parseDeadlock(String(stdout));
+    } catch {
+      return undefined;
     }
   }
 

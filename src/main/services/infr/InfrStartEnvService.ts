@@ -9,6 +9,7 @@ import {
   POLL_S,
   WSH_GIVE_UP_S,
   WSH_STABLE_S,
+  WTA_API_TIMEOUT_S,
   WTA_READY_TIMEOUT_S,
   formatWait,
   oracleReadiness,
@@ -22,6 +23,15 @@ import {
   type WshSample,
   type WtaLogin
 } from '../../../shared/infrEnvStart';
+import {
+  DEADLOCK_FIRST_PROBE_S,
+  DEADLOCK_MAX_RESTARTS,
+  DEADLOCK_PROBE_EVERY_S,
+  deadlockProbeScript,
+  describeDeadlock,
+  parseDeadlock,
+  type WtaDeadlock
+} from '../../../shared/infrDeadlock';
 import { describeCapture } from '../../../shared/infrStartCapture';
 import { evaluateStartPreflight, startPreflightScript } from '../../../shared/infrStartPreflight';
 import type { CaptureSession } from './InfrStartCapture';
@@ -169,7 +179,8 @@ export class InfrStartEnvService {
           }
           holder.session?.watch(name);
           step('Iniciando o container');
-          await this.d.run(distro, `timeout 20 docker start ${name}`, 30000);
+          // Com o disco ocupado, ligar o container do WTA já levou quase 2 min
+          await this.d.run(distro, `timeout 240 docker start ${name}`, 250000);
           started.push(name);
         }
 
@@ -181,7 +192,7 @@ export class InfrStartEnvService {
           if (wta.error) return fail(wta.error, name, started, notes);
           wtaUrl = wta.url ?? wtaUrl;
           apiUp = wta.apiUp;
-          if (!apiUp && wta.note) notes.push(wta.note);
+          if (wta.note) notes.push(wta.note);
         } else {
           const err = await this.waitWsh(distro, name, step, notes);
           if (err) return fail(err, name, started, notes);
@@ -228,15 +239,31 @@ export class InfrStartEnvService {
     }
   }
 
+  /** Impasse entre threads do WTA; sem conseguir ler, a espera segue como se não houvesse. */
+  private async deadlock(distro: string, name: string): Promise<WtaDeadlock | undefined> {
+    try {
+      // O wsl.exe expande o `$` antes do bash: o roteiro vai em base64
+      const b64 = Buffer.from(deadlockProbeScript(name)).toString('base64');
+      return parseDeadlock(await this.d.run(distro, `echo ${b64} | base64 -d | bash`, 60000));
+    } catch {
+      return undefined;
+    }
+  }
+
   private async waitWta(
     distro: string,
     name: string,
     knownUrl: string | undefined,
     step: (m: string, w?: number) => void
   ): Promise<{ apiUp: boolean; url?: string; error?: string; note?: string }> {
-    const begin = this.d.now();
+    let begin = this.d.now();
     let url = knownUrl;
     let lastRoot: number | undefined;
+    let restarts = 0;
+    /** Segundos desde `begin` em que as threads do WTA serão consultadas; começa quando a raiz responde */
+    let nextProbe: number | undefined;
+    /** Fim da espera: enquanto a raiz não responde é um; na primeira resposta o login ganha prazo próprio */
+    let deadline = WTA_READY_TIMEOUT_S;
     for (;;) {
       const elapsed = Math.floor((this.d.now() - begin) / 1000);
       // A porta publicada vale mais que a da configuração: o container pode ter sido recriado
@@ -246,18 +273,42 @@ export class InfrStartEnvService {
         lastRoot = await this.d.httpStatus(`${url}/`, 'GET');
         const api = await this.d.httpStatus(`${url}/winthor/autenticacao/v1/login`, 'POST');
         const state = wtaApiState(lastRoot, api);
-        if (state === 'up') return { apiUp: true, url };
+        if (state === 'up') return { apiUp: true, url, ...(restarts ? { note: `O WTA ${name} travou na subida e o Hub o reiniciou ${restarts === 1 ? '1 vez' : `${restarts} vezes`} até o login responder.` } : {}) };
         step(state === 'booting' ? `O Karaf responde; esperando a API do WinThor subir (${formatWait(elapsed)})` : `Esperando o WTA responder (${formatWait(elapsed)})`);
+        if (state === 'booting') {
+          if (nextProbe === undefined) {
+            nextProbe = elapsed + DEADLOCK_FIRST_PROBE_S;
+            deadline = elapsed + WTA_API_TIMEOUT_S;
+          }
+          // No fim do prazo consulta sempre: é a última chance de separar "travou" de "ainda carregando"
+          if (elapsed >= nextProbe || elapsed >= deadline) {
+            nextProbe = elapsed + DEADLOCK_PROBE_EVERY_S;
+            const locked = await this.deadlock(distro, name);
+            if (locked && restarts >= DEADLOCK_MAX_RESTARTS)
+              return { apiUp: false, url, note: `${describeDeadlock(locked)} O Hub já reiniciou o ${name} ${restarts} vezes e ele travou de novo. Tente outra vez mais tarde, com a máquina menos ocupada.` };
+            if (locked) {
+              restarts++;
+              step(`O WTA travou na subida; reiniciando (${restarts} de ${DEADLOCK_MAX_RESTARTS})`);
+              // O docker restart às vezes para o container e desiste de ligar; o start que segue não faz nada se ele já está no ar
+              await this.d.run(distro, `timeout 240 docker restart -t 30 ${name} || timeout 240 docker start ${name}`, 500000);
+              begin = this.d.now();
+              nextProbe = undefined;
+              deadline = WTA_READY_TIMEOUT_S;
+              lastRoot = undefined;
+              continue;
+            }
+          }
+        }
       } else {
         step(`Esperando a porta do WTA ser publicada (${formatWait(elapsed)})`);
       }
       const s = await this.inspect(distro, name);
       if (s.state === 'exited' || s.state === 'dead') return { apiUp: false, error: `O WTA ${name} parou (${s.state}). Fim do log:\n${await this.logTail(distro, name)}` };
-      if (elapsed >= WTA_READY_TIMEOUT_S) {
+      if (elapsed >= deadline) {
         if (lastRoot !== undefined && lastRoot < 500) {
-          return { apiUp: false, url, note: `O WTA ${name} responde, mas a API do WinThor não subiu em ${formatWait(WTA_READY_TIMEOUT_S)}: o Karaf ainda carrega as features ou falta a configuração inicial em ${url}/instalador.` };
+          return { apiUp: false, url, note: `O WTA ${name} responde, mas a API do WinThor não subiu em ${formatWait(WTA_API_TIMEOUT_S)} depois disso: o Karaf ainda carrega as features ou falta a configuração inicial em ${url}/instalador.` };
         }
-        return { apiUp: false, url, error: `O WTA ${name} não respondeu em ${formatWait(WTA_READY_TIMEOUT_S)}. Veja o log: docker logs ${name}` };
+        return { apiUp: false, url, error: `O WTA ${name} não respondeu em ${formatWait(deadline)}. Veja o log: docker logs ${name}` };
       }
       await this.d.sleep(POLL_S * 1000);
     }

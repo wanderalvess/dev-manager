@@ -48,7 +48,7 @@ const asOracle = (cmd: string) => `${ORA_FN}; ora "$ORACLE_HOME/bin/${cmd}"`;
 const PROCS_FALLBACK =
   "for p in /proc/[0-9]*; do c=$(tr '\\0' ' ' 2>/dev/null < $p/cmdline); [ -n \"$c\" ] && echo \"${p#/proc/} $c\" | cut -c1-200; done; true";
 const sqlplus = (sql: string) => `${asOracle('sqlplus -s / as sysdba')} <<'SQL'\nset lines 200 pages 100\n${sql}\nexit\nSQL`;
-const karaf = (cmd: string) => `${WTA_HOME}/bin/client "${cmd}"`;
+const karaf = (cmd: string) => `JAVA_HOME=/opt/pcsist/produtos/winthor-jdk ${WTA_HOME}/bin/client "${cmd}"`;
 
 export const CONTAINER_COMMAND_SUGGESTIONS: ContainerCommandSuggestion[] = [
   { id: 'ps', title: 'Processos', description: 'Processos em execução e uso de CPU/memória.', command: `ps aux 2>/dev/null || { ${PROCS_FALLBACK}; }`, risk: 'read', kind: 'all' },
