@@ -106,11 +106,15 @@ export function wtaAnswerPorts(a: LocalWtaAnswers): number[] {
   return PORT_FIELDS.map(([key]) => Number(a[key])).filter((n) => Number.isInteger(n) && n > 0);
 }
 
+export type WtaDbMode = 'serviceName' | 'sid';
+
 export interface WtaDbEndpoint {
   host: string;
   port: number;
   /** SERVICE_NAME ou SID do banco (para o Hub abrir uma conexão) */
   service?: string;
+  /** Como o alias do tnsnames nomeia o banco; ausente no campo digitado, que aceita os dois */
+  mode?: WtaDbMode;
 }
 
 /**
@@ -147,8 +151,9 @@ export function resolveDbEndpoint(a: LocalWtaAnswers, tnsText?: string): WtaDbEn
   const block = next < 0 ? rest : rest.slice(0, afterFirstLine + next);
   const host = /HOST\s*=\s*([^\s)]+)/i.exec(block)?.[1];
   const port = Number(/PORT\s*=\s*(\d+)/i.exec(block)?.[1]);
-  const service = /(?:SERVICE_NAME|SID)\s*=\s*([^\s)]+)/i.exec(block)?.[1];
-  return host && port ? { host, port, service } : undefined;
+  const named = /\b(SERVICE_NAME|SID)\s*=\s*([^\s)]+)/i.exec(block);
+  if (!host || !port) return undefined;
+  return named ? { host, port, service: named[2], mode: named[1].toUpperCase() === 'SID' ? 'sid' : 'serviceName' } : { host, port };
 }
 
 /** O que falta ou está errado nas respostas (lista vazia = pode instalar). */
@@ -320,6 +325,8 @@ export interface LocalWtaInstallResult {
   apiReady?: boolean;
   /** O banco não respondia quando a API foi esperada: reiniciar o WTA não adianta até ele voltar */
   dbDown?: boolean;
+  /** Não deu para trocar o `$serverhost` no banco (o WTA pode se desligar sozinho): o motivo e o que fazer */
+  hostFixError?: string;
   logTail?: string;
   /** Modo guiado: instalador baixado */
   file?: string;

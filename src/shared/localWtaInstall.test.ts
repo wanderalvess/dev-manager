@@ -8,8 +8,13 @@ describe('resolveDbEndpoint', () => {
   const ora = `LOCAL =\n  (DESCRIPTION =\n    (ADDRESS = (PROTOCOL = TCP)(HOST = 127.0.0.1)(PORT = 1538))\n    (CONNECT_DATA = (SERVICE_NAME = FREEPDB1))\n  )\n\nWINT =\n  (DESCRIPTION = (ADDRESS = (PROTOCOL = TCP)(HOST = srv-oracle)(PORT = 1521)))\n`;
 
   it('lê host e porta do alias, sem pegar o de outro alias', () => {
-    expect(resolveDbEndpoint({ ...tns, alias: 'LOCAL' }, ora)).toEqual({ host: '127.0.0.1', port: 1538, service: 'FREEPDB1' });
+    expect(resolveDbEndpoint({ ...tns, alias: 'LOCAL' }, ora)).toEqual({ host: '127.0.0.1', port: 1538, service: 'FREEPDB1', mode: 'serviceName' });
     expect(resolveDbEndpoint({ ...tns, alias: 'wint' }, ora)).toEqual({ host: 'srv-oracle', port: 1521 });
+  });
+
+  it('diz quando o alias nomeia o banco por SID', () => {
+    const sid = 'XE =\n  (DESCRIPTION = (ADDRESS = (PROTOCOL = TCP)(HOST = h)(PORT = 1521))(CONNECT_DATA = (SID = XE)))\n';
+    expect(resolveDbEndpoint({ ...tns, alias: 'XE' }, sid)).toEqual({ host: 'h', port: 1521, service: 'XE', mode: 'sid' });
   });
 
   it('usa host e porta digitados sem TNS e não adivinha sem o arquivo ou o alias', () => {

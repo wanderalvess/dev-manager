@@ -302,6 +302,17 @@ Máquina de desenvolvimento com WSH instalado e rodando, **sem WTA** e sem banco
   `URL_MENSAGEIRO` no banco, a espera reiniciou o serviço e acabou com `apiReady`, a porta errada (1521) foi recusada antes
   de instalar e, sem API depois de 2 reinícios, a instalação terminou com `apiReady: false`. O instalador e o serviço do
   Windows continuam simulados: a instalação do zero com o código novo ainda não foi feita em máquina real.
+- **Conferências antes do download (2026-12-22):** banco e JDK são conferidos antes de baixar os 420 MB. O `winthor-jdk` que já
+  existe ao lado só é mantido se for Java 8 (arquivo `release`); outra versão recusa a instalação, porque o WSH e o ASD usam
+  o mesmo JDK e o Hub não o troca. Sem conseguir ler a versão, só avisa.
+- **Ajuste do endereço por SID:** o alias do `tnsnames.ora` pode nomear o banco por SID, e o campo digitado aceita os dois. O
+  `UPDATE` usa a forma do alias e, no campo digitado, tenta o SID só quando o listener não conhece o serviço. Se o ajuste
+  falha, o Hub espera a API uma vez, não reinicia e mostra o motivo no resultado (`hostFixError`).
+- **`exit 0` com `catch`:** a leitura dos serviços passou a `try { ...; exit 0 } catch { ...; exit 1 }`, para uma falha de
+  verdade do PowerShell não aparecer como "nenhum serviço".
+- **Achados conferindo no Windows e no Oracle reais (2026-12-22):** o driver Oracle recusa `host:porta:SID` (NJS-515), então
+  por SID o Hub usa o descritor completo (`oracleConnectString`). E o WSH regrava o `dbConfig.properties` com `\:` no lugar
+  de `:`; sem desfazer isso o Hub avisava que o banco não respondia com ele no ar, e não descartava a senha da URL.
 - **Porta HTTP:** cada instalação define a sua (o JSON de um outro PC do time usa 8889, o padrão do `wtaUrl` do Hub). O
   padrão do assistente é 8889 só por coincidir com esse `wtaUrl`. O Hub ainda não grava o `wtaUrl` das Configurações a
   partir da porta escolhida na instalação.

@@ -138,6 +138,8 @@ export const LocalWtaInstallPanel: React.FC<{ wta: LocalWtaInstallState }> = ({ 
             {result.success
               ? result.apiReady === false && result.dbDown
                 ? 'O instalador concluiu e o serviço WinThor foi criado, mas o banco não está respondendo e o WTA depende dele. Ligue o banco (conforme o tnsnames.ora informado) e reinicie o serviço WinThor.'
+                : result.apiReady === false && result.hostFixError
+                ? `O instalador concluiu e o serviço WinThor foi criado, mas a API do WTA não respondeu. ${result.hostFixError}`
                 : result.apiReady === false
                 ? 'O instalador concluiu e o serviço WinThor foi criado, mas a API do WTA não respondeu depois de esperar e de reiniciar o serviço duas vezes (o WTA costuma travar na subida). Reinicie o serviço WinThor e confira o karaf.log.'
                 : 'Feito: o instalador concluiu e o serviço WinThor foi criado e a API do WTA respondeu.'
