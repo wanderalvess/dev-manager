@@ -3,20 +3,20 @@ import type { LocalWinthorStatus } from '../../../shared/localWinthorEnv';
 import { localRolePlan, localStartPlan, localStepDone, localStopPlan } from './localWinthorActions';
 
 type S = 'RUNNING' | 'STOPPED';
-const make = (o: { db?: S; listener?: S; wta?: S; wsh?: S; httpOpen?: boolean } = {}): LocalWinthorStatus => ({
+const make = (o: { db?: S; listener?: S; wta?: S; wsh?: S; httpOpen?: boolean; login?: boolean } = {}): LocalWinthorStatus => ({
   supported: true,
   oracle: { service: { name: 'OracleServiceORCL', state: o.db ?? 'STOPPED' }, listener: { name: 'OraTNSListener', state: o.listener ?? o.db ?? 'STOPPED' }, sid: 'ORCL' },
-  wta: { service: { name: 'WinThor', state: o.wta ?? 'STOPPED' }, httpPort: 8181, httpOpen: o.httpOpen ?? o.wta === 'RUNNING' },
+  wta: { service: { name: 'WinThor', state: o.wta ?? 'STOPPED' }, httpPort: 8181, httpOpen: o.httpOpen ?? o.wta === 'RUNNING', loginReady: o.login },
   wsh: { service: { name: 'winthor-integracao-core', state: o.wsh ?? 'STOPPED' } }
 });
 const roles = (p: { steps: { role: string }[] }) => p.steps.map((s) => s.role);
 
 describe('localStartPlan', () => {
-  it('tudo parado: banco (listener antes), WTA esperando a porta, WSH', () => {
+  it('tudo parado: banco (listener antes), WTA esperando o login, WSH', () => {
     const plan = localStartPlan(make());
     expect(roles(plan)).toEqual(['oracle', 'wta', 'wsh']);
     expect(plan.steps[0].services).toEqual(['OraTNSListener', 'OracleServiceORCL']);
-    expect(plan.steps[1].wait).toBe('wta-port');
+    expect(plan.steps[1].wait).toBe('wta-login');
   });
 
   it('pula o que já está no ar', () => {
@@ -29,9 +29,16 @@ describe('localStartPlan', () => {
   });
 
   it('WTA de pé pelo karaf.bat: não liga o serviço, liga o WSH e avisa', () => {
-    const plan = localStartPlan(make({ db: 'RUNNING', httpOpen: true }));
+    const plan = localStartPlan(make({ db: 'RUNNING', httpOpen: true, login: true }));
     expect(roles(plan)).toEqual(['wsh']);
     expect(plan.notes[0]).toContain('karaf.bat');
+  });
+
+  it('WTA de pé sem login: espera o login antes do WSH, sem ligar o WTA de novo', () => {
+    const plan = localStartPlan(make({ db: 'RUNNING', wta: 'RUNNING', login: false }));
+    expect(roles(plan)).toEqual(['wta', 'wsh']);
+    expect(plan.steps[0]).toMatchObject({ services: [], wait: 'wta-login' });
+    expect(localStepDone(make({ wta: 'RUNNING', login: true }), plan.steps[0], 'start')).toBe(true);
   });
 
   it('wtaByBat: só o banco, e diz que o WTA ficou para a pessoa', () => {
@@ -78,16 +85,22 @@ describe('localRolePlan', () => {
     expect(plan.notes).toHaveLength(1);
   });
 
+  it('ligar só o WSH com o login do WTA fora avisa', () => {
+    expect(localRolePlan(make({ wta: 'RUNNING', login: false }), 'wsh', 'start').notes[0]).toContain('login');
+    expect(localRolePlan(make({ wta: 'RUNNING', login: true }), 'wsh', 'start').notes).toEqual([]);
+  });
+
   it('nada a fazer quando já está no estado pedido', () => {
     expect(localRolePlan(make({ wsh: 'RUNNING' }), 'wsh', 'start').steps).toEqual([]);
   });
 });
 
 describe('localStepDone', () => {
-  it('WTA só termina quando a porta responde', () => {
+  it('WTA só termina quando o login responde: a porta abre antes', () => {
     const step = localStartPlan(make({ db: 'RUNNING' })).steps[0];
     expect(localStepDone(make({ db: 'RUNNING', wta: 'RUNNING', httpOpen: false }), step, 'start')).toBe(false);
-    expect(localStepDone(make({ db: 'RUNNING', wta: 'RUNNING', httpOpen: true }), step, 'start')).toBe(true);
+    expect(localStepDone(make({ db: 'RUNNING', wta: 'RUNNING', login: false }), step, 'start')).toBe(false);
+    expect(localStepDone(make({ db: 'RUNNING', wta: 'RUNNING', login: true }), step, 'start')).toBe(true);
   });
 
   it('parada termina com o serviço STOPPED', () => {

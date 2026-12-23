@@ -8,8 +8,8 @@ export interface LocalStep {
   label: string;
   /** Serviços do Windows a ligar ou parar, na ordem */
   services: string[];
-  /** O que esperar antes do próximo passo: o serviço mudar de estado ou a porta HTTP do WTA responder */
-  wait: 'service' | 'wta-port';
+  /** O que esperar antes do próximo passo: o serviço mudar de estado ou o login do WTA responder (a porta abre antes, e o WSH depende do login) */
+  wait: 'service' | 'wta-login';
 }
 
 export interface LocalPlan {
@@ -50,14 +50,17 @@ export function localStartPlan(status: LocalWinthorStatus, opts: { wtaByBat?: bo
     return { steps, notes };
   }
   if (!wtaUp) {
-    if (status.wta.service) steps.push({ role: 'wta', label: LOCAL_ROLE_LABEL.wta, services: [status.wta.service.name], wait: status.wta.httpPort ? 'wta-port' : 'service' });
+    if (status.wta.service) steps.push({ role: 'wta', label: LOCAL_ROLE_LABEL.wta, services: [status.wta.service.name], wait: status.wta.httpPort ? 'wta-login' : 'service' });
     else notes.push('Não achei o serviço WinThor (WTA) nesta máquina; o WSH depende dele.');
   } else if (wtaRunsOutsideService(status)) {
     notes.push(`O WTA já responde na porta ${status.wta.httpPort} sem o serviço (karaf.bat ou container): o serviço WinThor não foi ligado.`);
   }
 
   const wtaWillBeUp = wtaUp || Boolean(status.wta.service);
-  if (status.wsh.service && !up(status.wsh.service) && wtaWillBeUp) steps.push({ role: 'wsh', label: LOCAL_ROLE_LABEL.wsh, services: [status.wsh.service.name], wait: 'service' });
+  const startsWsh = status.wsh.service && !up(status.wsh.service) && wtaWillBeUp;
+  // WTA já de pé, mas ainda sem login: nada a ligar nele, só esperar antes do WSH
+  if (startsWsh && wtaUp && status.wta.httpPort && status.wta.loginReady !== true) steps.push({ role: 'wta', label: LOCAL_ROLE_LABEL.wta, services: [], wait: 'wta-login' });
+  if (startsWsh && status.wsh.service) steps.push({ role: 'wsh', label: LOCAL_ROLE_LABEL.wsh, services: [status.wsh.service.name], wait: 'service' });
   return { steps, notes };
 }
 
@@ -86,11 +89,12 @@ export function localRolePlan(status: LocalWinthorStatus, role: LocalRole, actio
     }
     const service = status.wta.service;
     if (!service || up(service) === (action === 'start')) return { steps: [], notes: [] };
-    return { steps: [{ role, label, services: [service.name], wait: action === 'start' && status.wta.httpPort ? 'wta-port' : 'service' }], notes: [] };
+    return { steps: [{ role, label, services: [service.name], wait: action === 'start' && status.wta.httpPort ? 'wta-login' : 'service' }], notes: [] };
   }
   const service = status.wsh.service;
   if (!service || up(service) === (action === 'start')) return { steps: [], notes: [] };
   const notes = action === 'start' && !(up(status.wta.service) || status.wta.httpOpen) ? ['O WTA não está no ar: o WSH depende dele e pode não conseguir trabalhar até o WTA subir.'] : [];
+  if (action === 'start' && status.wta.httpOpen && status.wta.loginReady === false) notes.push('O login do WTA ainda não responde: o WSH pode ficar reiniciando até lá. Se ele não firmar, pare-o e ligue de novo depois do login.');
   return { steps: [{ role, label, services: [service.name], wait: 'service' }], notes };
 }
 
@@ -100,5 +104,5 @@ export function localStepDone(status: LocalWinthorStatus, step: LocalStep, actio
   const states = step.services.map((name) => all.find((s) => s.name === name)?.state);
   if (action === 'stop') return states.every((s) => s === 'STOPPED');
   if (!states.every((s) => s === 'RUNNING')) return false;
-  return step.wait === 'wta-port' ? status.wta.httpOpen : true;
+  return step.wait === 'wta-login' ? status.wta.httpOpen && status.wta.loginReady === true : true;
 }

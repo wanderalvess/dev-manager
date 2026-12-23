@@ -7,9 +7,13 @@ import type { SequenceProgress } from './useContainerSequenceProgress';
 import type { LocalWinthorState } from './useLocalWinthor';
 
 const POLL_MS = 2000;
-/** O serviço muda de estado em segundos; o WTA (Karaf) leva alguns minutos até a porta responder. */
+/** O serviço muda de estado em segundos; o WTA (Karaf) leva minutos até o login responder e também para parar. */
 const WAIT_SERVICE_MS = 90_000;
-const WAIT_WTA_PORT_MS = 6 * 60_000;
+const WAIT_WTA_LOGIN_MS = 10 * 60_000;
+const WAIT_WTA_STOP_MS = 4 * 60_000;
+
+const stepLimit = (step: LocalStep, action: 'start' | 'stop') =>
+  step.wait === 'wta-login' ? WAIT_WTA_LOGIN_MS : action === 'stop' && step.role === 'wta' ? WAIT_WTA_STOP_MS : WAIT_SERVICE_MS;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -30,7 +34,7 @@ export function useLocalWinthorActions(local: LocalWinthorState) {
 
   const waitStep = useCallback(
     async (step: LocalStep, action: 'start' | 'stop', index: number, total: number): Promise<boolean> => {
-      const limit = step.wait === 'wta-port' ? WAIT_WTA_PORT_MS : WAIT_SERVICE_MS;
+      const limit = stepLimit(step, action);
       const started = Date.now();
       while (Date.now() - started < limit) {
         const status = await readStatus();
@@ -41,7 +45,7 @@ export function useLocalWinthorActions(local: LocalWinthorState) {
           index,
           total,
           waitingSeconds: Math.round((Date.now() - started) / 1000),
-          message: action === 'stop' ? 'Esperando o serviço parar' : step.wait === 'wta-port' ? 'Serviço ligado; esperando o portal do WTA responder (leva alguns minutos)' : 'Esperando o serviço ficar em execução'
+          message: action === 'stop' ? 'Esperando o serviço parar' : step.wait === 'wta-login' ? 'Esperando o login do WTA responder (costuma levar de 5 a 10 minutos)' : 'Esperando o serviço ficar em execução'
         });
         await sleep(POLL_MS);
       }
@@ -82,9 +86,9 @@ export function useLocalWinthorActions(local: LocalWinthorState) {
             await showNotice({
               title: `${step.label} não ${action === 'start' ? 'subiu' : 'parou'} a tempo`,
               message:
-                step.wait === 'wta-port'
-                  ? 'O serviço do WTA foi ligado, mas o portal não respondeu em 6 minutos. Veja o log do Karaf (tela Karaf & OSGi). Os passos seguintes não foram feitos.'
-                  : 'O serviço não mudou de estado em 90 segundos. Confira no services.msc. Os passos seguintes não foram feitos.',
+                step.wait === 'wta-login'
+                  ? 'O login do WTA não respondeu em 10 minutos, então o WSH não foi ligado. Se é a primeira vez, conclua a configuração inicial (Assistente do ambiente → Abrir a configuração). Se já foi feita, o WTA pode ter travado: reinicie-o e veja o log na tela Karaf & OSGi.'
+                  : `O serviço não mudou de estado em ${Math.round(stepLimit(step, action) / 1000)} segundos. Confira no services.msc. Os passos seguintes não foram feitos.`,
               tone: 'warning'
             });
             return;

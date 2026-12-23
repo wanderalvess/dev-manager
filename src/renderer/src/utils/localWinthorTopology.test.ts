@@ -99,4 +99,11 @@ describe('WTA com a porta aberta e o login fora', () => {
     const g = computeLocalWinthorGuide({ ...s, wta: { ...s.wta, loginReady: false } });
     expect(g).toMatchObject({ status: 'partial', primary: { id: 'create' } });
   });
+
+  it('com o WSH parado, fala do login antes de sugerir ligar o WSH', () => {
+    const s = status();
+    const g = computeLocalWinthorGuide({ ...s, wta: { ...s.wta, loginReady: false }, wsh: { service: { name: 'winthor-integracao-core', state: 'STOPPED' } } });
+    expect(g.title).toContain('login');
+    expect(g.detail).toContain('Ligue o WSH só depois');
+  });
 });

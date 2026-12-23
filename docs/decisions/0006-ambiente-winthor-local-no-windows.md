@@ -387,3 +387,14 @@ telas próprias pedindo dados, o modo silencioso usa os valores padrão.
   venceu, mostra o comando para copiar; quem importa é a pessoa, que confere a impressão digital.
 - **O que falta para a instalação completa:** Oracle e WinThor desktop (chamado), cadastro e layouts da 2650,
   importar o certificado e PDV Omni (BUS). O `artemis-service` é só conferido e o `WinthorASD` continua fora.
+
+## Teste no WTA real (2026-12-23)
+
+WTA local ligado pelo `karaf.bat server`, sem administrador, com o banco em container. A porta abriu, o login veio cerca de
+20 s depois e a leitura acompanhou as duas mudanças. O teste mostrou três defeitos, corrigidos em seguida:
+
+- O portal fica na raiz (`/`, que leva a `/portal/#/login`). `/wta/` dá 404.
+- A sequência de subida esperava só a porta. Agora espera o login (`wta-login`), até 10 minutos, antes de ligar o WSH.
+- O WTA levou pouco mais de 2 minutos para parar; o limite de 90 s dava alarme falso e passou a 4 minutos.
+
+Continua sem teste: ligar pelo serviço do Windows (pede administrador) e instalar serviços pela 801 com usuário.
