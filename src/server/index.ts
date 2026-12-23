@@ -103,10 +103,15 @@ import {
 import { isValidIdentifier, isSafeKarafCommand, isSafeLocalPath } from '../main/utils/security';
 import { z } from 'zod';
 import {
+  ApiKeyFailureLimiter,
+  MIN_API_KEY_LENGTH,
+  authorizeWebSocket,
   createApiKeyMiddleware,
   createLocalHostGuard,
-  isValidApiKey,
+  isAllowedOrigin,
+  isWeakApiKey,
   jsonErrorHandler,
+  securityHeaders,
   wrapAsyncRoutes
 } from './httpSecurity';
 import { trustSystemCertificates } from '../main/utils/systemCa';
@@ -129,6 +134,8 @@ const repoRoot = path.resolve(__dirname, '../..');
 const appVersion = readPackageVersion(repoRoot);
 
 const app = express();
+app.disable('x-powered-by');
+app.use(securityHeaders);
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
 
@@ -138,13 +145,11 @@ const allowedOrigins = process.env.ALLOWED_ORIGINS
   : ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:3000', 'http://127.0.0.1:3000'];
 
 app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(Object.assign(new Error('Origem não permitida pela política de segurança CORS.'), { status: 403 }));
-      }
+  cors((req, callback) => {
+    if (isAllowedOrigin(req.headers.origin, req.headers.host, allowedOrigins, process.env.API_KEY?.trim())) {
+      callback(null, { origin: true });
+    } else {
+      callback(Object.assign(new Error('Origem não permitida pela política de segurança CORS.'), { status: 403 }));
     }
   })
 );
@@ -168,9 +173,17 @@ if (!API_KEY && exposedBeyondLocalhost) {
   );
   process.exit(1);
 }
+if (API_KEY && exposedBeyondLocalhost && isWeakApiKey(API_KEY)) {
+  console.warn(
+    `[Segurança] API_KEY fraca (menos de ${MIN_API_KEY_LENGTH} caracteres ou repetitiva) num painel exposto na rede. ` +
+      'Gere uma chave forte, por exemplo com: openssl rand -hex 32'
+  );
+}
 
+// Um limitador só para REST e WebSocket: errar a chave em um conta para o bloqueio do outro
+const apiKeyLimiter = new ApiKeyFailureLimiter();
 app.use(createLocalHostGuard(API_KEY));
-app.use(createApiKeyMiddleware(API_KEY));
+app.use(createApiKeyMiddleware(API_KEY, apiKeyLimiter));
 // Express 4 não captura rejeição de handler async: embrulha as rotas abaixo para um throw virar 500 JSON
 wrapAsyncRoutes(app);
 
@@ -242,7 +255,7 @@ const wsClients = new Set<WebSocket>();
 wss.on('connection', (ws, req) => {
   const origin = req.headers.origin;
   // Bloquear conexões cuja origem não pertença à lista de origens autorizadas
-  if (origin && !allowedOrigins.includes(origin)) {
+  if (!isAllowedOrigin(origin, req.headers.host, allowedOrigins, API_KEY)) {
     console.warn(`[Segurança] Conexão WebSocket bloqueada de origem não autorizada (CSWSH): ${origin}`);
     ws.close(1008, 'Origin not allowed');
     return;
@@ -252,14 +265,12 @@ wss.on('connection', (ws, req) => {
   // que não seja navegador (e portanto não envia header Origin) conseguiria se
   // conectar direto e enviar karaf:input — execução de comando — contornando por
   // completo a autenticação por API key.
-  if (API_KEY) {
-    const requestUrl = new URL(req.url || '', 'http://localhost');
-    const providedKey = requestUrl.searchParams.get('apiKey');
-    if (!isValidApiKey(providedKey, API_KEY)) {
-      console.warn('[Segurança] Conexão WebSocket rejeitada: API key ausente ou inválida.');
-      ws.close(1008, 'API key ausente ou inválida');
-      return;
-    }
+  const providedKey = new URL(req.url || '', 'http://localhost').searchParams.get('apiKey');
+  const wsAuth = authorizeWebSocket(API_KEY, providedKey, req.socket.remoteAddress || 'desconhecido', apiKeyLimiter);
+  if (!wsAuth.ok) {
+    console.warn(`[Segurança] Conexão WebSocket rejeitada: ${wsAuth.reason}.`);
+    ws.close(1008, wsAuth.reason);
+    return;
   }
 
   wsClients.add(ws);

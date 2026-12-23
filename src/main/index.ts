@@ -4,6 +4,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { ConfigService, getAppDataDir } from './services/ConfigService';
 import { safeSend } from './utils/ipcSend';
+import { isSafeUrl, isSameLocalFile } from './utils/security';
 import { WindowsService } from './services/WindowsService';
 import { KarafService } from './services/KarafService';
 import { GitAzureService } from './services/GitAzureService';
@@ -304,10 +305,12 @@ function createWindow() {
   const autoUpdateInterval = setInterval(() => autoUpdateService.checkForUpdates(), AUTO_UPDATE_CHECK_INTERVAL_MS);
 
   const devUrl = process.env.VITE_DEV_SERVER_URL || 'http://localhost:5173';
+  const bundledIndexPath = path.join(app.getAppPath(), 'dist/index.html');
+  const packagedIndexPath = fs.existsSync(bundledIndexPath) ? bundledIndexPath : path.join(__dirname, '../../dist/index.html');
 
-  // Bloquear navegação remota arbitrária no webContents
+  // A janela só navega para a própria interface: nem site remoto, nem outro arquivo do disco
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    const isAllowed = !app.isPackaged ? url.startsWith(devUrl) : url.startsWith('file://');
+    const isAllowed = !app.isPackaged ? url.startsWith(devUrl) : isSameLocalFile(url, packagedIndexPath);
     if (!isAllowed) {
       event.preventDefault();
       console.warn('[Segurança] Tentativa de navegação não autorizada bloqueada:', url);
@@ -316,7 +319,7 @@ function createWindow() {
 
   // Controlar abertura de novas janelas (redirecionar apenas HTTP/HTTPS para o navegador nativo)
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('http://') || url.startsWith('https://')) {
+    if (isSafeUrl(url)) {
       shell.openExternal(url);
     } else {
       console.warn('[Segurança] Tentativa de abertura de URL insegura bloqueada:', url);
@@ -340,12 +343,7 @@ function createWindow() {
   if (!app.isPackaged) {
     mainWindow.loadURL(devUrl);
   } else {
-    const indexPath = path.join(app.getAppPath(), 'dist/index.html');
-    if (fs.existsSync(indexPath)) {
-      mainWindow.loadFile(indexPath);
-    } else {
-      mainWindow.loadFile(path.join(__dirname, '../../dist/index.html'));
-    }
+    mainWindow.loadFile(packagedIndexPath);
   }
 
   // Tray Icon na barra de notificações

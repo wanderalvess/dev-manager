@@ -1,3 +1,5 @@
+import path from 'path';
+import { pathToFileURL } from 'url';
 import { describe, expect, it } from 'vitest';
 import {
   isValidIdentifier,
@@ -10,6 +12,7 @@ import {
   isLogFilePath,
   isInsideDir,
   isSafePath,
+  isSameLocalFile,
   isLoopbackAddress
 } from './security';
 
@@ -219,5 +222,25 @@ describe('isSafePath', () => {
     // dentro de "projects", por ser um prefixo textual válido.
     expect(isSafePath('C:/workspace/projects-evil/payload.exe', 'C:/workspace/projects')).toBe(false);
     expect(isSafePath('C:/workspace/projectsevil', 'C:/workspace/projects')).toBe(false);
+  });
+});
+
+describe('isSameLocalFile', () => {
+  const index = path.resolve('pasta com espaço', 'dist', 'index.html');
+  const indexUrl = pathToFileURL(index).href;
+
+  it('aceita o próprio arquivo, com hash ou query', () => {
+    expect(isSameLocalFile(indexUrl, index)).toBe(true);
+    expect(isSameLocalFile(`${indexUrl}#/banco`, index)).toBe(true);
+    expect(isSameLocalFile(`${indexUrl}?v=1`, index)).toBe(true);
+  });
+
+  it('recusa outro arquivo local, outro protocolo e URL inválida', () => {
+    expect(isSameLocalFile(pathToFileURL(path.resolve('pasta com espaço', 'dist', 'outro.html')).href, index)).toBe(false);
+    expect(isSameLocalFile(pathToFileURL(path.resolve('Downloads', 'index.html')).href, index)).toBe(false);
+    expect(isSameLocalFile('https://exemplo.com/index.html', index)).toBe(false);
+    expect(isSameLocalFile('file://servidor/share/dist/index.html', index)).toBe(false);
+    expect(isSameLocalFile('nada', index)).toBe(false);
+    expect(isSameLocalFile(indexUrl, '')).toBe(false);
   });
 });

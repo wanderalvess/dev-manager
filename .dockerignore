@@ -13,6 +13,20 @@ release
 Thumbs.db
 .env
 .env.*
+# Segredos e dados locais: o "COPY . ." do estágio de build levaria tudo isto para o cache de camadas
+config.json
+.secrets.key
+api_chave_agile.txt
+coleta-ambiente*.txt
+*.pfx
+*.pem
+*.key
+/bancos
+/karaf
+/wsh
+/wta
+/scratch
+/dist-mcp
 certs
 .github
 .claude

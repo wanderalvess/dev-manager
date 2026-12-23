@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 import { createRequire } from 'module';
+import { replaceUnsafeInlineWithHashes } from './scripts/csp-inline-hash.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -22,6 +23,12 @@ export default defineConfig({
   define: { __DEV_MANAGER_VERSION__: JSON.stringify(require('./package.json').version) },
   plugins: [
     react(),
+    {
+      // Só no build: em desenvolvimento o React Refresh injeta um script embutido que muda a cada versão
+      name: 'csp-inline-script-hash',
+      apply: 'build',
+      transformIndexHtml: { order: 'post', handler: (html) => replaceUnsafeInlineWithHashes(html) }
+    },
     electron([
       {
         entry: 'src/main/index.ts',
