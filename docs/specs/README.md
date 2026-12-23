@@ -8,7 +8,7 @@ código. Quando ela é necessária: [PROCESSO.md](../PROCESSO.md#2-qual-caminho-
 1. Copie o [_modelo.md](_modelo.md) para `<número da issue>-titulo-curto.md` (ex.: `251-perfis-de-trabalho.md`). O número
    da issue evita que duas pessoas peguem o mesmo.
 2. Abra um PR só com a spec e a linha dela na tabela abaixo.
-3. Aceita no PR, o estado vira **Aceita** e o código pode começar.
+3. O merge desse PR, feito ou pedido por quem aceita, é o aceite: o código pode começar, e o primeiro PR dele atualiza o estado.
 
 Procure caber em duas páginas. Se não couber, provavelmente são duas specs.
 
@@ -24,7 +24,7 @@ Spec entregue não é reescrita para acompanhar o código: mudança posterior é
 | :--- | :--- | :--- | :--- |
 | [#251](https://github.com/wanderalvess/dev-manager/issues/251) | [Cada PR escreve sua novidade sem conflitar](251-changelog-em-fragmentos.md) | Base compartilhada (release) | Entregue; falta validar na primeira release |
 | [#263](https://github.com/wanderalvess/dev-manager/issues/263) | [Comparar logs do TestComplete](263-comparar-logs-testcomplete.md) | TestComplete (novo) | Entregue; falta validar com dois logs reais |
-| [#273](https://github.com/wanderalvess/dev-manager/issues/273) | [Passo a passo dos cenários do TestComplete](273-passo-a-passo-testcomplete.md) | TestComplete | Rascunho |
+| [#273](https://github.com/wanderalvess/dev-manager/issues/273) | [Passo a passo dos cenários do TestComplete](273-passo-a-passo-testcomplete.md) | TestComplete | Em andamento |
 
 ## Documentos anteriores a este formato
 
