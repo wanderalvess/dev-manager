@@ -28,8 +28,8 @@ export function getModulesFaq(onNavigate?: (tab: string) => void): FaqItem[] {
           </p>
           <p>
             Para ganhar espaço sem desligar nada, use <strong className="text-foreground">Recolher menu</strong> no pé do menu lateral:
-            ele vira uma faixa de ícones, com o nome e o atalho no tooltip. O botão fica sempre à vista, mesmo em monitor baixo (só a
-            lista de módulos rola). A escolha fica salva nesta máquina.
+            ele vira uma faixa com um ícone por grupo, e clicar num deles abre o menu já naquele grupo. O botão fica sempre à vista,
+            mesmo em monitor baixo (só a lista de módulos rola). A escolha fica salva nesta máquina.
           </p>
           {onNavigate && (
             <button
@@ -61,12 +61,16 @@ export function getModulesFaq(onNavigate?: (tab: string) => void): FaqItem[] {
     },
     {
       id: 'modules-menu-groups',
-      question: 'Onde foram parar o Catálogo de Rotinas, os Logs e o APM no menu?',
+      question: 'Onde foram parar as páginas do menu (Catálogo de Rotinas, Logs, APM)?',
       category: 'Configurações',
-      tags: ['menu', 'menu lateral', 'grupos', 'observabilidade', 'rotinas', 'logs', 'apm', 'rastreio', 'onde fica', 'mudou de lugar'],
+      tags: ['menu', 'menu lateral', 'grupos', 'observabilidade', 'rotinas', 'logs', 'apm', 'rastreio', 'onde fica', 'mudou de lugar', 'submenu', 'abrir grupo', 'fechar grupo', 'sumiu'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
-          <p>O menu lateral tem 5 grupos:</p>
+          <p>
+            O menu lateral tem 5 grupos. Eles abrem e fecham como pastas: clique no nome do grupo para ver as páginas dele. O grupo
+            da página em que você está abre sozinho, o de Favoritos já vem aberto e o que você abrir ou fechar fica salvo nesta
+            máquina.
+          </p>
           <ul className="list-disc pl-4 space-y-1">
             <li>
               <strong className="text-foreground">Infraestrutura</strong>: Ambiente Dev, Containers, Ambiente WinThor, Catálogo de

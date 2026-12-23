@@ -11,7 +11,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     target: null,
     title: 'Onde fica cada coisa',
-    desc: 'Um passeio de menos de 1 minuto pelo menu lateral e pelo cabeçalho: os grupos de páginas, a busca e os atalhos que você vai usar todo dia.'
+    desc: 'Um passeio de menos de 1 minuto pelo menu lateral e pelo cabeçalho: os grupos de páginas (clique num deles para abrir), a busca e os atalhos que você vai usar todo dia.'
   },
   {
     target: 'nav-infra',
