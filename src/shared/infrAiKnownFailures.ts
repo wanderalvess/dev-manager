@@ -173,6 +173,16 @@ export const KNOWN_FAILURES: KnownFailure[] = [
       'o WTA tentou abrir o pool na subida e nada atendia no host e porta do Oracle (listener ou banco ainda subindo, parado, ou porta errada). Os contextos Spring esperaram os serviços que dependem do pool, estouraram o tempo e ficam quebrados: o pool que abre depois não os recupera. Os erros de bundle são consequência.',
     fix: 'ver a primeira linha do erro: o hostname e a porta do tenant. Conferir que o Oracle do mesmo ambiente está no ar e saudável (docker ps) e que aceita conexão naquela porta; só depois reiniciar o WTA (docker restart wta-<nome>, ou parar e ligar o serviço no modo local no Windows). Reiniciar o WTA com o Oracle ainda fora repete o erro. Se for no Windows (modo local), o host do banco vem da configuração do WTA em C:\\pcsist, e o serviço do Oracle ou o listener tem que estar de pé antes do serviço do WTA.',
     pattern: /Network Adapter could not establish|ORA-(?:12505|12514|12526|12528|12537|12541|01033|01034|01109)/i
+  },
+  {
+    id: 20,
+    name: 'módulos do WTA em duas versões ao mesmo tempo',
+    symptom:
+      'o WTA responde na raiz, mas o login dá 404; no log, "ClassNotFoundException: <classe> not found by <bundle> [n]" seguido de "Unable to create application context for [<bundle>]" (visto: TokenKeyProvider e winthor-autenticacao), e depois vários bundles com "has timed out waiting for".',
+    cause:
+      'a base da imagem (WTA 1.9.3) traz módulos do core em 1.17.6 no featuresBoot, e a lista da versão instala os novos (visto: 1.38.5.10) sem retirar os antigos. O bundle antigo aceita pacotes de 1.17 até 2, é ligado aos do novo e quebra. Os timeouts dos outros bundles são consequência.',
+    fix: 'confirmar com bundle:list | grep <bundle> no console do Karaf (duas versões do mesmo bundle). Reiniciar não resolve. A correção é na montagem da imagem (install_features.sh do INFR-Docker): retirar as features antigas do core ao instalar as novas. A retirada ainda não foi testada; não afirme que resolve.',
+    pattern: /ClassNotFoundException: \S+ not found by |n[aã]o achou a classe \S+, que vem de outro m[oó]dulo/i
   }
 ];
 

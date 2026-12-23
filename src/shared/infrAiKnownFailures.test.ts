@@ -7,7 +7,7 @@ const ids = (text: string) => matchKnownFailures(text).map((f) => f.id);
 
 describe('catálogo de falhas conhecidas', () => {
   it('está no prompt, com as 19 entradas, e o SQL e os comandos que apagam ficam no texto', () => {
-    expect(KNOWN_FAILURES).toHaveLength(19);
+    expect(KNOWN_FAILURES).toHaveLength(20);
     for (const f of KNOWN_FAILURES) expect(GUIDE_SYSTEM_PROMPT).toContain(`${f.id}. ${f.name}.`);
     expect(GUIDE_SYSTEM_PROMPT).toContain('git fetch origin && git checkout feature/imagem-por-versao && git pull');
     expect(GUIDE_SYSTEM_PROMPT).toContain('TRG_PCGRUPOSCAMPANHAI_LOG_EXCL');
@@ -23,6 +23,14 @@ describe('catálogo de falhas conhecidas', () => {
     expect(ids('Could not determine driver to use. Specify either osgi.jdbc.driver.class or osgi.jdbc.driver.name')).toContain(15);
     expect(ids("[ERRO] Variável obrigatória 'DB_USER' não definida no wta.env.")).toContain(16);
     expect(ids('Stopping container. SIGTERM received, shutting down database!')).not.toContain(14);
+  });
+
+  it('falha 20: módulo em duas versões, pelo log ou pelo texto que o Hub mostra', () => {
+    for (const t of [
+      'Caused by: java.lang.ClassNotFoundException: br.com.x.TokenKeyProvider not found by winthor-autenticacao [268]',
+      'O bundle winthor-autenticacao não subiu porque não achou a classe br.com.x.TokenKeyProvider, que vem de outro módulo.'
+    ])
+      expect(matchKnownFailures(t).map((f) => f.id)).toContain(20);
   });
 
   it('falha 19: Oracle recusou a conexão na subida do WTA (sem ORA-), com os bundles em timeout como consequência', () => {

@@ -117,6 +117,14 @@ Subida do `wta-local` (imagem `linux-winthor:38-debian`) pelo código do Hub, co
 - **O login não sobe por mistura de versões.** O Karaf instala `winthor-autenticacao`, `winthor-core-basic`, `-data` e
   `-servico` em 1.17.6 e em 1.38.5.10 ao mesmo tempo. O `winthor-autenticacao` 1.17.6 não acha `TokenKeyProvider`
   (`ClassNotFoundException`), o contexto dele falha e 10 bundles estouram o tempo esperando. Reiniciar repete a falha.
+- **De onde vêm as duas versões:** a base da imagem (WTA 1.9.3, `utils/pcsist.tar.gz`) traz `winthor-core-features` 1.17.6 no
+  `featuresRepositories` e `winthor-core-data`/`-servico` no `featuresBoot`. A lista da 38 (`/opt/winthor-version.features`)
+  está certa, com o core em 1.38.5.10, mas é instalada por cima e nada retira o antigo. O bundle 1.17.6 importa os pacotes
+  de autenticação em `[1.17,2)`, o Karaf o liga aos do 1.38.5.10, e estes usam `TokenKeyProvider`, que só o novo tem. A
+  correção é no `install_features.sh` do INFR-Docker. **Não testado:** retirar o antigo e ver o login subir; e se a imagem
+  39 tem a mesma mistura.
+- **Ler a imagem:** não usar `docker run` nela; `/opt/pcsist` é `VOLUME` e cada container copia tudo. Montar
+  `wta-<nome>-data` só para leitura ou usar `docker cp`.
 - **O Hub reconhece esse caso** (`infrClassFailure.ts`, seção `@@cls`): exige a classe ausente **e** o contexto do mesmo bundle
   falhando, só na subida atual, e tira o botão de reiniciar.
 - **Tempos com o disco cheio de trabalho:** `docker start` levou quase 2 min e uma verificação, 63 s. Os limites passaram a 5 min

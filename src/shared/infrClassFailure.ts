@@ -31,7 +31,7 @@ export function classFailure(c: InfrContainerCheck): InfrClassFailure | undefine
         missingClass: m[1],
         title: 'Módulos do WTA com versões que não combinam',
         detail: `O bundle ${m[2]} não subiu porque não achou a classe ${m[1]}, que vem de outro módulo.`,
-        next: 'Reiniciar o WTA não resolve: confira se a lista de features da versão instala todos os módulos na mesma versão e recrie o WTA deste ambiente.'
+        next: `Reiniciar o WTA não resolve. O mais comum é a versão antiga do módulo, que vem na base da imagem, ter ficado instalada junto com a nova: confira no console do Karaf com "bundle:list | grep ${m[2]}". Se aparecerem duas versões, a imagem precisa ser refeita sem a antiga.`
       };
   }
   return undefined;

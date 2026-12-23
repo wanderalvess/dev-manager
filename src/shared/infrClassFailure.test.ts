@@ -14,7 +14,7 @@ const c = (role: InfrContainerCheck['role'], extra: Partial<InfrContainerCheck> 
 
 describe('bundle do WTA sem a classe de outro módulo', () => {
   it('reconhece a classe e o bundle, só com o contexto dele falhando e na subida atual', () => {
-    expect(classFailure(c('wta', { classErrors: [MISSING, FAILED] }))).toMatchObject({ bundle: 'winthor-autenticacao', missingClass: 'br.com.x.jwt.TokenKeyProvider' });
+    expect(classFailure(c('wta', { classErrors: [MISSING, FAILED] }))).toMatchObject({ bundle: 'winthor-autenticacao', missingClass: 'br.com.x.jwt.TokenKeyProvider', next: expect.stringContaining('bundle:list | grep winthor-autenticacao') });
     expect(classFailure(c('wta', { classErrors: [MISSING] }))).toBeUndefined();
     expect(classFailure(c('wta', { classErrors: [MISSING, FAILED.replace('[winthor-autenticacao]', '[outro]')] }))).toBeUndefined();
     expect(classFailure(c('wta', { startedAt: '2026-12-23T01:50:00Z', classErrors: [MISSING, FAILED] }))).toBeUndefined();
