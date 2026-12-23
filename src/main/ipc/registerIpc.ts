@@ -38,6 +38,7 @@ import { registerScenarioHistoryHandlers } from './handlers/scenarioHistoryHandl
 import { registerEvidenceHandlers } from './handlers/evidenceHandlers';
 import { registerQaMcpHandlers } from './handlers/qaMcpHandlers';
 import { registerTerminalHandlers } from './handlers/terminalHandlers';
+import { registerTestCompleteHandlers } from './handlers/testCompleteHandlers';
 import { registerTerminalServersHandlers } from './handlers/terminalServersHandlers';
 import { registerRdpSessionHandlers } from './handlers/rdpSessionHandlers';
 
@@ -87,6 +88,7 @@ export function registerIpcHandlers(ctx: IpcContext): void {
     registerTerminalServersHandlers(ctx);
     registerRdpSessionHandlers(ctx);
     registerTerminalHandlers(ctx);
+    registerTestCompleteHandlers(ctx);
   } finally {
     restoreIpc();
   }

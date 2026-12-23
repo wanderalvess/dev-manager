@@ -21,6 +21,7 @@ export const APP_MODULE_IDS = [
   'quality-regression',
   'quality-runners',
   'quality-taut',
+  'quality-testcomplete',
   'quality-scenarios',
   'issue-run',
   'evidence',

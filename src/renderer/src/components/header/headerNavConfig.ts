@@ -19,6 +19,7 @@ import {
   Plug,
   ListChecks,
   FlaskConical,
+  FileBarChart,
   Globe,
   Route,
   Monitor,
@@ -233,6 +234,13 @@ export const NAV_THEME_GROUPS: NavThemeGroup[] = [
         shortLabel: 'TAUT',
         icon: Zap,
         description: 'Automação E2E com Cypress: execução, cobertura e intake via CSV',
+      },
+      {
+        id: 'quality-testcomplete',
+        label: 'TestComplete',
+        shortLabel: 'TestComplete',
+        icon: FileBarChart,
+        description: 'Analisa e compara os logs .mht do TestComplete: o que falhou, por quê e o que mudou'
       },
       {
         id: 'quality-scenarios',

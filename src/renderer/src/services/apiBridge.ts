@@ -38,6 +38,7 @@ import { createTerminalApi } from './webBridge/terminal';
 import { createWshUpdateApi } from './webBridge/wshUpdate';
 import { createLocalWtaApi } from './webBridge/localWta';
 import { createLocalExtrasApi } from './webBridge/localExtras';
+import { createTestCompleteApi } from './webBridge/testComplete';
 
 export function initApiBridge() {
   if (typeof window === 'undefined') return;
@@ -93,6 +94,7 @@ export function initApiBridge() {
     ...createWshUpdateApi(),
     ...createLocalWtaApi(),
     ...createLocalExtrasApi(),
+    ...createTestCompleteApi(),
     ...createRemoteControlApi()
   };
 }

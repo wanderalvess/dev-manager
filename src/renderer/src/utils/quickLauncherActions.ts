@@ -26,6 +26,7 @@ import {
   Camera,
   Workflow,
   ListChecks,
+  FileBarChart,
   Globe,
   Plug,
   Route
@@ -200,6 +201,13 @@ const NAVIGATION_ACTIONS: NavigationActionSpec[] = [
     title: 'TAUT (Cypress)',
     subtitle: 'Automação E2E com Cypress: execução, cobertura e intake via CSV',
     icon: Zap
+  },
+  {
+    id: 'act-quality-testcomplete',
+    tab: 'quality-testcomplete',
+    title: 'TestComplete',
+    subtitle: 'Analisa e compara os logs .mht do TestComplete: o que falhou, por quê e o que mudou',
+    icon: FileBarChart
   },
   {
     id: 'act-quality-scenarios',
