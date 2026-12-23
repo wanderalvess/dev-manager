@@ -96,12 +96,13 @@ describe('MhtTextReader', () => {
     const readBy = (size: number) => {
       const reader = new MhtTextReader((location) => location);
       for (let i = 0; i < file.length; i += size) reader.push(file.subarray(i, i + size));
-      const { parts, closed } = reader.finish();
-      return { closed, parts: [...parts].map(([name, p]) => [name, Buffer.concat(p.chunks).toString()]) };
+      const { parts, ranges, closed } = reader.finish();
+      return { closed, ranges, parts: [...parts].map(([name, p]) => [name, Buffer.concat(p.chunks).toString()]) };
     };
     const whole = readBy(file.length);
     expect(whole.closed).toBe(true);
     expect(whole.parts).toHaveLength(4);
+    expect(whole.ranges.map((range) => [range.location, file.toString('utf-8', range.start, range.end)])).toEqual(whole.parts);
     for (const size of [1, 7, 64, 1500]) expect(readBy(size)).toEqual(whole);
   });
 
@@ -112,8 +113,9 @@ describe('MhtTextReader', () => {
     ];
     const reader = new MhtTextReader((location) => location);
     reader.push(Buffer.from(lines.join('\r\n')));
-    const { parts, closed } = reader.finish();
+    const { parts, ranges, closed } = reader.finish();
     expect(closed).toBe(true);
+    expect(ranges.map(({ location }) => location)).toEqual(['a.js', 'b.js']);
     expect([...parts].map(([name, p]) => [name, Buffer.concat(p.chunks).toString().trim()])).toEqual([['a.js', 'A'], ['b.js', 'B']]);
   });
 });

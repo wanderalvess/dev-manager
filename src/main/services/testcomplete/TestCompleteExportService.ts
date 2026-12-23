@@ -12,6 +12,7 @@ import { buildTestCompleteReport } from './report/reportBlocks';
 import { renderReportHtml } from './report/reportHtml';
 import { renderReportJson } from './report/reportJson';
 import { renderReportMarkdown } from './report/reportMarkdown';
+import { writeWhole } from './writeWhole';
 
 const exists = (target: string) => fs.promises.access(target).then(() => true, () => false);
 
@@ -70,18 +71,6 @@ async function checkDirectory(directory: string): Promise<void> {
   }
   const stats = await fs.promises.stat(directory).catch(() => null);
   if (!stats?.isDirectory()) throw new Error('A pasta não foi encontrada. Escolha outra.');
-}
-
-/** Grava ao lado e troca no fim: se faltar espaço no meio, o relatório anterior continua inteiro. */
-async function writeWhole(filePath: string, content: string): Promise<void> {
-  const partial = `${filePath}.parcial`;
-  try {
-    await fs.promises.writeFile(partial, content, 'utf-8');
-    await fs.promises.rename(partial, filePath);
-  } catch (err) {
-    await fs.promises.rm(partial, { force: true }).catch(() => undefined);
-    throw err;
-  }
 }
 
 function describeWriteProblem(err: unknown): string {

@@ -45,6 +45,31 @@ export interface TestCompleteRun {
   scenariosWithoutDetail: number;
 }
 
+/** Arquivo `.mht` de uma execução do resultado. */
+export interface TestCompleteLogFile {
+  filePath: string;
+  sizeBytes: number;
+  /** Por que o log completo não abre mais; null quando abre. */
+  problem: string | null;
+}
+
+export interface TestCompleteResult {
+  runs: TestCompleteRun[];
+  /** Na mesma ordem de `runs`. */
+  logs: TestCompleteLogFile[];
+}
+
+/** Linha de Comparações recentes. A aprovação e a data são da última execução. */
+export interface TestCompleteRecent {
+  id: string;
+  savedAt: number;
+  suite: string;
+  runs: number;
+  startedAt: number | null;
+  passed: number;
+  total: number;
+}
+
 /** O que a lista de logs mostra antes da análise. Sem `log`, `problem` diz o motivo e como resolver. */
 export interface TestCompleteLogCheck {
   filePath: string;

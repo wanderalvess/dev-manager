@@ -1,7 +1,12 @@
-import { dialog, ipcMain, shell } from 'electron';
+import { app, dialog, ipcMain, shell } from 'electron';
+import path from 'path';
 import type { TestCompleteExportRequest } from '../../../shared/testCompleteExport';
+import type { TestCompleteResult } from '../../../shared/testCompleteTypes';
+import { getAppDataDir } from '../../services/ConfigService';
 import { TestCompleteExportService } from '../../services/testcomplete/TestCompleteExportService';
-import { TestCompleteLogService } from '../../services/testcomplete/TestCompleteLogService';
+import { describeProblem, findLogProblem, TestCompleteLogService } from '../../services/testcomplete/TestCompleteLogService';
+import { TestCompleteLogViewer } from '../../services/testcomplete/TestCompleteLogViewer';
+import { TestCompleteRecentStore } from '../../services/testcomplete/TestCompleteRecentStore';
 import { safeSend } from '../../utils/ipcSend';
 import type { IpcContext } from '../ipcContext';
 
@@ -12,6 +17,9 @@ const asPaths = (value: unknown): string[] =>
 export function registerTestCompleteHandlers({ mainWindow }: IpcContext): void {
   const service = new TestCompleteLogService();
   const exporter = new TestCompleteExportService();
+  const recents = new TestCompleteRecentStore(path.join(getAppDataDir(), 'testcomplete-results'));
+  const viewer = new TestCompleteLogViewer();
+  app.on('before-quit', () => void viewer.close());
 
   ipcMain.handle('testcomplete:choose-files', async () => {
     const picked = await dialog.showOpenDialog(mainWindow, {
@@ -31,6 +39,22 @@ export function registerTestCompleteHandlers({ mainWindow }: IpcContext): void {
     service.inspect(String(filePath ?? ''), (progress) => safeSend(mainWindow, 'testcomplete:progress', progress))
   );
   ipcMain.handle('testcomplete:analyze', (_, filePaths: unknown) => service.analyze(asPaths(filePaths)));
+  // Separado da análise: com o disco ocupado, gravar leva segundos, e o resultado já pode estar na tela.
+  ipcMain.handle('testcomplete:keep-result', (_, result: TestCompleteResult) => recents.save(result));
+  ipcMain.handle('testcomplete:list-recents', () => recents.list());
+  ipcMain.handle('testcomplete:open-recent', async (_, id: unknown): Promise<TestCompleteResult | null> => {
+    const result = await recents.get(String(id ?? ''));
+    if (!result) return null;
+    const logs = result.logs.map(async (log) => ({ ...log, problem: await findLogProblem(log.filePath, log.sizeBytes) }));
+    return { runs: result.runs, logs: await Promise.all(logs) };
+  });
+  ipcMain.handle('testcomplete:clear-recents', () => recents.clear());
+  ipcMain.handle('testcomplete:open-log', async (_, filePath: unknown) => {
+    const address = await viewer.open(String(filePath ?? '')).catch((err) => {
+      throw new Error(describeProblem(err));
+    });
+    await shell.openExternal(address);
+  });
   ipcMain.handle('testcomplete:choose-export-folder', async () => {
     const picked = await dialog.showOpenDialog(mainWindow, { title: 'Escolher onde salvar', properties: ['openDirectory', 'createDirectory'] });
     return picked.canceled ? null : (picked.filePaths[0] ?? null);

@@ -1,6 +1,6 @@
 /**
- * Lê as partes de texto de um arquivo MHT (MIME multipart) em pedaços, sem carregar o arquivo inteiro.
- * As imagens ocupam quase todo o tamanho de um log do TestComplete e são descartadas ainda na leitura.
+ * Lê as partes de um arquivo MHT (MIME multipart) em pedaços, sem carregar o arquivo inteiro.
+ * As imagens ocupam quase todo o tamanho de um log do TestComplete e são descartadas ainda na leitura: delas fica só a posição.
  */
 
 /** Linha de boundary tem até 72 caracteres (RFC 2046): passou disso, é conteúdo e não precisa ser acumulada. */
@@ -14,8 +14,19 @@ export interface MhtPart {
   chunks: Buffer[];
 }
 
+/** Onde o conteúdo de uma parte está no arquivo, para ler só ela depois. */
+export interface MhtPartRange {
+  location: string;
+  type: string;
+  encoding: string;
+  start: number;
+  end: number;
+}
+
 export interface MhtContents {
   parts: Map<string, MhtPart>;
+  /** Todas as partes, inclusive as descartadas, na ordem do arquivo. */
+  ranges: MhtPartRange[];
   /** false quando o arquivo não começa como um MHT. */
   isMultipart: boolean;
   /** false quando falta o fim do arquivo (cópia ou download interrompido). */
@@ -23,11 +34,14 @@ export interface MhtContents {
 }
 
 export class MhtTextReader {
-  private readonly contents: MhtContents = { parts: new Map(), isMultipart: false, closed: false };
+  private readonly contents: MhtContents = { parts: new Map(), ranges: [], isMultipart: false, closed: false };
   private readonly boundaries: string[] = [];
   private state: 'header' | 'body' | 'stop' = 'header';
   private headerLines: string[] = [];
   private current: MhtPart | null = null;
+  private openRange: MhtPartRange | null = null;
+  /** Bytes do arquivo já recebidos, contando o trecho em tratamento. */
+  private position = 0;
   private line: Buffer[] = [];
   private lineLength = 0;
   /** Início da linha atual já conferido: é conteúdo, e o resto dela segue direto. */
@@ -48,10 +62,17 @@ export class MhtTextReader {
 
   finish(): MhtContents {
     if (this.lineLength > 0) this.endLine(true);
+    this.closeRange(this.position);
     return this.contents;
   }
 
+  private closeRange(end: number): void {
+    if (this.openRange) this.openRange.end = end;
+    this.openRange = null;
+  }
+
   private addSegment(segment: Buffer, complete: boolean): void {
+    this.position += segment.length;
     if (this.state === 'body' && (this.insideContentLine || (this.lineLength === 0 && segment[0] !== DASH))) {
       this.keep(segment);
       this.insideContentLine = !complete;
@@ -84,6 +105,7 @@ export class MhtTextReader {
     const text = line.toString('latin1').trimEnd();
     const boundary = this.boundaries.find((b) => text === `--${b}` || text === `--${b}--`);
     if (boundary === undefined) return false;
+    this.closeRange(this.position - line.length);
     this.current = null;
     const isEnd = text.length === boundary.length + 4;
     if (!isEnd) this.state = 'header';
@@ -120,7 +142,10 @@ export class MhtTextReader {
     } else if (atTop) {
       this.state = 'stop';
     } else {
-      const name = location ? this.wanted(location) : null;
+      if (!location) return;
+      this.openRange = { location, type, encoding, start: this.position, end: this.position };
+      this.contents.ranges.push(this.openRange);
+      const name = this.wanted(location);
       if (name === null) return;
       this.current = { encoding, chunks: [] };
       this.contents.parts.set(name, this.current);
@@ -136,9 +161,9 @@ function decodeQuotedPrintable(content: Buffer): Buffer {
   );
 }
 
-export function decodeMhtPart(part: MhtPart): string {
-  const content = Buffer.concat(part.chunks);
-  if (part.encoding === 'base64') return Buffer.from(content.toString('latin1'), 'base64').toString('utf-8');
-  if (part.encoding === 'quoted-printable') return decodeQuotedPrintable(content).toString('utf-8');
-  return content.toString('utf-8');
+export function decodeMhtBytes(content: Buffer, encoding: string): Buffer {
+  if (encoding === 'base64') return Buffer.from(content.toString('latin1'), 'base64');
+  return encoding === 'quoted-printable' ? decodeQuotedPrintable(content) : content;
 }
+
+export const decodeMhtPart = (part: MhtPart): string => decodeMhtBytes(Buffer.concat(part.chunks), part.encoding).toString('utf-8');

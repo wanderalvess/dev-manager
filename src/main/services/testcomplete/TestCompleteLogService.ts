@@ -1,9 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import { sortRunsByStart } from '../../../shared/testCompleteCompare';
-import type { TestCompleteLogCheck, TestCompleteReadProgress, TestCompleteRun } from '../../../shared/testCompleteTypes';
+import type { TestCompleteLogCheck, TestCompleteReadProgress, TestCompleteResult, TestCompleteRun } from '../../../shared/testCompleteTypes';
 import { isSafeLocalPath } from '../../utils/security';
-import { readTestCompleteLog, TestCompleteLogError } from './testCompleteLogReader';
+import { checkLogFile, readTestCompleteLog, TestCompleteLogError } from './testCompleteLogReader';
 
 /** Uma execução ocupa poucos MB depois de lida; o limite só evita guardar o dia inteiro de trabalho. */
 const MAX_CACHED_RUNS = 10;
@@ -46,7 +46,7 @@ export class TestCompleteLogService {
     const stats = await statLocal(filePath);
     const check = { filePath, fileName: path.basename(filePath), sizeBytes: stats?.size ?? 0 };
     try {
-      const run = await this.load(filePath, onProgress);
+      const { run } = await this.load(filePath, onProgress);
       const { suite, startedAt, machine, scenarios } = run;
       return { ...check, log: { suite, startedAt, machine, scenarios: scenarios.length }, problem: null };
     } catch (err) {
@@ -55,23 +55,25 @@ export class TestCompleteLogService {
   }
 
   /** Execuções dos arquivos, da mais antiga para a mais nova. */
-  async analyze(filePaths: readonly string[]): Promise<TestCompleteRun[]> {
+  async analyze(filePaths: readonly string[]): Promise<TestCompleteResult> {
     if (filePaths.length === 0) throw new Error('Escolha ao menos um log do TestComplete.');
-    const runs: TestCompleteRun[] = [];
+    const logs = new Map<TestCompleteRun, TestCompleteResult['logs'][number]>();
     for (const filePath of filePaths) {
       try {
-        runs.push(await this.load(filePath));
+        const { run, size } = await this.load(filePath);
+        logs.set(run, { filePath, sizeBytes: size, problem: null });
       } catch (err) {
         throw new Error(`${path.basename(filePath)}: ${describeProblem(err)}`);
       }
     }
-    return sortRunsByStart(runs);
+    const runs = sortRunsByStart([...logs.keys()]);
+    return { runs, logs: runs.flatMap((run) => logs.get(run) ?? []) };
   }
 
-  private async load(filePath: string, onProgress?: (progress: TestCompleteReadProgress) => void): Promise<TestCompleteRun> {
+  private async load(filePath: string, onProgress?: (progress: TestCompleteReadProgress) => void): Promise<CachedRun> {
     const stats = await statLocal(filePath);
     const cached = this.cache.get(filePath);
-    if (stats && cached && cached.mtimeMs === stats.mtimeMs && cached.size === stats.size) return cached.run;
+    if (stats && cached && cached.mtimeMs === stats.mtimeMs && cached.size === stats.size) return cached;
     this.cache.delete(filePath);
     let notifiedAt = 0;
     const run = await this.readLog(filePath, {
@@ -81,13 +83,24 @@ export class TestCompleteLogService {
         onProgress?.({ filePath, readBytes, totalBytes });
       }
     });
-    if (stats) this.cache.set(filePath, { mtimeMs: stats.mtimeMs, size: stats.size, run });
+    const loaded = { mtimeMs: stats?.mtimeMs ?? 0, size: stats?.size ?? 0, run };
+    if (stats) this.cache.set(filePath, loaded);
     if (this.cache.size > MAX_CACHED_RUNS) this.cache.delete([...this.cache.keys()][0]);
-    return run;
+    return loaded;
   }
 }
 
-function describeProblem(err: unknown): string {
+/** Por que o log de um resultado guardado não abre mais; null quando ele continua no lugar. */
+export async function findLogProblem(filePath: string, sizeBytes: number): Promise<string | null> {
+  try {
+    const stats = await checkLogFile(filePath);
+    return stats.size === sizeBytes ? null : 'O arquivo que está neste lugar não é mais o desta análise.';
+  } catch (err) {
+    return describeProblem(err);
+  }
+}
+
+export function describeProblem(err: unknown): string {
   if (err instanceof TestCompleteLogError) return err.message;
   const code = (err as NodeJS.ErrnoException | null)?.code;
   if (code === 'EACCES' || code === 'EPERM' || code === 'EBUSY') {

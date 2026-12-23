@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { TestCompleteLogCheck, TestCompleteRun } from '../../../../shared/testCompleteTypes';
+import type { TestCompleteLogCheck, TestCompleteResult } from '../../../../shared/testCompleteTypes';
 import { showToast } from '../../components/ToastHost';
 import { errorText } from '../../utils/issueRunView';
-import { folderOf, sortByLogStart } from '../../utils/testCompleteView';
+import { sortByLogStart } from '../../utils/testCompleteView';
 
 export interface LogRow {
   filePath: string;
@@ -11,12 +11,6 @@ export interface LogRow {
   check: TestCompleteLogCheck | null;
   /** De 0 a 1, durante a leitura. */
   progress: number;
-}
-
-export interface TestCompleteResult {
-  runs: TestCompleteRun[];
-  /** Pasta do log mais novo: é onde a exportação sugere salvar. */
-  logsFolder: string;
 }
 
 const nameOf = (filePath: string) => filePath.split(/[\\/]/).pop() ?? filePath;
@@ -108,8 +102,11 @@ export function useTestCompleteLogs() {
         setAnalyzing(true);
         try {
           const ready = sortByLogStart(rows.filter((row) => row.check?.log)).map((row) => row.filePath);
-          const runs = await window.electronAPI.testCompleteAnalyze(ready);
-          setResult({ runs, logsFolder: folderOf(ready[ready.length - 1]) });
+          const analysis = await window.electronAPI.testCompleteAnalyze(ready);
+          setResult(analysis);
+          window.electronAPI.testCompleteKeepResult(analysis).catch((err) => {
+            showToast(`Este resultado não entrou em Comparações recentes: ${errorText(err)}`, 'error');
+          });
         } finally {
           setAnalyzing(false);
         }
@@ -117,5 +114,5 @@ export function useTestCompleteLogs() {
     [guarded, rows]
   );
 
-  return { rows, result, analyzing, chooseFiles, chooseFolder, drop, remove, analyze, closeResult: () => setResult(null) };
+  return { rows, result, analyzing, chooseFiles, chooseFolder, drop, remove, analyze, showResult: setResult, closeResult: () => setResult(null) };
 }
