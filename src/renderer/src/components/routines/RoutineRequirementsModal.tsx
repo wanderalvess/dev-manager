@@ -71,12 +71,12 @@ export const RoutineRequirementsModal: React.FC<RoutineRequirementsModalProps> =
         {updating ? `Atualizando ${doneCount + 1} de ${updatable.length}. Não feche o Hub.` : `${result.okCount} objeto(s) já estão na versão exigida.`}
       </span>
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => onLaunch(routine)} disabled={updating} className={`${BUTTON_CLASS} bg-card hover:bg-muted border border-border/80 text-foreground`}>
+        {/* Foco no que não altera o banco: um Enter repetido ao abrir a rotina não pode atualizar nada */}
+        <button type="button" data-autofocus onClick={() => onLaunch(routine)} disabled={updating} className={`${BUTTON_CLASS} bg-card hover:bg-muted border border-border/80 text-foreground`}>
           <Play className="w-3.5 h-3.5 text-primary" /> {doneCount > 0 ? 'Abrir assim mesmo' : 'Abrir sem atualizar'}
         </button>
         <button
           type="button"
-          data-autofocus
           onClick={handleUpdate}
           disabled={updating || todo.length === 0}
           className={`${BUTTON_CLASS} bg-primary text-primary-foreground hover:bg-primary/90`}
