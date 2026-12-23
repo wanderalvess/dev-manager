@@ -1,28 +1,8 @@
-import { analyzeFailureCauses, areaName, countByStatus, failedScenarios, findConcentration, groupByArea, type TestCompleteCounts } from '../../../../shared/testCompleteAnalysis';
+import { analyzeFailureCauses, areaName, countByStatus, failedScenarios, findConcentration, groupByArea } from '../../../../shared/testCompleteAnalysis';
 import { compareRuns, distinctSuites } from '../../../../shared/testCompleteCompare';
 import { describeConcentration, divergenceText, failureReason, formatDuration, formatPercent, formatStart, plural, STATUS_LABEL } from '../../../../shared/testCompleteText';
+import type { ReportBlock, ReportColumn, TestCompleteReport } from '../../../../shared/testCompleteReportTypes';
 import type { TestCompleteRun, TestCompleteScenario } from '../../../../shared/testCompleteTypes';
-
-export interface ReportColumn {
-  title: string;
-  numeric?: boolean;
-  /** Data e nomes curtos: não quebram no meio. */
-  short?: boolean;
-}
-
-/** O conteúdo do relatório, sem formato: HTML e Markdown mostram os mesmos blocos. Quebra de linha na célula é `\n`. */
-export type ReportBlock =
-  | { kind: 'section'; title: string }
-  | { kind: 'subsection'; title: string }
-  | { kind: 'text'; text: string }
-  | { kind: 'list'; items: string[] }
-  /** `counts` acompanha as linhas e vira a barra de resultado no HTML; no Markdown os números já estão nas colunas. */
-  | { kind: 'table'; columns: ReportColumn[]; rows: string[][]; counts?: TestCompleteCounts[] };
-
-export interface TestCompleteReport {
-  title: string;
-  blocks: ReportBlock[];
-}
 
 const EXAMPLES_PER_FIELD = 3;
 const text = (title: string): ReportColumn => ({ title });

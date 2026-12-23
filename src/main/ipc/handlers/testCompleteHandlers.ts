@@ -1,6 +1,6 @@
 import { app, dialog, ipcMain, shell } from 'electron';
 import path from 'path';
-import type { TestCompleteExportRequest } from '../../../shared/testCompleteExport';
+import type { TestCompleteExportRequest, TestCompleteStepExportRequest } from '../../../shared/testCompleteExport';
 import type { TestCompleteScenarioRef } from '../../../shared/testCompleteProjectTypes';
 import type { TestCompleteResult } from '../../../shared/testCompleteTypes';
 import { getAppDataDir } from '../../services/ConfigService';
@@ -81,6 +81,7 @@ export function registerTestCompleteHandlers({ mainWindow, configService }: IpcC
     return picked.canceled ? null : (picked.filePaths[0] ?? null);
   });
   ipcMain.handle('testcomplete:export', (_, request: TestCompleteExportRequest) => exporter.export(request));
+  ipcMain.handle('testcomplete:export-steps', (_, request: TestCompleteStepExportRequest) => exporter.exportSteps(request));
   ipcMain.handle('testcomplete:open-export', async (_, filePath: unknown) => {
     if (typeof filePath !== 'string' || !exporter.wasSaved(filePath)) return false;
     return (await shell.openPath(filePath)) === '';

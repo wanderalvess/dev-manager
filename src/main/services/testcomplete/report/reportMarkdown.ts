@@ -1,4 +1,4 @@
-import type { ReportBlock, TestCompleteReport } from './reportBlocks';
+import type { ReportBlock, TestCompleteReport } from '../../../../shared/testCompleteReportTypes';
 
 /**
  * O texto do log aparece como texto: sem escapar, `|` quebra a tabela, `<b>` vira HTML e `[x](…)` vira link.
@@ -16,12 +16,22 @@ const cell = (value: string): string =>
   value.split(/\r\n|\r|\n/).map(inline).filter(Boolean).join('<br>');
 const row = (cells: readonly string[]): string => `| ${cells.join(' | ')} |`;
 
+/** A cerca é maior que qualquer sequência de crases do próprio texto, para ele não fechar o bloco. */
+function fenced(code: string): string {
+  const fence = '`'.repeat(Math.max(3, ...(code.match(/`+/g) ?? []).map((run) => run.length + 1)));
+  return `${fence}sql\n${code}\n${fence}`;
+}
+
 function renderBlock(block: ReportBlock): string {
   switch (block.kind) {
     case 'section':
       return `## ${inline(block.title)}`;
     case 'subsection':
       return `### ${inline(block.title)}`;
+    case 'step':
+      return `#### ${inline(block.title)}`;
+    case 'code':
+      return `${inline(block.title)}:\n\n${fenced(block.code)}`;
     case 'text':
       return inline(block.text);
     case 'list':

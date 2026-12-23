@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, Loader2, RefreshCw, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Download, Loader2, RefreshCw, X } from 'lucide-react';
 import type { TestCompleteSettings } from '../../../../../shared/testCompleteSettings';
 import { plural } from '../../../../../shared/testCompleteText';
 import { useMachineValues } from '../../../hooks/testcomplete/useMachineValues';
@@ -11,6 +11,7 @@ import { BUTTON_CLASS, LONG_TEXT_CLASS, Section } from '../Section';
 import { MachineValues } from './MachineValues';
 import { Notices } from './Notices';
 import { ScenarioParts } from './ScenarioParts';
+import { StepExportDialog } from './StepExportDialog';
 import type { RenameField } from './StepSentence';
 
 const ICON_BUTTON = 'p-1 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer disabled:opacity-30 disabled:cursor-default';
@@ -27,6 +28,7 @@ interface Props {
 /** Os cenários marcados, um abaixo do outro, na ordem escolhida. */
 export const RouteView: React.FC<Props> = ({ route, rows, settings, onRename, onSaveValues }) => {
   const [technical, setTechnical] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const machine = useMachineValues(settings.values, onSaveValues);
   const options = { fieldNames: settings.fieldNames, values: machine.values };
   const names = useMemo(() => new Map(rows.map((row) => [row.key, `${row.scenario.name} · ${row.routine}`])), [rows]);
@@ -47,7 +49,17 @@ export const RouteView: React.FC<Props> = ({ route, rows, settings, onRename, on
         <button type="button" onClick={route.reload} className={BUTTON_CLASS} title="Lê os arquivos dos projetos de novo">
           <RefreshCw className="w-3.5 h-3.5" /> Atualizar
         </button>
+        <button type="button" onClick={() => setExporting(true)} disabled={!route.items || route.selected.length === 0} className={BUTTON_CLASS}>
+          <Download className="w-3.5 h-3.5" /> Exportar
+        </button>
       </div>
+      {exporting && (
+        <StepExportDialog
+          items={route.selected.map((key) => ({ name: nameOf(key), detail: route.items?.get(key)?.detail ?? null, error: route.items?.get(key)?.error ?? null }))}
+          options={{ ...options, technical }}
+          onClose={() => setExporting(false)}
+        />
+      )}
       {route.error && (
         <p role="alert" className="text-sm rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-foreground">
           {route.error}

@@ -131,6 +131,22 @@ export function getTestCompleteFaq(): FaqItem[] {
       )
     },
     {
+      id: 'testcomplete-steps-export',
+      question: 'Como enviar o passo a passo do TestComplete para outra pessoa?',
+      category: 'Qualidade & Homologação',
+      tags: ['testcomplete', 'passo a passo', 'exportar', 'html', 'markdown', 'pdf', 'roteiro', 'compartilhar'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Abra o cenário, ou monte um roteiro, e clique em {strong('Exportar')}. Escolha {strong('HTML')} (abre no navegador sem
+            internet e imprime em PDF) ou {strong('Markdown')} e a pasta. O arquivo leva o que a tela mostra, com os nomes de campo que
+            você ajustou e os valores que preencheu.
+          </p>
+          <p>Ele leva o endereço e o usuário do banco, sem a senha. Confira antes de enviar para fora da empresa.</p>
+        </div>
+      )
+    },
+    {
       id: 'testcomplete-recents',
       question: 'Como reabrir uma comparação do TestComplete ou ver o log original?',
       category: 'Qualidade & Homologação',

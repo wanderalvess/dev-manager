@@ -2,7 +2,7 @@ import type { TestCompleteCounts } from '../../../../shared/testCompleteAnalysis
 import { STATUS_LABEL } from '../../../../shared/testCompleteText';
 import type { TestCompleteStatus } from '../../../../shared/testCompleteTypes';
 import { esc } from '../../evidence/evidenceHtmlUtils';
-import type { ReportBlock, ReportColumn, TestCompleteReport } from './reportBlocks';
+import type { ReportBlock, ReportColumn, TestCompleteReport } from '../../../../shared/testCompleteReportTypes';
 import { REPORT_STYLE } from './reportStyle';
 
 const STATUSES: TestCompleteStatus[] = ['passed', 'warning', 'failed', 'other'];
@@ -38,6 +38,10 @@ function renderBlock(block: ReportBlock, sectionId: () => string): string {
       return `<h2 id="${sectionId()}">${esc(block.title)}</h2>`;
     case 'subsection':
       return `<h3>${esc(block.title)}</h3>`;
+    case 'step':
+      return `<h4>${esc(block.title)}</h4>`;
+    case 'code':
+      return `<p class="code-title">${esc(block.title)}</p><pre><code>${esc(block.code)}</code></pre>`;
     case 'text':
       return `<p>${lines(block.text)}</p>`;
     case 'list':

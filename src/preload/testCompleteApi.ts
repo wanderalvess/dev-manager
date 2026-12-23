@@ -1,5 +1,5 @@
 import { ipcRenderer, webUtils } from 'electron';
-import type { TestCompleteExportRequest, TestCompleteExportResult } from '../shared/testCompleteExport';
+import type { TestCompleteExportRequest, TestCompleteExportResult, TestCompleteStepExportRequest } from '../shared/testCompleteExport';
 import type { TestCompleteLibraryEntry, TestCompleteProjectListing, TestCompleteRouteItem, TestCompleteScenarioDetail, TestCompleteScenarioRef } from '../shared/testCompleteProjectTypes';
 import type {
   TestCompleteLogCheck,
@@ -36,6 +36,8 @@ export const testCompleteApi = {
   testCompleteReadRoute: (refs: TestCompleteScenarioRef[]): Promise<TestCompleteRouteItem[]> => ipcRenderer.invoke('testcomplete:read-route', refs),
   testCompleteChooseExportFolder: (): Promise<string | null> => ipcRenderer.invoke('testcomplete:choose-export-folder'),
   testCompleteExport: (request: TestCompleteExportRequest): Promise<TestCompleteExportResult> => ipcRenderer.invoke('testcomplete:export', request),
+  testCompleteExportSteps: (request: TestCompleteStepExportRequest): Promise<TestCompleteExportResult> =>
+    ipcRenderer.invoke('testcomplete:export-steps', request),
   /** Abre um arquivo exportado nesta sessão; qualquer outro caminho é recusado. */
   testCompleteOpenExport: (filePath: string): Promise<boolean> => ipcRenderer.invoke('testcomplete:open-export', filePath),
   testCompleteShowExport: (filePath: string): Promise<boolean> => ipcRenderer.invoke('testcomplete:show-export', filePath),

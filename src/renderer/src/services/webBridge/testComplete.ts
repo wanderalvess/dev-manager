@@ -23,6 +23,7 @@ export function createTestCompleteApi() {
     testCompleteReadRoute: desktopOnly,
     testCompleteChooseExportFolder: desktopOnly,
     testCompleteExport: desktopOnly,
+    testCompleteExportSteps: desktopOnly,
     testCompleteOpenExport: desktopOnly,
     testCompleteShowExport: desktopOnly,
     onTestCompleteProgress: () => () => {}
