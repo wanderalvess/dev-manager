@@ -127,3 +127,19 @@ describe('configuração inicial do WTA e instalação pela 801', () => {
     expect(item(ready, 'wsh-services-801-winthor-integracao-2660')).toMatchObject({ state: 'info', action: { value: 'winthor-integracao-2660' } });
   });
 });
+
+describe('certificado no Java do WSH', () => {
+  const cacerts = 'C:\\jre\\lib\\security\\cacerts';
+  const withCert = (certificate: LocalWinthorStatus['wsh']['certificate']) => item({ ...full(), wsh: { ...full().wsh, certificate } }, 'after-cert');
+
+  it('achado, vencido, faltando e sem dar para conferir', () => {
+    expect(withCert({ cacerts, found: true, alias: 'zeus' })?.state).toBe('ok');
+    expect(withCert(undefined)?.state).toBe('info');
+    const missing = withCert({ cacerts, keytool: 'C:\\jre\\bin\\keytool.exe', found: false });
+    expect(missing?.state).toBe('warn');
+    expect(missing?.command).toContain(`-keystore "${cacerts}"`);
+    const expired = withCert({ cacerts, keytool: 'k', found: true, alias: 'sp01-zeus-ca', expired: true });
+    expect(expired?.title).toContain('venceu');
+    expect(expired?.command).toContain('-alias sp01-zeus-ca-novo');
+  });
+});

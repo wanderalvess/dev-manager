@@ -382,5 +382,8 @@ telas próprias pedindo dados, o modo silencioso usa os valores padrão.
 - **Serviços da 801 pelo assistente.** O botão abre a janela da Rotina 801 presa ao WTA local e instala pela API dele. O
   console Karaf fica de fora ali: é o das Configurações, que pode ser o do Docker. A API só instala; pedir "registrar
   repositório" por ela agora é recusado (antes instalava). A instalação por esse botão ainda não rodou num WTA de verdade.
+- **Certificado `sp01-ZEUS-CA`.** O Hub lê o `cacerts` do Java que está no `<executable>` do serviço do WSH, sem rodar o
+  `keytool` nem usar senha (no JKS os certificados ficam às claras). Procura "zeus" no apelido e no nome. Se falta ou
+  venceu, mostra o comando para copiar; quem importa é a pessoa, que confere a impressão digital.
 - **O que falta para a instalação completa:** Oracle e WinThor desktop (chamado), cadastro e layouts da 2650,
-  certificado no `cacerts` e PDV Omni (BUS). O `artemis-service` é só conferido e o `WinthorASD` continua fora.
+  importar o certificado e PDV Omni (BUS). O `artemis-service` é só conferido e o `WinthorASD` continua fora.

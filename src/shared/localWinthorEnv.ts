@@ -29,6 +29,18 @@ export interface LocalRoutineService {
   optional?: boolean;
 }
 
+export interface LocalWshCertificate {
+  /** cacerts do Java que o WSH usa */
+  cacerts: string;
+  /** keytool do mesmo Java, quando existe */
+  keytool?: string;
+  found: boolean;
+  alias?: string;
+  /** Validade como está no certificado */
+  validTo?: string;
+  expired?: boolean;
+}
+
 export interface LocalWinthorStatus {
   /** false fora do Windows (servidor headless, Linux): não há serviços para ler. */
   supported: boolean;
@@ -75,6 +87,8 @@ export interface LocalWinthorStatus {
     dbReachable?: boolean;
     /** Log principal, quando o arquivo existe */
     logFile?: string;
+    /** Certificado dos serviços internos no Java do WSH (undefined: não deu para conferir) */
+    certificate?: LocalWshCertificate;
   };
 }
 

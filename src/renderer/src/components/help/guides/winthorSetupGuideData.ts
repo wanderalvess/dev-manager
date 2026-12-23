@@ -162,7 +162,7 @@ export const SETUP_SECTIONS: SetupSection[] = [
       {
         kind: 'ol',
         items: [
-          'Certificado no Java: abra o Portecle (portecle.jar), "Open keystore file" no cacerts do Java (senha padrão changeit) e importe o certificado sp01-ZEUS-CA.',
+          'Certificado no Java: abra o Portecle (portecle.jar), "Open keystore file" no cacerts do Java (senha padrão changeit) e importe o certificado sp01-ZEUS-CA. No ambiente local, o Assistente do ambiente confere se ele já está no Java do WSH e, se faltar, mostra o comando pronto para importar.',
           'WTA, rotina 801 (Atualização de Serviços Web), botão Instalações: instale winthor-integracao-2650 na última versão de produção. Ele pede winthor-integracao-config; isso cria as tabelas do WSH no banco. No ambiente local, o Assistente do ambiente mostra "Instalar pela 801" quando falta algum; precisa do usuário e da senha do WTA em Configurações.',
           'Para a rotina 2660, instale também winthor-integracao-2660 na 801 e, na rotina 530 do WinThor, habilite "Permite controlar opção Atualização de dados para Integração".',
           'Baixe o instalador do WSH (servicos.pcinformatica.com.br/autoservico/instaladores/WSH/ ou com o dev/QA do WSH). No passo 3 escolha: instalação completa, alterar arquivo de configuração ou atualizar a versão (troca só o .jar).',

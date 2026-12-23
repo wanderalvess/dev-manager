@@ -16,6 +16,8 @@ export interface LocalCheckItem {
   detail: string;
   /** `value`: no open-801, o serviço que a janela já abre procurando */
   action?: { id: LocalCheckAction; label: string; value?: string };
+  /** Comando do PowerShell que resolve o item, para copiar: o Hub não o executa */
+  command?: string;
   /** Seção do guia "Montagem do ambiente WinThor" que explica este item */
   manual?: string;
 }
@@ -125,17 +127,33 @@ export function buildLocalChecklist(status: LocalWinthorStatus): LocalCheckGroup
     { id: 'oracle', title: '1 · Banco Oracle e WinThor', owner: 'infra', manual: 'oracle', items: oracleItems },
     { id: 'wta', title: '2 · Servidor WTA (WinThor Anywhere)', owner: 'hub', manual: 'wta-hub', items: wtaItems },
     { id: 'wsh', title: '3 · Integração (WSH)', owner: 'hub', manual: 'wsh', items: wshItems },
-    { id: 'after', title: '4 · Configurar a integração', owner: 'person', manual: '2650', items: AFTER_ITEMS }
+    { id: 'after', title: '4 · Configurar a integração', owner: 'person', manual: '2650', items: [AFTER_2650, certificateItem(status), ...AFTER_ITEMS] }
   ];
 }
 
-/** O que vem depois de instalar e o Hub não faz nem confere. */
+/** O que vem depois de instalar e o Hub não faz nem confere (só o certificado é conferido). */
+const AFTER_2650: LocalCheckItem = { id: 'after-2650', state: 'info', title: 'Rotina 2650: menu, layouts, fluxos e parâmetros', detail: 'Cadastre a rotina no menu (529) e use o Assistente de Configuração dela com o WSH parado: layout não tem volta.', manual: '2650' };
 const AFTER_ITEMS: LocalCheckItem[] = [
-  { id: 'after-2650', state: 'info', title: 'Rotina 2650: menu, layouts, fluxos e parâmetros', detail: 'Cadastre a rotina no menu (529) e use o Assistente de Configuração dela com o WSH parado: layout não tem volta.', manual: '2650' },
-  { id: 'after-cert', state: 'info', title: 'Certificado sp01-ZEUS-CA no Java', detail: 'Importe no cacerts do Java para o WSH falar com os serviços internos.', manual: 'wsh' },
   { id: 'after-pdv', state: 'info', title: 'PDV Omni, só para quem vende pelo PDV', detail: 'É instalado pelo BUS, com ativação por máquina. O PDVSync precisa dele.', manual: 'pdv' },
   { id: 'after-sale', state: 'info', title: 'Primeira venda', detail: 'É a prova de que tudo conversa: do PDV até o WinThor.', manual: 'venda' }
 ];
+
+/** Certificado dos serviços internos no Java que o WSH usa. */
+function certificateItem({ wsh }: LocalWinthorStatus): LocalCheckItem {
+  const base = { id: 'after-cert', manual: 'wsh' };
+  const cert = wsh.certificate;
+  if (!cert) return { ...base, state: 'info', title: 'Certificado sp01-ZEUS-CA: não deu para conferir', detail: 'O WSH usa esse certificado para falar com os serviços internos. O Hub não conseguiu ler o cacerts do Java do WSH: confira pelo guia.' };
+  if (cert.found && !cert.expired) return { ...base, state: 'ok', title: 'Certificado sp01-ZEUS-CA está no Java do WSH', detail: `${cert.alias} · ${cert.cacerts}` };
+  const quote = (value: string) => `"${value}"`;
+  return {
+    ...base,
+    state: 'warn',
+    title: cert.found ? 'O certificado sp01-ZEUS-CA do Java do WSH venceu' : 'Falta o certificado sp01-ZEUS-CA no Java do WSH',
+    detail: `Sem ele, o WSH pode não conseguir falar com os serviços internos. ${cert.found ? 'Peça a versão nova ao time' : 'O arquivo fica no drive do time'}. Importe em ${cert.cacerts}, como administrador, e reinicie o WSH.${cert.keytool ? ' No comando, troque o caminho do certificado; ele mostra os dados e pede sua confirmação.' : ''}`,
+    // O apelido muda quando já existe um vencido: o keytool recusa apelido repetido
+    command: cert.keytool ? `& ${quote(cert.keytool)} -importcert -alias ${cert.found ? 'sp01-zeus-ca-novo' : 'sp01-zeus-ca'} -file "C:\\caminho\\sp01-ZEUS-CA.cer" -keystore ${quote(cert.cacerts)} -storepass changeit` : undefined
+  };
+}
 
 /**
  * Configuração inicial do WTA (`/instalador`, no navegador): é ela que instala as rotinas e o login. Com a porta aberta

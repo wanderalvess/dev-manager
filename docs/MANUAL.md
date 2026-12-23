@@ -179,6 +179,8 @@ grep rootLogger <WTA_HOME>/etc/org.ops4j.pax.logging.cfg
 3. A senha padrão do `cacerts` é `changeit`.
 4. *Import Trusted Certificate* e selecione o certificado `sp01-ZEUS-CA`.
 
+Pelo Hub: o **Assistente do ambiente** local confere se o certificado está no Java que o WSH usa (normalmente `C:\pcsist\produtos\winthor-jdk\jre`). Se faltar ou estiver vencido, mostra o comando para copiar. Rode-o como administrador e reinicie o WSH.
+
 ### Serviços pela rotina 801 do WTA [WSH]
 
 1. WTA, rotina **801 – Atualização de Serviços Web**, botão *Instalações*.

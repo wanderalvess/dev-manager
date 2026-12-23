@@ -21,6 +21,7 @@ import {
 import { parseWtaCoreData, type WtaDbSuggestion } from '../../../shared/localWshInstall';
 import { getKarafInstallStatus, readKarafInstallInfo } from '../karaf/karafInstallInfo';
 import { createLoginWatch } from './wtaLoginProbe';
+import { readWshCertificate } from './wshTruststore';
 
 const execFileAsync = promisify(execFile);
 const watchLogin = createLoginWatch();
@@ -166,7 +167,7 @@ export async function getLocalWinthorStatus(settings: Pick<AppSettings, 'karafPa
           artemis: picked.artemis,
           routineServices: install.found ? readRoutineServices(install.root) : undefined
         },
-        wsh
+        wsh: { ...wsh, certificate: readWshCertificate(wsh.root, install.found ? install.root : undefined) }
       }
     };
   } catch (err) {

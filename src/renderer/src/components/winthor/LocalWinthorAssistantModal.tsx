@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, BookOpen, CheckCircle2, ExternalLink, Info, Layers2, RefreshCw, Sliders, XCircle } from 'lucide-react';
 import { Modal } from '../ui/Modal';
+import { CopyCommand } from './CopyCommand';
 import { Routine801CatalogModal } from '../Routine801CatalogModal';
 import type { LocalWinthorState } from '../../hooks/containers/useLocalWinthor';
 import { useLocalWshUpdate } from '../../hooks/containers/useLocalWshUpdate';
@@ -106,6 +107,7 @@ export const LocalWinthorAssistantModal: React.FC<LocalWinthorAssistantModalProp
                           <div className="min-w-0 flex-1">
                             <div className="text-sm text-foreground">{item.title}</div>
                             {item.detail && <div className="text-xs text-muted-foreground leading-relaxed break-words select-text">{item.detail}</div>}
+                            {item.command && <CopyCommand command={item.command} />}
                           </div>
                           {item.manual && item.manual !== group.manual && <ManualLink onClick={() => onOpenManual(item.manual!)} label={`Ver no guia: ${item.title}`} />}
                           {item.action && (
