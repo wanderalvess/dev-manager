@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TestCompleteError, TestCompleteRun, TestCompleteScenario } from '../../../shared/testCompleteTypes';
-import { describeDelta, failureReason, filterFailures, formatPercent, formatStart, NO_FILTER, sortByLogStart } from './testCompleteView';
+import { describeDelta, filterFailures, folderOf, NO_FILTER, sortByLogStart } from './testCompleteView';
 
 const diverge = (field: string, expected = '10', actual = '0'): TestCompleteError => ({ kind: 'divergence', field, expected, actual, message: '' });
 const failed = (area: string, name: string, ...errors: TestCompleteError[]): TestCompleteScenario => ({ name, areas: area.split('/'), status: 'failed', errors });
@@ -46,28 +46,18 @@ describe('sortByLogStart', () => {
   });
 });
 
-describe('failureReason', () => {
-  it('diz de qual campo é cada valor quando há mais de um, sem repetir linha igual', () => {
-    expect(failureReason(failed('A', '1', diverge('VL', '5', '6'), diverge('COD', '1', '2'), diverge('VL', '5', '6'))).details).toEqual(['VL: 5 → 6', 'COD: 1 → 2']);
-  });
-  it('mostra o valor vazio, a mensagem original e avisa quando o log não traz nenhuma', () => {
-    expect(failureReason(run.scenarios[2]).details).toEqual(['Objeto 12 não encontrado']);
-    expect(failureReason(failed('A', '1', diverge('VL', '5', ''))).details).toEqual(['5 → (vazio)']);
-    expect(failureReason(failed('A', '1')).details).toEqual(['O log não traz a mensagem de erro.']);
-  });
-});
-
-describe('formatação', () => {
-  it('não arredonda para 100% nem para 0% quando sobra alguma falha', () => {
-    expect([formatPercent(999, 1000), formatPercent(1, 1000), formatPercent(3, 4), formatPercent(5, 5), formatPercent(0, 0)]).toEqual(['99%', '1%', '75%', '100%', '-']);
-  });
-  it('escreve a data do log e aceita log sem data', () => {
-    expect(formatStart(new Date(2026, 11, 18, 22, 10).getTime())).toBe('18/12/2026 22:10');
-    expect(formatStart(null)).toBe('sem data');
-  });
+describe('describeDelta', () => {
   it('diz se a mudança é boa ou ruim conforme o número', () => {
     expect(describeDelta(80, 75, ' p.p.', true)).toEqual({ text: '+5 p.p. em relação à anterior', tone: 'good' });
     expect(describeDelta(12, 10, '', false)).toEqual({ text: '+2 em relação à anterior', tone: 'bad' });
     expect(describeDelta(10, 10, '', false).tone).toBe('neutral');
+  });
+});
+
+describe('folderOf', () => {
+  it('devolve a pasta do arquivo e mantém a barra na raiz do disco', () => {
+    expect(folderOf('D:\\logs\\suite\\a.mht')).toBe('D:\\logs\\suite');
+    expect(folderOf('D:/logs/a.mht')).toBe('D:/logs');
+    expect(folderOf('D:\\a.mht')).toBe('D:\\');
   });
 });

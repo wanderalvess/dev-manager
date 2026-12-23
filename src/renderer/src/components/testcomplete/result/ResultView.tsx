@@ -1,10 +1,12 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Info } from 'lucide-react';
+import { ArrowLeft, Download, Info } from 'lucide-react';
 import { analyzeFailureCauses, DEFAULT_AREA_LEVELS, findConcentration, groupByArea } from '../../../../../shared/testCompleteAnalysis';
 import { distinctSuites } from '../../../../../shared/testCompleteCompare';
 import type { TestCompleteRun } from '../../../../../shared/testCompleteTypes';
-import { AREA_LEVEL_OPTIONS, filterFailures, formatStart, NO_FILTER, plural, type FailureFilter } from '../../../utils/testCompleteView';
+import { formatStart, plural } from '../../../../../shared/testCompleteText';
+import { AREA_LEVEL_OPTIONS, filterFailures, NO_FILTER, type FailureFilter } from '../../../utils/testCompleteView';
 import { BUTTON_CLASS } from '../Section';
+import { ExportDialog } from '../export/ExportDialog';
 import { SuiteWarning } from '../pick/PickView';
 import { AreasPanel } from './AreasPanel';
 import { CombinationsPanel, DivergentFieldsPanel, OtherErrorsPanel } from './CausesPanel';
@@ -25,9 +27,10 @@ function readLevels(): number {
   }
 }
 
-export const ResultView: React.FC<{ runs: TestCompleteRun[]; onBack: () => void }> = ({ runs, onBack }) => {
+export const ResultView: React.FC<{ runs: TestCompleteRun[]; logsFolder: string; onBack: () => void }> = ({ runs, logsFolder, onBack }) => {
   const [levels, setLevels] = useState(readLevels);
   const [filter, setFilter] = useState<FailureFilter>(NO_FILTER);
+  const [exporting, setExporting] = useState(false);
   const failuresRef = useRef<HTMLDivElement>(null);
   const run = runs[runs.length - 1];
   const causes = useMemo(() => analyzeFailureCauses(run), [run]);
@@ -71,7 +74,11 @@ export const ResultView: React.FC<{ runs: TestCompleteRun[]; onBack: () => void 
             {AREA_LEVEL_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
           </select>
         </label>
+        <button type="button" onClick={() => setExporting(true)} className={BUTTON_CLASS}>
+          <Download className="w-3.5 h-3.5" /> Exportar
+        </button>
       </div>
+      {exporting && <ExportDialog runs={runs} areaLevels={levels} logsFolder={logsFolder} onClose={() => setExporting(false)} />}
 
       <SuiteWarning suites={distinctSuites(runs)} />
       {run.scenariosWithoutDetail > 0 && (

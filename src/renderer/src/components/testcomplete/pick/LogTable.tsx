@@ -1,7 +1,8 @@
 import React from 'react';
 import { AlertTriangle, Loader2, X } from 'lucide-react';
 import type { LogRow } from '../../../hooks/testcomplete/useTestCompleteLogs';
-import { formatFileSize, formatStart } from '../../../utils/testCompleteView';
+import { formatStart } from '../../../../../shared/testCompleteText';
+import { formatFileSize } from '../../../utils/testCompleteView';
 import { IconButton } from '../../ui/IconButton';
 import { TABLE_CLASS, TD_CLASS, TH_CLASS } from '../Section';
 

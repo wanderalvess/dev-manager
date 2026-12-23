@@ -11,6 +11,10 @@ export function createTestCompleteApi() {
     testCompleteExpandPaths: desktopOnly,
     testCompleteInspect: desktopOnly,
     testCompleteAnalyze: desktopOnly,
+    testCompleteChooseExportFolder: desktopOnly,
+    testCompleteExport: desktopOnly,
+    testCompleteOpenExport: desktopOnly,
+    testCompleteShowExport: desktopOnly,
     onTestCompleteProgress: () => () => {}
   } satisfies Partial<ElectronAPI>;
 }

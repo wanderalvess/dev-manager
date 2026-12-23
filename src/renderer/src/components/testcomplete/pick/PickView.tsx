@@ -1,7 +1,8 @@
 import React from 'react';
 import { AlertTriangle, FileBarChart, Loader2 } from 'lucide-react';
 import type { useTestCompleteLogs } from '../../../hooks/testcomplete/useTestCompleteLogs';
-import { plural, sortByLogStart } from '../../../utils/testCompleteView';
+import { plural } from '../../../../../shared/testCompleteText';
+import { sortByLogStart } from '../../../utils/testCompleteView';
 import { PRIMARY_BUTTON_CLASS, Section } from '../Section';
 import { LogPicker } from './LogPicker';
 import { LogTable } from './LogTable';

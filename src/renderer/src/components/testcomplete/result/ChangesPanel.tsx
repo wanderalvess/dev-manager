@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { compareRuns } from '../../../../../shared/testCompleteCompare';
 import type { TestCompleteRun, TestCompleteScenario } from '../../../../../shared/testCompleteTypes';
-import { formatStart, plural } from '../../../utils/testCompleteView';
+import { formatStart, plural } from '../../../../../shared/testCompleteText';
 import { LONG_TEXT_CLASS, Section, TABLE_CLASS, TD_CLASS, TH_CLASS } from '../Section';
 import { FieldChips } from './CausesPanel';
 import { StatusChip } from './StatusBars';

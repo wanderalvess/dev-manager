@@ -2,7 +2,7 @@ import React from 'react';
 import { AlertTriangle, CheckCircle2, HelpCircle, XCircle, type LucideIcon } from 'lucide-react';
 import type { TestCompleteCounts } from '../../../../../shared/testCompleteAnalysis';
 import type { TestCompleteStatus } from '../../../../../shared/testCompleteTypes';
-import { STATUS_LABEL } from '../../../utils/testCompleteView';
+import { STATUS_LABEL } from '../../../../../shared/testCompleteText';
 
 // No tema claro, warning e danger lado a lado se confundem para quem tem daltonismo; as listras separam os dois sem depender da cor.
 const STRIPED_WARNING = 'bg-[repeating-linear-gradient(135deg,hsl(var(--warning))_0_2px,hsl(var(--warning)/0.4)_2px_5px)]';
