@@ -1,18 +1,20 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { SPLASH_BOOT_ITEMS } from '../onboardingContent';
-import { SplashLogoAssemble } from './SplashLogoAssemble';
+import { HubAssembly } from './HubAssembly';
+import { aimAtStartHive } from './hiveFlight';
+import './splashIntro.css';
 
-const TITLE_WORDS = [
-  { word: 'Hub', accent: false, delay: 0.7 },
-  { word: 'Manager', accent: true, delay: 0.82 }
+const TITLE_LINES = [
+  { word: 'Hub', delay: 0.25 },
+  { word: 'Manager', delay: 0.37 }
 ];
 
 interface SplashIntroProps {
-  /** Áreas do Hub já prontas (enche a barra de progresso) */
+  /** Áreas do Hub já prontas (acende os cubos e enche o progresso) */
   completed: number;
-  /** Intervalo entre uma área e a seguinte: a barra desliza nesse tempo, sem degraus */
+  /** Intervalo entre uma área e a seguinte: cada trecho do progresso enche nesse tempo */
   lineMs: number;
-  /** A abertura terminou (ou foi pulada): a cena some com a câmera avançando e avisa em `onGone` */
+  /** A abertura terminou (ou foi pulada): a cena sai e avisa em `onGone` */
   leaving: boolean;
   appVersion: string;
   onSkip: () => void;
@@ -20,58 +22,53 @@ interface SplashIntroProps {
 }
 
 /**
- * A abertura do Hub, numa cena só no centro da tela: a luz do tema acende, um risco de luz atravessa, o logo pousa e
- * se monta, o nome sobe de trás de uma máscara e uma barra fina mostra as áreas ficando prontas. Fica por cima da tela
- * seguinte, que já está montada embaixo, e sai num fundido em vez de um corte. Tudo é transform e opacity (compositor):
- * nada de blur, de filtro nem de propriedade que refaça o layout, para não engasgar enquanto o app monta por baixo.
+ * A abertura do Hub, como um pôster que ocupa a janela: à direita o Hub se monta, um cubo por área (HubAssembly); embaixo
+ * à esquerda o nome do app em corpo grande, o que ele faz e o progresso, um trecho por área. Fica por cima da tela
+ * seguinte, que já está montada embaixo, e sai com a colmeia pousando na da tela de início (ou voando para o logo dela,
+ * quando não há colmeia: primeiro acesso e janela estreita).
  */
 export const SplashIntro: React.FC<SplashIntroProps> = ({ completed, lineMs, leaving, appVersion, onSkip, onGone }) => {
   const total = SPLASH_BOOT_ITEMS.length;
   const ready = completed >= total;
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Antes de pintar o primeiro quadro da saída: a tela de baixo já está montada e dá para medir onde pousar
+  useLayoutEffect(() => {
+    if (leaving && rootRef.current) aimAtStartHive(rootRef.current);
+  }, [leaving]);
   return (
     <div
-      className={`absolute inset-0 z-10 bg-background flex flex-col overflow-hidden ${leaving ? 'animate-splash-exit pointer-events-none' : ''}`}
+      ref={rootRef}
+      className={`splash-intro absolute inset-0 z-10 overflow-hidden ${leaving ? 'is-leaving pointer-events-none' : ''}`}
       onAnimationEnd={(e) => {
         if (leaving && e.target === e.currentTarget) onGone();
       }}
     >
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 splash-dot-grid" />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 w-[72rem] h-[46rem] -ml-[36rem] -mt-[25rem] bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.22)_0%,transparent_62%)] animate-splash-glow-in"
-      />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1/2 h-40 -mt-28 animate-splash-flare">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_50%_at_center,hsl(var(--primary)/0.28)_0%,transparent_100%)]" />
-        <div className="absolute inset-x-0 top-1/2 h-px bg-gradient-to-r from-transparent via-primary to-transparent" />
-      </div>
+      <div aria-hidden="true" className="intro-bg absolute inset-0 bg-background" />
+      <HubAssembly items={SPLASH_BOOT_ITEMS} completed={completed} />
 
-      <div className={`relative flex-1 min-h-0 flex items-center justify-center px-6 ${leaving ? 'animate-splash-exit-stage' : ''}`}>
-        <div className="flex flex-col items-center text-center gap-6 sm:gap-8 animate-splash-drift">
-          <SplashLogoAssemble className="w-24 h-24 sm:w-28 sm:h-28" />
-          <h1
-            aria-label="Hub Manager"
-            className="m-0 flex flex-wrap justify-center gap-x-[0.26em] text-6xl sm:text-8xl font-extrabold tracking-tighter leading-none"
-          >
-            {TITLE_WORDS.map(({ word, accent, delay }) => (
-              // A folga embaixo e dos lados evita que a máscara corte a perna do "g" e a borda das letras
-              <span key={word} aria-hidden="true" className="overflow-hidden px-[0.05em] -mx-[0.05em] pb-[0.16em] -mb-[0.16em]">
-                <span className={`inline-block animate-splash-word ${accent ? 'text-primary' : ''}`} style={{ animationDelay: `${delay}s` }}>
-                  {word}
-                </span>
+      {appVersion && (
+        <p className="intro-chrome absolute left-6 sm:left-10 xl:left-14 top-7 xl:top-10 m-0 text-sm text-muted-foreground tabular-nums animate-splash-rise [animation-delay:0.5s]">
+          Versão {appVersion}
+        </p>
+      )}
+
+      <div className="intro-copy absolute left-0 bottom-0 max-w-full px-6 sm:px-10 xl:px-14 pb-8 xl:pb-12 flex flex-col items-start gap-5 xl:gap-6">
+        <h1
+          aria-label="Hub Manager"
+          className="m-0 flex flex-col text-[clamp(3.5rem,8.4vw,9.5rem)] font-extrabold tracking-[-0.055em] leading-[0.86]"
+        >
+          {TITLE_LINES.map(({ word, delay }) => (
+            // A folga embaixo e dos lados evita que a máscara corte a perna do "g" e a borda das letras
+            <span key={word} aria-hidden="true" className="overflow-hidden px-[0.06em] -mx-[0.06em] pb-[0.14em] -mb-[0.14em]">
+              <span className="intro-word" style={{ animationDelay: `${delay}s` }}>
+                {word}
               </span>
-            ))}
-          </h1>
-          <span aria-hidden="true" className="h-px w-44 bg-gradient-to-r from-transparent via-foreground/40 to-transparent animate-splash-rule" />
-          <p className="m-0 max-w-md text-base sm:text-lg leading-relaxed text-muted-foreground animate-splash-rise" style={{ animationDelay: '1.15s' }}>
-            Seu dia de trabalho num lugar só: ambiente, Karaf, banco, deploy e qualidade.
-          </p>
-        </div>
-      </div>
-
-      <footer className="relative shrink-0 h-24 px-5 sm:px-10 pb-7 grid grid-cols-[1fr_auto_1fr] items-end gap-4 font-mono text-xs text-muted-foreground">
-        <span className="hidden sm:block animate-splash-rise" style={{ animationDelay: '0.9s' }}>
-          HUB MANAGER{appVersion ? ` · v${appVersion}` : ''}
-        </span>
+            </span>
+          ))}
+        </h1>
+        <p className="m-0 max-w-[36ch] text-base xl:text-lg leading-relaxed text-muted-foreground animate-splash-rise [animation-delay:0.6s]">
+          Seu dia de trabalho num lugar só: ambiente, Karaf, banco, deploy e qualidade.
+        </p>
         <div
           role="progressbar"
           aria-label="Abertura do Hub"
@@ -79,28 +76,36 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ completed, lineMs, lea
           aria-valuemax={total}
           aria-valuenow={completed}
           aria-valuetext={ready ? 'Tudo pronto' : `${completed} de ${total} áreas prontas`}
-          className="col-start-2 w-64 sm:w-80 flex flex-col items-center gap-3 animate-splash-rise"
-          style={{ animationDelay: '0.9s' }}
+          className="w-[min(22rem,calc(100vw-3rem))] flex flex-col gap-2.5 animate-splash-rise [animation-delay:0.72s]"
         >
-          <span key={completed} className={`truncate max-w-full animate-splash-rise ${ready ? 'text-success' : ''}`}>
-            {ready ? 'Tudo pronto' : SPLASH_BOOT_ITEMS[completed]}
+          <span className="flex items-baseline justify-between gap-4 text-sm">
+            <span key={completed} className={`truncate font-medium animate-splash-rise ${ready ? 'text-success' : 'text-foreground'}`}>
+              {ready ? 'Tudo pronto' : SPLASH_BOOT_ITEMS[completed]}
+            </span>
+            <span className="shrink-0 text-muted-foreground tabular-nums">
+              {completed} de {total}
+            </span>
           </span>
-          <span className="block w-full h-0.5 rounded-full bg-border overflow-hidden">
-            <span
-              className="block h-full bg-primary origin-left transition-transform ease-linear"
-              style={{ transform: `scaleX(${completed / total})`, transitionDuration: `${lineMs}ms` }}
-            />
+          <span className="flex gap-1.5">
+            {SPLASH_BOOT_ITEMS.map((item, i) => (
+              <span key={item} className="flex-1 h-1 rounded-full bg-border overflow-hidden">
+                <span
+                  className="block h-full bg-primary origin-left transition-transform ease-out"
+                  style={{ transform: `scaleX(${i < completed ? 1 : 0})`, transitionDuration: `${lineMs}ms` }}
+                />
+              </span>
+            ))}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={onSkip}
-          className="col-start-3 justify-self-end min-h-11 px-5 rounded-xl border border-border bg-card/60 hover:text-foreground cursor-pointer transition-colors flex items-center gap-2.5 animate-splash-rise"
-          style={{ animationDelay: '0.3s' }}
-        >
-          Pular abertura <kbd className="px-1.5 py-0.5 rounded-md border border-border bg-card font-mono text-2xs">Esc</kbd>
-        </button>
-      </footer>
+      </div>
+
+      <button
+        type="button"
+        onClick={onSkip}
+        className="intro-chrome absolute right-5 top-5 sm:top-auto sm:right-10 xl:right-14 sm:bottom-8 xl:bottom-12 min-h-11 px-4 rounded-xl border border-border bg-card text-sm text-muted-foreground hover:text-foreground cursor-pointer transition-colors flex items-center gap-2.5 animate-splash-rise [animation-delay:0.3s]"
+      >
+        Pular abertura <kbd className="px-1.5 py-0.5 rounded-md border border-border bg-background font-mono text-2xs">Esc</kbd>
+      </button>
     </div>
   );
 };

@@ -4,7 +4,7 @@ import { DEFAULT_START_CITY } from '../../../../../shared/weather';
 import { requestSettingsTab } from '../../../utils/settingsDeepLink';
 import type { StartScreenData } from './useStartScreenData';
 import { automationSuggestions } from './startEmptyUtils';
-import { START_CARD, START_LINK, START_ROW } from './startCardStyles';
+import { START_ROW, START_SURFACE } from './startCardStyles';
 import { StartCardHeader } from './StartCardHeader';
 
 const JIRA_GAINS = ['A issue em que você parou', 'Sprint e prazos de hoje', 'Horas lançadas na semana'];
@@ -15,22 +15,14 @@ export const StartJiraInvite: React.FC<{ onOpenTab: (tab: string) => void; onDis
   onDismiss,
   className = ''
 }) => (
-  <article aria-label="Ligar o Jira" className={`${START_CARD} ${className}`}>
-    <StartCardHeader icon={CircleDot} title="Jira · opcional">
-      <button
-        type="button"
-        onClick={onDismiss}
-        aria-label="Não mostrar mais o convite do Jira"
-        title="Não mostrar mais"
-        className="w-7 h-7 -mr-1.5 -mt-1 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-      >
-        <X className="w-3.5 h-3.5" />
-      </button>
-    </StartCardHeader>
-    <p className="m-0 text-sm font-semibold">Veja seu dia aqui.</p>
-    <ul className="m-0 p-0 list-none flex flex-col gap-1 text-xs text-muted-foreground">
+  <article aria-label="Ligar o Jira" className={`${START_SURFACE} flex-wrap items-center content-center !gap-x-8 !gap-y-2 !pr-14 ${className}`}>
+    <div className="flex flex-col gap-1.5">
+      <StartCardHeader icon={CircleDot} title="Jira · opcional" />
+      <p className="m-0 text-lg font-bold tracking-tight">Veja seu dia aqui.</p>
+    </div>
+    <ul className="m-0 p-0 list-none flex flex-col gap-1 text-xs text-muted-foreground [@media(max-height:800px)]:hidden">
       {JIRA_GAINS.map((gain) => (
-        <li key={gain} className="flex items-center gap-1.5">
+        <li key={gain} className="flex items-center gap-2">
           <span aria-hidden="true" className="w-1 h-1 rounded-full bg-primary shrink-0" />
           {gain}
         </li>
@@ -42,9 +34,18 @@ export const StartJiraInvite: React.FC<{ onOpenTab: (tab: string) => void; onDis
         requestSettingsTab('tokens');
         onOpenTab('settings');
       }}
-      className={`${START_LINK} mt-auto`}
+      className="ml-auto h-10 px-4 rounded-xl border border-border text-xs font-bold text-primary inline-flex items-center gap-2 cursor-pointer transition-colors hover:bg-primary/10"
     >
       Conectar o Jira <ArrowRight className="w-3.5 h-3.5" />
+    </button>
+    <button
+      type="button"
+      onClick={onDismiss}
+      aria-label="Não mostrar mais o convite do Jira"
+      title="Não mostrar mais"
+      className="absolute right-4 top-1/2 -mt-3.5 w-7 h-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+    >
+      <X className="w-3.5 h-3.5" />
     </button>
   </article>
 );

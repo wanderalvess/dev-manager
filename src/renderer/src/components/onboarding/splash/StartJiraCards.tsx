@@ -37,7 +37,7 @@ export const StartContinueCard: React.FC<{
         {issueNumber}
       </span>
       <StartCardHeader icon={History} title="Continuar de onde parou">
-        {issue.status && <span className={`${STATUS_PILL} bg-primary/10 text-primary`}>{issue.status}</span>}
+        {issue.status && <span className={`${STATUS_PILL} bg-primary/10 text-primary [@media(max-width:1440px)]:hidden`}>{issue.status}</span>}
       </StartCardHeader>
       <div className="relative flex flex-col gap-1 min-w-0">
         <span className="font-mono text-xs font-semibold text-primary">{issue.key}</span>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyJiraToday, type JiraTodayIssue } from '../../../../../shared/jiraToday';
 import type { InfrEnvironment } from '../../../../../shared/infrWinthorVersion';
-import { formatHours, gaugeTone, heroSummary, relativeDay, sprintDaysLeft, sprintLeftLabel, weekBars, weekShortcuts } from './startHomeUtils';
+import { formatHours, gaugeTone, heroSummary, relativeDay, sprintDaysLeft, sprintLeftLabel, weekBars, hiveShortcuts } from './startHomeUtils';
 
 const wed = new Date(2026, 10, 4, 9);
 const issue = (key: string): JiraTodayIssue => ({ key, summary: key, status: '', statusCategory: '', url: '' });
@@ -51,11 +51,11 @@ describe('weekBars', () => {
   });
 });
 
-describe('weekShortcuts', () => {
+describe('hiveShortcuts', () => {
   const summary = (byModule: { module: string; runs: number }[]) => ({ byModule }) as never;
 
-  it('usa os módulos mais usados, sem os desligados e sem os que não têm aba', () => {
-    const r = weekShortcuts(
+  it('põe os mais usados na frente e completa as seis vagas, sem os desligados e sem os que não têm aba', () => {
+    const items = hiveShortcuts(
       summary([
         { module: 'git', runs: 3 },
         { module: 'deploy', runs: 9 },
@@ -65,23 +65,25 @@ describe('weekShortcuts', () => {
       ]),
       ['database']
     );
-    expect(r.suggested).toBe(false);
-    expect(r.items).toEqual([
-      { tab: 'deploy', label: 'Deploy', runs: 9 },
-      { tab: 'git', label: 'Git & Azure DevOps', runs: 3 }
+    expect(items.map((i) => [i.tab, i.runs])).toEqual([
+      ['deploy', 9],
+      ['git', 3],
+      ['env', 0],
+      ['karaf', 0],
+      ['routines', 0],
+      ['quality', 0]
     ]);
+    expect(items[1].label).toBe('Git & Azure DevOps');
   });
 
-  it('sem uso na semana, sugere os módulos do dia a dia', () => {
-    const r = weekShortcuts(null, ['deploy']);
-    expect(r.suggested).toBe(true);
-    expect(r.items.map((i) => i.tab)).toEqual(['env', 'database', 'git']);
+  it('para QA, sem uso, sugere a Qualidade primeiro', () => {
+    expect(hiveShortcuts(null, [], 'qa').slice(0, 4).map((i) => i.tab)).toEqual(['quality', 'http-client', 'database', 'git']);
+    expect(hiveShortcuts(summary([{ module: 'deploy', runs: 2 }]), [], 'qa')[0].tab).toBe('deploy');
   });
 
-  it('para QA, sem uso, sugere a Qualidade primeiro; com uso, o papel não muda nada', () => {
-    expect(weekShortcuts(null, [], 4, 'qa').items.map((i) => i.tab)).toEqual(['quality', 'http-client', 'database', 'git']);
-    const used = weekShortcuts(summary([{ module: 'deploy', runs: 2 }]), [], 4, 'qa');
-    expect(used.items.map((i) => i.tab)).toEqual(['deploy']);
+  it('não repete um módulo que já apareceu pelo uso', () => {
+    const tabs = hiveShortcuts(summary([{ module: 'environment', runs: 1 }]), []).map((i) => i.tab);
+    expect(new Set(tabs).size).toBe(6);
   });
 });
 

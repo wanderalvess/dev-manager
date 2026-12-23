@@ -657,56 +657,13 @@
   animation: welcome-overlay-in 0.25s ease-out;
 }
 
-/* Abertura (SplashIntro) e tela de início. Só transform e opacity: tudo roda no compositor, sem layout nem pintura por quadro. */
-@keyframes splash-ring {
-  0% { opacity: 0.7; transform: scale(0.6); }
-  100% { opacity: 0; transform: scale(2.6); }
-}
+/*
+  Entradas comuns à abertura, à tela de início e ao onboarding. A cena da abertura (a colmeia de cubos) tem o seu próprio
+  arquivo: components/onboarding/splash/splashIntro.css. Só transform e opacity: tudo roda no compositor.
+*/
 @keyframes splash-rise {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: none; }
-}
-/* A luz do tema acende atrás do logo e um risco de luz atravessa a tela (o "flare" de abertura de filme) */
-@keyframes splash-glow-in {
-  from { opacity: 0; transform: scale(0.55); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes splash-flare {
-  0% { opacity: 0; transform: scaleX(0); }
-  30% { opacity: 1; }
-  100% { opacity: 0; transform: scaleX(1); }
-}
-/* O logo vem da câmera e pousa; as três faces do cubo encaixam e um brilho atravessa o quadro */
-@keyframes splash-tile {
-  from { opacity: 0; transform: scale(1.9); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes splash-face-top { from { opacity: 0; transform: translateY(-26px); } to { opacity: 1; transform: none; } }
-@keyframes splash-face-left { from { opacity: 0; transform: translate(-24px, 14px); } to { opacity: 1; transform: none; } }
-@keyframes splash-face-right { from { opacity: 0; transform: translate(24px, 14px); } to { opacity: 1; transform: none; } }
-@keyframes splash-shine {
-  from { transform: translateX(-120%) skewX(-18deg); }
-  to { transform: translateX(320%) skewX(-18deg); }
-}
-/* O nome sobe de trás de uma máscara (o pai corta), como letreiro de filme */
-@keyframes splash-word {
-  from { transform: translateY(110%); }
-  to { transform: none; }
-}
-@keyframes splash-rule {
-  from { opacity: 0; transform: scaleX(0); }
-  to { opacity: 1; transform: none; }
-}
-/* A câmera avança devagar durante a abertura e, no fim, atravessa a cena enquanto ela some */
-@keyframes splash-drift {
-  from { transform: scale(0.97); }
-  to { transform: scale(1.03); }
-}
-@keyframes splash-exit {
-  to { opacity: 0; }
-}
-@keyframes splash-exit-stage {
-  to { transform: scale(1.22); }
 }
 @keyframes start-panel-in {
   from { opacity: 0; transform: translateY(18px) scale(0.985); }
@@ -716,25 +673,12 @@
   0% { box-shadow: 0 0 0 0 hsl(var(--success) / 0.55); }
   100% { box-shadow: 0 0 0 7px hsl(var(--success) / 0); }
 }
-.animate-splash-ring { animation: splash-ring 1.6s 0.55s ease-out both; }
 .animate-splash-rise { animation: splash-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .animate-onboarding-in { animation: splash-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.animate-splash-glow-in { animation: splash-glow-in 1.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.animate-splash-flare { animation: splash-flare 1.5s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.animate-splash-tile { animation: splash-tile 0.9s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.animate-splash-face-top { animation: splash-face-top 0.55s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.animate-splash-face-left { animation: splash-face-left 0.55s 0.62s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.animate-splash-face-right { animation: splash-face-right 0.55s 0.74s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.animate-splash-shine { animation: splash-shine 1s 1.2s cubic-bezier(0.5, 0, 0.3, 1) both; }
-.animate-splash-word { animation: splash-word 0.85s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.animate-splash-rule { animation: splash-rule 0.8s 1.05s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.animate-splash-drift { animation: splash-drift 5s linear both; }
-.animate-splash-exit { animation: splash-exit 0.5s cubic-bezier(0.4, 0, 0.2, 1) both; }
-.animate-splash-exit-stage { animation: splash-exit-stage 0.5s cubic-bezier(0.4, 0, 1, 1) both; }
 .animate-start-panel { animation: start-panel-in 0.7s 0.12s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .animate-live-dot { animation: live-dot 1.6s ease-out infinite; }
 
-/* Fundo da abertura e da tela de início: pontos finos que somem nas bordas */
+/* Fundo do onboarding: pontos finos que somem nas bordas */
 .splash-dot-grid {
   background-image: radial-gradient(hsl(var(--foreground) / 0.09) 1px, transparent 1px);
   background-size: 22px 22px;
@@ -742,21 +686,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-splash-ring,
   .animate-splash-rise,
   .animate-onboarding-in,
-  .animate-splash-glow-in,
-  .animate-splash-flare,
-  .animate-splash-tile,
-  .animate-splash-face-top,
-  .animate-splash-face-left,
-  .animate-splash-face-right,
-  .animate-splash-shine,
-  .animate-splash-word,
-  .animate-splash-rule,
-  .animate-splash-drift,
-  .animate-splash-exit,
-  .animate-splash-exit-stage,
   .animate-start-panel,
   .animate-live-dot {
     animation: none;

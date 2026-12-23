@@ -6,6 +6,7 @@ import { useSplashClock } from './splash/useSplashClock';
 import { SplashIntro } from './splash/SplashIntro';
 import { SplashFirstRun } from './splash/SplashFirstRun';
 import { StartHome } from './splash/StartHome';
+import { IsoLattice } from './splash/IsoCube';
 import { useStartScreenData } from './splash/useStartScreenData';
 import { extractVersionHighlights } from '../../utils/changelogUtils';
 import changelogRaw from '../../../../../CHANGELOG.md?raw';
@@ -73,22 +74,21 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       ariaLabel="Abertura do Hub Manager"
       panelClassName="fixed inset-0 bg-background text-foreground overflow-hidden select-none flex flex-col"
     >
-      {/* Fundo da tela de início: degradê frio do tema. A faixa do topo, acima do conteúdo, arrasta a janela */}
+      {/* Fundo da tela de início. Em janela estreita, sem a colmeia, a malha de cubos fica no canto. A faixa do topo arrasta */}
       {home && (
         <>
           <div aria-hidden="true" className="start-home-bg pointer-events-none absolute inset-0" />
+          <div aria-hidden="true" className="start-home-lattice pointer-events-none absolute left-0 bottom-0 min-[75rem]:hidden">
+            <IsoLattice cols={22} rows={8} />
+          </div>
           <div aria-hidden="true" className="start-drag-strip absolute inset-x-0 top-0 h-3" />
         </>
       )}
-      {/* Fundo do primeiro acesso: pontos finos e uma luz da cor do tema, parados (a abertura tem o seu próprio fundo) */}
+      {/* Fundo do primeiro acesso: a mesma malha, parada (a abertura tem a sua própria) */}
       {done && !home && (
-        <>
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 splash-dot-grid" />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -left-64 top-1/2 -mt-[30rem] w-[70rem] h-[60rem] bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.18)_0%,transparent_62%)]"
-          />
-        </>
+        <div aria-hidden="true" className="start-home-lattice pointer-events-none absolute left-0 bottom-0">
+          <IsoLattice cols={22} rows={8} />
+        </div>
       )}
 
       {done &&
@@ -99,6 +99,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               news={showNews ? news : null}
               appVersion={appVersion}
               returning={returning}
+              handoff={intro !== 'off'}
               onEnter={onEnter}
               onOpenTab={onOpenTab}
               onWhatsNew={onWhatsNew}

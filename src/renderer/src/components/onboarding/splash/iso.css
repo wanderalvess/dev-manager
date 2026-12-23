@@ -1,0 +1,108 @@
+/*
+  Cubo isométrico do Hub (o bundle do logo) em três acabamentos. As faces saem dos tokens do tema, então acompanham os
+  seis temas no claro e no escuro. A luz vem de cima e da esquerda: topo mais claro, direita mais escura.
+*/
+.iso-cube {
+  display: block;
+  overflow: visible;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+/* Vaga: cubo ainda sem cor, com a superfície do cartão */
+.iso-ghost {
+  stroke: color-mix(in srgb, var(--color-foreground) 22%, var(--color-card));
+  stroke-width: 0.6;
+}
+.iso-ghost .iso-top {
+  fill: var(--color-card);
+}
+.iso-ghost .iso-left {
+  fill: color-mix(in srgb, var(--color-foreground) 5%, var(--color-card));
+}
+.iso-ghost .iso-right {
+  fill: color-mix(in srgb, var(--color-foreground) 11%, var(--color-card));
+}
+
+/* Pronto: a cor do tema */
+.iso-primary {
+  stroke: var(--color-background);
+}
+.iso-primary .iso-top {
+  fill: color-mix(in srgb, var(--color-primary) 56%, white);
+}
+.iso-primary .iso-left {
+  fill: var(--color-primary);
+}
+.iso-primary .iso-right {
+  fill: color-mix(in srgb, var(--color-primary) 62%, black);
+}
+
+/* Núcleo: a cor do texto, o ponto mais forte da cena nos dois modos */
+.iso-core {
+  stroke: var(--color-background);
+}
+.iso-core .iso-top {
+  fill: color-mix(in srgb, var(--color-foreground) 66%, var(--color-background));
+}
+.iso-core .iso-left {
+  fill: color-mix(in srgb, var(--color-foreground) 88%, var(--color-background));
+}
+.iso-core .iso-right {
+  fill: var(--color-foreground);
+}
+.dark .iso-core .iso-top {
+  fill: var(--color-foreground);
+}
+.dark .iso-core .iso-left {
+  fill: color-mix(in srgb, var(--color-foreground) 78%, var(--color-background));
+}
+.dark .iso-core .iso-right {
+  fill: color-mix(in srgb, var(--color-foreground) 54%, var(--color-background));
+}
+
+/* Ícone na face de cima: escuro sobre a cor do tema, discreto na vaga e claro no núcleo */
+.iso-primary .iso-glyph {
+  color: color-mix(in srgb, var(--color-primary) 45%, black);
+}
+.iso-ghost .iso-glyph {
+  color: var(--color-muted-foreground);
+}
+.iso-core .iso-glyph {
+  color: var(--color-background);
+}
+
+/* Torre de um ambiente (StartEnvTower): andar apagado na cor do cartão, andar rodando na cor de sucesso */
+.iso-tower {
+  display: block;
+  stroke: var(--color-card);
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+.iso-tower .iso-top {
+  fill: color-mix(in srgb, var(--color-foreground) 7%, var(--color-card));
+}
+.iso-tower .iso-left {
+  fill: color-mix(in srgb, var(--color-foreground) 14%, var(--color-card));
+}
+.iso-tower .iso-right {
+  fill: color-mix(in srgb, var(--color-foreground) 24%, var(--color-card));
+}
+.iso-tower .is-on .iso-top {
+  fill: color-mix(in srgb, var(--color-success) 55%, white);
+}
+.iso-tower .is-on .iso-left {
+  fill: var(--color-success);
+}
+.iso-tower .is-on .iso-right {
+  fill: color-mix(in srgb, var(--color-success) 66%, black);
+}
+
+/* Malha de cubos do fundo: só o contorno, quase apagado */
+.iso-lattice {
+  display: block;
+  color: color-mix(in srgb, var(--color-foreground) 9%, transparent);
+}
+.dark .iso-lattice {
+  color: color-mix(in srgb, var(--color-foreground) 8%, transparent);
+}
