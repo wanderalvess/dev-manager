@@ -4,6 +4,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.118.1] - 2026-12-23
+### Corrigido
+- **Ambiente WinThor**: "Abrir o portal do WTA" levava a uma página 404. Agora abre o endereço certo, no ambiente local e no Docker.
+- **Ambiente WinThor**: Subir WinThor, no ambiente local, espera o login do WTA responder antes de ligar o WSH. Antes bastava a porta abrir, e o WSH subia cedo demais.
+- **Ambiente WinThor**: parar o WTA local espera até 4 minutos antes de dizer que não parou; eram 90 segundos.
+
 ## [1.118.0] - 2026-12-23
 ### Adicionado
 - **Ambiente WinThor → Docker**: ao subir um ambiente, o Hub reconhece quando o WTA travou na subida e o reinicia sozinho, até 2 vezes. Em Verificar ambiente, essa causa aparece com o botão de reiniciar.
