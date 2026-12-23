@@ -88,7 +88,7 @@ describe('valores, SQL e conferência', () => {
 
 describe('lista de cenários', () => {
   const scenario = { id: '1', name: 'Cenário 7', folders: ['Vendas', 'À vista'], enabled: true, unit: 'CenariosVenda', procedure: 'Cenario07', problem: null };
-  const rows = scenarioRows([{ id: 'p', routine: 'Rotina A', folder: 'C:\\testes\\copia-2', problem: null, scenarios: [scenario], problems: [] }]);
+  const rows = scenarioRows([{ id: 'p', routine: 'Rotina A', folder: 'C:\\testes\\copia-2', problem: null, connections: [], scenarios: [scenario], problems: [] }]);
 
   it('busca por qualquer parte, sem acento', () => {
     expect(rows[0].project).toBe('copia-2');

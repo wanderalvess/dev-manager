@@ -1,4 +1,5 @@
 import React from 'react';
+import type { CheckRunner } from '../../../hooks/testcomplete/useTestCompleteCheck';
 import type { TestCompleteConnection } from '../../../../../shared/testCompleteProjectTypes';
 import { plural } from '../../../../../shared/testCompleteText';
 import { showUnknowns } from '../../../../../shared/testCompleteUnknown';
@@ -18,9 +19,10 @@ interface Props {
   connections: TestCompleteConnection[];
   technical: boolean;
   onRename: RenameField;
+  checkOf: CheckRunner;
 }
 
-export const StepCard: React.FC<Props> = ({ group, options, connections, technical, onRename }) => {
+export const StepCard: React.FC<Props> = ({ group, options, connections, technical, onRename, checkOf }) => {
   const { step, last, count, varying, columns, rows } = group;
   const args = step.args.map((a) => `${a.name}: ${showUnknowns(a.value)}`).join(', ');
   return (
@@ -67,7 +69,7 @@ export const StepCard: React.FC<Props> = ({ group, options, connections, technic
           </div>
         )}
         {step.queries.map((query, i) => (
-          <QueryBlock key={i} query={query} connections={connections} values={options.values} />
+          <QueryBlock key={i} query={query} connections={connections} values={options.values} check={checkOf(step, i)} />
         ))}
         {step.expected.map((table) => (
           <ExpectedValues key={`${table.file} ${table.sheet}`} table={table} values={options.values} />

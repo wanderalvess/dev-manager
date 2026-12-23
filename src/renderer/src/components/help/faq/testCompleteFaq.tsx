@@ -147,6 +147,29 @@ export function getTestCompleteFaq(): FaqItem[] {
       )
     },
     {
+      id: 'testcomplete-run-check',
+      question: 'Como o Hub confere no banco o resultado de um cenário do TestComplete?',
+      category: 'Qualidade & Homologação',
+      tags: ['testcomplete', 'rodar e comparar', 'conferir no banco', 'select', 'oracle', 'postgresql', 'esperado', 'obtido', 'conexão'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Em {strong('Configurações')}, ligue cada banco citado pelo projeto a uma conexão Oracle ou PostgreSQL já cadastrada no Hub.
+            No cenário, faça a venda na tela e, em {strong('Conferir no banco')}, clique em {strong('Rodar e comparar')}: o Hub roda o
+            SELECT e mostra esperado x obtido, campo a campo, com a diferença destacada.
+          </p>
+          <p>
+            O botão só existe na conferência e só roda um SELECT por vez, com limite de linhas. Comandos que alteram dados são sempre
+            para copiar. Se faltar um valor, como o número do caixa, o botão diz qual é. Bancos Firebird não são conectados.
+          </p>
+          <p>
+            A trava olha o tipo do comando: um SELECT que chame uma função com efeito colateral passaria. Para garantia total, use na
+            conexão um usuário de banco só de leitura.
+          </p>
+        </div>
+      )
+    },
+    {
       id: 'testcomplete-recents',
       question: 'Como reabrir uma comparação do TestComplete ou ver o log original?',
       category: 'Qualidade & Homologação',

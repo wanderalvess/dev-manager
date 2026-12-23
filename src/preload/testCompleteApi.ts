@@ -1,5 +1,6 @@
 import { ipcRenderer, webUtils } from 'electron';
 import type { TestCompleteExportRequest, TestCompleteExportResult, TestCompleteStepExportRequest } from '../shared/testCompleteExport';
+import type { TestCompleteCheckRequest, TestCompleteCheckResult } from '../shared/testCompleteCheck';
 import type { TestCompleteLibraryEntry, TestCompleteProjectListing, TestCompleteRouteItem, TestCompleteScenarioDetail, TestCompleteScenarioRef } from '../shared/testCompleteProjectTypes';
 import type {
   TestCompleteLogCheck,
@@ -38,6 +39,8 @@ export const testCompleteApi = {
   testCompleteExport: (request: TestCompleteExportRequest): Promise<TestCompleteExportResult> => ipcRenderer.invoke('testcomplete:export', request),
   testCompleteExportSteps: (request: TestCompleteStepExportRequest): Promise<TestCompleteExportResult> =>
     ipcRenderer.invoke('testcomplete:export-steps', request),
+  testCompleteRunCheck: (request: TestCompleteCheckRequest): Promise<TestCompleteCheckResult> =>
+    ipcRenderer.invoke('testcomplete:run-check', request),
   /** Abre um arquivo exportado nesta sessão; qualquer outro caminho é recusado. */
   testCompleteOpenExport: (filePath: string): Promise<boolean> => ipcRenderer.invoke('testcomplete:open-export', filePath),
   testCompleteShowExport: (filePath: string): Promise<boolean> => ipcRenderer.invoke('testcomplete:show-export', filePath),

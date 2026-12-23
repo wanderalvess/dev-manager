@@ -25,6 +25,8 @@ export interface TestCompletePlanScenario {
 
 /** Pasta configurada, com o que o Hub achou nela. */
 export interface TestCompleteProjectListing {
+  /** Bancos citados pelo projeto, sem senha, para ligar às conexões do Hub. */
+  connections: TestCompleteConnection[];
   id: string;
   routine: string;
   folder: string;
@@ -37,6 +39,7 @@ export interface TestCompleteProjectListing {
 
 /** Passo a passo de um cenário com o que a tela precisa do projeto. */
 export interface TestCompleteScenarioDetail {
+  projectId: string;
   scenario: TestCompletePlanScenario;
   routine: string;
   folder: string;

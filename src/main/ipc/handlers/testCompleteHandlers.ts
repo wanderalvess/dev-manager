@@ -1,9 +1,11 @@
 import { app, dialog, ipcMain, shell } from 'electron';
 import path from 'path';
+import type { TestCompleteCheckRequest } from '../../../shared/testCompleteCheck';
 import type { TestCompleteExportRequest, TestCompleteStepExportRequest } from '../../../shared/testCompleteExport';
 import type { TestCompleteScenarioRef } from '../../../shared/testCompleteProjectTypes';
 import type { TestCompleteResult } from '../../../shared/testCompleteTypes';
 import { getAppDataDir } from '../../services/ConfigService';
+import { TestCompleteCheckService } from '../../services/testcomplete/TestCompleteCheckService';
 import { TestCompleteExportService } from '../../services/testcomplete/TestCompleteExportService';
 import { TestCompleteLibraryService } from '../../services/testcomplete/TestCompleteLibraryService';
 import { describeProblem, findLogProblem, TestCompleteLogService } from '../../services/testcomplete/TestCompleteLogService';
@@ -17,16 +19,29 @@ import type { IpcContext } from '../ipcContext';
 const asPaths = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item !== '') : [];
 
+const asCheck = (value: unknown): TestCompleteCheckRequest => {
+  const request = (value ?? {}) as Record<string, unknown>;
+  const values = Object.entries((request.values ?? {}) as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === 'string');
+  return {
+    projectId: String(request.projectId ?? ''),
+    scenarioId: String(request.scenarioId ?? ''),
+    step: Number(request.step),
+    query: Number(request.query),
+    values: Object.fromEntries(values)
+  };
+};
+
 const asRefs = (value: unknown): TestCompleteScenarioRef[] =>
   (Array.isArray(value) ? value : []).map((ref) => ({ projectId: String(ref?.projectId ?? ''), scenarioId: String(ref?.scenarioId ?? '') }));
 
 /** Logs e passo a passo do TestComplete. Canais: testcomplete:* */
-export function registerTestCompleteHandlers({ mainWindow, configService }: IpcContext): void {
+export function registerTestCompleteHandlers({ mainWindow, configService, databaseService }: IpcContext): void {
   const service = new TestCompleteLogService();
   const exporter = new TestCompleteExportService();
   const recents = new TestCompleteRecentStore(path.join(getAppDataDir(), 'testcomplete-results'));
   const viewer = new TestCompleteLogViewer();
   const scenarios = new TestCompleteScenarioService();
+  const checks = new TestCompleteCheckService(scenarios, (config, sql, maxRows) => databaseService.executeQuery(config, sql, maxRows));
   const library = new TestCompleteLibraryService(path.join(getAppDataDir(), 'testcomplete-library.json'), app.getVersion());
   // As pastas vêm sempre das configurações salvas, nunca do argumento do canal: a tela só escolhe entre elas.
   const testCompleteSettings = () => readTestCompleteSettings(configService.getSettings().testComplete);
@@ -76,6 +91,9 @@ export function registerTestCompleteHandlers({ mainWindow, configService }: IpcC
   );
   ipcMain.handle('testcomplete:read-library', (_, projectId: unknown) => library.read(testCompleteSettings(), String(projectId ?? '')));
   ipcMain.handle('testcomplete:read-route', (_, refs: unknown) => scenarios.readRoute(testCompleteSettings(), asRefs(refs)));
+  ipcMain.handle('testcomplete:run-check', (_, request: unknown) =>
+    checks.run(testCompleteSettings(), configService.getSettings().databaseConnections ?? [], asCheck(request))
+  );
   ipcMain.handle('testcomplete:choose-export-folder', async () => {
     const picked = await dialog.showOpenDialog(mainWindow, { title: 'Escolher onde salvar', properties: ['openDirectory', 'createDirectory'] });
     return picked.canceled ? null : (picked.filePaths[0] ?? null);

@@ -5,6 +5,7 @@ import type { TestCompleteSettings } from '../../../../../shared/testCompleteSet
 import { plural } from '../../../../../shared/testCompleteText';
 import { showUnknowns } from '../../../../../shared/testCompleteUnknown';
 import { useMachineValues } from '../../../hooks/testcomplete/useMachineValues';
+import type { HubConnection } from '../../../hooks/testcomplete/useTestCompleteCheck';
 import { partAnchor, scenarioParts, scrollToAnchor } from '../../../utils/testCompleteStepParts';
 import { neededValues } from '../../../utils/testCompleteStepView';
 import { BUTTON_CLASS, LONG_TEXT_CLASS, Section } from '../Section';
@@ -19,16 +20,17 @@ const ANCHOR = 'testcomplete';
 interface Props {
   detail: TestCompleteScenarioDetail;
   settings: TestCompleteSettings;
+  hubConnections: HubConnection[];
   onBack: () => void;
   onReload: () => void;
   onRename: RenameField;
   onSaveValues: (values: Record<string, string>) => void;
 }
 
-export const ScenarioView: React.FC<Props> = ({ detail, settings, onBack, onReload, onRename, onSaveValues }) => {
+export const ScenarioView: React.FC<Props> = ({ detail, settings, hubConnections, onBack, onReload, onRename, onSaveValues }) => {
   const [technical, setTechnical] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const { scenario, routine, connections, result } = detail;
+  const { scenario, routine, result } = detail;
   const machine = useMachineValues(settings.values, onSaveValues);
   const options = { fieldNames: settings.fieldNames, values: machine.values };
   const needed = useMemo(() => neededValues(result.steps), [result.steps]);
@@ -63,7 +65,16 @@ export const ScenarioView: React.FC<Props> = ({ detail, settings, onBack, onRelo
       <Notices notices={result.notices} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] items-start">
         <div className="space-y-5 min-w-0 order-2 lg:order-1">
-          <ScenarioParts steps={result.steps} connections={connections} options={options} technical={technical} onRename={onRename} anchorPrefix={ANCHOR} />
+          <ScenarioParts
+            key={`${detail.projectId} ${scenario.id}`}
+            detail={detail}
+            options={options}
+            links={settings.links}
+            hubConnections={hubConnections}
+            technical={technical}
+            onRename={onRename}
+            anchorPrefix={ANCHOR}
+          />
         </div>
         <aside className="space-y-3 order-1 lg:order-2 lg:sticky lg:top-0">
           {parts.length > 1 && (

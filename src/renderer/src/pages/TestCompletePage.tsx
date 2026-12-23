@@ -3,6 +3,7 @@ import { FileBarChart, Monitor } from 'lucide-react';
 import { QualityPageShell } from '../components/quality/page/QualityPageShell';
 import { PickView } from '../components/testcomplete/pick/PickView';
 import { ResultView } from '../components/testcomplete/result/ResultView';
+import { ConnectionLinks } from '../components/testcomplete/settings/ConnectionLinks';
 import { FieldNames } from '../components/testcomplete/settings/FieldNames';
 import { ProjectFolders } from '../components/testcomplete/settings/ProjectFolders';
 import { RouteView } from '../components/testcomplete/steps/RouteView';
@@ -22,12 +23,12 @@ import { scenarioRows } from '../utils/testCompleteStepView';
 const isWebBridge = () => !!(window as unknown as { __HUB_WEB_BRIDGE__?: boolean }).__HUB_WEB_BRIDGE__;
 
 /** TestComplete: compara os logs da automação e mostra o passo a passo dos cenários. */
-export const TestCompletePage: React.FC = () => {
+export const TestCompletePage: React.FC<{ isActive: boolean; settingsVersion: number }> = ({ isActive, settingsVersion }) => {
   const [tab, setTab] = useState<TestCompleteTab>('logs');
   const [filters, setFilters] = useState(EMPTY_LIBRARY_FILTERS);
   const logs = useTestCompleteLogs();
   const web = isWebBridge();
-  const projects = useTestCompleteProjects(!web && tab !== 'logs');
+  const projects = useTestCompleteProjects(!web && isActive && tab !== 'logs', `${tab} ${settingsVersion}`);
   const scenario = useTestCompleteScenario();
   const library = useTestCompleteLibrary(projects.listings, !web && tab === 'steps');
   const route = useTestCompleteRoute();
@@ -36,7 +37,16 @@ export const TestCompletePage: React.FC = () => {
   const steps = () => {
     const { row, detail, error } = scenario;
     if (!row && route.open) {
-      return <RouteView route={route} rows={rows} settings={projects.settings} onRename={projects.setFieldName} onSaveValues={projects.saveValues} />;
+      return (
+        <RouteView
+          route={route}
+          rows={rows}
+          settings={projects.settings}
+          hubConnections={projects.hubConnections}
+          onRename={projects.setFieldName}
+          onSaveValues={projects.saveValues}
+        />
+      );
     }
     if (!row) {
       return (
@@ -60,6 +70,7 @@ export const TestCompletePage: React.FC = () => {
       <ScenarioView
         detail={detail}
         settings={projects.settings}
+        hubConnections={projects.hubConnections}
         onBack={scenario.close}
         onReload={() => scenario.open(row)}
         onRename={projects.setFieldName}
@@ -81,7 +92,10 @@ export const TestCompletePage: React.FC = () => {
     if (tab === 'settings') {
       return (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_26rem] items-start">
-          <ProjectFolders projects={projects.settings.projects} listings={projects.listings} onAdd={projects.addProject} onRemove={projects.removeProject} />
+          <div className="space-y-4 min-w-0">
+            <ProjectFolders projects={projects.settings.projects} listings={projects.listings} onAdd={projects.addProject} onRemove={projects.removeProject} />
+            <ConnectionLinks listings={projects.listings} links={projects.settings.links} hubConnections={projects.hubConnections} onLink={projects.setLink} />
+          </div>
           <FieldNames names={projects.settings.fieldNames} onRemove={(target) => projects.setFieldName(target, '')} />
         </div>
       );
