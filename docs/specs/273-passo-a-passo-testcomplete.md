@@ -87,7 +87,7 @@ sugere a rotina daquela suíte e a pessoa confirma.
 ## Critérios de aceite
 
 - [ ] Dado um projeto, quando abro um cenário, então passos, valores e SQLs batem com os da ferramenta em Python, fora as
-      diferenças desta spec: ordem das partes, trechos não lidos e valores que ela corta.
+      diferenças de propósito, listadas em **Validação**.
 - [ ] Dado um cenário que muda um parâmetro e o devolve no fim, quando o abro, então o comando que devolve aparece só em
       **Voltar ao normal**.
 - [ ] Dado um script com um trecho que o Hub não lê, quando abro o cenário, então a página diz o arquivo e a linha.
@@ -133,6 +133,16 @@ mudança de escopo volta para esta spec.
   cada linha da tabela de erros e a ordem das quatro partes.
 - **Real:** comparar com a ferramenta em Python nos projetos de verdade, cenário a cenário: passos, tabelas conferidas e se
   altera o banco. Depende de um QA com os projetos na máquina. Até isso acontecer, a validação é **simulada**.
+
+**Diferenças de propósito.** A ordem das partes, os valores que a ferramenta em Python corta e o que ela erra ou perde sem
+avisar, achado ao escrever a entrega 1:
+
+- num `Exit` que pode não acontecer, ela para de ler o procedimento; de uma condição incerta, só mostra o primeiro lado;
+- ignora `case`, `with`, `finally`, `DDT.ExcelDriver`, o objeto da tela guardado em variável ou recebido por parâmetro e a
+  ação escrita direto no cenário;
+- mostra uma vez só o que está num laço contado, como `for i := 1 to 3`;
+- tira as aspas de `QuotedStr` e, em `StrToInt(a) + 1`, junta os textos em vez de somar: o SQL sai errado;
+- mostra data, verdadeiro ou falso e erro de fórmula da planilha pelo código interno do Excel, como `46001`.
 
 O maior risco é o script usar construções que o projeto fabricado não tem. Por isso a comparação real vem no fim da entrega 2,
 antes de a biblioteca ser construída.
