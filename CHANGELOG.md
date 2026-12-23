@@ -4,6 +4,21 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.121.0] - 2026-12-23
+### Adicionado
+- **Abrir rotina**: o Hub confere no WTA os objetos de banco que a rotina exige, a mesma lista do aviso "É necessário
+  atualizar as rotinas abaixo". Se faltar algo, mostra só esses objetos, com a versão instalada e a exigida, e o botão
+  **Atualizar e abrir**.
+
+### Alterado
+- **Baixar e atualizar rotinas**: a janela ficou bem mais larga e todas as abas aparecem sem rolar para o lado. Na aba
+  Azure, o pedido fica à esquerda e as releases e builds encontradas à direita.
+
+### Corrigido
+- **Rotina 814**: a tela mostrava sempre os mesmos dois objetos de banco, mesmo quando o WinThor pedia outros. Agora ela
+  serve para procurar qualquer objeto do WTA, por um ou vários nomes, e escolher o que atualizar.
+- **Rotina 814**: depois de atualizar, o Hub confere no WTA se a versão instalada mudou e avisa quando não mudou.
+
 ## [1.120.0] - 2026-12-23
 ### Adicionado
 - **Abas de páginas abertas**: cada página aberta ganha uma aba abaixo do cabeçalho, para alternar com um clique. Ctrl+clique no menu abre em outra aba sem sair da atual; o × ou a rodinha do mouse fecham; o botão direito fecha as outras ou as da direita; arraste para reordenar. As que não cabem ficam em **+N telas**. Fechar a aba não apaga o que estava na página.
