@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, FileUp, FolderPlus, Pencil, Plus, Search, Trash2, Zap } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronsLeft, FileUp, FolderPlus, Pencil, Plus, Search, Trash2, Zap } from 'lucide-react';
 import type { RdpSessionStatus, TerminalServer, TerminalServerGroup } from '../../../../shared/types';
 import type { ServerGroupView } from '../../../../shared/terminalServers';
 import { TerminalServerItem } from './TerminalServerItem';
+import { TerminalServerRail } from './TerminalServerRail';
+import { useRdpListCollapsed } from '../../hooks/terminalServers/useRdpListCollapsed';
 
 interface TerminalServerSidebarProps {
   views: ServerGroupView[];
@@ -30,11 +32,12 @@ interface TerminalServerSidebarProps {
 const iconButton =
   'p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
 
-/** Lista lateral de conexões, em grupos recolhíveis, com busca e criação. */
+/** Lista lateral de conexões, em grupos recolhíveis, com busca e criação. Recolhe numa faixa estreita. */
 export const TerminalServerSidebar: React.FC<TerminalServerSidebarProps> = ({
   views, hasAny, query, onQuery, statusOf, selectedId, launchingId, onSelect, onConnect, onEdit, onDelete, onNewServer, onNewGroup, onQuickConnect, onImport, onEditGroup, onDeleteGroup
 }) => {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [railed, setRailed] = useRdpListCollapsed();
   const searching = query.trim() !== '';
   const toggle = (key: string) =>
     setCollapsed((prev) => {
@@ -42,6 +45,21 @@ export const TerminalServerSidebar: React.FC<TerminalServerSidebarProps> = ({
       if (!next.delete(key)) next.add(key);
       return next;
     });
+
+  if (railed) {
+    return (
+      <TerminalServerRail
+        views={views}
+        statusOf={statusOf}
+        selectedId={selectedId}
+        onSelect={onSelect}
+        onConnect={onConnect}
+        onNewServer={() => onNewServer()}
+        onQuickConnect={onQuickConnect}
+        onExpand={() => setRailed(false)}
+      />
+    );
+  }
 
   return (
     <aside className="w-72 shrink-0 flex flex-col min-h-0 border-r border-border bg-card/50" aria-label="Conexões RDP">
@@ -122,6 +140,22 @@ export const TerminalServerSidebar: React.FC<TerminalServerSidebarProps> = ({
             </section>
           );
         })}
+      </div>
+
+      <div className="px-2.5 py-2 shrink-0 border-t border-border">
+        <button
+          type="button"
+          onClick={() => {
+            // A faixa não tem busca: sem limpar, ela mostraria só o que foi filtrado
+            onQuery('');
+            setRailed(true);
+          }}
+          aria-expanded
+          className="w-full h-8 flex items-center justify-center gap-2 rounded-lg border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ChevronsLeft className="w-4 h-4" />
+          <span>Recolher lista</span>
+        </button>
       </div>
     </aside>
   );

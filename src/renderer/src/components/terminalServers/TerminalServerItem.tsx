@@ -2,6 +2,7 @@ import React from 'react';
 import { KeyRound, Loader2, Monitor, Pencil, Play, Trash2 } from 'lucide-react';
 import type { RdpSessionStatus, TerminalServer } from '../../../../shared/types';
 import { rdpAddress, rdpUserName } from '../../../../shared/terminalServers';
+import { RDP_STATUS_DOT } from './rdpStatusDot';
 
 interface TerminalServerItemProps {
   server: TerminalServer;
@@ -16,20 +17,13 @@ interface TerminalServerItemProps {
   onDelete: (server: TerminalServer) => void;
 }
 
-const STATUS_DOT: Record<RdpSessionStatus, { className: string; label: string }> = {
-  starting: { className: 'bg-warning animate-pulse', label: 'Abrindo' },
-  connecting: { className: 'bg-warning animate-pulse', label: 'Conectando' },
-  connected: { className: 'bg-success', label: 'Conectado' },
-  disconnected: { className: 'bg-muted-foreground/50', label: 'Desconectado' }
-};
-
 const actionButton =
   'p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-background/80 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
 
 /** Um servidor na lista lateral: clique seleciona (ou volta para a aba), duplo clique ou Enter conecta. */
 export const TerminalServerItem: React.FC<TerminalServerItemProps> = ({ server, status, selected, isLaunching, onSelect, onConnect, onEdit, onDelete }) => {
   const user = rdpUserName(server);
-  const dot = status ? STATUS_DOT[status] : null;
+  const dot = status ? RDP_STATUS_DOT[status] : null;
   return (
     <li>
       <div

@@ -23,6 +23,10 @@ export const TerminalServersModuleCard: React.FC<ModuleCardProps> = ({ onNavigat
         servidor, pelo usuário ou pela observação. Apagar um grupo não apaga os servidores: eles passam para <em>Sem grupo</em>.
       </span>
       <span>
+        <strong>Mais espaço para a sessão:</strong> <em>Recolher lista</em> troca a lista por uma faixa estreita, com cada
+        servidor pela sigla do nome e o estado da sessão. Para buscar, editar ou mexer em grupos, expanda a lista.
+      </span>
+      <span>
         <strong>Login salvo:</strong> a senha fica criptografada no Hub e só vai ao cofre de credenciais do Windows por 30
         segundos, na hora de conectar. Ela nunca é gravada no arquivo de conexão. Ao editar, deixar a senha em branco mantém a
         salva; trocar o servidor descarta a senha antiga.
