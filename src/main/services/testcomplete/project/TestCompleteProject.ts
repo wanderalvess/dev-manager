@@ -44,6 +44,7 @@ export class TestCompleteProject implements ScriptLibrary {
   private readonly scripts = new Map<string, ScriptProcedure>();
   private readonly workbooks = new Map<string, XlsWorkbook | string>();
   private readonly tables = new Map<string, TestCompleteTable>();
+  private readonly probed = new Set<string>();
 
   private constructor(
     readonly dir: string,
@@ -52,7 +53,8 @@ export class TestCompleteProject implements ScriptLibrary {
     procedures: readonly ScriptProcedure[],
     plan: readonly TestPlanItem[],
     readonly connections: TestCompleteConnection[],
-    readonly problems: TestCompleteProjectProblem[]
+    readonly problems: TestCompleteProjectProblem[],
+    private readonly sources: readonly string[]
   ) {
     for (const procedure of procedures) {
       this.units.add(procedure.unit.toLowerCase());
@@ -103,8 +105,20 @@ export class TestCompleteProject implements ScriptLibrary {
         note(path.join(dir, name), 'não foi possível ler o plano de testes');
       }
     }
-    const connections = await readText(path.join(dir, 'BD', 'BD.ini')).then(readConnections, () => []);
-    return new TestCompleteProject(dir, allowed, unitFiles, procedures, plan, connections, problems);
+    const ini = path.join(dir, 'BD', 'BD.ini');
+    const connections = await readText(ini).then(readConnections, () => []);
+    const sources = [...units.map((u) => u.file), path.join(dir, 'Script', 'Script.tcScript'), ...planFiles.map((name) => path.join(dir, name)), ini];
+    return new TestCompleteProject(dir, allowed, unitFiles, procedures, plan, connections, problems, sources);
+  }
+
+  /** Arquivos lidos ao abrir o projeto: se nenhum mudou, o que veio deles continua valendo. */
+  sourceFiles(): readonly string[] {
+    return this.sources;
+  }
+
+  /** Lugares em que as planilhas foram procuradas até agora, existindo ou não. */
+  probedFiles(): string[] {
+    return [...this.probed].sort();
   }
 
   /** Passo a passo de um cenário. As planilhas são lidas aqui, e só as que ele usa. */
@@ -144,6 +158,7 @@ export class TestCompleteProject implements ScriptLibrary {
   private findWorkbook(workbook: string): string | null {
     if (hasUnknown(workbook) || workbook.includes('\0')) return null;
     const candidates = workbookCandidates(this.dir, workbook).filter((file) => this.allowedDirs.some((base) => isInsideDir(file, base)));
+    for (const file of candidates) this.probed.add(file);
     return candidates.find((file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile()) ?? null;
   }
 

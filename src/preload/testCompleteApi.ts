@@ -1,6 +1,6 @@
 import { ipcRenderer, webUtils } from 'electron';
 import type { TestCompleteExportRequest, TestCompleteExportResult } from '../shared/testCompleteExport';
-import type { TestCompleteProjectListing, TestCompleteScenarioDetail } from '../shared/testCompleteProjectTypes';
+import type { TestCompleteLibraryEntry, TestCompleteProjectListing, TestCompleteRouteItem, TestCompleteScenarioDetail, TestCompleteScenarioRef } from '../shared/testCompleteProjectTypes';
 import type {
   TestCompleteLogCheck,
   TestCompleteReadProgress,
@@ -30,6 +30,10 @@ export const testCompleteApi = {
   testCompleteListScenarios: (): Promise<TestCompleteProjectListing[]> => ipcRenderer.invoke('testcomplete:list-scenarios'),
   testCompleteReadScenario: (projectId: string, scenarioId: string): Promise<TestCompleteScenarioDetail> =>
     ipcRenderer.invoke('testcomplete:read-scenario', projectId, scenarioId),
+  /** Resumo de cada cenário de uma pasta, relido só quando os arquivos dela mudam. */
+  testCompleteReadLibrary: (projectId: string): Promise<Record<string, TestCompleteLibraryEntry>> =>
+    ipcRenderer.invoke('testcomplete:read-library', projectId),
+  testCompleteReadRoute: (refs: TestCompleteScenarioRef[]): Promise<TestCompleteRouteItem[]> => ipcRenderer.invoke('testcomplete:read-route', refs),
   testCompleteChooseExportFolder: (): Promise<string | null> => ipcRenderer.invoke('testcomplete:choose-export-folder'),
   testCompleteExport: (request: TestCompleteExportRequest): Promise<TestCompleteExportResult> => ipcRenderer.invoke('testcomplete:export', request),
   /** Abre um arquivo exportado nesta sessão; qualquer outro caminho é recusado. */

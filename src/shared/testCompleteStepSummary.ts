@@ -16,6 +16,8 @@ export interface TestCompleteStepSummary {
   screenSteps: number;
   /** Tabelas do banco conferidas, em maiúsculas. */
   checkedTables: string[];
+  /** Todas as tabelas citadas pelos comandos, para a busca. */
+  tables: string[];
   changesData: boolean;
   connections: string[];
   workbooks: string[];
@@ -25,13 +27,19 @@ export interface TestCompleteStepSummary {
 
 const unique = (values: string[]): string[] => [...new Set(values)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
+/** Um comando que altera não tem FROM: a tabela dele está na consulta de conferência que vem junto. */
+const tablesOf = (queries: { sql: string; previewSql: string | null }[]): string[] => [
+  ...new Set(queries.map((q) => mainTable(q.previewSql ?? q.sql)).filter((t): t is string => t !== null))
+];
+
 export function summarizeSteps({ steps, tables, notices }: TestCompleteScenarioSteps): TestCompleteStepSummary {
   const queries = steps.flatMap((step) => step.queries);
   const checks = steps.filter((step) => step.kind === 'check').flatMap((step) => step.queries);
   return {
     steps: steps.length,
     screenSteps: steps.filter((step) => step.kind === 'screen').length,
-    checkedTables: [...new Set(checks.map((q) => mainTable(q.sql)).filter((t): t is string => t !== null))],
+    checkedTables: tablesOf(checks),
+    tables: tablesOf(queries),
     changesData: queries.some((q) => q.changesData),
     connections: unique(queries.map((q) => q.connection)),
     workbooks: unique(tables.map((t) => t.file)),

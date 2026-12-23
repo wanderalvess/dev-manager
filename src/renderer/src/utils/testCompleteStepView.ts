@@ -128,8 +128,11 @@ export function scenarioRows(listings: readonly TestCompleteProjectListing[]): S
   });
 }
 
-/** Todas as palavras da busca precisam aparecer, sem diferenciar acento nem maiúscula. */
-export function searchScenarios(rows: readonly ScenarioRow[], query: string): ScenarioRow[] {
+/** Todas as palavras da busca precisam aparecer, sem diferenciar acento nem maiúscula. `also` acrescenta texto à linha. */
+export function searchScenarios(rows: readonly ScenarioRow[], query: string, also?: (row: ScenarioRow) => string): ScenarioRow[] {
   const words = fold(query).split(/\s+/).filter(Boolean);
-  return rows.filter((row) => words.every((word) => row.searchText.includes(word)));
+  return rows.filter((row) => {
+    const text = also ? `${row.searchText} ${fold(also(row))}` : row.searchText;
+    return words.every((word) => text.includes(word));
+  });
 }

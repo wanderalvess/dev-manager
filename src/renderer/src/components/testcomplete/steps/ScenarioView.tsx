@@ -2,22 +2,18 @@ import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Loader2, RefreshCw } from 'lucide-react';
 import type { TestCompleteScenarioDetail } from '../../../../../shared/testCompleteProjectTypes';
 import type { TestCompleteSettings } from '../../../../../shared/testCompleteSettings';
-import type { TestCompleteStep, TestCompleteStepPart } from '../../../../../shared/testCompleteStepTypes';
 import { plural } from '../../../../../shared/testCompleteText';
 import { showUnknowns } from '../../../../../shared/testCompleteUnknown';
-import { groupRepeated, neededValues } from '../../../utils/testCompleteStepView';
+import { useMachineValues } from '../../../hooks/testcomplete/useMachineValues';
+import { partAnchor, scenarioParts, scrollToAnchor } from '../../../utils/testCompleteStepParts';
+import { neededValues } from '../../../utils/testCompleteStepView';
 import { BUTTON_CLASS, LONG_TEXT_CLASS, Section } from '../Section';
+import { MachineValues } from './MachineValues';
 import { Notices } from './Notices';
-import { StepCard } from './StepCard';
+import { ScenarioParts } from './ScenarioParts';
 import type { RenameField } from './StepSentence';
 
-const PARTS: { part: TestCompleteStepPart | null; title: string; hint: string }[] = [
-  { part: 'before', title: 'Antes de começar', hint: 'Rode na ordem e faça COMMIT. Anote o resultado de cada SELECT: é o valor de antes.' },
-  { part: 'screen', title: 'Na tela', hint: 'O que fazer no programa, na ordem.' },
-  { part: 'check', title: 'Conferir no banco', hint: 'Compare o resultado de cada consulta com os valores esperados.' },
-  { part: 'restore', title: 'Voltar ao normal', hint: 'Só depois da conferência. Não rode antes da venda. Se o valor anotado era outro, use o anotado.' },
-  { part: null, title: 'Passo a passo', hint: 'Este cenário não confere nada no banco, então não dá para saber onde a preparação termina. Os passos vão numa sequência só.' }
-];
+const ANCHOR = 'testcomplete';
 
 interface Props {
   detail: TestCompleteScenarioDetail;
@@ -30,14 +26,11 @@ interface Props {
 
 export const ScenarioView: React.FC<Props> = ({ detail, settings, onBack, onReload, onRename, onSaveValues }) => {
   const [technical, setTechnical] = useState(false);
-  const [typed, setTyped] = useState<Record<string, string>>({});
   const { scenario, routine, connections, result } = detail;
-
-  const values = useMemo(() => new Map(Object.entries({ ...settings.values, ...typed })), [settings.values, typed]);
-  const options = { fieldNames: settings.fieldNames, values };
+  const machine = useMachineValues(settings.values, onSaveValues);
+  const options = { fieldNames: settings.fieldNames, values: machine.values };
   const needed = useMemo(() => neededValues(result.steps), [result.steps]);
-  const parts = PARTS.map((p) => ({ ...p, steps: result.steps.filter((s: TestCompleteStep) => s.part === p.part) })).filter((p) => p.steps.length > 0);
-  const anchor = (part: TestCompleteStepPart | null) => `testcomplete-parte-${part ?? 'unica'}`;
+  const parts = scenarioParts(result.steps);
 
   return (
     <div className="space-y-3">
@@ -62,18 +55,7 @@ export const ScenarioView: React.FC<Props> = ({ detail, settings, onBack, onRelo
       <Notices notices={result.notices} />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] items-start">
         <div className="space-y-5 min-w-0 order-2 lg:order-1">
-          {parts.map(({ part, title, hint, steps }, i) => (
-            <section key={title} id={anchor(part)} aria-label={title} className="scroll-mt-2">
-              <h2 className="text-sm font-bold text-foreground">{part === null ? title : `${i + 1}. ${title}`}</h2>
-              <p className={`text-xs mb-2 ${part === 'restore' || part === null ? 'text-warning' : 'text-muted-foreground'}`}>{hint}</p>
-              <ul className="space-y-2">
-                {groupRepeated(steps, options).map((group) => (
-                  <StepCard key={group.step.number} group={group} options={options} connections={connections} technical={technical} onRename={onRename} />
-                ))}
-              </ul>
-            </section>
-          ))}
-          {result.steps.length === 0 && <p className="text-sm text-muted-foreground">O Hub não encontrou passos neste cenário.</p>}
+          <ScenarioParts steps={result.steps} connections={connections} options={options} technical={technical} onRename={onRename} anchorPrefix={ANCHOR} />
         </div>
         <aside className="space-y-3 order-1 lg:order-2 lg:sticky lg:top-0">
           {parts.length > 1 && (
@@ -81,7 +63,7 @@ export const ScenarioView: React.FC<Props> = ({ detail, settings, onBack, onRelo
               <ol className="space-y-1 text-xs">
                 {parts.map(({ part, title, steps }, i) => (
                   <li key={title}>
-                    <button type="button" className="text-primary hover:underline cursor-pointer" onClick={() => document.getElementById(anchor(part))?.scrollIntoView({ behavior: 'smooth' })}>
+                    <button type="button" className="text-primary hover:underline cursor-pointer" onClick={() => scrollToAnchor(partAnchor(ANCHOR, part))}>
                       {i + 1}. {title}
                     </button>
                     <span className="text-muted-foreground"> · {plural(steps.length, 'passo', 'passos')}</span>
@@ -90,23 +72,7 @@ export const ScenarioView: React.FC<Props> = ({ detail, settings, onBack, onRelo
               </ol>
             </Section>
           )}
-          {needed.length > 0 && (
-            <Section title="Valores da sua máquina" hint="A automação calcula na hora. O que você digitar preenche os SQLs desta página.">
-              <div className="space-y-2">
-                {needed.map((name) => (
-                  <label key={name} className="flex flex-col gap-1 text-xs text-muted-foreground">
-                    <span className={`font-mono ${LONG_TEXT_CLASS}`}>&lt;{name}&gt;</span>
-                    <input
-                      value={values.get(name) ?? ''}
-                      onChange={(e) => setTyped((t) => ({ ...t, [name]: e.target.value }))}
-                      onBlur={() => name in typed && onSaveValues({ [name]: typed[name] })}
-                      className="h-8 px-2 rounded-[8px] border border-border bg-background text-xs text-foreground"
-                    />
-                  </label>
-                ))}
-              </div>
-            </Section>
-          )}
+          <MachineValues needed={needed} machine={machine} />
         </aside>
       </div>
     </div>
