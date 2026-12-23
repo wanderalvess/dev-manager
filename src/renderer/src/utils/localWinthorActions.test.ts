@@ -96,3 +96,19 @@ describe('localStepDone', () => {
     expect(localStepDone(make(), step, 'stop')).toBe(true);
   });
 });
+
+describe('localStartPlan com o banco fora do Windows', () => {
+  const external = (reachable: boolean): LocalWinthorStatus => ({ ...make(), oracle: { external: { host: 'localhost', port: 1538, from: 'WTA', reachable } } });
+
+  it('banco respondendo: liga WTA e WSH sem reclamar do serviço do Oracle', () => {
+    const plan = localStartPlan(external(true));
+    expect(roles(plan)).toEqual(['wta', 'wsh']);
+    expect(plan.notes).toEqual([]);
+  });
+
+  it('banco fora: não liga nada e diz qual banco', () => {
+    const plan = localStartPlan(external(false));
+    expect(plan.steps).toEqual([]);
+    expect(plan.notes[0]).toContain('localhost:1538');
+  });
+});

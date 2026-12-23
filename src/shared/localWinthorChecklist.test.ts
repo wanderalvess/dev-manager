@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LocalWinthorStatus } from './localWinthorEnv';
 import { buildLocalChecklist, localChecklistSummary } from './localWinthorChecklist';
+import { SETUP_SECTIONS } from '../renderer/src/components/help/guides/winthorSetupGuideData';
 
 const full = (): LocalWinthorStatus => ({
   supported: true,
@@ -14,7 +15,7 @@ describe('buildLocalChecklist', () => {
   it('tudo instalado e rodando: nada a fazer', () => {
     const summary = localChecklistSummary(buildLocalChecklist(full()));
     expect(summary).toMatchObject({ fail: 0, warn: 0 });
-    expect(summary.text).toBe('Tudo instalado e em execução.');
+    expect(summary.text).toBe('Banco, WTA e WSH instalados e em execução.');
   });
 
   it('máquina sem nada: três faltas, com o download do WTA e do WSH', () => {
@@ -62,5 +63,44 @@ describe('buildLocalChecklist', () => {
     const s = full();
     s.wsh.dbUrl = undefined;
     expect(item(s, 'wsh-db')?.state).toBe('warn');
+  });
+});
+
+describe('banco fora do Windows, mensageria e rotina 801', () => {
+  const semOracle = (reachable: boolean): LocalWinthorStatus => ({ ...full(), oracle: { external: { host: 'localhost', port: 1538, from: 'WTA', reachable } } });
+
+  it('banco em container que responde conta como banco: nada falta', () => {
+    expect(item(semOracle(true), 'oracle-external')?.state).toBe('ok');
+    expect(item(semOracle(true), 'oracle-service')).toBeUndefined();
+    expect(localChecklistSummary(buildLocalChecklist(semOracle(true))).fail).toBe(0);
+  });
+
+  it('banco externo sem resposta é atenção, com o endereço', () => {
+    expect(item(semOracle(false), 'oracle-external')).toMatchObject({ state: 'warn', title: 'O banco em localhost:1538 não responde' });
+  });
+
+  it('Artemis parado é atenção; sem o serviço não aparece', () => {
+    const s = full();
+    expect(item(s, 'wta-artemis')).toBeUndefined();
+    s.wta.artemis = { name: 'artemis-service', state: 'STOPPED' };
+    expect(item(s, 'wta-artemis')?.state).toBe('warn');
+  });
+
+  it('rotina 801: achados, faltando e sem dar para conferir são três respostas diferentes', () => {
+    const s = full();
+    expect(item(s, 'wsh-services-801')?.state).toBe('info');
+    s.wta.routineServices = [{ name: 'a', versions: ['1.0.0', '1.2.0'] }, { name: 'b', versions: [] }];
+    expect(item(s, 'wsh-services-801')).toMatchObject({ state: 'warn', title: 'Rotina 801: não achei b' });
+    s.wta.routineServices[1].versions = ['2.0.0'];
+    expect(item(s, 'wsh-services-801')).toMatchObject({ state: 'ok', detail: 'a 1.2.0 · b 2.0.0' });
+  });
+
+  it('toda etapa e todo item com guia apontam para uma seção que existe', () => {
+    const ids = new Set(SETUP_SECTIONS.map((s) => s.id));
+    const groups = buildLocalChecklist(full());
+    for (const g of groups) {
+      expect(ids).toContain(g.manual);
+      for (const i of g.items) if (i.manual) expect(ids).toContain(i.manual);
+    }
   });
 });

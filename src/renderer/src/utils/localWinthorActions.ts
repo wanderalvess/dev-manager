@@ -35,8 +35,14 @@ export function localStartPlan(status: LocalWinthorStatus, opts: { wtaByBat?: bo
   const notes: string[] = [];
 
   const oracle = stoppedNames(status.oracle.listener, status.oracle.service);
+  const external = status.oracle.service ? undefined : status.oracle.external;
+  // Sem o banco, o WTA sobe quebrado e não se recupera sozinho: melhor não ligar nada
+  if (external && !external.reachable) {
+    notes.push(`O banco em ${external.host}:${external.port} (configurado no ${external.from}) não responde, e o Hub não tem como ligá-lo por aqui. Se ele está em container, ligue-o em Ambiente Docker; depois clique em Subir WinThor de novo.`);
+    return { steps, notes };
+  }
   if (status.oracle.service && oracle.length) steps.push({ role: 'oracle', label: LOCAL_ROLE_LABEL.oracle, services: oracle, wait: 'service' });
-  if (!status.oracle.service) notes.push('Não achei o serviço do banco Oracle (OracleService<SID>) nesta máquina.');
+  if (!status.oracle.service && !external) notes.push('Não achei o serviço do banco Oracle (OracleService<SID>) nesta máquina.');
 
   const wtaUp = up(status.wta.service) || status.wta.httpOpen;
   if (opts.wtaByBat) {

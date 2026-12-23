@@ -74,3 +74,20 @@ describe('computeLocalWinthorGuide', () => {
     expect(computeLocalWinthorGuide({ supported: false, oracle: {}, wta: { httpOpen: false }, wsh: {} }).status).toBe('wrong-runtime');
   });
 });
+
+describe('banco fora dos serviços do Windows (container ou outro servidor)', () => {
+  const external = (reachable: boolean) => status({ oracle: { external: { host: 'localhost', port: 1538, from: 'WTA', reachable } } });
+
+  it('respondendo, o ambiente local chega a "no ar" e o cartão mostra o endereço', () => {
+    const t = localStackTopology(external(true));
+    expect(t.isStackComplete).toBe(true);
+    expect(t.oracle).toMatchObject({ name: 'localhost:1538', port: '1538', exists: true, external: true });
+    expect(computeLocalWinthorGuide(external(true)).status).toBe('running');
+  });
+
+  it('sem resposta, o próximo passo é o banco, não subir o WTA', () => {
+    const g = computeLocalWinthorGuide(external(false));
+    expect(g.title).toBe('O banco em localhost:1538 não responde');
+    expect(g.primary?.id).not.toBe('start-stack');
+  });
+});

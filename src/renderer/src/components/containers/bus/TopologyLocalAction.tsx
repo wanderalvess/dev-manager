@@ -12,7 +12,7 @@ export interface TopologyLocalActions {
 
 /** Ligar ou parar o serviço do Windows de um cartão (só no ambiente local, e só para o que está instalado). */
 export const TopologyLocalAction: React.FC<{ node: StackTopologyNode; role: LocalRole; actions?: TopologyLocalActions }> = ({ node, role, actions }) => {
-  if (!actions || node.container || !node.exists) return null;
+  if (!actions || node.container || !node.exists || node.external) return null;
   const Icon = node.running ? Square : Play;
   return (
     <button

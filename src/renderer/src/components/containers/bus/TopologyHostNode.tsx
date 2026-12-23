@@ -30,7 +30,7 @@ export const TopologyHostNode: React.FC<TopologyHostNodeProps> = ({
       </div>
       <span className={`w-2 h-2 rounded-full mt-1 ${local.supported ? 'bg-success' : 'bg-muted-foreground'}`} title={local.supported ? 'Serviços do Windows lidos' : 'Sem leitura dos serviços do Windows'} />
     </div>
-    <div className="pt-1 text-[13px] text-muted-foreground">Serviços do Windows · banco pelo tnsnames.ora</div>
+    <div className="pt-1 text-[13px] text-muted-foreground">WTA e WSH como serviços do Windows</div>
   </div>
 ) : (
   <div className="bg-card border border-border rounded-xl p-3.5 flex flex-col justify-between space-y-2 relative group transition">

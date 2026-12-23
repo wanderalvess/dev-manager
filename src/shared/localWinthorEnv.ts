@@ -12,6 +12,21 @@ export interface LocalServiceInfo {
   state: ServiceState;
 }
 
+export interface LocalExternalDb {
+  host: string;
+  port: number;
+  /** De qual configuração veio o endereço */
+  from: 'WTA' | 'WSH';
+  /** O host e a porta aceitam conexão agora */
+  reachable: boolean;
+}
+
+export interface LocalRoutineService {
+  name: string;
+  /** Versões que o WTA baixou, da mais antiga para a mais nova; vazio: não achado */
+  versions: string[];
+}
+
 export interface LocalWinthorStatus {
   /** false fora do Windows (servidor headless, Linux): não há serviços para ler. */
   supported: boolean;
@@ -25,6 +40,11 @@ export interface LocalWinthorStatus {
     /** tnsnames.ora das Configurações e se o arquivo existe */
     tnsnamesPath?: string;
     tnsnamesFound?: boolean;
+    /**
+     * Sem OracleService<SID> neste Windows, o banco que o WTA (ou o WSH) instalado usa: container do Docker/WSL ou outro
+     * servidor. O Hub não liga nem para esse banco; só confere se ele atende.
+     */
+    external?: LocalExternalDb;
   };
   wta: {
     service?: LocalServiceInfo;
@@ -36,6 +56,10 @@ export interface LocalWinthorStatus {
     httpOpen: boolean;
     /** JDK fixado no script de início da instalação */
     javaHome?: string;
+    /** Mensageria (Artemis) que o instalador do WTA cria junto */
+    artemis?: LocalServiceInfo;
+    /** Serviços da rotina 801 que o WSH exige, achados na pasta do WTA (undefined: não deu para conferir) */
+    routineServices?: LocalRoutineService[];
   };
   wsh: {
     service?: LocalServiceInfo;
@@ -53,7 +77,22 @@ export interface LocalWinthorStatus {
 /** Nomes fixos dos instaladores do WTA e do WSH; os do Oracle mudam com o SID e o home, por isso vão por padrão. */
 export const LOCAL_WTA_SERVICE = 'WinThor';
 export const LOCAL_WSH_SERVICE = 'winthor-integracao-core';
-export const LOCAL_SERVICE_PATTERNS = ['OracleService*', '*TNSListener', LOCAL_WTA_SERVICE, LOCAL_WSH_SERVICE];
+export const LOCAL_ARTEMIS_SERVICE = 'artemis-service';
+export const LOCAL_SERVICE_PATTERNS = ['OracleService*', '*TNSListener', LOCAL_WTA_SERVICE, LOCAL_WSH_SERVICE, LOCAL_ARTEMIS_SERVICE];
+
+/**
+ * Serviços da rotina 801 que o WSH exige e a pasta (dentro de `data/downloads` do WTA) onde o Karaf guarda as versões
+ * que baixou para instalar cada um.
+ */
+export const LOCAL_ROUTINE_SERVICES = [
+  { name: 'winthor-integracao-2650', folder: 'br/com/pcsist/winthor/rotina/winthor-integracao-2650-features' },
+  { name: 'winthor-integracao-config', folder: 'br/com/totvs/integracao/winthor-integracao-config-service' }
+];
+
+/** Ordena versões numéricas ("1.9.0" antes de "1.10.0"), sem o que não parece versão. */
+export function sortVersions(names: string[]): string[] {
+  return names.filter((n) => /^\d+(\.\d+)+/.test(n)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+}
 
 /** System.ServiceProcess.ServiceControllerStatus (o Get-Service devolve o número quando convertido com [int]). */
 const STATE_BY_CODE: Record<number, ServiceState> = { 1: 'STOPPED', 2: 'START_PENDING', 3: 'STOP_PENDING', 4: 'RUNNING' };
@@ -88,7 +127,7 @@ const isUp = (s: LocalServiceInfo) => s.state === 'RUNNING' || s.state === 'STAR
 const prefer = (list: LocalServiceInfo[]) => list.find(isUp) ?? list[0];
 
 /** Separa da lista os serviços de cada peça do ambiente. */
-export function pickLocalWinthorServices(services: LocalServiceInfo[]): { oracle: Pick<LocalWinthorStatus['oracle'], 'service' | 'listener' | 'sid'>; wsh: { service?: LocalServiceInfo }; wtaService?: LocalServiceInfo } {
+export function pickLocalWinthorServices(services: LocalServiceInfo[]): { oracle: Pick<LocalWinthorStatus['oracle'], 'service' | 'listener' | 'sid'>; wsh: { service?: LocalServiceInfo }; wtaService?: LocalServiceInfo; artemis?: LocalServiceInfo } {
   const by = (test: (name: string) => boolean) => services.filter((s) => test(s.name));
   const oracleService = prefer(by((n) => /^OracleService.+/i.test(n)));
   return {
@@ -98,6 +137,7 @@ export function pickLocalWinthorServices(services: LocalServiceInfo[]): { oracle
       sid: oracleService?.name.replace(/^OracleService/i, '')
     },
     wtaService: services.find((s) => s.name.toLowerCase() === LOCAL_WTA_SERVICE.toLowerCase()),
+    artemis: services.find((s) => s.name.toLowerCase() === LOCAL_ARTEMIS_SERVICE),
     wsh: { service: services.find((s) => s.name.toLowerCase() === LOCAL_WSH_SERVICE.toLowerCase()) }
   };
 }
