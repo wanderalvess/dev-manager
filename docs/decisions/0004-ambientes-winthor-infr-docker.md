@@ -114,19 +114,27 @@ containers:
 
 Subida do `wta-local` (imagem `linux-winthor:38-debian`) pelo código do Hub, com o `oracle-local` já aberto:
 
-- **O login não sobe por mistura de versões.** O Karaf instala `winthor-autenticacao`, `winthor-core-basic`, `-data` e
-  `-servico` em 1.17.6 e em 1.38.5.10 ao mesmo tempo. O `winthor-autenticacao` 1.17.6 não acha `TokenKeyProvider`
-  (`ClassNotFoundException`), o contexto dele falha e 10 bundles estouram o tempo esperando. Reiniciar repete a falha.
-- **De onde vêm as duas versões:** a base da imagem (WTA 1.9.3, `utils/pcsist.tar.gz`) traz `winthor-core-features` 1.17.6 no
-  `featuresRepositories` e `winthor-core-data`/`-servico` no `featuresBoot`. A lista da 38 (`/opt/winthor-version.features`)
-  está certa, com o core em 1.38.5.10, mas é instalada por cima e nada retira o antigo. O bundle 1.17.6 importa os pacotes
-  de autenticação em `[1.17,2)`, o Karaf o liga aos do 1.38.5.10, e estes usam `TokenKeyProvider`, que só o novo tem. A
-  correção é no `install_features.sh` do INFR-Docker. **Não testado:** retirar o antigo e ver o login subir; e se a imagem
-  39 tem a mesma mistura.
+- **O login não sobe por um impasse (deadlock) na subida, não pela mistura de versões.** Testado em 2026-12-23 numa cópia do
+  volume (removida depois), com o login dando 404 antes de qualquer mudança:
+  - Sem os cinco bundles do core 1.17.6, o `ClassNotFoundException` some e o login segue 404.
+  - O dump de threads (`jstack -l`) mostra a `TelemetriaService` do `ferramenta-servidor` e a `paxweb-extender-1` presas uma
+    na outra; a `EclipseGeminiBlueprintExtenderThread-1` espera por elas e o `winthor-core-data` nunca publica `WinthorParam`.
+    É o mesmo travamento do WTA local no Windows ([0006](0006-ambiente-winthor-local-no-windows.md)).
+  - Sem o `ferramenta-servidor` 1.11.7.2 (retirado com o Karaf no ar), o login respondeu 401, o esperado para senha errada.
+    Mas na subida limpa seguinte o impasse voltou, agora só com o 1.35.0.3, e o login ficou em 404. **Retirar os módulos
+    antigos não corrige**; o 401 dependeu do momento da subida.
+  - É uma corrida: este mesmo WTA respondeu login até 2026-11-03 com as duas versões. O contorno é reiniciar, às vezes mais
+    de uma vez; a correção é no `ferramenta-servidor` ou no Gemini Blueprint, fora do Hub.
+- **As duas versões existem e dão um erro à parte.** A base da imagem (WTA 1.9.3, `utils/pcsist.tar.gz`) traz o core 1.17.6, e
+  a lista da 38 instala o 1.38.5.10 por cima sem retirar o antigo, que fica sem feature dona (só sai com
+  `bundle:uninstall`). O `winthor-autenticacao` 1.17.6 importa os pacotes em `[1.17,2)`, o Karaf o liga aos do 1.38.5.10 e
+  falta `TokenKeyProvider`. A limpeza seria no `install_features.sh` do INFR-Docker. A imagem 39 não foi conferida.
+- **`docker restart` pode parar e não ligar:** com o disco cheio de trabalho ele respondeu "tried to kill container, but did not
+  receive an exit event" e o container ficou desligado. Conferir o estado depois.
 - **Ler a imagem:** não usar `docker run` nela; `/opt/pcsist` é `VOLUME` e cada container copia tudo. Montar
   `wta-<nome>-data` só para leitura ou usar `docker cp`.
-- **O Hub reconhece esse caso** (`infrClassFailure.ts`, seção `@@cls`): exige a classe ausente **e** o contexto do mesmo bundle
-  falhando, só na subida atual, e tira o botão de reiniciar.
+- **O Hub mostra a classe ausente como observação** (`infrClassFailure.ts`, seção `@@cls`): exige a classe ausente **e** o
+  contexto do mesmo bundle falhando, só na subida atual. Não troca o título nem tira o botão de reiniciar.
 - **Tempos com o disco cheio de trabalho:** `docker start` levou quase 2 min e uma verificação, 63 s. Os limites passaram a 5 min
   (ligar/reiniciar) e 2 min (verificação). Estourar o limite de ligar não é tratado como falha confirmada.
 - **Queda sem causa conhecida** mostra também o erro do Oracle daquela subida, quando houve bundle travado. Um `docker stop`

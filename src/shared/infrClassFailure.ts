@@ -1,6 +1,7 @@
 /**
- * Bundle do WTA que falhou na subida por não achar uma classe de outro módulo: as versões instaladas não combinam. Os
- * outros bundles estouram o tempo esperando o serviço dele, então esta é a causa, e reiniciar o WTA repete a falha.
+ * Bundle do WTA que falhou na subida por não achar uma classe de outro módulo: as versões instaladas não combinam. É um
+ * achado a mais, não a causa do login fora do ar: sem os módulos antigos o login também travou, e o mesmo WTA já subiu com
+ * os dois (decisão 0004). Por isso não troca o título nem tira o botão de reiniciar.
  */
 import type { InfrContainerCheck } from './infrEnvCheck';
 
@@ -10,9 +11,7 @@ export const CLASS_FAILURE_GREP = 'ClassNotFoundException: .* not found by |Unab
 export interface InfrClassFailure {
   bundle: string;
   missingClass: string;
-  title: string;
   detail: string;
-  next: string;
 }
 
 /**
@@ -29,9 +28,7 @@ export function classFailure(c: InfrContainerCheck): InfrClassFailure | undefine
       return {
         bundle: m[2],
         missingClass: m[1],
-        title: 'Módulos do WTA com versões que não combinam',
-        detail: `O bundle ${m[2]} não subiu porque não achou a classe ${m[1]}, que vem de outro módulo.`,
-        next: `Reiniciar o WTA não resolve. O mais comum é a versão antiga do módulo, que vem na base da imagem, ter ficado instalada junto com a nova: confira no console do Karaf com "bundle:list | grep ${m[2]}". Se aparecerem duas versões, a imagem precisa ser refeita sem a antiga.`
+        detail: `O bundle ${m[2]} não achou a classe ${m[1]}, que vem de outro módulo. Costuma ser a versão antiga dele, da base da imagem, instalada junto com a nova ("bundle:list | grep ${m[2]}" no console do Karaf mostra as duas). Sozinho, isso não explica o login fora do ar.`
       };
   }
   return undefined;

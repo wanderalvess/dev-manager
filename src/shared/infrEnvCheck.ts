@@ -303,17 +303,17 @@ export function summarizeEnvCheck(containers: InfrContainerCheck[], wtaHttp?: In
   const stuck = wtaC?.exists && wtaC.state === 'running' ? stuckBundles(wtaC) : [];
   if (stuck.length > 0) {
     const bundles = `${stuck.length > 1 ? `${stuck.length} bundles estouraram` : '1 bundle estourou'} o tempo de inicialização esperando outros serviços: ${stuck.slice(0, 4).join(', ')}${stuck.length > 4 ? ` e mais ${stuck.length - 4}` : ''}.`;
-    const cls = wtaC && classFailure(wtaC);
-    if (cls) return { status: 'fail', title: cls.title, detail: `${cls.detail} ${cls.next} Como consequência, ${bundles}` };
     // Com erro do Oracle na subida a causa é o banco, não os bundles
     const db = wtaC && oracleBootFailure(wtaC);
     if (db) return { status: 'fail', title: db.title, detail: `Na subida do WTA o banco respondeu "${db.line}". ${db.next} Como consequência, ${bundles}` };
+    const cls = wtaC && classFailure(wtaC);
     return {
       status: 'fail',
       title: 'O WTA não termina de subir',
       detail:
         `${bundles} ` +
-        'O Karaf fica travado e o login do WinThor não sobe, mesmo com o WTA respondendo na raiz. Veja o log do WTA abaixo; reiniciar o WTA (docker restart) às vezes destrava, e se repetir falta uma feature ou serviço de que esses bundles dependem.'
+        'O Karaf fica travado e o login do WinThor não sobe, mesmo com o WTA respondendo na raiz. Veja o log do WTA abaixo; reiniciar o WTA (docker restart) às vezes destrava, porque dois módulos podem se travar um ao outro na subida; pode ser preciso mais de uma vez. Se repetir sempre com os mesmos bundles, falta uma feature ou serviço de que eles dependem.' +
+        (cls ? ` ${cls.detail}` : '')
     };
   }
   const wtaOk = !!wtaHttp?.status && wtaHttp.status < 500;

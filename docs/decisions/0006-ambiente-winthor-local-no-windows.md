@@ -271,7 +271,8 @@ Máquina de desenvolvimento com WSH instalado e rodando, **sem WTA** e sem banco
   WSH/ASD parados). Trocar loja e empresa para `LOCAL` e trocar a porta HTTP também não mudaram o resultado (testado).
   Mitigação implementada no Hub (ainda não exercitada numa instalação real): depois do instalador, ele confere
   `/winthor/autenticacao/v1/login` a cada 15 s por até 6 min e, se seguir 404, reinicia o serviço `WinThor` (até 2 vezes);
-  o resultado traz `apiReady`.
+  o resultado traz `apiReady`. **O mesmo impasse foi visto no Docker** em 2026-12-23, também com o `ferramenta-servidor`
+  1.35.0.3 (ver [0004](0004-ambientes-winthor-infr-docker.md)).
 - **Causa do 404 neste teste: `$serverhost` no banco (confirmada).** O instalador grava o texto literal `$serverhost` em
   `PCPARAMFILIAL` (filial 99): `IPMOBILE` e `URL_MENSAGEIRO` (`tcp://$serverhost:61616`). O `ServerInfoChecker` do
   `ferramenta-servidor` compara `IPMOBILE` (rotina 132) com os IPs da máquina e, se não bate, loga "ERRO DE CONFIGURACAO DO

@@ -14,25 +14,26 @@ const c = (role: InfrContainerCheck['role'], extra: Partial<InfrContainerCheck> 
 
 describe('bundle do WTA sem a classe de outro módulo', () => {
   it('reconhece a classe e o bundle, só com o contexto dele falhando e na subida atual', () => {
-    expect(classFailure(c('wta', { classErrors: [MISSING, FAILED] }))).toMatchObject({ bundle: 'winthor-autenticacao', missingClass: 'br.com.x.jwt.TokenKeyProvider', next: expect.stringContaining('bundle:list | grep winthor-autenticacao') });
+    expect(classFailure(c('wta', { classErrors: [MISSING, FAILED] }))).toMatchObject({ bundle: 'winthor-autenticacao', missingClass: 'br.com.x.jwt.TokenKeyProvider', detail: expect.stringContaining('bundle:list | grep winthor-autenticacao') });
     expect(classFailure(c('wta', { classErrors: [MISSING] }))).toBeUndefined();
     expect(classFailure(c('wta', { classErrors: [MISSING, FAILED.replace('[winthor-autenticacao]', '[outro]')] }))).toBeUndefined();
     expect(classFailure(c('wta', { startedAt: '2026-12-23T01:50:00Z', classErrors: [MISSING, FAILED] }))).toBeUndefined();
     expect(classFailure(c('wta'))).toBeUndefined();
   });
 
-  it('vira a causa no resumo e tira o botão de reiniciar', () => {
+  it('entra como observação: o título e o botão de reiniciar continuam', () => {
     const cs = [c('oracle'), c('wta', { stuck: [TIMEOUT], classErrors: [MISSING, FAILED] })];
     const http = { url: 'http://localhost:8038/', status: 200 };
     const s = summarizeEnvCheck(cs, http);
-    expect(s.title).toBe('Módulos do WTA com versões que não combinam');
+    expect(s.title).toBe('O WTA não termina de subir');
     expect(s.detail).toContain('winthor-varejo-service');
+    expect(s.detail).toContain('TokenKeyProvider');
     const items = postChecks(cs, http, { url: 'http://localhost:8038/login', status: 404 }, NOW);
     for (const id of ['karaf', 'login']) {
       const item = items.find((i) => i.id === id);
-      expect(item).toMatchObject({ status: 'fail', detail: expect.stringContaining('TokenKeyProvider') });
-      expect(item?.fix).toBeUndefined();
+      expect(item).toMatchObject({ status: 'fail', fix: { role: 'wta', action: 'restart' } });
     }
+    expect(items.find((i) => i.id === 'karaf')?.detail).toContain('TokenKeyProvider');
   });
 
   it('lê a seção @@cls sem misturar com as vizinhas', () => {
