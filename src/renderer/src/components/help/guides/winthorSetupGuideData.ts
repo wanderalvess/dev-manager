@@ -69,7 +69,7 @@ export const SETUP_SECTIONS: SetupSection[] = [
           'Informe a conta de serviço no formato DOMINIO\\conta (administrador é o recomendado). No Linux esse passo não aparece.',
           'Defina as portas HTTP (libere no firewall), SSH, RMI e Mensageiro. Se houver proxy, marque "Utilizar Proxy".',
           'Conclua o instalador. Ele cria artemis, winthor-jdk e winthor em C:\\pcsist\\produtos (Linux: /opt/pcsist/produtos). Não mude essa estrutura.',
-          'No navegador, abra http://<host>:<porta>/instalador, confira as rotinas, atualize as dependências de banco que forem listadas e clique em Instalar. Depois entre em http://<host>:<porta>/ com usuário e senha do WinThor.'
+          'No navegador, abra http://<host>:<porta>/instalador, confira as rotinas, atualize as dependências de banco que forem listadas e clique em Instalar. No ambiente local, o Assistente do ambiente mostra o botão "Abrir a configuração" enquanto o login não responde. Depois entre em http://<host>:<porta>/ com usuário e senha do WinThor.'
         ]
       },
       { kind: 'code', text: 'chmod +x winthor-setup-<versão>.run\nsudo ./winthor-setup-<versão>.run' },
@@ -163,7 +163,7 @@ export const SETUP_SECTIONS: SetupSection[] = [
         kind: 'ol',
         items: [
           'Certificado no Java: abra o Portecle (portecle.jar), "Open keystore file" no cacerts do Java (senha padrão changeit) e importe o certificado sp01-ZEUS-CA.',
-          'WTA, rotina 801 (Atualização de Serviços Web), botão Instalações: instale winthor-integracao-2650 na última versão de produção. Ele pede winthor-integracao-config; isso cria as tabelas do WSH no banco.',
+          'WTA, rotina 801 (Atualização de Serviços Web), botão Instalações: instale winthor-integracao-2650 na última versão de produção. Ele pede winthor-integracao-config; isso cria as tabelas do WSH no banco. No ambiente local, o Assistente do ambiente mostra "Instalar pela 801" quando falta algum; precisa do usuário e da senha do WTA em Configurações.',
           'Para a rotina 2660, instale também winthor-integracao-2660 na 801 e, na rotina 530 do WinThor, habilite "Permite controlar opção Atualização de dados para Integração".',
           'Baixe o instalador do WSH (servicos.pcinformatica.com.br/autoservico/instaladores/WSH/ ou com o dev/QA do WSH). No passo 3 escolha: instalação completa, alterar arquivo de configuração ou atualizar a versão (troca só o .jar).',
           'Cadastre a rotina 2650: rotina 529, módulo 26, sub-módulo 3, nova linha com sequência 0, código 2650, nome "Winthor Smart Hub", Exibir menu S e Rotina Web S. Depois pesquise 2650 no WTA.'

@@ -7,14 +7,15 @@
 import type { LocalServiceInfo, LocalWinthorStatus } from './localWinthorEnv';
 
 export type LocalCheckState = 'ok' | 'warn' | 'fail' | 'info';
-export type LocalCheckAction = 'open-downloads';
+export type LocalCheckAction = 'open-downloads' | 'open-wta-setup' | 'open-801';
 
 export interface LocalCheckItem {
   id: string;
   state: LocalCheckState;
   title: string;
   detail: string;
-  action?: { id: LocalCheckAction; label: string };
+  /** `value`: no open-801, o serviço que a janela já abre procurando */
+  action?: { id: LocalCheckAction; label: string; value?: string };
   /** Seção do guia "Montagem do ambiente WinThor" que explica este item */
   manual?: string;
 }
@@ -91,9 +92,7 @@ export function buildLocalChecklist(status: LocalWinthorStatus): LocalCheckGroup
           : { id: 'wta-artemis', state: 'warn', title: `Mensageria: serviço ${wta.artemis.name} parado`, detail: 'O instalador do WTA cria este serviço (ActiveMQ Artemis) para as filas de mensagens. Ligue-o no services.msc; o Hub não o liga.' }
       );
     }
-    if (up(wta.service) && wta.httpOpen) {
-      wtaItems.push({ id: 'wta-login', state: 'info', title: 'O portal responde; confira se o login entra', detail: 'A página pode abrir antes de o login funcionar. Se o login der erro 404 por mais de 10 minutos, siga o guia.', manual: 'wta-login' });
-    }
+    wtaItems.push(loginItem(wta));
     if (!up(wta.service) && wta.httpOpen) {
       wtaItems.push({ id: 'wta-outside', state: 'warn', title: `A porta ${wta.httpPort} responde com o serviço parado`, detail: 'O WTA está de pé pelo karaf.bat, ou um container usa a mesma porta. Enquanto isso o serviço WinThor não pode ser ligado: disputaria as portas.' });
     }
@@ -120,7 +119,7 @@ export function buildLocalChecklist(status: LocalWinthorStatus): LocalCheckGroup
       wshItems.push({ id: 'wsh-no-wta', state: 'warn', title: 'O WSH está ligado sem o WTA', detail: 'O WSH depende do WTA no ar. Ligue o WTA (ou pare o WSH até lá).' });
     }
   }
-  wshItems.push(routineServicesItem(status));
+  wshItems.push(...routineServicesItems(status));
 
   return [
     { id: 'oracle', title: '1 · Banco Oracle e WinThor', owner: 'infra', manual: 'oracle', items: oracleItems },
@@ -138,14 +137,53 @@ const AFTER_ITEMS: LocalCheckItem[] = [
   { id: 'after-sale', state: 'info', title: 'Primeira venda', detail: 'É a prova de que tudo conversa: do PDV até o WinThor.', manual: 'venda' }
 ];
 
-/** Serviços da rotina 801 que o WSH exige, pelas versões que o WTA baixou. */
-function routineServicesItem({ wta }: LocalWinthorStatus): LocalCheckItem {
+/**
+ * Configuração inicial do WTA (`/instalador`, no navegador): é ela que instala as rotinas e o login. Com a porta aberta
+ * e sem login, não dá para saber de fora se falta essa etapa, se o WTA ainda carrega ou se travou: o texto diz as três.
+ */
+function loginItem({ httpOpen, loginReady }: LocalWinthorStatus['wta']): LocalCheckItem {
+  const base = { id: 'wta-setup', manual: 'wta' };
+  const action = { id: 'open-wta-setup' as const, label: 'Abrir a configuração' };
+  if (!httpOpen) return { ...base, state: 'info', title: 'Configuração inicial do WTA: confiro com ele ligado', detail: 'Na primeira vez, o WTA pede uma configuração no navegador (/instalador), que instala as rotinas e o login.' };
+  if (loginReady === undefined) return { ...base, state: 'info', title: 'Conferindo o login do WTA…', detail: '' };
+  if (loginReady) return { ...base, state: 'ok', title: 'O login do WTA responde', detail: 'Entre no portal com o usuário e a senha do WinThor.' };
+  return {
+    ...base,
+    state: 'warn',
+    title: 'O WTA abriu, mas o login ainda não responde',
+    detail: 'Primeira vez? Conclua a configuração inicial: confira as rotinas, atualize as dependências de banco listadas e clique em Instalar. Já concluiu? O WTA costuma levar de 5 a 10 minutos para carregar; passando disso, ele pode ter travado: reinicie-o.',
+    action,
+    manual: 'wta-login'
+  };
+}
+
+/** Serviços da rotina 801 que a integração usa, pelas versões que o WTA baixou: os exigidos e os opcionais. */
+function routineServicesItems({ wta }: LocalWinthorStatus): LocalCheckItem[] {
   const base = { id: 'wsh-services-801', manual: 'wsh' };
   const list = wta.routineServices;
-  if (!list) return { ...base, state: 'info', title: 'Serviços da rotina 801: não deu para conferir', detail: 'O WSH precisa do winthor-integracao-2650 e do winthor-integracao-config, instalados pela rotina 801 do WTA. O Hub confere depois que o WTA estiver instalado e tiver subido uma vez.' };
-  const missing = list.filter((s) => !s.versions.length).map((s) => s.name);
-  if (missing.length) return { ...base, state: 'warn', title: `Rotina 801: não achei ${missing.join(' nem ')}`, detail: 'O WSH depende deles. No WTA, abra a rotina 801, botão Instalações, e instale a última versão de produção do winthor-integracao-2650, que traz o winthor-integracao-config.' };
-  return { ...base, state: 'ok', title: 'Serviços da rotina 801 encontrados no WTA', detail: list.map((s) => `${s.name} ${s.versions[s.versions.length - 1]}`).join(' · ') };
+  if (!list) return [{ ...base, state: 'info', title: 'Serviços da rotina 801: não deu para conferir', detail: 'O WSH precisa do winthor-integracao-2650 e do winthor-integracao-config, instalados pela rotina 801 do WTA. O Hub confere depois que o WTA estiver instalado e tiver subido uma vez.' }];
+  // A 801 é uma tela do WTA: sem o login de pé, não há catálogo para ler
+  const ready = wta.httpOpen && wta.loginReady === true;
+  const install = (value: string) => (ready ? { id: 'open-801' as const, label: 'Instalar pela 801', value } : undefined);
+  const wait = ready ? '' : ' O botão para instalar aparece aqui quando o login do WTA responder.';
+  const found = (services: typeof list) => services.map((s) => `${s.name} ${s.versions[s.versions.length - 1]}`).join(' · ');
+
+  const required = list.filter((s) => !s.optional);
+  const missing = required.filter((s) => !s.versions.length).map((s) => s.name);
+  const items: LocalCheckItem[] = [
+    missing.length
+      ? { ...base, state: 'warn', title: `Rotina 801: não achei ${missing.join(' nem ')}`, detail: `O WSH depende deles. Instale a última versão de produção do winthor-integracao-2650, que traz o winthor-integracao-config.${wait}`, action: install(missing[0]) }
+      : { ...base, state: 'ok', title: 'Serviços da rotina 801 encontrados no WTA', detail: found(required) }
+  ];
+  for (const s of list.filter((o) => o.optional)) {
+    const id = `${base.id}-${s.name}`;
+    items.push(
+      s.versions.length
+        ? { ...base, id, state: 'ok', title: 'Serviço da rotina 2660 encontrado', detail: found([s]) }
+        : { ...base, id, state: 'info', title: 'Rotina 2660 (opcional): serviço não instalado', detail: `Só para quem usa a 2660. Instale o ${s.name}.${wait}`, action: install(s.name) }
+    );
+  }
+  return items;
 }
 
 /** Resumo para o topo do assistente. */

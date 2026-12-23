@@ -105,6 +105,16 @@ export function computeLocalWinthorGuide(status: LocalWinthorStatus | null, erro
       primary: { id: 'create', label: 'Abrir o assistente' }
     };
   }
+  if (t.isStackComplete && status?.wta.loginReady === false) {
+    return {
+      ...base,
+      status: 'partial',
+      tone: 'warning',
+      title: 'O WTA abriu, mas o login ainda não responde',
+      detail: 'Se é a primeira vez, falta a configuração inicial do WTA, no navegador. Se já foi feita, espere: ele costuma levar de 5 a 10 minutos, e o assistente diz o que fazer se passar disso.',
+      primary: { id: 'create', label: 'Abrir o assistente' }
+    };
+  }
   if (t.isStackComplete) {
     return {
       ...base,

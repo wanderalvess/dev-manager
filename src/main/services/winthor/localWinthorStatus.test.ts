@@ -72,7 +72,8 @@ describe('readRoutineServices', () => {
       for (const v of ['1.38.10.1', '1.38.7.23', 'resolver-status.properties']) fs.mkdirSync(path.join(base, v), { recursive: true });
       expect(readRoutineServices(root)).toEqual([
         { name: 'winthor-integracao-2650', versions: ['1.38.7.23', '1.38.10.1'] },
-        { name: 'winthor-integracao-config', versions: [] }
+        { name: 'winthor-integracao-config', versions: [] },
+        { name: 'winthor-integracao-2660', optional: true, versions: [] }
       ]);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });

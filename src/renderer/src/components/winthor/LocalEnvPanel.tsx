@@ -28,7 +28,7 @@ export const LocalEnvPanel: React.FC<LocalEnvPanelProps> = ({ local, actions, to
   const running = actions.progress.running;
   const installed = topology.wta.exists || topology.wsh.exists || (topology.oracle.exists && !topology.oracle.external);
   // Quando o próximo passo já é subir, o botão está no aviso logo abaixo
-  const showStart = installed && guide.primary?.id !== 'start-stack' && guide.status !== 'running';
+  const showStart = installed && guide.primary?.id !== 'start-stack' && !topology.isStackComplete;
   return (
     <WinthorEnvPanel
       title="Ambiente local (Windows)"

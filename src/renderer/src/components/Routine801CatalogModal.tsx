@@ -22,17 +22,19 @@ import { Modal } from './ui/Modal';
 interface Routine801CatalogModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Abre para um WTA certo, sem usar o servidor nem o Karaf das Configurações, que podem ser de outro ambiente */
+  target?: { serverUrl: string; search: string };
 }
 
-export const Routine801CatalogModal: React.FC<Routine801CatalogModalProps> = ({ isOpen, onClose }) => {
+export const Routine801CatalogModal: React.FC<Routine801CatalogModalProps> = ({ isOpen, onClose, target }) => {
   // Abas principais: 'updates' (Atualizações) | 'installs' (Instalações)
-  const [activeTab, setActiveTab] = useState<Routine801Tab>('updates');
+  const [activeTab, setActiveTab] = useState<Routine801Tab>(target ? 'installs' : 'updates');
 
-  const catalog = useRoutine801Catalog(isOpen);
+  const catalog = useRoutine801Catalog(isOpen, target?.serverUrl);
   const consoleState = useRoutine801Console();
 
   const currentCatalog = activeTab === 'updates' ? catalog.updatesCatalog : catalog.installsCatalog;
-  const filters = useRoutine801Filters(currentCatalog.funcionalidades);
+  const filters = useRoutine801Filters(currentCatalog.funcionalidades, target?.search);
   const selection = useRoutine801Selection(filters.filteredList);
   const inspector = useRoutine801Inspector(currentCatalog.repositorios);
   const execution = useRoutine801Execution({
@@ -41,7 +43,8 @@ export const Routine801CatalogModal: React.FC<Routine801CatalogModalProps> = ({ 
     fetchCatalogs: catalog.fetchCatalogs,
     setErrorBanner: catalog.setErrorBanner,
     setIsConsoleExpanded: consoleState.setIsConsoleExpanded,
-    clearSelection: selection.clearSelection
+    clearSelection: selection.clearSelection,
+    apiOnly: Boolean(target)
   });
 
   useRoutine801Shortcuts({
@@ -83,6 +86,7 @@ export const Routine801CatalogModal: React.FC<Routine801CatalogModalProps> = ({ 
         isLoading={catalog.isLoading}
         isExecuting={execution.isExecuting}
         executeVia={execution.executeVia}
+        fixedServer={Boolean(target)}
         onToggleConfig={() => catalog.setIsConfigOpen(!catalog.isConfigOpen)}
         onChangeExecuteVia={execution.setExecuteVia}
         onOpenDirectInstall={() => execution.setIsDirectInstallOpen(true)}
@@ -172,6 +176,7 @@ export const Routine801CatalogModal: React.FC<Routine801CatalogModalProps> = ({ 
             onChangeCustomVersion={inspector.setInspectedCustomVersion}
             onCopy={inspector.handleCopyText}
             onClose={() => inspector.setInspectedFeature(null)}
+            canRegister={execution.executeVia !== 'api'}
             onExecute={execution.handleExecute}
           />
         )}
@@ -185,8 +190,10 @@ export const Routine801CatalogModal: React.FC<Routine801CatalogModalProps> = ({ 
           batchVersionOverride={selection.batchVersionOverride}
           onChangeVersionOverride={selection.setBatchVersionOverride}
           onClearSelection={selection.clearSelection}
-          onRegisterRepos={() =>
-            execution.handleExecute(Object.values(selection.selectedFeatures), 'repo_add_only', batchOverride)
+          onRegisterRepos={
+            execution.executeVia === 'api'
+              ? undefined
+              : () => execution.handleExecute(Object.values(selection.selectedFeatures), 'repo_add_only', batchOverride)
           }
           onInstall={() =>
             execution.handleExecute(Object.values(selection.selectedFeatures), 'install', batchOverride)

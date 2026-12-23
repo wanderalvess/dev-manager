@@ -9,7 +9,8 @@ interface Routine801BatchBarProps {
   batchVersionOverride: string;
   onChangeVersionOverride: (value: string) => void;
   onClearSelection: () => void;
-  onRegisterRepos: () => void;
+  /** Ausente no modo API, que só sabe instalar */
+  onRegisterRepos?: () => void;
   onInstall: () => void;
 }
 
@@ -50,15 +51,17 @@ export const Routine801BatchBar: React.FC<Routine801BatchBarProps> = ({
     </div>
 
     <div className="flex items-center gap-2 flex-wrap">
-      <button
-        onClick={onRegisterRepos}
-        disabled={isExecuting}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-border bg-card hover:bg-muted text-foreground transition-colors disabled:opacity-50"
-        title="Apenas adiciona os repositórios Maven no Karaf (feature:repo-add) sem instalar"
-      >
-        <Server className="w-3.5 h-3.5 text-primary" />
-        <span>Registrar Repositórios ({selectedCount})</span>
-      </button>
+      {onRegisterRepos && (
+        <button
+          onClick={onRegisterRepos}
+          disabled={isExecuting}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-border bg-card hover:bg-muted text-foreground transition-colors disabled:opacity-50"
+          title="Apenas adiciona os repositórios Maven no Karaf (feature:repo-add) sem instalar"
+        >
+          <Server className="w-3.5 h-3.5 text-primary" />
+          <span>Registrar Repositórios ({selectedCount})</span>
+        </button>
+      )}
 
       <button
         onClick={onInstall}

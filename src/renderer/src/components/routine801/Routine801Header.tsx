@@ -8,6 +8,8 @@ interface Routine801HeaderProps {
   isLoading: boolean;
   isExecuting: boolean;
   executeVia: 'karaf_cli' | 'api';
+  /** Janela aberta para um WTA certo: não troca o servidor nem o modo de instalação */
+  fixedServer?: boolean;
   onToggleConfig: () => void;
   onChangeExecuteVia: (via: 'karaf_cli' | 'api') => void;
   onOpenDirectInstall: () => void;
@@ -22,6 +24,7 @@ export const Routine801Header: React.FC<Routine801HeaderProps> = ({
   isLoading,
   isExecuting,
   executeVia,
+  fixedServer = false,
   onToggleConfig,
   onChangeExecuteVia,
   onOpenDirectInstall,
@@ -44,8 +47,9 @@ export const Routine801Header: React.FC<Routine801HeaderProps> = ({
           {connectionHealth && (
             <button
               onClick={onToggleConfig}
+              disabled={fixedServer}
               className="flex items-center gap-1.5 px-2 py-0.5 text-2xs font-mono rounded border transition-colors hover:border-border"
-              title="Clique para gerenciar a URL de conexão"
+              title={fixedServer ? 'WTA em que os serviços serão instalados' : 'Clique para gerenciar a URL de conexão'}
             >
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
@@ -57,39 +61,41 @@ export const Routine801Header: React.FC<Routine801HeaderProps> = ({
           )}
         </div>
         <p className="text-xs text-muted-foreground">
-          Instale e atualize pacotes OSGi oficiais com telemetria direta no Apache Karaf local
+          {fixedServer ? 'Instala no WTA deste Windows, pela API dele. Usa o usuário e a senha do WTA das Configurações.' : 'Instale e atualize pacotes OSGi oficiais com telemetria direta no Apache Karaf local'}
         </p>
       </div>
     </div>
 
     <div className="flex items-center gap-2">
       {/* Seletor de Modo de Instalação */}
-      <div className="flex items-center bg-muted/70 p-0.5 rounded-md border border-border text-xs" title="Escolha o mecanismo de execução da instalação">
-        <button
-          type="button"
-          onClick={() => onChangeExecuteVia('karaf_cli')}
-          className={`px-2 py-1 rounded text-xs font-medium transition-all cursor-pointer ${
-            executeVia === 'karaf_cli'
-              ? 'bg-card text-foreground shadow-2xs font-semibold'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-          title="Executa via Apache Karaf CLI (client.bat) com comandos OSGi em tempo real"
-        >
-          Console Karaf
-        </button>
-        <button
-          type="button"
-          onClick={() => onChangeExecuteVia('api')}
-          className={`px-2 py-1 rounded text-xs font-medium transition-all cursor-pointer ${
-            executeVia === 'api'
-              ? 'bg-card text-foreground shadow-2xs font-semibold'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-          title="Executa via API REST do WTA (/winthor/ferramenta/servidor/v1/sistema/instala-com-dependencias)"
-        >
-          API WTA
-        </button>
-      </div>
+      {!fixedServer && (
+        <div className="flex items-center bg-muted/70 p-0.5 rounded-md border border-border text-xs" title="Escolha o mecanismo de execução da instalação">
+          <button
+            type="button"
+            onClick={() => onChangeExecuteVia('karaf_cli')}
+            className={`px-2 py-1 rounded text-xs font-medium transition-all cursor-pointer ${
+              executeVia === 'karaf_cli'
+                ? 'bg-card text-foreground shadow-2xs font-semibold'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+            title="Executa via Apache Karaf CLI (client.bat) com comandos OSGi em tempo real"
+          >
+            Console Karaf
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeExecuteVia('api')}
+            className={`px-2 py-1 rounded text-xs font-medium transition-all cursor-pointer ${
+              executeVia === 'api'
+                ? 'bg-card text-foreground shadow-2xs font-semibold'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+            title="Executa via API REST do WTA (/winthor/ferramenta/servidor/v1/sistema/instala-com-dependencias)"
+          >
+            API WTA
+          </button>
+        </div>
+      )}
 
       <button
         onClick={onOpenDirectInstall}
@@ -100,18 +106,20 @@ export const Routine801Header: React.FC<Routine801HeaderProps> = ({
         <span>Instalação Direta</span>
       </button>
 
-      <button
-        onClick={onToggleConfig}
-        className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors ${
-          isConfigOpen
-            ? 'bg-primary/15 border-primary/40 text-primary'
-            : 'bg-card border-border hover:bg-muted text-foreground'
-        }`}
-        title="Configurar URL do servidor WTA"
-      >
-        <Server className="w-3.5 h-3.5 text-muted-foreground" />
-        <span>Conexão</span>
-      </button>
+      {!fixedServer && (
+        <button
+          onClick={onToggleConfig}
+          className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md border transition-colors ${
+            isConfigOpen
+              ? 'bg-primary/15 border-primary/40 text-primary'
+              : 'bg-card border-border hover:bg-muted text-foreground'
+          }`}
+          title="Configurar URL do servidor WTA"
+        >
+          <Server className="w-3.5 h-3.5 text-muted-foreground" />
+          <span>Conexão</span>
+        </button>
+      )}
 
       <button
         onClick={onRefresh}

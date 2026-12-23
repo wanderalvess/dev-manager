@@ -376,6 +376,11 @@ telas próprias pedindo dados, o modo silencioso usa os valores padrão.
   banco não se recupera sozinho.
 - **Serviços da rotina 801:** conferidos pelas versões em `data/downloads` da pasta do WTA. É o que o Karaf baixou para
   instalar, não a prova de que o bundle está ativo; sem a pasta, a tela diz que não deu para conferir.
-- **O que falta para a instalação completa:** Oracle e WinThor desktop (chamado), primeira configuração do WTA
-  (`/instalador`), instalar os serviços da 801, cadastro e layouts da 2650, certificado no `cacerts` e PDV Omni (BUS). O
-  `artemis-service` é só conferido e o `WinthorASD` continua fora.
+- **Configuração inicial do WTA (`/instalador`).** A leitura do ambiente confere em segundo plano se a API de login
+  responde (`wtaLoginProbe.ts`, o mesmo teste do fim da instalação) e para de perguntar quando ela responde. Porta aberta
+  sem login não diz a causa: falta a configuração, o WTA ainda carrega ou travou. A tela diz as três e abre o `/instalador`.
+- **Serviços da 801 pelo assistente.** O botão abre a janela da Rotina 801 presa ao WTA local e instala pela API dele. O
+  console Karaf fica de fora ali: é o das Configurações, que pode ser o do Docker. A API só instala; pedir "registrar
+  repositório" por ela agora é recusado (antes instalava). A instalação por esse botão ainda não rodou num WTA de verdade.
+- **O que falta para a instalação completa:** Oracle e WinThor desktop (chamado), cadastro e layouts da 2650,
+  certificado no `cacerts` e PDV Omni (BUS). O `artemis-service` é só conferido e o `WinthorASD` continua fora.

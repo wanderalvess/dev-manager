@@ -20,8 +20,10 @@ import {
 } from '../../../shared/localWinthorEnv';
 import { parseWtaCoreData, type WtaDbSuggestion } from '../../../shared/localWshInstall';
 import { getKarafInstallStatus, readKarafInstallInfo } from '../karaf/karafInstallInfo';
+import { createLoginWatch } from './wtaLoginProbe';
 
 const execFileAsync = promisify(execFile);
+const watchLogin = createLoginWatch();
 
 /** Pasta padrão do instalador do WinThor Anywhere: só a primeira tentativa quando a pasta do Karaf não está configurada. */
 const DEFAULT_WTA_ROOT = 'C:\\pcsist\\produtos\\winthor';
@@ -96,11 +98,11 @@ async function readExternalDb(wtaRoot: string | undefined, wshDbUrl: string | un
 export function readRoutineServices(wtaRoot: string): LocalRoutineService[] | undefined {
   const downloads = path.join(wtaRoot, 'data', 'downloads');
   if (!fs.existsSync(downloads)) return undefined;
-  return LOCAL_ROUTINE_SERVICES.map(({ name, folder }) => {
+  return LOCAL_ROUTINE_SERVICES.map(({ name, folder, optional }) => {
     try {
-      return { name, versions: sortVersions(fs.readdirSync(path.join(downloads, folder))) };
+      return { name, optional, versions: sortVersions(fs.readdirSync(path.join(downloads, folder))) };
     } catch {
-      return { name, versions: [] };
+      return { name, optional, versions: [] };
     }
   });
 }
@@ -159,6 +161,7 @@ export async function getLocalWinthorStatus(settings: Pick<AppSettings, 'karafPa
           httpPort,
           sshPort: install.found ? install.sshPort : undefined,
           httpOpen,
+          loginReady: watchLogin(httpPort, httpOpen),
           javaHome: install.found ? install.javaHome : undefined,
           artemis: picked.artemis,
           routineServices: install.found ? readRoutineServices(install.root) : undefined

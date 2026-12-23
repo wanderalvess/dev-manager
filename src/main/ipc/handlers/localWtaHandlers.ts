@@ -3,6 +3,7 @@ import fs from 'fs';
 import { ipcMain, shell } from 'electron';
 import { LocalWtaInstallService } from '../../services/winthor/LocalWtaInstallService';
 import { getLocalWinthorStatus, portOpen, tcpOpen } from '../../services/winthor/localWinthorStatus';
+import { wtaLoginAnswers } from '../../services/winthor/wtaLoginProbe';
 import { downloadUrl } from '../../services/wsh/wshInstallerDownload';
 import { extractArchiveTree, extractFromArchive } from '../../services/wsh/sevenZipExtract';
 import type { LocalWtaAnswers } from '../../../shared/localWtaInstall';
@@ -49,21 +50,7 @@ export function registerLocalWtaHandlers(ctx: IpcContext): void {
       if (!res.success) throw new Error(res.error ?? 'o banco recusou o comando');
       return res.affectedRows ?? 0;
     },
-    apiAnswers: async (port) => {
-      try {
-        // Um GET dá 405 mesmo com o WTA pela metade (um servlet já no ar); só o POST com credencial inválida prova que
-        // o serviço de autenticação carregou: ele responde 400/401/403 em vez de 404, 405 ou erro do servidor.
-        const res = await fetch(`http://127.0.0.1:${port}/winthor/autenticacao/v1/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ login: 'hub-check', senha: '0' }),
-          signal: AbortSignal.timeout(8000)
-        });
-        return [200, 400, 401, 403, 422].includes(res.status);
-      } catch {
-        return false;
-      }
-    },
+    apiAnswers: wtaLoginAnswers,
     restartService: async () => {
       await ctx.windowsService.stopService('WinThor');
       return ctx.windowsService.startService('WinThor');

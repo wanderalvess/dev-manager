@@ -104,3 +104,26 @@ describe('banco fora do Windows, mensageria e rotina 801', () => {
     }
   });
 });
+
+describe('configuração inicial do WTA e instalação pela 801', () => {
+  const wta = (over: Partial<LocalWinthorStatus['wta']>): LocalWinthorStatus => ({ ...full(), wta: { ...full().wta, httpOpen: true, ...over } });
+
+  it('login: respondendo, conferindo, sem responder e WTA desligado', () => {
+    expect(item(wta({ loginReady: true }), 'wta-setup')?.state).toBe('ok');
+    expect(item(wta({}), 'wta-setup')?.state).toBe('info');
+    expect(item(wta({ loginReady: false }), 'wta-setup')).toMatchObject({ state: 'warn', action: { id: 'open-wta-setup' } });
+    expect(item(wta({ httpOpen: false }), 'wta-setup')?.action).toBeUndefined();
+  });
+
+  it('só oferece instalar pela 801 com o login de pé, já procurando o serviço que falta', () => {
+    const routineServices = [
+      { name: 'winthor-integracao-2650', versions: [] },
+      { name: 'winthor-integracao-config', versions: ['1.0.0'] },
+      { name: 'winthor-integracao-2660', versions: [], optional: true }
+    ];
+    expect(item(wta({ loginReady: false, routineServices }), 'wsh-services-801')?.action).toBeUndefined();
+    const ready = wta({ loginReady: true, routineServices });
+    expect(item(ready, 'wsh-services-801')?.action).toMatchObject({ id: 'open-801', value: 'winthor-integracao-2650' });
+    expect(item(ready, 'wsh-services-801-winthor-integracao-2660')).toMatchObject({ state: 'info', action: { value: 'winthor-integracao-2660' } });
+  });
+});

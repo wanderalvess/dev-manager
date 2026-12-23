@@ -134,6 +134,8 @@ Na tela de boas-vindas digite `1` e Enter; o resto é pergunta e resposta, com o
 2. Confira a lista de rotinas padrão e clique em *Continuar*. Se aparecer *Dependências* de banco (tabela, procedure, function), atualize o que for listado e marque de novo.
 3. *Instalar*. Depois de instalar, o acesso é `http://<host>:<porta>/`. Entre com usuário e senha do WinThor.
 
+No Hub: o **Assistente do ambiente** local confere se o login do WTA responde. Se não responder, mostra o botão *Abrir a configuração*.
+
 ### Rotinas do WinThor dentro do WTA [WTA]
 
 Para abrir rotinas do WinThor (não web) pelo menu do WTA, o terminal precisa ser Windows, com WinThor e **WinThor Start** instalados. Se faltar, o WTA oferece o instalador: *Modo Padrão* (estação própria) ou *Modo Navegador* (terminal server). Um ícone aparece ao lado do relógio.
@@ -182,6 +184,8 @@ grep rootLogger <WTA_HOME>/etc/org.ops4j.pax.logging.cfg
 1. WTA, rotina **801 – Atualização de Serviços Web**, botão *Instalações*.
 2. Instale `winthor-integracao-2650` na última versão de produção. Ele pede `winthor-integracao-config` como dependência. Isso cria no banco as tabelas, sequences e triggers do WSH.
 3. Para a rotina 2660, instale também `winthor-integracao-2660` (pede `winthor-integracao-config` e `winthor-integracao-ferramenta`).
+
+Pelo Hub: no **Assistente do ambiente** local, quando falta um desses serviços e o login do WTA responde, aparece *Instalar pela 801*. A janela já abre com o serviço procurado e instala no WTA deste Windows. Precisa do usuário e da senha do WTA em Configurações.
 
 ### Instalar o executável [WSH] [CI]
 

@@ -1,6 +1,7 @@
-import React, { useMemo } from 'react';
-import { AlertTriangle, BookOpen, CheckCircle2, ExternalLink, Info, RefreshCw, Sliders, XCircle } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { AlertTriangle, BookOpen, CheckCircle2, ExternalLink, Info, Layers2, RefreshCw, Sliders, XCircle } from 'lucide-react';
 import { Modal } from '../ui/Modal';
+import { Routine801CatalogModal } from '../Routine801CatalogModal';
 import type { LocalWinthorState } from '../../hooks/containers/useLocalWinthor';
 import { useLocalWshUpdate } from '../../hooks/containers/useLocalWshUpdate';
 import { LocalWshUpdatePanel } from './LocalWshUpdatePanel';
@@ -8,7 +9,7 @@ import { useLocalWtaInstall } from '../../hooks/containers/useLocalWtaInstall';
 import { LocalWtaInstallPanel } from './LocalWtaInstallPanel';
 import { useLocalExtras } from '../../hooks/containers/useLocalExtras';
 import { LocalExtrasPanel } from './LocalExtrasPanel';
-import { buildLocalChecklist, localChecklistSummary, LOCAL_DOWNLOADS_URL, LOCAL_WSH_UPDATE_STEPS, type LocalCheckOwner, type LocalCheckState } from '../../../../shared/localWinthorChecklist';
+import { buildLocalChecklist, localChecklistSummary, LOCAL_DOWNLOADS_URL, LOCAL_WSH_UPDATE_STEPS, type LocalCheckItem, type LocalCheckOwner, type LocalCheckState } from '../../../../shared/localWinthorChecklist';
 
 const STATE_ICON: Record<LocalCheckState, React.ReactNode> = {
   ok: <CheckCircle2 className="w-4 h-4 text-success" aria-label="Certo" />,
@@ -48,6 +49,14 @@ export const LocalWinthorAssistantModal: React.FC<LocalWinthorAssistantModalProp
   const wta = useLocalWtaInstall(open && Boolean(local.status?.supported), () => void refresh());
   const extras = useLocalExtras(open && Boolean(local.status?.supported));
   // Some ao instalar; continua à vista enquanto mostra o resultado de uma instalação recém-feita
+  const [search801, setSearch801] = useState<string | null>(null);
+  // 127.0.0.1, como a conferência do login: `localhost` pode cair no ::1 de um proxy do WSL, que leva a outro WTA
+  const wtaUrl = `http://127.0.0.1:${local.status?.wta.httpPort ?? ''}`;
+  const runAction = (action: NonNullable<LocalCheckItem['action']>) => {
+    if (action.id === 'open-801') setSearch801(action.value ?? '');
+    else if (action.id === 'open-wta-setup') void window.electronAPI?.openExternal?.(`${wtaUrl}/instalador`);
+    else openDownloads();
+  };
   const showWtaInstall = wta.available && (!wta.info?.installed || Boolean(wta.result));
 
   return (
@@ -100,8 +109,8 @@ export const LocalWinthorAssistantModal: React.FC<LocalWinthorAssistantModalProp
                           </div>
                           {item.manual && item.manual !== group.manual && <ManualLink onClick={() => onOpenManual(item.manual!)} label={`Ver no guia: ${item.title}`} />}
                           {item.action && (
-                            <button type="button" onClick={openDownloads} className="shrink-0 inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-medium text-foreground cursor-pointer">
-                              {item.action.label} <ExternalLink className="w-3 h-3" />
+                            <button type="button" onClick={() => runAction(item.action!)} className="shrink-0 inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-medium text-foreground cursor-pointer">
+                              {item.action.label} {item.action.id === 'open-801' ? <Layers2 className="w-3 h-3" /> : <ExternalLink className="w-3 h-3" />}
                             </button>
                           )}
                         </li>
@@ -138,6 +147,16 @@ export const LocalWinthorAssistantModal: React.FC<LocalWinthorAssistantModalProp
           </>
         )}
       </div>
+      {search801 !== null && (
+        <Routine801CatalogModal
+          isOpen
+          target={{ serverUrl: wtaUrl, search: search801 }}
+          onClose={() => {
+            setSearch801(null);
+            void refresh();
+          }}
+        />
+      )}
     </Modal>
   );
 };

@@ -91,3 +91,12 @@ describe('banco fora dos serviços do Windows (container ou outro servidor)', ()
     expect(g.primary?.id).not.toBe('start-stack');
   });
 });
+
+describe('WTA com a porta aberta e o login fora', () => {
+  it('não diz "no ar": leva ao assistente', () => {
+    const s = status();
+    expect(computeLocalWinthorGuide(s).status).toBe('running');
+    const g = computeLocalWinthorGuide({ ...s, wta: { ...s.wta, loginReady: false } });
+    expect(g).toMatchObject({ status: 'partial', primary: { id: 'create' } });
+  });
+});

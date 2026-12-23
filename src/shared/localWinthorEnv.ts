@@ -25,6 +25,8 @@ export interface LocalRoutineService {
   name: string;
   /** Versões que o WTA baixou, da mais antiga para a mais nova; vazio: não achado */
   versions: string[];
+  /** Só para quem usa a rotina; faltar não impede o WSH de subir */
+  optional?: boolean;
 }
 
 export interface LocalWinthorStatus {
@@ -54,6 +56,8 @@ export interface LocalWinthorStatus {
     sshPort?: number;
     /** A porta HTTP aceita conexão agora (serviço, karaf.bat ou outro processo na mesma porta) */
     httpOpen: boolean;
+    /** A API de login responde (undefined: porta fechada ou ainda conferindo). Falso: WTA carregando, travado ou sem a configuração inicial */
+    loginReady?: boolean;
     /** JDK fixado no script de início da instalação */
     javaHome?: string;
     /** Mensageria (Artemis) que o instalador do WTA cria junto */
@@ -86,7 +90,8 @@ export const LOCAL_SERVICE_PATTERNS = ['OracleService*', '*TNSListener', LOCAL_W
  */
 export const LOCAL_ROUTINE_SERVICES = [
   { name: 'winthor-integracao-2650', folder: 'br/com/pcsist/winthor/rotina/winthor-integracao-2650-features' },
-  { name: 'winthor-integracao-config', folder: 'br/com/totvs/integracao/winthor-integracao-config-service' }
+  { name: 'winthor-integracao-config', folder: 'br/com/totvs/integracao/winthor-integracao-config-service' },
+  { name: 'winthor-integracao-2660', folder: 'br/com/pcsist/winthor/rotina/winthor-integracao-2660-features', optional: true }
 ];
 
 /** Ordena versões numéricas ("1.9.0" antes de "1.10.0"), sem o que não parece versão. */

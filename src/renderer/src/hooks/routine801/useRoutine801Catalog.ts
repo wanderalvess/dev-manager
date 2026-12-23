@@ -8,14 +8,14 @@ import {
 
 const EMPTY_CATALOG: Routine801CatalogResponse = { repositorios: [], funcionalidades: [] };
 
-export const useRoutine801Catalog = (isOpen: boolean) => {
+export const useRoutine801Catalog = (isOpen: boolean, fixedUrl?: string) => {
   const [updatesCatalog, setUpdatesCatalog] = useState<Routine801CatalogResponse>(EMPTY_CATALOG);
   const [installsCatalog, setInstallsCatalog] = useState<Routine801CatalogResponse>(EMPTY_CATALOG);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   const [isConfigOpen, setIsConfigOpen] = useState<boolean>(false);
-  const [serverUrlInput, setServerUrlInput] = useState<string>(ROUTINE801_DEFAULT_URL);
+  const [serverUrlInput, setServerUrlInput] = useState<string>(fixedUrl ?? ROUTINE801_DEFAULT_URL);
   const [isTestingConnection, setIsTestingConnection] = useState<boolean>(false);
   const [connectionHealth, setConnectionHealth] = useState<{ ok: boolean; message: string } | null>(null);
 
@@ -68,7 +68,7 @@ export const useRoutine801Catalog = (isOpen: boolean) => {
 
     const loadInitialCatalog = async () => {
       let activeUrl = serverUrlInput;
-      if (window.electronAPI?.getSettings) {
+      if (!fixedUrl && window.electronAPI?.getSettings) {
         try {
           const st = await window.electronAPI.getSettings();
           const configuredUrl = st.routine801Url || st.wtaUrl || ROUTINE801_DEFAULT_URL;
