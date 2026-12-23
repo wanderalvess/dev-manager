@@ -25,7 +25,8 @@ O processo completo está em [docs/PROCESSO.md](docs/PROCESSO.md) e o mapa de re
 4. **Não aumente os arquivos disputados** (`src/mcp/index.ts`, `src/shared/types.ts`, `src/preload/index.ts`,
    `src/server/index.ts`, `helpData.tsx`): o que é novo nasce em arquivo do assunto, e neles fica só o registro.
 5. **Não crie `docs/plano-*.md` nem `docs/proposta-*.md`.** Etapas ficam na spec ou na issue.
-6. **O aceite é de uma pessoa.** Não marque spec ou decisão como "Aceita" por conta própria.
+6. **O aceite é de uma pessoa:** é o merge do PR da spec ou da decisão, feito ou pedido por quem aceita. Não peça que ela
+   escreva "Aceita", não faça esse merge sem pedido e só atualize o estado depois dele.
 
 ## Arquitetura: três transportes, uma única camada de serviços
 

@@ -1,7 +1,7 @@
 # Quem não conhece o PDV reproduz à mão um cenário do TestComplete
 
 - **Issue:** [#273](https://github.com/wanderalvess/dev-manager/issues/273)
-- **Estado:** Rascunho
+- **Estado:** Em andamento (aceita em 2026-12-23, no merge do #274)
 - **Autor:** @wanderalvess
 - **Módulos:** TestComplete
 - **Decisões relacionadas:** nenhuma

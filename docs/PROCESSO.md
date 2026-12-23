@@ -105,9 +105,10 @@ Medido nos últimos 60 PRs mesclados até 2026-12-22. São os pontos de conflito
 - **O merge do código depende só do CI verde.** Ninguém precisa aprovar, e o autor pode mesclar.
 - **Peça revisão mesmo assim** quando mexer no módulo de outra pessoa, em arquivo sensível do
   [CODEOWNERS](../.github/CODEOWNERS), em comando executado, escrita em banco ou credencial. O CI não percebe esses erros.
-- **Spec e decisão continuam precisando de aceite**, por escrito, no PR delas: do responsável do módulo ou, na decisão, do
-  mantenedor. O GitHub não bloqueia o merge sem ele; é uma regra do time. Conversa em chat ou reunião vira comentário na issue ou no PR; o que
-  não está escrito no repositório não foi decidido.
+- **Spec e decisão continuam precisando de aceite, e o aceite é o merge do PR delas**, feito ou pedido por quem aceita: o
+  responsável do módulo ou, na decisão, o mantenedor. Ninguém precisa escrever "Aceita". Merge feito por outra pessoa não
+  vale como aceite; o GitHub não o bloqueia, é uma regra do time. Conversa em chat ou reunião vira comentário na issue ou
+  no PR; o que não está escrito no repositório não foi decidido.
 - **Decisão aceita vale até ser substituída.** Quem discorda abre outra decisão, não um PR que a ignora.
 - **Mudou de rumo no meio?** Atualize a spec no mesmo PR do código. Se a mudança atinge o escopo ou os critérios de
   aceite, peça novo aceite antes de continuar.
@@ -130,4 +131,5 @@ Boa parte do Hub fala com sistemas que o CI não tem (WinThor, Azure, Zephyr, Te
   primeiro, em vez de começar pelo código.
 - Uma tarefa, uma branch, um worktree. Duas sessões nunca escrevem na mesma pasta.
 - Quem abriu o PR responde por ele, tenha ou não escrito o código.
-- O assistente não aceita spec, não muda decisão para "Aceita" e não aprova PR.
+- O assistente não aceita spec nem decisão por conta própria e não aprova PR. Ele só faz o merge quando a pessoa pede, e
+  só depois disso atualiza o estado.

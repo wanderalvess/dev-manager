@@ -12,7 +12,7 @@ um caminho foi escolhido; o que será construído fica na [spec](../specs/README
 
 Três informações separadas:
 
-- **Estado:** Proposta, Aceita, Substituída por NNNN ou Descartada. Só o mantenedor aceita, por escrito, no PR.
+- **Estado:** Proposta, Aceita, Substituída por NNNN ou Descartada. O aceite é o merge do PR, feito ou pedido pelo mantenedor.
 - **Implementação:** não iniciada, parcial ou feita.
 - **Validação:** pendente, simulada (só com dublês), parcial ou real.
 
