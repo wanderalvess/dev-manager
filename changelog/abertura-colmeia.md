@@ -1,0 +1,3 @@
+### Alterado
+- **Abertura nova: o Hub se monta na sua frente**: em vez do logo no centro, a abertura mostra o Hub como um conjunto de cubos, um por área do app. Cada cubo ganha a cor do tema quando a área fica pronta, com o nome ao lado, e no fim o conjunto pousa na tela de início e vira os seus atalhos. Dura o mesmo tempo de antes e o `Esc` continua pulando.
+- **Tela de início redesenhada**: os módulos mais usados na semana viram uma colmeia de cubos, cada um abrindo a sua aba; a hora aparece em destaque, com o clima ao lado; e o dia fica num painel só, à direita. Em **Ambientes**, cada ambiente WinThor é uma torre de cubos, um andar por container (banco, WTA e WSH), verde quando está rodando. Em janela estreita os atalhos viram uma lista.
