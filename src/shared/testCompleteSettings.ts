@@ -14,9 +14,11 @@ export interface TestCompleteSettings {
   values: Record<string, string>;
   /** Id da conexão do Hub ligada a cada banco do projeto, pela chave de `linkKey`. */
   links: Record<string, string>;
+  /** Rotina confirmada para cada suíte de log, para o "Ver passo a passo" de uma falha. */
+  suiteRoutines: Record<string, string>;
 }
 
-export const EMPTY_TESTCOMPLETE_SETTINGS: TestCompleteSettings = { projects: [], fieldNames: {}, values: {}, links: {} };
+export const EMPTY_TESTCOMPLETE_SETTINGS: TestCompleteSettings = { projects: [], fieldNames: {}, values: {}, links: {}, suiteRoutines: {} };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -30,5 +32,5 @@ export function readTestCompleteSettings(value: unknown): TestCompleteSettings {
     (p): p is TestCompleteProjectFolder =>
       isRecord(p) && typeof p.id === 'string' && typeof p.routine === 'string' && typeof p.folder === 'string' && p.folder !== ''
   );
-  return { projects, fieldNames: textMap(value.fieldNames), values: textMap(value.values), links: textMap(value.links) };
+  return { projects, fieldNames: textMap(value.fieldNames), values: textMap(value.values), links: textMap(value.links), suiteRoutines: textMap(value.suiteRoutines) };
 }

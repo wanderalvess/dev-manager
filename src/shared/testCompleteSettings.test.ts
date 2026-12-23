@@ -8,6 +8,6 @@ describe('readTestCompleteSettings', () => {
 
   it('descarta só o que veio errado', () => {
     const value = { projects: [{ id: '1', routine: 'R', folder: 'C:\\p' }, { id: '2', routine: 'R', folder: '' }, null], fieldNames: { a: 'A', b: 2 }, values: [] };
-    expect(readTestCompleteSettings(value)).toEqual({ projects: [{ id: '1', routine: 'R', folder: 'C:\\p' }], fieldNames: { a: 'A' }, values: {}, links: {} });
+    expect(readTestCompleteSettings(value)).toEqual({ projects: [{ id: '1', routine: 'R', folder: 'C:\\p' }], fieldNames: { a: 'A' }, values: {}, links: {}, suiteRoutines: {} });
   });
 });
