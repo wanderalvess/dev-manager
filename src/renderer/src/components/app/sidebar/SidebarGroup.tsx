@@ -7,6 +7,7 @@ interface SidebarGroupProps {
   group: NavThemeGroup;
   activeTab: string;
   setActiveTab: (tab: string) => void;
+  onOpenInBackground: (tab: string) => void;
   isOpen: boolean;
   /** A página ativa está neste grupo. */
   hasActive: boolean;
@@ -16,7 +17,7 @@ interface SidebarGroupProps {
 }
 
 /** Grupo do menu lateral: abre e fecha como pasta. Ele não é uma página, então clicar não navega. */
-export const SidebarGroup: React.FC<SidebarGroupProps> = ({ group, activeTab, setActiveTab, isOpen, hasActive, collapsed, onToggle }) => {
+export const SidebarGroup: React.FC<SidebarGroupProps> = ({ group, activeTab, setActiveTab, onOpenInBackground, isOpen, hasActive, collapsed, onToggle }) => {
   const Icon = group.icon;
   const showItems = isOpen && !collapsed;
   const itemsId = `nav-items-${group.id}`;
@@ -57,6 +58,7 @@ export const SidebarGroup: React.FC<SidebarGroupProps> = ({ group, activeTab, se
               collapsed={false}
               recommended={item.recommended}
               onClick={() => setActiveTab(item.id)}
+              onOpenInBackground={() => onOpenInBackground(item.id)}
             />
           ))}
         </div>

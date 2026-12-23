@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { getModulesFaq } from './faq/modulesFaq';
 import { getRoleFaq } from './faq/roleFaq';
+import { getTabsFaq } from './faq/tabsFaq';
 import { getLogsFaq } from './faq/logsFaq';
 import { getKnowledgeBaseFaq } from './faq/knowledgeBaseFaq';
 import { getRoutineDependenciesFaq } from './faq/routineDependenciesFaq';
@@ -1930,6 +1931,7 @@ export function getFaqList({
     },
     ...getModulesFaq(onNavigate),
     ...getRoleFaq(onNavigate),
+    ...getTabsFaq(),
     ...getRemoteControlFaq(onNavigate),
     ...getLogsFaq(onNavigate),
     ...getKnowledgeBaseFaq(),

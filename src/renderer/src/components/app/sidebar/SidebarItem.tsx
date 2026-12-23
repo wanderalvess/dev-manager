@@ -10,13 +10,15 @@ interface SidebarItemProps {
   /** Módulo em destaque para o papel escolhido (Dev/QA). */
   recommended?: boolean;
   onClick: () => void;
+  /** Ctrl+clique (Cmd no Mac): abre a página em outra aba sem sair da atual. */
+  onOpenInBackground?: () => void;
 }
 
 /** Uma linha do menu lateral: leva a uma página ou dispara uma ação. */
-export const SidebarItem: React.FC<SidebarItemProps> = ({ icon: Icon, label, shortcut, isActive, collapsed, recommended, onClick }) => (
+export const SidebarItem: React.FC<SidebarItemProps> = ({ icon: Icon, label, shortcut, isActive, collapsed, recommended, onClick, onOpenInBackground }) => (
   <button
     type="button"
-    onClick={onClick}
+    onClick={(e) => (onOpenInBackground && (e.ctrlKey || e.metaKey) ? onOpenInBackground() : onClick())}
     aria-current={isActive ? 'page' : undefined}
     // Recolhido, o nome vai para o tooltip e para o leitor de tela
     aria-label={collapsed ? label : undefined}
