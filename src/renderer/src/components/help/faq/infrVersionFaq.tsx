@@ -176,6 +176,11 @@ export function getInfrVersionFaq(): FaqItem[] {
               Copiar e Executar.
             </li>
             <li>
+              <strong className="text-foreground">O WTA abre, mas o login dá 404:</strong> o WTA pode ter travado na subida. Isso acontece numa vez e na
+              outra não, com a mesma configuração. Ao <em>Iniciar</em> o ambiente, o Hub reconhece o travamento e reinicia o WTA sozinho, até 2 vezes.
+              Pode levar mais de 10 minutos. <em>Verificar ambiente</em> mostra a causa e o botão <em>Reiniciar o WTA</em>, mas não reinicia por conta própria.
+            </li>
+            <li>
               <strong className="text-foreground">Downgrade (ex.: um 38 a partir de um 39):</strong> a Nova versão só sobe features, e o banco da 39 tem
               tabelas que um WTA 38 não conhece. A revisão mostra a linha da origem (pelo núcleo <code className={C}>winthor-core-*</code>) e, quando a
               versão nova é menor, bloqueia o clone do banco e as features sem <code className={C}>versions/38.features</code>. Com a lista pronta e um

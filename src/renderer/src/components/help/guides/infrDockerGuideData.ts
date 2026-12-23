@@ -104,6 +104,11 @@ export interface GuideProblem {
 
 export const GUIDE_PROBLEMS: GuideProblem[] = [
   {
+    symptom: 'O WTA abre, mas o login dá 404 e não sai disso',
+    cause: 'O WTA ligou antes do banco, ou dois módulos dele se travaram na subida (acontece numa vez e na outra não)',
+    fix: 'Com o banco no ar, usar Iniciar: o Hub reconhece o travamento e reinicia o WTA até 2 vezes. Verificar ambiente mostra a causa.'
+  },
+  {
     symptom: 'WSH encerra com "Versão exigida … Versão instalada"',
     cause: 'Alguma feature do WTA está abaixo da versão mínima que o jar do WSH exige',
     fix: 'Subir a feature pela rotina 801 ou gerar a imagem com o manifesto certo. A Nova versão avisa antes.'

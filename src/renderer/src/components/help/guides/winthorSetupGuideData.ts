@@ -18,7 +18,7 @@ export const SETUP_GUIDE_SOURCES =
   'Baseado em três documentos do time: "Configuração inicial integração", o TDN do Winthor Smart Hub e o "Tutorial WinThor Anywhere v1.11". Senhas, client secret e tokens ficam nos documentos originais.';
 
 export const SETUP_GUIDE_GAPS =
-  'Apontar o Karaf para um banco específico não está nesses documentos, então este guia não ensina esse passo. Para o WSH, o banco é definido no dbConfig.properties (seção WSH). O nível de log do Karaf (TRACE) vem dos documentos do próprio Hub, não dos três documentos do time.';
+  'Apontar o Karaf para um banco específico não está nesses documentos, então este guia não ensina esse passo. Para o WSH, o banco é definido no dbConfig.properties (seção WSH). A instalação pelo Hub, o login que não sobe e o nível de log do Karaf (TRACE) vêm dos documentos do próprio Hub, não dos três documentos do time.';
 
 export const SETUP_SECTIONS: SetupSection[] = [
   {
@@ -77,6 +77,53 @@ export const SETUP_SECTIONS: SetupSection[] = [
         kind: 'note',
         text: 'Linux por console: rode os dois comandos acima, digite 1 na boas-vindas e responda às perguntas, que seguem os mesmos passos. Rotinas do WinThor (não web) pelo menu do WTA só abrem em Windows com WinThor Start instalado.'
       }
+    ]
+  },
+  {
+    id: 'wta-hub',
+    label: 'WTA pelo Hub',
+    title: 'Instalar o WTA e o WSH pelo Hub (Windows)',
+    blocks: [
+      {
+        kind: 'ol',
+        items: [
+          'Abra o Hub com "Executar como administrador". Sem isso, só funciona "Baixar e abrir o instalador".',
+          'Em Ambiente WinThor, escolha "Local (Windows)" e abra o Assistente do ambiente.',
+          'Em "Instalar o WTA", informe o banco (pelo tnsnames.ora ou por endereço, porta e SID), Loja, Empresa e portas. "IP ou nome do servidor" vazio usa localhost; informe o IP se outros computadores vão acessar.',
+          'Clique em "Instalar automaticamente". Antes de baixar os 420 MB, o Hub confere se o banco responde e se o JDK já existente é o Java 8. Se algum falhar, ele avisa e não instala.',
+          'No fim, o Hub espera o login do WTA responder e, se preciso, reinicia o serviço WinThor até 2 vezes.',
+          'Para o WSH, no mesmo assistente: "Instalar o WSH" faz a primeira instalação; "Atualizar o WSH pelo Hub" troca só o .jar, guarda o atual e não altera o dbConfig.properties.'
+        ]
+      },
+      {
+        kind: 'note',
+        text: 'O serviço do WSH pode aparecer em execução e estar parado em "Banco de dados indisponível" no log. Nesse caso, resolva o banco primeiro.'
+      }
+    ]
+  },
+  {
+    id: 'wta-login',
+    label: 'Login do WTA dá 404',
+    title: 'WTA no ar, mas o login não sobe (erro 404)',
+    blocks: [
+      { kind: 'p', text: 'A página inicial do WTA abre, mas o login dá 404 e continua assim. No log aparece "has timed out waiting for". Confira nesta ordem:' },
+      {
+        kind: 'ol',
+        items: [
+          'O banco está respondendo? O WTA que liga antes do banco não se recupera sozinho: ligue o banco e depois reinicie o WTA.',
+          'Já deu tempo? O WTA costuma levar de 5 a 10 minutos, e mais com a máquina ocupada.',
+          'O WTA travou na subida? Às vezes dois módulos internos esperam um pelo outro para sempre. A mesma instalação sobe numa vez e trava na outra. Reinicie o WTA; pode ser preciso mais de uma vez.'
+        ]
+      },
+      {
+        kind: 'ul',
+        items: [
+          'Docker: use "Iniciar" (Assistente do ambiente → Ambientes) ou "Subir ambiente" (Containers). O Hub reconhece o travamento e reinicia sozinho, até 2 vezes. "Verificar ambiente" mostra a causa e o botão "Reiniciar o WTA", mas não reinicia por conta própria.',
+          'Windows: reinicie o serviço WinThor em services.msc.'
+        ]
+      },
+      { kind: 'p', text: 'Para confirmar, abra o console do Karaf e rode threads --locks. Em Docker, o console precisa do Java do próprio WTA (troque wta-local pelo seu container):' },
+      { kind: 'code', text: 'docker exec -it -e JAVA_HOME=/opt/pcsist/produtos/winthor-jdk \\\n  wta-local /opt/pcsist/produtos/winthor/bin/client' }
     ]
   },
   {
