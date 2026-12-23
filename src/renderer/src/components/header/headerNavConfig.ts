@@ -240,7 +240,7 @@ export const NAV_THEME_GROUPS: NavThemeGroup[] = [
         label: 'TestComplete',
         shortLabel: 'TestComplete',
         icon: FileBarChart,
-        description: 'Analisa e compara os logs .mht do TestComplete: o que falhou, por quê e o que mudou'
+        description: 'Compara os logs .mht do TestComplete e mostra o passo a passo de cada cenário'
       },
       {
         id: 'quality-scenarios',

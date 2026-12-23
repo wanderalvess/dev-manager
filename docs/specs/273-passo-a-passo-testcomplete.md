@@ -142,7 +142,9 @@ avisar, achado ao escrever a entrega 1:
   ação escrita direto no cenário;
 - mostra uma vez só o que está num laço contado, como `for i := 1 to 3`;
 - tira as aspas de `QuotedStr` e, em `StrToInt(a) + 1`, junta os textos em vez de somar: o SQL sai errado;
-- mostra data, verdadeiro ou falso e erro de fórmula da planilha pelo código interno do Excel, como `46001`.
+- mostra data, verdadeiro ou falso e erro de fórmula da planilha pelo código interno do Excel, como `46001`;
+- quando o cenário chama uma função só para descobrir um valor, como o número do caixa, deixa o passo vazio. O Hub mostra
+  a consulta.
 
 O maior risco é o script usar construções que o projeto fabricado não tem. Por isso a comparação real vem no fim da entrega 2,
 antes de a biblioteca ser construída.

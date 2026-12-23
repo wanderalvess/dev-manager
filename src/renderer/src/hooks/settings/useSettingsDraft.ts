@@ -68,7 +68,10 @@ export function useSettingsDraft(onSettingsSaved?: () => void) {
     setIsSaving(true);
     setSaveError(null);
     try {
-      const saved = await api.saveSettings(settings);
+      // As pastas e os nomes do TestComplete são gravados pela própria tela dele: este rascunho pode estar velho.
+      const draft = { ...settings };
+      delete draft.testComplete;
+      const saved = await api.saveSettings(draft);
       // O main pode ter descartado um token (servidor trocado): o selo "token salvo" segue o que ficou gravado
       const next = saved?.integrationCredentials ? { ...settings, integrationCredentials: saved.integrationCredentials } : settings;
       setSettings((prev) => (prev === settings ? next : prev));

@@ -1,33 +1,87 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { FileBarChart, Monitor } from 'lucide-react';
 import { QualityPageShell } from '../components/quality/page/QualityPageShell';
 import { PickView } from '../components/testcomplete/pick/PickView';
 import { ResultView } from '../components/testcomplete/result/ResultView';
+import { FieldNames } from '../components/testcomplete/settings/FieldNames';
+import { ProjectFolders } from '../components/testcomplete/settings/ProjectFolders';
+import { ScenarioList } from '../components/testcomplete/steps/ScenarioList';
+import { ScenarioLoading, ScenarioView } from '../components/testcomplete/steps/ScenarioView';
+import { TestCompleteTabs } from '../components/testcomplete/TestCompleteTabs';
+import type { TestCompleteTab } from '../components/testcomplete/TestCompleteTabs';
 import { useTestCompleteLogs } from '../hooks/testcomplete/useTestCompleteLogs';
+import { useTestCompleteProjects } from '../hooks/testcomplete/useTestCompleteProjects';
+import { useTestCompleteScenario } from '../hooks/testcomplete/useTestCompleteScenario';
 
 /** No navegador o apiBridge marca a janela; no Electron o preload é o de verdade. */
 const isWebBridge = () => !!(window as unknown as { __HUB_WEB_BRIDGE__?: boolean }).__HUB_WEB_BRIDGE__;
 
-/** TestComplete: analisa um log da automação ou compara vários. */
+/** TestComplete: compara os logs da automação e mostra o passo a passo dos cenários. */
 export const TestCompletePage: React.FC = () => {
+  const [tab, setTab] = useState<TestCompleteTab>('logs');
+  const [query, setQuery] = useState('');
   const logs = useTestCompleteLogs();
-  const content = isWebBridge() ? (
-    <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 text-sm text-foreground">
-      <Monitor className="w-5 h-5 text-muted-foreground shrink-0" />
-      <p>Esta tela funciona só no aplicativo instalado: os logs ficam na sua máquina, e o Hub aberto no navegador não tem acesso a eles.</p>
-    </div>
-  ) : logs.result ? (
-    <ResultView {...logs.result} onBack={logs.closeResult} />
-  ) : (
-    <PickView logs={logs} />
-  );
+  const web = isWebBridge();
+  const projects = useTestCompleteProjects(!web && tab !== 'logs');
+  const scenario = useTestCompleteScenario();
+
+  const steps = () => {
+    const { row, detail, error } = scenario;
+    if (!row) {
+      return (
+        <ScenarioList
+          listings={projects.listings}
+          loading={projects.loading}
+          query={query}
+          onQueryChange={setQuery}
+          onOpen={scenario.open}
+          onReload={projects.reload}
+          onConfigure={() => setTab('settings')}
+        />
+      );
+    }
+    if (!detail) return <ScenarioLoading name={row.scenario.name} error={error} onBack={scenario.close} />;
+    return (
+      <ScenarioView
+        detail={detail}
+        settings={projects.settings}
+        onBack={scenario.close}
+        onReload={() => scenario.open(row)}
+        onRename={projects.setFieldName}
+        onSaveValues={projects.saveValues}
+      />
+    );
+  };
+
+  const content = () => {
+    if (web) {
+      return (
+        <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 text-sm text-foreground">
+          <Monitor className="w-5 h-5 text-muted-foreground shrink-0" />
+          <p>Esta tela funciona só no aplicativo instalado: os logs e os projetos ficam na sua máquina, e o Hub aberto no navegador não tem acesso a eles.</p>
+        </div>
+      );
+    }
+    if (tab === 'steps') return steps();
+    if (tab === 'settings') {
+      return (
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_26rem] items-start">
+          <ProjectFolders projects={projects.settings.projects} listings={projects.listings} onAdd={projects.addProject} onRemove={projects.removeProject} />
+          <FieldNames names={projects.settings.fieldNames} onRemove={(target) => projects.setFieldName(target, '')} />
+        </div>
+      );
+    }
+    return logs.result ? <ResultView {...logs.result} onBack={logs.closeResult} /> : <PickView logs={logs} />;
+  };
+
   return (
     <QualityPageShell
       icon={FileBarChart}
       title="TestComplete"
-      description="Analisa e compara os logs .mht do TestComplete: o que falhou, por quê e o que mudou entre as execuções."
+      description="Compara os logs .mht do TestComplete e mostra o passo a passo dos cenários dos seus projetos."
     >
-      <div className="flex-1 overflow-y-auto px-4 py-3 md:px-5 md:py-4">{content}</div>
+      {!web && <TestCompleteTabs tab={tab} onChange={setTab} />}
+      <div className="flex-1 overflow-y-auto px-4 py-3 md:px-5 md:py-4">{content()}</div>
     </QualityPageShell>
   );
 };

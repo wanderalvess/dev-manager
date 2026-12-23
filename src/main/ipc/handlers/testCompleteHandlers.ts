@@ -7,18 +7,23 @@ import { TestCompleteExportService } from '../../services/testcomplete/TestCompl
 import { describeProblem, findLogProblem, TestCompleteLogService } from '../../services/testcomplete/TestCompleteLogService';
 import { TestCompleteLogViewer } from '../../services/testcomplete/TestCompleteLogViewer';
 import { TestCompleteRecentStore } from '../../services/testcomplete/TestCompleteRecentStore';
+import { TestCompleteScenarioService } from '../../services/testcomplete/TestCompleteScenarioService';
+import { readTestCompleteSettings } from '../../../shared/testCompleteSettings';
 import { safeSend } from '../../utils/ipcSend';
 import type { IpcContext } from '../ipcContext';
 
 const asPaths = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item !== '') : [];
 
-/** Logs do TestComplete. Canais: testcomplete:* */
-export function registerTestCompleteHandlers({ mainWindow }: IpcContext): void {
+/** Logs e passo a passo do TestComplete. Canais: testcomplete:* */
+export function registerTestCompleteHandlers({ mainWindow, configService }: IpcContext): void {
   const service = new TestCompleteLogService();
   const exporter = new TestCompleteExportService();
   const recents = new TestCompleteRecentStore(path.join(getAppDataDir(), 'testcomplete-results'));
   const viewer = new TestCompleteLogViewer();
+  const scenarios = new TestCompleteScenarioService();
+  // As pastas vêm sempre das configurações salvas, nunca do argumento do canal: a tela só escolhe entre elas.
+  const testCompleteSettings = () => readTestCompleteSettings(configService.getSettings().testComplete);
   app.on('before-quit', () => void viewer.close());
 
   ipcMain.handle('testcomplete:choose-files', async () => {
@@ -55,6 +60,14 @@ export function registerTestCompleteHandlers({ mainWindow }: IpcContext): void {
     });
     await shell.openExternal(address);
   });
+  ipcMain.handle('testcomplete:choose-project-folder', async () => {
+    const picked = await dialog.showOpenDialog(mainWindow, { title: 'Escolher a pasta do projeto do TestComplete', properties: ['openDirectory'] });
+    return picked.canceled ? null : (picked.filePaths[0] ?? null);
+  });
+  ipcMain.handle('testcomplete:list-scenarios', () => scenarios.list(testCompleteSettings()));
+  ipcMain.handle('testcomplete:read-scenario', (_, projectId: unknown, scenarioId: unknown) =>
+    scenarios.read(testCompleteSettings(), String(projectId ?? ''), String(scenarioId ?? ''))
+  );
   ipcMain.handle('testcomplete:choose-export-folder', async () => {
     const picked = await dialog.showOpenDialog(mainWindow, { title: 'Escolher onde salvar', properties: ['openDirectory', 'createDirectory'] });
     return picked.canceled ? null : (picked.filePaths[0] ?? null);

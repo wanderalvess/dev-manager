@@ -59,8 +59,10 @@ export class StepRecorder {
     const sql = normalizeScriptSql(query.sql);
     if (!sql) return;
     const changes = changesData(sql);
-    // Consulta de função auxiliar, como a que descobre o número do caixa: não é um passo para a pessoa.
-    if (procedure.isFunction && !changes) return;
+    // Consulta que uma função usa por dentro de outro passo não é da pessoa. Se o próprio cenário chama a função, como a
+    // que descobre o número do caixa, a consulta é o jeito de achar o valor que a página pede.
+    const isStep = this.current?.procedure === procedure.name && this.current.unit === procedure.unit;
+    if (procedure.isFunction && !changes && !isStep) return;
     this.recorded++;
     const step = this.stepFor(procedure, 'database', line);
     if (step.queries.some((q) => q.sql === sql && q.connection === query.connection)) return;
