@@ -67,7 +67,7 @@ export const HELP_OVERVIEW_MODULES: HelpOverviewModule[] = [
     navTarget: 'winthor',
     icon: Network,
     title: 'Ambiente WinThor',
-    description: 'Stack Oracle XE, WTA e WSH, distros WSL2, snapshots e bootstrap INFR.',
+    description: 'Banco Oracle, WTA e WSH: instalados no Windows, em containers no Docker ou os dois.',
     hoverBorderClass: 'hover:border-info/50',
     iconClass: 'text-info',
     titleHoverClass: 'group-hover:text-info'

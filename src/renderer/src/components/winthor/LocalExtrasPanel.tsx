@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, CircleDashed, FolderOpen } from 'lucide-react';
-import { LOCAL_EXTRAS, pdvSyncBlockers } from '../../../../shared/localExtras';
+import { LOCAL_EXTRAS, pdvSyncBlockers, type LocalExtraId } from '../../../../shared/localExtras';
 import type { LocalExtrasState } from '../../hooks/containers/useLocalExtras';
 
 const BTN = 'shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-medium text-foreground cursor-pointer disabled:opacity-50 disabled:cursor-default';
@@ -9,7 +9,10 @@ const BTN = 'shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg borde
  * Complementos para quem trabalha com a integração do PDV: mostra se cada um está instalado e instala, sem telas, a
  * partir do arquivo que a pessoa recebeu do time (não há endereço público para baixar).
  */
-export const LocalExtrasPanel: React.FC<{ extras: LocalExtrasState }> = ({ extras }) => {
+/** Seção do guia "Montagem do ambiente WinThor" de cada complemento */
+const MANUAL: Record<LocalExtraId, string> = { faturamento: '2099', sitef: 'sitef', pdvsync: '2099' };
+
+export const LocalExtrasPanel: React.FC<{ extras: LocalExtrasState; onOpenManual: (section: string) => void }> = ({ extras, onOpenManual }) => {
   const { status, results, progress, busy } = extras;
   return (
     <section aria-label="Complementos do PDV" className="rounded-xl border border-border p-3.5 space-y-3">
@@ -29,7 +32,10 @@ export const LocalExtrasPanel: React.FC<{ extras: LocalExtrasState }> = ({ extra
               <div className="flex items-start gap-2.5">
                 <span className="mt-0.5 shrink-0">{installed ? <CheckCircle2 className="w-4 h-4 text-success" aria-label="Instalado" /> : <CircleDashed className="w-4 h-4 text-muted-foreground" aria-label="Não encontrado" />}</span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm text-foreground">{extra.name}</div>
+                  <div className="flex flex-wrap items-center gap-x-3 text-sm text-foreground">
+                    {extra.name}
+                    <button type="button" onClick={() => onOpenManual(MANUAL[extra.id])} aria-label={`Ver no guia: ${extra.name}`} className="text-xs font-medium text-primary hover:underline cursor-pointer">Ver no guia</button>
+                  </div>
                   <div className="text-xs text-muted-foreground break-words">
                     {installed ? state?.services.map((s) => `${s.displayName || s.name} (${s.state === 'RUNNING' ? 'em execução' : 'parado'})`).join(' · ') : `Não encontrei o serviço no Windows. Arquivo: ${extra.fileHint}.`}
                   </div>

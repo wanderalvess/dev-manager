@@ -13,7 +13,7 @@ export function getInfrVersionFaq(): FaqItem[] {
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Abra <strong className="text-foreground">Ambiente WinThor</strong>. O painel colorido no alto da tela diz em uma frase o estado do ambiente e oferece <strong className="text-foreground">uma</strong> ação,
+            Abra <strong className="text-foreground">Ambiente WinThor</strong> e escolha <strong className="text-foreground">Ambiente local (Windows)</strong>, <strong className="text-foreground">Ambiente Docker</strong> ou <strong className="text-foreground">Ver os dois</strong>. No Docker, o painel colorido diz em uma frase o estado do ambiente e oferece <strong className="text-foreground">uma</strong> ação,
             sempre na ordem <em>Docker ligado → containers criados → ambiente no ar → WSH rodando</em> (as quatro etapas aparecem embaixo dele; a atual fica em destaque).
           </p>
           <ul className="list-disc pl-4 space-y-1.5">
@@ -28,7 +28,7 @@ export function getInfrVersionFaq(): FaqItem[] {
               <strong className="text-foreground">Os containers ainda não foram criados</strong> (ou falta o banco ou o WTA): <em>Criar o ambiente</em> abre o Assistente do ambiente, que cria tudo passo a passo. A primeira vez leva de 40 minutos a 1 hora, quase tudo esperando downloads.
             </li>
             <li>
-              <strong className="text-foreground">O ambiente está parado:</strong> <em>Subir WinThor</em> liga o banco, espera ficar pronto, liga o WTA e por fim o WSH, sempre nessa ordem (de 1 a 3 minutos). Ligar um por um fora dessa ordem faz o WTA e o WSH falharem.
+              <strong className="text-foreground">O ambiente está parado:</strong> <em>Subir WinThor</em> liga o banco, espera ficar pronto, liga o WTA e por fim o WSH, sempre nessa ordem (o WTA costuma levar de 5 a 10 minutos). Ligar um por um fora dessa ordem faz o WTA e o WSH falharem.
             </li>
             <li>
               <strong className="text-foreground">Ambiente no ar:</strong> <em>Abrir o portal do WTA</em>. Para trocar o WSH por uma versão nova, use <em>Atualizar o WSH</em> (ou veja a pergunta sobre atualizar o WSH). Sem WSH, o painel oferece <em>Criar o WSH</em>.
@@ -96,12 +96,12 @@ export function getInfrVersionFaq(): FaqItem[] {
           </p>
           <ul className="list-disc pl-4 space-y-1.5">
             <li>
-              <strong className="text-foreground">Vários ambientes lado a lado:</strong> na tela Ambiente WinThor, o seletor <strong className="text-foreground">Ambiente</strong>{' '}
+              <strong className="text-foreground">Vários ambientes lado a lado:</strong> na tela Ambiente WinThor, em Ambiente Docker, o seletor <strong className="text-foreground">Versão</strong>{' '}
               escolhe qual deles o Hub usa. <strong className="text-foreground">Subir WinThor</strong> e a topologia passam a ser do ambiente escolhido, e a URL do WTA, a da
               Rotina 801 e a porta SSH do Karaf, nas Configurações, são apontadas para as portas reais dele (<code className={C}>docker ps</code>): rotinas, 801 e integrações
               falam com ele. A senha do WTA continua salva. Se o container for recriado e a porta mudar, use <em>Atualizar portas</em>. Com um ambiente escolhido, o <strong className="text-foreground">Subir WinThor</strong>{' '}
               espera cada parte ficar pronta: o banco saudável, a API do WTA respondendo e o login entrando, e só então sobe o WSH (sem a configuração inicial do WTA ele reinicia
-              em loop com &quot;Versão exigida&quot;). Se o WSH não subir, o motivo aparece sob o seletor.
+              em loop com &quot;Versão exigida&quot;). Se o WSH não subir, o motivo aparece no painel do Ambiente Docker.
             </li>
             <li>
               <strong className="text-foreground">Karaf do WTA em container:</strong> em Configurações → Karaf, escolha <em>Container (WTA)</em>. O cliente do Karaf roda dentro do

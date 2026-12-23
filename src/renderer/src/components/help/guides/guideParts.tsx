@@ -1,4 +1,5 @@
 import React from 'react';
+import { scrollToGuideSection } from './guideScroll';
 import type { GuideRow } from './scenarioGuideData';
 
 /** Peças de texto dos guias da Central de Ajuda, no mesmo visual do guia Ambientes WinThor no Docker. */
@@ -59,7 +60,7 @@ export const GuideSectionNav: React.FC<GuideSectionNavProps> = ({ sections, pref
       <button
         key={id}
         type="button"
-        onClick={() => document.getElementById(`${prefix}-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        onClick={(e) => scrollToGuideSection(e.currentTarget.closest('article'), `${prefix}-${id}`)}
         className="px-2.5 py-1 rounded-full border border-border/80 text-2xs text-foreground/80 hover:bg-muted cursor-pointer"
       >
         {label}

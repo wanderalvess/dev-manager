@@ -60,7 +60,7 @@ export const ContainerTopologyBus: React.FC<ContainerTopologyBusProps> = ({
   const showEmpty = Boolean(emptyState) && !local && stackState === 'absent';
 
   return (
-    <div className="@container mx-7 mt-3 bg-card border border-border rounded-[14px] p-4 shadow-xs space-y-3">
+    <div className="@container bg-card border border-border rounded-[14px] p-4 shadow-xs space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-2.5">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
@@ -97,7 +97,7 @@ export const ContainerTopologyBus: React.FC<ContainerTopologyBusProps> = ({
           local={local}
         />
         {showEmpty ? (
-          <div className="md:col-span-3 rounded-xl border border-dashed border-border p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="@xl:col-span-1 @5xl:col-span-3 rounded-xl border border-dashed border-border p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="text-sm font-semibold text-foreground">Banco Oracle, WTA e WSH ainda não existem aqui</div>
               <div className="text-[13px] text-muted-foreground">

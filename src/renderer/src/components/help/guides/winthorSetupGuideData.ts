@@ -88,8 +88,8 @@ export const SETUP_SECTIONS: SetupSection[] = [
         kind: 'ol',
         items: [
           'Abra o Hub com "Executar como administrador". Sem isso, só funciona "Baixar e abrir o instalador".',
-          'Em Ambiente WinThor, escolha "Local (Windows)" e abra o Assistente do ambiente.',
-          'Em "Instalar o WTA", informe o banco (pelo tnsnames.ora ou por endereço, porta e SID), Loja, Empresa e portas. "IP ou nome do servidor" vazio usa localhost; informe o IP se outros computadores vão acessar.',
+          'Em Ambiente WinThor, escolha "Ambiente local (Windows)" e abra o Assistente do ambiente. À esquerda ficam as etapas, com o que já existe e o que falta; à direita, o que o Hub instala.',
+          'Em "Instalar o WTA" (o bloco some depois que o WTA está instalado), informe o banco (pelo tnsnames.ora ou por endereço, porta e SID), Loja, Empresa e portas. "IP ou nome do servidor" vazio usa localhost; informe o IP se outros computadores vão acessar.',
           'Clique em "Instalar automaticamente". Antes de baixar os 420 MB, o Hub confere se o banco responde e se o JDK já existente é o Java 8. Se algum falhar, ele avisa e não instala.',
           'No fim, o Hub espera o login do WTA responder e, se preciso, reinicia o serviço WinThor até 2 vezes.',
           'Para o WSH, no mesmo assistente: "Instalar o WSH" faz a primeira instalação; "Atualizar o WSH pelo Hub" troca só o .jar, guarda o atual e não altera o dbConfig.properties.'
