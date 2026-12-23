@@ -152,6 +152,13 @@ segurança, não como melhoria.
 - [src/server/httpSecurity.ts](src/server/httpSecurity.ts): API key comparada em tempo constante, bloqueio por excesso de tentativas
   (429), guarda de `Host` local quando não há API key (DNS rebinding) e `wrapAsyncRoutes` + `jsonErrorHandler` (um `throw` em
   handler async vira 500 JSON em vez de pendurar a requisição). Rota nova no server não precisa de `try/catch` só para isso.
+  O handshake do `/ws` passa por `authorizeWebSocket` com o **mesmo** `ApiKeyFailureLimiter` das rotas REST, e um acerto não
+  zera a contagem (atrás de NAT ou do Docker todos os clientes têm o mesmo IP). `securityHeaders` manda `X-Frame-Options`,
+  `frame-ancestors 'none'`, `nosniff` e `no-store` na API.
+- CSP: o `index.html` mantém `'unsafe-inline'` no `script-src` só para o desenvolvimento (React Refresh). No build,
+  [scripts/csp-inline-hash.ts](scripts/csp-inline-hash.ts) troca por hash dos scripts embutidos. Não use atributo `onclick=` nem
+  monte `<script>` em runtime: não roda no app empacotado. A janela principal só navega para o próprio `index.html`
+  (`isSameLocalFile` no `will-navigate`).
 - [src/mcp/toolSafety.ts](src/mcp/toolSafety.ts): classifica cada tool MCP em leitura/escrita/destrutiva (annotations e
   `HUB_MCP_MODE=readonly`). **Tool nova que altera algo ou executa comando livre deve entrar em `DESTRUCTIVE_TOOLS`**; nome de
   leitura que tem efeito colateral vai em `WRITE_EXCEPTIONS`. `db_execute_query` barra escrita em conexão `isProduction`.
@@ -170,7 +177,13 @@ anexa na conexão — qualquer novo client WS precisa fazer o mesmo.
 um `overrides` só trocaria o pacote npm sem uso. Os dois XSS valem para o modo `IN_PLACE`, que o
 `domSanitize.js` do Monaco não usa (só `RETURN_DOM_FRAGMENT`), e o app não importa `dompurify`. Não
 use `npm audit fix --force` (faz downgrade para o Monaco 0.56.0). Reavaliar ao subir o `monaco-editor`
-para uma versão que embuta `dompurify` ≥3.4.16.
+para uma versão que embuta `dompurify` ≥3.4.19 (em 2026-12-23 o alerta passou a cobrir até a 3.4.18; os novos casos são de
+`SAFE_FOR_TEMPLATES` e XHTML, que o Monaco também não usa).
+
+**Outros alertas que ficam no `npm audit`**: `tar` ≤8.0.1 (o override está na série 7; a 8 exige Node ≥22 e o `tar` só roda na
+instalação e no empacotamento, em `onnxruntime-node`, `node-gyp` e `app-builder-lib`, nunca com arquivo vindo do usuário) e a cadeia do `electron-builder`
+(`plist`, `minimatch`, `@electron/osx-sign`), que é ferramenta de empacotamento e não entra no app. A correção sugerida para
+ela é um downgrade: não aplique.
 
 ## Build e tooling
 

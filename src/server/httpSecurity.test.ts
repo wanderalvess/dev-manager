@@ -4,10 +4,14 @@ import express from 'express';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   ApiKeyFailureLimiter,
+  authorizeWebSocket,
   createApiKeyMiddleware,
   createLocalHostGuard,
+  isAllowedOrigin,
   isValidApiKey,
+  isWeakApiKey,
   jsonErrorHandler,
+  securityHeaders,
   wrapAsyncRoutes
 } from './httpSecurity';
 
@@ -38,12 +42,51 @@ describe('ApiKeyFailureLimiter', () => {
     expect(limiter.retryAfterSeconds('a')).toBe(0);
   });
 
-  it('um acerto zera a contagem da origem', () => {
+});
+
+describe('authorizeWebSocket', () => {
+  it('sem API key configurada, libera', () => {
+    expect(authorizeWebSocket(undefined, null, 'a', new ApiKeyFailureLimiter())).toEqual({ ok: true });
+  });
+
+  it('recusa chave errada e bloqueia a origem como nas rotas REST', () => {
     const limiter = new ApiKeyFailureLimiter(2, 60_000, () => 0);
-    limiter.registerFailure('a');
-    limiter.registerSuccess('a');
-    limiter.registerFailure('a');
-    expect(limiter.retryAfterSeconds('a')).toBe(0);
+    expect(authorizeWebSocket('chave-certa', 'chave-certa', 'a', limiter).ok).toBe(true);
+    expect(authorizeWebSocket('chave-certa', 'errada', 'a', limiter).ok).toBe(false);
+    expect(authorizeWebSocket('chave-certa', null, 'a', limiter).ok).toBe(false);
+    // Bloqueada: nem a chave certa passa, senão o WebSocket serviria para continuar adivinhando
+    expect(authorizeWebSocket('chave-certa', 'chave-certa', 'a', limiter)).toEqual({ ok: false, reason: 'Muitas tentativas' });
+    expect(authorizeWebSocket('chave-certa', 'chave-certa', 'outra-origem', limiter).ok).toBe(true);
+  });
+});
+
+describe('isAllowedOrigin', () => {
+  const list = ['http://localhost:5173'];
+
+  it('aceita sem Origin, da lista e a própria origem local em qualquer porta', () => {
+    expect(isAllowedOrigin(undefined, 'localhost:3000', list, undefined)).toBe(true);
+    expect(isAllowedOrigin('http://localhost:5173', 'localhost:3000', list, undefined)).toBe(true);
+    expect(isAllowedOrigin('http://localhost:8080', 'localhost:8080', list, undefined)).toBe(true);
+  });
+
+  it('com API key, aceita o painel aberto por IP ou nome da máquina', () => {
+    expect(isAllowedOrigin('http://192.168.1.50:3000', '192.168.1.50:3000', list, 'chave')).toBe(true);
+    expect(isAllowedOrigin('http://servidor:3000', 'Servidor:3000', list, 'chave')).toBe(true);
+  });
+
+  it('recusa outro site, outra porta, origem inválida e DNS rebinding sem API key', () => {
+    expect(isAllowedOrigin('http://evil.example.com', '192.168.1.50:3000', list, 'chave')).toBe(false);
+    expect(isAllowedOrigin('http://192.168.1.50:9999', '192.168.1.50:3000', list, 'chave')).toBe(false);
+    expect(isAllowedOrigin('null', 'localhost:3000', list, 'chave')).toBe(false);
+    expect(isAllowedOrigin('http://evil.example.com:3000', 'evil.example.com:3000', list, undefined)).toBe(false);
+  });
+});
+
+describe('isWeakApiKey', () => {
+  it('acusa chave curta ou repetitiva', () => {
+    expect(isWeakApiKey('123456')).toBe(true);
+    expect(isWeakApiKey('aaaaaaaaaaaaaaaaaaaaaaaa')).toBe(true);
+    expect(isWeakApiKey('9f2c7a41d0b85e63')).toBe(false);
   });
 });
 
@@ -78,6 +121,41 @@ describe('middlewares HTTP', () => {
     const blocked = await fetch(`${base}/api/ping`, { headers: { 'x-api-key': 'chave-certa' } });
     expect(blocked.status).toBe(429);
     expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThan(0);
+  });
+
+  it('um acerto no meio não devolve tentativas a quem está errando', async () => {
+    const base = await start((app) => {
+      app.use(createApiKeyMiddleware('chave-certa', new ApiKeyFailureLimiter(3, 60_000)));
+      app.get('/api/ping', (_req, res) => res.json({ ok: true }));
+    });
+    const attempt = (key: string) => fetch(`${base}/api/ping`, { headers: { 'x-api-key': key } }).then((r) => r.status);
+
+    expect(await attempt('errada')).toBe(401);
+    expect(await attempt('errada')).toBe(401);
+    expect(await attempt('chave-certa')).toBe(200);
+    expect(await attempt('errada')).toBe(401);
+    expect(await attempt('errada')).toBe(429);
+  });
+
+  it('cabeçalhos de segurança em toda resposta e no-store só na API', async () => {
+    const base = await start((app) => {
+      app.disable('x-powered-by');
+      app.use(securityHeaders);
+      app.get('/api/ping', (_req, res) => res.json({ ok: true }));
+      app.get('/pagina', (_req, res) => res.send('<html></html>'));
+    });
+
+    const api = await fetch(`${base}/api/ping`);
+    expect(api.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(api.headers.get('x-frame-options')).toBe('DENY');
+    expect(api.headers.get('content-security-policy')).toBe("frame-ancestors 'none'");
+    expect(api.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(api.headers.get('cache-control')).toBe('no-store');
+    expect(api.headers.get('x-powered-by')).toBeNull();
+
+    const page = await fetch(`${base}/pagina`);
+    expect(page.headers.get('x-frame-options')).toBe('DENY');
+    expect(page.headers.get('cache-control')).toBeNull();
   });
 
   it('sem API key, só atende /api/ quando o Host é local (DNS rebinding)', async () => {
