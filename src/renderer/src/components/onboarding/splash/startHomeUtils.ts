@@ -106,10 +106,10 @@ const USAGE_MODULE_TO_TAB: Readonly<Record<string, string>> = {
   logs: 'logs'
 };
 
-/** Sem uso contado ainda, os atalhos sugerem o básico do dia a dia. */
-const DEFAULT_SHORTCUTS = ['environment', 'database', 'deploy', 'git'];
+/** Ordem em que os módulos entram como sugestão nas vagas que o uso da semana ainda não encheu. */
+const SUGGESTED_MODULES = ['environment', 'database', 'deploy', 'git', 'karaf', 'routines', 'qa', 'docs', 'containers', 'logs'];
 /** Quem é QA começa pela Qualidade (issue #15); só muda a sugestão, os módulos mais usados continuam mandando. */
-const QA_DEFAULT_SHORTCUTS = ['qa', 'api-studio', 'database', 'git'];
+const QA_SUGGESTED_MODULES = ['qa', 'api-studio', 'database', 'git', 'environment', 'docs', 'routines', 'logs', 'deploy', 'containers'];
 
 export interface StartShortcut {
   tab: string;
@@ -119,15 +119,15 @@ export interface StartShortcut {
 }
 
 /**
- * Atalhos da tela de início quando o Jira não está ligado: os módulos mais usados na semana, cada um abrindo a sua aba.
- * Sem uso contado, sugere os módulos do dia a dia. Módulos desligados ficam de fora.
+ * Atalhos da tela de início: os módulos mais usados na semana, do mais para o menos usado, e nas vagas que sobram as
+ * sugestões do dia a dia. Módulos desligados ficam de fora.
  */
-export function weekShortcuts(
+export function hiveShortcuts(
   summary: UsageSummary | null,
   disabledModules: readonly string[],
-  limit = 4,
-  role?: UserRole
-): { items: StartShortcut[]; suggested: boolean } {
+  role?: UserRole,
+  size = 6
+): StartShortcut[] {
   const toItem = (module: string, runs: number): StartShortcut | null => {
     const tab = USAGE_MODULE_TO_TAB[module];
     if (!tab || disabledModules.includes(tab)) return null;
@@ -136,11 +136,13 @@ export function weekShortcuts(
   const used = (summary?.byModule ?? [])
     .filter((m) => m.runs > 0)
     .sort((a, b) => b.runs - a.runs)
-    .map((m) => toItem(m.module, m.runs))
-    .filter((i): i is StartShortcut => !!i)
-    .slice(0, limit);
-  if (used.length > 0) return { items: used, suggested: false };
-  return { items: (role === 'qa' ? QA_DEFAULT_SHORTCUTS : DEFAULT_SHORTCUTS).map((m) => toItem(m, 0)).filter((i): i is StartShortcut => !!i), suggested: true };
+    .map((m) => toItem(m.module, m.runs));
+  const suggested = (role === 'qa' ? QA_SUGGESTED_MODULES : SUGGESTED_MODULES).map((m) => toItem(m, 0));
+  const items = new Map<string, StartShortcut>();
+  for (const item of [...used, ...suggested]) {
+    if (item && !items.has(item.tab) && items.size < size) items.set(item.tab, item);
+  }
+  return [...items.values()];
 }
 
 /** Linha embaixo da saudação: o que importa agora, em uma frase. Vazia quando ainda não há nada para dizer. */

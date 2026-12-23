@@ -1,0 +1,263 @@
+/*
+  Abertura do Hub (SplashIntro + HubAssembly). Só transform e opacity são animados: tudo roda no compositor, sem blur,
+  filtro nem propriedade que refaça o layout, para não engasgar enquanto o app monta por baixo.
+*/
+
+/* Centro do Hub na tela. Em janela estreita fica em cima, no meio; a partir de 60rem vai para a direita. */
+.splash-intro {
+  --hub-x: 50vw;
+  --hub-y: 34vh;
+}
+@media (min-width: 60rem) {
+  .splash-intro {
+    --hub-x: 59vw;
+    --hub-y: 46vh;
+  }
+}
+/* Janela baixa: a colmeia sobe um pouco para o rótulo de baixo não encostar no nome do app */
+@media (min-width: 60rem) and (max-height: 800px) {
+  .splash-intro {
+    --hub-y: 43vh;
+  }
+}
+/* Mais à direita quando há largura: os rótulos da esquerda não podem encostar no nome do app */
+@media (min-width: 80rem) {
+  .splash-intro {
+    --hub-x: 66vw;
+  }
+}
+
+.hub-anchor {
+  left: var(--hub-x);
+  top: var(--hub-y);
+  /* A escala da cena: um cubo mede 4em. Limitada pela largura e pela altura da janela. */
+  font-size: clamp(15px, min(2.2vw, 3.7vh), 44px);
+}
+
+.hub-lattice {
+  mask-image: radial-gradient(ellipse 23em 18em at 50% 50%, #000 25%, transparent 100%);
+  animation: hub-fade 1.2s ease-out both;
+}
+
+/* Vagas: caem no lugar uma depois da outra */
+.hub-slot {
+  animation: hub-drop 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+.hub-core {
+  animation: hub-core-in 0.75s cubic-bezier(0.2, 0.9, 0.25, 1.18) 0.05s both;
+}
+@keyframes hub-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-1.6em);
+  }
+  55% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hub-core-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3.2em) scale(1.3);
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Área pronta: o cubo dá um salto curto e ganha a cor do tema */
+.hub-cube.is-on {
+  animation: hub-hop 0.5s cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+.hub-cube-fill {
+  opacity: 0;
+  transition: opacity 0.28s ease-out;
+}
+.hub-cube.is-on .hub-cube-fill {
+  opacity: 1;
+}
+@keyframes hub-hop {
+  0% {
+    transform: none;
+  }
+  38% {
+    transform: translateY(-0.42em);
+  }
+  72% {
+    transform: translateY(0.05em);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* Conector entre o Hub e cada área: só o trecho da folga entre os cubos fica à vista */
+.hub-wire {
+  position: absolute;
+  left: 0;
+  top: -0.05em;
+  height: 0.1em;
+  transform-origin: 0 50%;
+  background-color: color-mix(in srgb, var(--color-foreground) 14%, transparent);
+  animation: hub-fade 0.6s 0.7s ease-out both;
+}
+.hub-wire-fill {
+  display: block;
+  height: 100%;
+  background-color: var(--color-primary);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.hub-wire.is-on .hub-wire-fill {
+  transform: scaleX(1);
+}
+
+/* Com tudo pronto, uma onda sai do Hub uma única vez */
+.hub-pulse {
+  animation: hub-pulse 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes hub-pulse {
+  from {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.6);
+  }
+}
+
+/* Rótulo de cada área, alinhado ao meio do seu cubo, com o traço que o liga a ele */
+.hub-label {
+  transform: translateY(-50%);
+  animation: hub-fade 0.5s var(--enter-delay, 0s) ease-out both;
+}
+.hub-leader {
+  flex: none;
+  width: 1.1em;
+  height: 1px;
+  background-color: color-mix(in srgb, var(--color-foreground) 28%, transparent);
+  transition: background-color 0.3s;
+}
+.hub-leader.is-on {
+  background-color: var(--color-primary);
+}
+
+@keyframes hub-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* O nome sobe de trás de uma máscara (o pai corta) */
+.intro-word {
+  display: inline-block;
+  animation: intro-word 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes intro-word {
+  from {
+    transform: translateY(108%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* A onda de "tudo pronto" não viaja junto */
+.splash-intro.is-leaving .hub-pulse {
+  visibility: hidden;
+}
+
+/*
+  Saída: o fundo, os rótulos e a malha somem e a colmeia fica inteira até pousar na da tela de início (`data-handoff`,
+  medido em hiveFlight.ts). Sem onde pousar, encolhe até o logo, no canto de cima à esquerda. A animação da raiz não mexe
+  em nada: é o relógio da saída (o fim dela avisa o SplashScreen).
+*/
+.splash-intro.is-leaving {
+  animation: intro-hold 0.5s linear both;
+}
+.splash-intro.is-leaving .intro-bg {
+  animation: hub-fade-out 0.42s ease-in both;
+}
+.splash-intro.is-leaving .hub-label,
+.splash-intro.is-leaving .hub-lattice,
+.splash-intro.is-leaving .intro-chrome {
+  animation: hub-fade-out 0.18s ease-out both;
+}
+.splash-intro.is-leaving .hub-fly {
+  animation: hub-fly-logo 0.5s cubic-bezier(0.6, 0, 0.25, 1) both;
+}
+.splash-intro.is-leaving[data-handoff] .hub-fly {
+  animation: hub-fly-home 0.5s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+.splash-intro.is-leaving .intro-copy {
+  animation: intro-copy-out 0.18s ease-in both;
+}
+@keyframes hub-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes intro-hold {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes hub-fly-logo {
+  to {
+    opacity: 0;
+    transform: translate(calc(30px - var(--hub-x)), calc(32px - var(--hub-y))) scale(0.05);
+  }
+}
+@keyframes hub-fly-home {
+  to {
+    transform: translate(var(--fly-x), var(--fly-y)) scale(var(--fly-scale));
+  }
+}
+@keyframes intro-copy-out {
+  to {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-lattice,
+  .hub-slot,
+  .hub-core,
+  .hub-cube.is-on,
+  .hub-wire,
+  .hub-pulse,
+  .hub-label,
+  .intro-word,
+  .splash-intro.is-leaving,
+  .splash-intro.is-leaving .intro-bg,
+  .splash-intro.is-leaving .intro-chrome,
+  .splash-intro.is-leaving .hub-label,
+  .splash-intro.is-leaving .hub-lattice,
+  .splash-intro.is-leaving .hub-fly,
+  .splash-intro.is-leaving[data-handoff] .hub-fly,
+  .splash-intro.is-leaving .intro-copy {
+    animation: none;
+  }
+  .hub-cube-fill,
+  .hub-wire-fill,
+  .hub-leader {
+    transition: none;
+  }
+}

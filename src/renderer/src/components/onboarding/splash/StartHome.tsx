@@ -7,6 +7,8 @@ import type { StartScreenData } from './useStartScreenData';
 import { FeedbackAsk } from '../../feedback/FeedbackAsk';
 import { SplashStartPanel } from './SplashStartPanel';
 import { StartBaselineAsk } from './StartBaselineAsk';
+import { StartHive } from './StartHive';
+import { StartWeather } from './StartWeather';
 import { StartWeatherOffLink } from './StartInviteCards';
 import { greeting } from './startScreenUtils';
 import { heroSummary } from './startHomeUtils';
@@ -42,7 +44,7 @@ function useNow(): Date {
 const RestModeToggle: React.FC = () => {
   const [minutes, setMinutes] = useState(readRestMinutes);
   return (
-    <label className="w-full flex items-center gap-1.5 text-xs text-muted-foreground whitespace-nowrap cursor-pointer">
+    <label className="flex items-center gap-2 text-xs text-muted-foreground whitespace-nowrap cursor-pointer">
       <Moon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
       Descanso automático
       <select
@@ -52,7 +54,7 @@ const RestModeToggle: React.FC = () => {
           setMinutes(n);
           writeRestMinutes(n);
         }}
-        className="ml-auto min-w-0 h-7 px-1.5 rounded-lg border border-border bg-card text-2xs text-foreground tabular-nums cursor-pointer"
+        className="min-w-0 h-7 px-1.5 rounded-lg border border-border bg-card text-2xs text-foreground tabular-nums cursor-pointer"
       >
         {REST_OPTIONS.map((m) => (
           <option key={m} value={m}>
@@ -70,19 +72,30 @@ interface StartHomeProps {
   appVersion?: string;
   /** Reaberta no meio do uso: o botão principal volta ao que a pessoa estava fazendo. */
   returning?: boolean;
+  /** A abertura ainda está por cima: a colmeia dela pousa na desta tela */
+  handoff?: boolean;
   onEnter: () => void;
   onOpenTab: (tab: string) => void;
   onWhatsNew: () => void;
 }
 
-const KBD = 'px-1.5 py-0.5 rounded-md border border-border bg-card/80 font-mono text-2xs';
+const KBD = 'px-1.5 py-0.5 rounded-md border border-border bg-card font-mono text-2xs';
 
 /**
- * Tela de início de quem já usa o app: à esquerda a barra fixa, com a hora, a saudação com o resumo do dia, o botão de
- * entrar e o descanso; à direita os cartões. Em janela estreita (menos de 60rem) a barra vira uma faixa em cima. A barra
- * entra em sequência e o painel inteiro de uma vez só, para a troca com a abertura continuar fluida.
+ * Tela de início de quem já usa o app, na linguagem da abertura. À esquerda a cena: a colmeia de atalhos em cima e, embaixo,
+ * a hora em corpo grande com a saudação e o botão de entrar, e o clima ao lado. À direita um painel só com o dia. Em janela
+ * estreita (menos de 75rem) a colmeia dá lugar a uma lista no painel; abaixo de 60rem a coluna vira uma faixa em cima.
  */
-export const StartHome: React.FC<StartHomeProps> = ({ data, news, appVersion, returning = false, onEnter, onOpenTab, onWhatsNew }) => {
+export const StartHome: React.FC<StartHomeProps> = ({
+  data,
+  news,
+  appVersion,
+  returning = false,
+  handoff = false,
+  onEnter,
+  onOpenTab,
+  onWhatsNew
+}) => {
   const now = useNow();
   const summary = heroSummary(data.jira, data.envs, now);
   const time = now.toLocaleTimeString('pt-BR', {
@@ -93,55 +106,57 @@ export const StartHome: React.FC<StartHomeProps> = ({ data, news, appVersion, re
     <div className="start-home w-full flex-1 min-h-0 flex flex-col min-[60rem]:flex-row gap-5 xl:gap-6">
       <aside
         aria-label="Boas-vindas"
-        className="shrink-0 min-w-0 min-[60rem]:w-[268px] 2xl:w-[288px] px-1 -mx-1 min-[60rem]:pb-4 min-[60rem]:-mb-4 min-[60rem]:min-h-0 min-[60rem]:overflow-y-auto flex flex-col gap-5 [@media(max-height:800px)]:gap-3"
+        className="shrink-0 min-w-0 min-[60rem]:w-[272px] min-[75rem]:w-[49%] px-1 -mx-1 pb-1.5 min-[75rem]:pl-6 min-[60rem]:min-h-0 min-[60rem]:overflow-y-auto flex flex-col gap-4 [@media(max-height:800px)]:gap-2"
       >
-        <div className="shrink-0 flex items-center gap-2.5 animate-splash-rise">
+        <div className="shrink-0 flex flex-wrap items-center gap-x-2.5 gap-y-2 animate-splash-rise">
           <AppLogo size="xs" />
-          <strong className="text-xs font-bold tracking-wide">HUB MANAGER</strong>
-          {appVersion && (
-            <span className="ml-auto px-2 py-1 rounded-full bg-primary/10 text-primary text-2xs font-semibold leading-none tabular-nums">v{appVersion}</span>
-          )}
+          <strong className="text-sm font-bold tracking-tight">Hub Manager</strong>
+          {appVersion && <span className="text-xs text-muted-foreground tabular-nums">Versão {appVersion}</span>}
+          <div className="ml-auto">
+            <RestModeToggle />
+          </div>
         </div>
-        <section className="shrink-0 my-auto flex flex-col gap-3">
-          <p className="m-0 text-2xs font-semibold text-muted-foreground uppercase tracking-wider animate-splash-rise [animation-delay:60ms]">
-            {todayLabel(now)}
-          </p>
-          <time
-            dateTime={now.toISOString()}
-            className="text-6xl font-bold tabular-nums tracking-tight leading-none animate-splash-rise [animation-delay:120ms]"
-          >
-            {time}
-          </time>
-          <h1 className="m-0 text-3xl font-bold tracking-tight leading-none animate-splash-rise [animation-delay:180ms]">
-            {greeting(now)}
-            <span className="text-primary">.</span>
-          </h1>
-          {summary && (
-            <p className="m-0 text-sm leading-relaxed text-muted-foreground animate-splash-rise [animation-delay:240ms]">{summary}</p>
-          )}
-          <button
-            type="button"
-            autoFocus
-            onClick={onEnter}
-            className="start-primary-button group mt-2 w-full h-12 px-4 rounded-xl text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors shadow-md shadow-primary/20 animate-splash-rise [animation-delay:300ms]"
-          >
-            {returning ? 'Voltar ao Hub' : 'Entrar no Hub'} <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-            <kbd className="ml-auto px-1.5 py-0.5 rounded-md border border-primary-foreground/30 bg-primary-foreground/10 font-mono text-2xs font-semibold">
-              {returning ? 'Esc' : 'Enter'}
-            </kbd>
-          </button>
-        </section>
-        <footer className="shrink-0 flex flex-col items-start gap-3 [@media(max-height:800px)]:gap-2 text-xs text-muted-foreground animate-splash-rise [animation-delay:360ms]">
-          <RestModeToggle />
-          <StartWeatherOffLink data={data} />
-          <FeedbackAsk />
-          <StartBaselineAsk />
-          <span className="text-2xs py-0.5">
-            <kbd className={KBD}>Alt+I</kbd> volta para esta tela
-          </span>
-        </footer>
+        <div className="hidden min-[75rem]:block flex-1 min-h-52">
+          <StartHive data={data} returning={returning} handoff={handoff} onEnter={onEnter} onOpenTab={onOpenTab} />
+        </div>
+        <div className="shrink-0 my-auto min-[75rem]:my-0 grid grid-cols-1 min-[75rem]:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)] gap-x-10 gap-y-5 items-end">
+          <section className="min-w-0 flex flex-col">
+            <p className="m-0 text-sm xl:text-base font-medium text-muted-foreground animate-splash-rise [animation-delay:60ms]">{todayLabel(now)}</p>
+            <time
+              dateTime={now.toISOString()}
+              className="start-clock mt-3 -ml-1 font-extrabold tabular-nums animate-splash-rise [animation-delay:120ms]"
+            >
+              {time}
+            </time>
+            <h1 className="m-0 mt-4 [@media(max-height:800px)]:mt-2.5 text-3xl xl:text-4xl font-bold tracking-tight leading-none animate-splash-rise [animation-delay:180ms]">
+              {greeting(now)}
+            </h1>
+            {/* A altura fica reservada: a frase chega depois dos dados e não pode empurrar a colmeia */}
+            <p className="m-0 mt-2.5 min-[75rem]:min-h-11 text-sm leading-snug text-muted-foreground animate-splash-rise [animation-delay:240ms]">{summary}</p>
+            <button
+              type="button"
+              autoFocus
+              onClick={onEnter}
+              className="start-primary-button group mt-4 [@media(max-height:800px)]:mt-2.5 w-full max-w-86 h-14 [@media(max-height:800px)]:h-12 px-5 rounded-2xl text-base font-bold flex items-center gap-2 cursor-pointer transition-colors animate-splash-rise [animation-delay:300ms]"
+            >
+              {returning ? 'Voltar ao Hub' : 'Entrar no Hub'} <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+              <kbd className="ml-auto px-1.5 py-0.5 rounded-md border border-primary-foreground/30 bg-primary-foreground/10 font-mono text-2xs font-semibold">
+                {returning ? 'Esc' : 'Enter'}
+              </kbd>
+            </button>
+            <span className="mt-3 [@media(max-height:800px)]:mt-2 text-2xs text-muted-foreground animate-splash-rise [animation-delay:360ms]">
+              <kbd className={KBD}>Alt+I</kbd> volta para esta tela
+            </span>
+          </section>
+          <div className="min-w-0 flex flex-col items-start gap-3 text-xs text-muted-foreground animate-splash-rise [animation-delay:360ms]">
+            <FeedbackAsk />
+            <StartBaselineAsk />
+            <StartWeatherOffLink data={data} />
+            <StartWeather data={data} />
+          </div>
+        </div>
       </aside>
-      <div className="flex-1 min-w-0 min-h-0 flex flex-col animate-start-panel">
+      <div className="shrink-0 min-[60rem]:shrink min-[60rem]:flex-1 min-w-0 min-h-0 flex flex-col animate-start-panel">
         <SplashStartPanel data={data} news={news} onOpenTab={onOpenTab} onWhatsNew={onWhatsNew} />
       </div>
     </div>

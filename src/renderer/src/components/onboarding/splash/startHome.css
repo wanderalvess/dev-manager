@@ -1,23 +1,23 @@
-/* Tela de início em Bento Grid. As cores saem do tema; no Nordic Frost claro a paleta é a do desenho aprovado. */
+/* Tela de início. As cores saem do tema; no Nordic Frost claro a paleta é a do desenho aprovado. */
 .start-home {
   --start-gauge-warning: hsl(45 93% 47%);
   --start-gauge-danger: hsl(349 89% 62%);
   --start-bar-past: hsl(var(--primary) / 0.45);
-  --start-shadow: 0 4px 20px -4px rgb(0 0 0 / 0.3);
 }
 
 html:not(.dark) .start-home {
   --start-gauge-warning: #d97706;
   --start-gauge-danger: #dc2626;
-  --start-shadow: 0 4px 20px -4px rgb(15 23 42 / 0.05);
-}
-
-.start-home-bg {
-  background: linear-gradient(135deg, hsl(var(--primary) / 0.1), hsl(var(--primary) / 0.04) 50%, transparent);
 }
 
 html.theme-nordic:not(.dark) .start-home-bg {
   background: linear-gradient(135deg, #e3eef2, #edf3f6 50%, #f5f8fa);
+}
+
+/* Fundo: a malha de cubos da abertura no canto, para a janela sem colmeia e para o primeiro acesso */
+.start-home-lattice {
+  font-size: clamp(18px, 2vw, 34px);
+  mask-image: radial-gradient(ellipse 46rem 90% at 0% 100%, #000 15%, transparent 80%);
 }
 
 /* O Tailwind resolve --color-* na raiz: para valer só aqui, a troca é nas --color-*, não nas variáveis do tema */
@@ -29,6 +29,25 @@ html.theme-nordic:not(.dark) .start-home {
   --color-muted-foreground: #5b6b80;
   --color-border: #e2e8f0;
   --start-bar-past: #9ccad6;
+}
+
+/* A hora da saudação: algarismos grandes e apertados, do tamanho que a coluna aguenta */
+.start-clock {
+  font-size: clamp(4rem, 6.2vw, 7rem);
+  letter-spacing: -0.06em;
+  line-height: 0.82;
+}
+
+@media (min-width: 75rem) {
+  .start-clock {
+    font-size: clamp(5rem, 8.4vw, 9.25rem);
+  }
+}
+
+@media (max-height: 800px) {
+  .start-clock {
+    font-size: clamp(3.5rem, 6vw, 5.25rem);
+  }
 }
 
 .start-primary-button {

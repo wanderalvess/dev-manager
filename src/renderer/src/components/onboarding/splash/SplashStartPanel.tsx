@@ -2,20 +2,20 @@ import React, { useState } from 'react';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import type { ChangelogHighlight } from '../../../utils/changelogUtils';
 import type { StartScreenData } from './useStartScreenData';
-import { SplashWeatherCard } from './SplashWeatherCard';
 import { StartContinueCard, StartJiraCard, StartJiraNotice } from './StartJiraCards';
-import { StartEnvCard, StartPcCard } from './StartStatusCards';
+import { StartEnvCard } from './StartEnvCard';
+import { StartPcCard } from './StartPcCard';
+import { StartRetomarCard } from './StartRetomarCard';
+import { StartShortcutList } from './StartShortcutList';
 import { StartWeekCard } from './StartWeekCard';
-import { StartShortcutsCard } from './StartShortcutsCard';
 import { StartJiraInvite } from './StartInviteCards';
 import { JIRA_INVITE_DISMISSED_KEY } from './startEmptyUtils';
 
-// Largura do cartão da semana conforme o que divide a linha com ele (clima e convite do Jira são opcionais)
-const WEEK_SPAN: Readonly<Record<number, string>> = {
-  5: 'min-[75rem]:col-span-5',
-  8: 'min-[75rem]:col-span-8',
-  9: 'min-[75rem]:col-span-9',
-  12: 'min-[75rem]:col-span-12'
+// Alturas das linhas em cada variação do painel: dividem a altura da janela, com um mínimo abaixo do qual ele rola
+const ROWS = {
+  jira: 'min-[75rem]:grid-rows-[minmax(14rem,31fr)_minmax(11.5rem,26fr)_minmax(10.5rem,24fr)_auto]',
+  invite: 'min-[75rem]:grid-rows-[minmax(14rem,29fr)_minmax(15rem,34fr)_minmax(min-content,18fr)_auto]',
+  plain: 'min-[75rem]:grid-rows-[minmax(14rem,1fr)_minmax(15rem,1fr)_auto]'
 };
 
 const readInviteDismissed = (): boolean => {
@@ -30,38 +30,28 @@ const NewsStrip: React.FC<{
   news: { version: string; items: ChangelogHighlight[] };
   onWhatsNew: () => void;
 }> = ({ news, onWhatsNew }) => (
-  <section
-    aria-label="Novidades desta versão"
-    className="shrink-0 px-4 py-2 rounded-xl border border-border/70 bg-card/80 backdrop-blur-md flex items-center gap-3 text-xs min-w-0"
-  >
-    <span className="shrink-0 px-2 py-1 rounded-full bg-primary/10 text-primary text-2xs font-bold leading-none flex items-center gap-1">
-      <Sparkles className="w-3 h-3" aria-hidden="true" /> NOVO
+  <section aria-label="Novidades desta versão" className="sm:col-span-2 bg-card min-h-13 px-6 py-2.5 flex items-center gap-4 text-xs min-w-0">
+    <span className="shrink-0 flex items-center gap-2 font-bold tabular-nums">
+      <Sparkles className="w-4 h-4 text-primary" aria-hidden="true" /> Novidades da versão {news.version}
     </span>
-    <span className="shrink-0 font-semibold tabular-nums">v{news.version}</span>
-    <span className="flex-1 min-w-0 truncate text-muted-foreground">
-      {news.items
-        .slice(0, 3)
-        .map((i) => i.title)
-        .join(' · ')}
-    </span>
-    <button
-      type="button"
-      onClick={onWhatsNew}
-      className="min-h-7 shrink-0 flex items-center gap-1 text-xs font-bold text-primary cursor-pointer hover:underline"
-    >
+    <ul className="flex-1 min-w-0 m-0 p-0 list-none flex items-center overflow-hidden text-muted-foreground">
+      {news.items.slice(0, 3).map((item) => (
+        <li key={item.title} className="min-w-0 truncate px-4 border-l border-border first:shrink-0 first:max-w-[55%]">
+          {item.title}
+        </li>
+      ))}
+    </ul>
+    <button type="button" onClick={onWhatsNew} className="min-h-7 shrink-0 flex items-center gap-1 text-xs font-bold text-primary cursor-pointer hover:underline">
       Ver todas <ArrowRight className="w-3.5 h-3.5" />
     </button>
   </section>
 );
 
 /**
- * Tela de início: o que é útil ver ao abrir o Hub, num relance. Com o Jira, onde parei e o Jira do dia em cima; sem ele,
- * os repositórios a retomar e os módulos mais usados, mais um convite para ligar o Jira que dá para dispensar. Embaixo a
- * semana, o PC e o clima (se houver cidade), e as novidades da versão numa faixa. Cada cartão aparece quando o dado
- * chega; nenhum impede de entrar. Sem Jira as linhas têm a altura do conteúdo: esticadas, sobrava cartão em branco.
- *
- * Bento Grid: cartões independentes com 16px de vão. Cada linha soma a largura inteira (6 colunas, ou 12 a partir de 75rem) para não
- * sobrar buraco. A partir de 75rem, com o Jira, as duas linhas dividem a altura da janela e a tela não rola.
+ * O dia num painel só, dividido por fios. Com o Jira: onde parei, o Jira de hoje, ambientes, o PC e a semana na largura
+ * toda. Sem ele: os repositórios a retomar, ambientes, a semana, o PC e um convite para ligar o Jira que dá para
+ * dispensar. Embaixo, as novidades da versão. Cada célula aparece quando o dado chega; nenhuma impede de entrar.
+ * Em janela estreita (menos de 75rem) entram os atalhos no alto, no lugar da colmeia.
  */
 export const SplashStartPanel: React.FC<{
   data: StartScreenData;
@@ -73,9 +63,8 @@ export const SplashStartPanel: React.FC<{
   const [inviteDismissed, setInviteDismissed] = useState(readInviteDismissed);
   // Enquanto o Jira não responde vale o que ele era da última vez: assim a grade não troca de desenho no meio da abertura
   const jiraLayout = jira ? jira.configured : data.jiraExpected;
-  const weatherOn = !!data.city;
   const showInvite = !jiraLayout && jira !== null && !inviteDismissed;
-  const weekSpan = WEEK_SPAN[12 - (weatherOn ? 4 : 0) - (showInvite ? 3 : 0)];
+  const gitOn = !data.disabledModules.includes('git');
   const dismissInvite = () => {
     setInviteDismissed(true);
     try {
@@ -85,48 +74,34 @@ export const SplashStartPanel: React.FC<{
     }
   };
   return (
-    <div className={`w-full flex-1 min-h-0 flex flex-col gap-4 [@media(max-height:800px)]:gap-3 ${jiraLayout ? '' : 'min-[75rem]:justify-center'}`}>
-      <section
-        aria-label="Tela de início"
-        className={`grid grid-cols-1 sm:grid-cols-6 min-[75rem]:grid-cols-12 gap-4 [@media(max-height:800px)]:gap-3 ${
-          jiraLayout
-            ? 'auto-rows-[minmax(15rem,auto)] min-[75rem]:flex-1 min-[75rem]:min-h-0 min-[75rem]:auto-rows-[minmax(0,1fr)] [@media(min-width:75rem)_and_(min-height:850px)]:grid-rows-[minmax(0,4fr)_minmax(0,5fr)]'
-            : 'auto-rows-[minmax(13rem,auto)] min-[75rem]:auto-rows-[minmax(17rem,auto)] [@media(min-width:75rem)_and_(max-height:800px)]:auto-rows-[minmax(14rem,auto)]'
-        }`}
-      >
+    <section aria-label="Tela de início" className="w-full min-[60rem]:flex-1 min-[60rem]:min-h-0 min-[60rem]:overflow-y-auto rounded-3xl border border-border bg-card">
+      <div className={`min-h-full grid grid-cols-1 sm:grid-cols-2 content-start min-[75rem]:content-stretch gap-px bg-border ${ROWS[jiraLayout ? 'jira' : showInvite ? 'invite' : 'plain']}`}>
+        <StartShortcutList data={data} onOpenTab={onOpenTab} className="sm:col-span-2 min-[75rem]:hidden" />
         {jiraLayout ? (
           <>
             {jira?.success ? (
               <>
-                <StartContinueCard jira={jira} className="sm:col-span-3 min-[75rem]:col-span-5" />
-                <StartJiraCard jira={jira} className="sm:col-span-3 min-[75rem]:col-span-4" />
+                <StartContinueCard jira={jira} />
+                <StartJiraCard jira={jira} />
               </>
             ) : (
-              <StartJiraNotice jira={jira} onRetry={data.reloadJira} className="sm:col-span-6 min-[75rem]:col-span-9" />
+              <StartJiraNotice jira={jira} onRetry={data.reloadJira} className="sm:col-span-2" />
             )}
-            <StartEnvCard data={data} onOpenTab={onOpenTab} className="sm:col-span-6 min-[75rem]:col-span-3" />
-            <StartWeekCard data={data} onOpenTab={onOpenTab} className={`sm:col-span-6 ${weatherOn ? 'min-[75rem]:col-span-5' : 'min-[75rem]:col-span-9'}`} />
-            <StartPcCard data={data} className={`${weatherOn ? 'sm:col-span-3' : 'sm:col-span-6'} min-[75rem]:col-span-3`} />
-            {weatherOn && <SplashWeatherCard data={data} className="sm:col-span-3 min-[75rem]:col-span-4" />}
+            <StartEnvCard data={data} onOpenTab={onOpenTab} />
+            <StartPcCard data={data} />
+            <StartWeekCard data={data} onOpenTab={onOpenTab} wide className="sm:col-span-2" />
           </>
         ) : (
           <>
-            <StartShortcutsCard data={data} onOpenTab={onOpenTab} className="sm:col-span-6 min-[75rem]:col-span-5" />
-            <StartEnvCard data={data} onOpenTab={onOpenTab} className="sm:col-span-3 min-[75rem]:col-span-4" />
-            <StartPcCard data={data} className="sm:col-span-3 min-[75rem]:col-span-3" />
-            <StartWeekCard data={data} onOpenTab={onOpenTab} className={`sm:col-span-6 ${weekSpan}`} />
-            {weatherOn && <SplashWeatherCard data={data} className={`${showInvite ? 'sm:col-span-3' : 'sm:col-span-6'} min-[75rem]:col-span-4`} />}
-            {showInvite && (
-              <StartJiraInvite
-                onOpenTab={onOpenTab}
-                onDismiss={dismissInvite}
-                className={`${weatherOn ? 'sm:col-span-3' : 'sm:col-span-6'} min-[75rem]:col-span-3`}
-              />
-            )}
+            {gitOn && <StartRetomarCard data={data} onOpenTab={onOpenTab} />}
+            <StartEnvCard data={data} onOpenTab={onOpenTab} className={gitOn ? '' : 'sm:col-span-2'} />
+            <StartWeekCard data={data} onOpenTab={onOpenTab} />
+            <StartPcCard data={data} />
+            {showInvite && <StartJiraInvite onOpenTab={onOpenTab} onDismiss={dismissInvite} className="sm:col-span-2" />}
           </>
         )}
-      </section>
-      {news && news.items.length > 0 && <NewsStrip news={news} onWhatsNew={onWhatsNew} />}
-    </div>
+        {news && news.items.length > 0 && <NewsStrip news={news} onWhatsNew={onWhatsNew} />}
+      </div>
+    </section>
   );
 };

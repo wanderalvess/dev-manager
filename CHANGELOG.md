@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Alterado
+- **Abertura nova: o Hub se monta na sua frente**: em vez do logo no centro, a abertura mostra o Hub como um conjunto de cubos, um por área do app. Cada cubo ganha a cor do tema quando a área fica pronta, com o nome ao lado, e no fim o conjunto pousa na tela de início e vira os seus atalhos. Dura o mesmo tempo de antes e o `Esc` continua pulando.
+- **Tela de início redesenhada**: os módulos mais usados na semana viram uma colmeia de cubos, cada um abrindo a sua aba; a hora aparece em destaque, com o clima ao lado; e o dia fica num painel só, à direita. Em **Ambientes**, cada ambiente WinThor é uma torre de cubos, um andar por container (banco, WTA e WSH), verde quando está rodando. Em janela estreita os atalhos viram uma lista.
+
 ## [1.119.0] - 2026-12-23
 ### Adicionado
 - **TestComplete: passo a passo dos cenários**: informe a pasta do projeto em **Configurações** e veja como reproduzir à mão cada cenário, com os SQLs de antes, as teclas e os campos, os valores esperados no banco e os comandos para voltar ao normal. O Hub só lê os arquivos do projeto e nunca executa comandos que alteram o banco.

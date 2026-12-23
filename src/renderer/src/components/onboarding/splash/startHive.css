@@ -1,0 +1,74 @@
+/* Colmeia de atalhos da tela de início (StartHive). A escala sai do espaço: um cubo mede 4em. */
+.start-hive {
+  container-type: size;
+}
+.start-hive-anchor {
+  font-size: clamp(14px, min(calc((100cqw - 22rem) / 13.5), 7cqh), 26px);
+}
+.start-hive-backdrop {
+  mask-image: radial-gradient(closest-side, #000 40%, transparent 100%);
+}
+
+.start-hive-wire {
+  position: absolute;
+  left: 0;
+  top: -0.05em;
+  height: 0.1em;
+  transform-origin: 0 50%;
+  background-color: color-mix(in srgb, var(--color-foreground) 14%, transparent);
+}
+.start-hive-wire.is-on {
+  background-color: var(--color-primary);
+}
+
+.start-hive-cube {
+  transition: transform 0.18s cubic-bezier(0.3, 0, 0.3, 1);
+}
+.start-hive-cube:hover,
+.group:hover .start-hive-cube {
+  transform: translateY(-0.3em);
+}
+.start-hive-cube:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.start-hive-leader {
+  flex: none;
+  width: 1.1em;
+  height: 1px;
+  background-color: color-mix(in srgb, var(--color-foreground) 28%, transparent);
+}
+.start-hive-leader.is-on {
+  background-color: var(--color-primary);
+}
+.start-hive-text {
+  width: max-content;
+  max-width: clamp(7rem, 23cqw, 13rem);
+}
+
+/* Chegada da abertura: os cubos só aparecem quando os dela pousam em cima, e os nomes entram em seguida */
+.start-hive.is-handoff .start-hive-piece {
+  animation: start-hive-land 0.12s 0.4s both;
+}
+.start-hive.is-handoff .start-hive-label {
+  animation: start-hive-land 0.35s 0.42s both;
+}
+@keyframes start-hive-land {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-hive-cube {
+    transition: none;
+  }
+  .start-hive.is-handoff .start-hive-piece,
+  .start-hive.is-handoff .start-hive-label {
+    animation: none;
+  }
+}
