@@ -67,6 +67,34 @@ export function getDatabaseFaq(onNavigate?: (tab: string) => void): FaqItem[] {
       )
     },
     {
+      id: 'database-code',
+      question: 'Como descobrir qual procedure, package ou trigger mexe numa tabela? E como recompilar os objetos inválidos?',
+      category: CATEGORY,
+      tags: ['código', 'procurar', 'buscar', 'procedure', 'package', 'trigger', 'function', 'view', 'user_source', 'inválido', 'invalid', 'recompilar', 'compile', 'ora-04063', 'ora-04068', 'ora-06508', 'banco'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Na lateral, botão direito na tabela e <strong className="text-foreground">Onde aparece no código...</strong>. Para outro texto, use a lupa ao lado de recarregar.
+          </p>
+          <ul className="list-disc space-y-1 pl-4">
+            <li>
+              <strong className="text-foreground">Palavra inteira:</strong> marcada, <Code>PCPED</Code> não traz <Code>PCPEDC</Code>.
+            </li>
+            <li>
+              <strong className="text-foreground">O que é lido:</strong> os objetos do usuário da conexão. Código ofuscado não dá para ler, e a tela diz quantos ficaram de fora.
+            </li>
+            <li>
+              <strong className="text-foreground">Objetos inválidos (Oracle):</strong> a outra aba mostra o erro e a linha de cada um. <strong className="text-foreground">Recompilar</strong> não muda o
+              código, mas quem estiver usando o objeto pode esperar ou receber erro. Em produção, combine o horário.
+            </li>
+            <li>
+              <strong className="text-foreground">Continuou inválido?</strong> O erro novo aparece na lista. Quase sempre falta uma tabela, uma coluna ou outro objeto que ele usa.
+            </li>
+          </ul>
+        </div>
+      )
+    },
+    {
       id: 'database-compare',
       question: 'Como descobrir o que é diferente entre duas bases ou entre duas filiais?',
       category: CATEGORY,

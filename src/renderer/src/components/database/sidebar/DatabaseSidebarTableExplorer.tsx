@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, MoreHorizontal, RotateCw, Search, Table } from 'lucide-react';
+import { AlertTriangle, FileSearch, MoreHorizontal, RotateCw, Search, Table } from 'lucide-react';
 import { DatabaseConnectionConfig, DbObjectInfo, DbObjectType, TableColumnInfo } from '../../../../../shared/types';
 import { EXPLORER_TYPE_OPTIONS, type ExplorerObjectType } from '../../../hooks/database/useDatabaseObjects';
 import type { DatabaseTableActions } from '../../../hooks/database/useDatabaseTableActions';
@@ -89,14 +89,26 @@ export const DatabaseSidebarTableExplorer: React.FC<DatabaseSidebarTableExplorer
             })}
           </select>
         </div>
-        <button
-          onClick={showingTables ? onFetchTables : onFetchObjects}
-          disabled={(showingTables ? isLoadingTables : isLoadingObjects) || !activeConnection}
-          title={showingTables ? 'Recarregar lista de tabelas' : `Recarregar ${typeLabel.toLowerCase()}`} aria-label={showingTables ? 'Recarregar lista de tabelas' : `Recarregar ${typeLabel.toLowerCase()}`}
-          className="p-1 hover:text-foreground text-muted-foreground rounded hover:bg-muted/50 transition disabled:opacity-50 cursor-pointer"
-        >
-          <RotateCw className={`w-3 h-3 ${(showingTables ? isLoadingTables : isLoadingObjects) ? 'animate-spin text-primary' : ''}`} />
-        </button>
+        <div className="flex shrink-0 items-center">
+          <button
+            type="button"
+            onClick={() => actions.openCode({ tab: 'search' })}
+            disabled={!activeConnection}
+            title="Buscar no código do banco e ver objetos inválidos"
+            aria-label="Código do banco"
+            className="p-1 hover:text-foreground text-muted-foreground rounded hover:bg-muted/50 transition disabled:opacity-50 cursor-pointer"
+          >
+            <FileSearch className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={showingTables ? onFetchTables : onFetchObjects}
+            disabled={(showingTables ? isLoadingTables : isLoadingObjects) || !activeConnection}
+            title={showingTables ? 'Recarregar lista de tabelas' : `Recarregar ${typeLabel.toLowerCase()}`} aria-label={showingTables ? 'Recarregar lista de tabelas' : `Recarregar ${typeLabel.toLowerCase()}`}
+            className="p-1 hover:text-foreground text-muted-foreground rounded hover:bg-muted/50 transition disabled:opacity-50 cursor-pointer"
+          >
+            <RotateCw className={`w-3 h-3 ${(showingTables ? isLoadingTables : isLoadingObjects) ? 'animate-spin text-primary' : ''}`} />
+          </button>
+        </div>
       </div>
 
       <div className="p-2 border-b border-border/40">
@@ -145,9 +157,14 @@ export const DatabaseSidebarTableExplorer: React.FC<DatabaseSidebarTableExplorer
                 </button>
                 <span className="flex items-center gap-1 shrink-0">
                   {o.status === 'INVALID' && (
-                    <span className="text-2xs px-1 rounded bg-danger/15 text-danger font-bold" title="Objeto inválido: precisa ser recompilado">
+                    <button
+                      type="button"
+                      onClick={() => actions.openCode({ tab: 'invalid' })}
+                      className="text-2xs px-1 rounded bg-danger/15 text-danger font-bold hover:bg-danger/25 cursor-pointer"
+                      title="Não compila. Clique para ver o erro e recompilar"
+                    >
                       INVÁLIDO
-                    </span>
+                    </button>
                   )}
                   <button
                     type="button"

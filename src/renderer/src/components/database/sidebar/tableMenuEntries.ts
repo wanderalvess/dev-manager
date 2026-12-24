@@ -1,4 +1,4 @@
-import { Copy, FileCode2, GitCompareArrows, Hash, Info, Plus, Star, TableProperties } from 'lucide-react';
+import { Copy, FileCode2, FileSearch, GitCompareArrows, Hash, Info, Plus, Star, TableProperties } from 'lucide-react';
 import type { DbObjectType } from '../../../../../shared/types';
 import type { DatabaseTableActions } from '../../../hooks/database/useDatabaseTableActions';
 import type { DbMenuEntry } from '../DbContextMenu';
@@ -21,6 +21,7 @@ export function tableMenuEntries(
   }
   if (isTable) entries.push({ label: 'Inserir registro...', icon: Plus, hint: 'Formulário com as colunas da tabela', onSelect: () => actions.insertRecord(name) });
   entries.push({ label: isTable ? 'Descrever tabela' : 'Ver definição', icon: Info, onSelect: () => actions.describe(name, type) });
+  entries.push({ label: 'Onde aparece no código...', icon: FileSearch, hint: 'Procedures, packages, triggers e views que citam este nome', onSelect: () => actions.findInCode(name) });
   if (isTable) {
     entries.push({ label: 'Comparar com outra base ou filial...', icon: GitCompareArrows, hint: 'Mostra o que muda nesta tabela entre dois lados, sem gravar nada', onSelect: () => actions.compare(name) });
   }

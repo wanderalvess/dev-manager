@@ -26,6 +26,7 @@ import type {
   BackupWebhookConfig
 } from '../../../../shared/types';
 import type { DbCompareRequest, DbCompareResult } from '../../../../shared/databaseCompareTypes';
+import type { DbCodeSearchRequest, DbCodeSearchResult, DbInvalidObjectsResult, DbObjectRef, DbRecompileResult } from '../../../../shared/databaseCodeTypes';
 import type { ElectronAPI } from '../../../../preload/index';
 import type { BridgeDeps } from './core';
 
@@ -70,6 +71,18 @@ export function createDatabaseApi({ apiFetch, wsManager }: BridgeDeps) {
 
     compareDbTables: async (request: DbCompareRequest): Promise<DbCompareResult> => {
       return apiFetch('/api/db/compare', { method: 'POST', body: JSON.stringify(request) });
+    },
+
+    searchDbCode: async (config: DatabaseConnectionConfig, request: DbCodeSearchRequest): Promise<DbCodeSearchResult> => {
+      return apiFetch('/api/db/code/search', { method: 'POST', body: JSON.stringify({ config, request }) });
+    },
+
+    listInvalidDbObjects: async (config: DatabaseConnectionConfig): Promise<DbInvalidObjectsResult> => {
+      return apiFetch('/api/db/code/invalid', { method: 'POST', body: JSON.stringify({ config }) });
+    },
+
+    recompileDbObject: async (config: DatabaseConnectionConfig, ref: DbObjectRef): Promise<DbRecompileResult> => {
+      return apiFetch('/api/db/code/recompile', { method: 'POST', body: JSON.stringify({ config, ref }) });
     },
 
     getDbObjectDdl: async (config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string): Promise<ObjectDdlResult> => {

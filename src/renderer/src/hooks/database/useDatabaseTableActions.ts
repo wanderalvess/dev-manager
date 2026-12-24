@@ -13,6 +13,7 @@ import {
 } from '../../utils/sqlDmlBuilder';
 import { copyText } from '../useCopyToClipboard';
 import type { RecordTarget } from './useRecordForm';
+import type { CodeTarget } from '../../components/database/code/CodeModal';
 
 /** Pedido da página para a aba de consulta que está (ou acabou de ficar) ativa: ela é dona do editor, da sessão e do resultado. */
 export interface WorkspaceRequest {
@@ -41,6 +42,7 @@ interface UseDatabaseTableActionsParams {
   setTableColumns: React.Dispatch<React.SetStateAction<Record<string, TableColumnInfo[]>>>;
   openSpec: (name: string, type: DbObjectType, tab?: 'ddl') => void;
   openCompare: (table: string) => void;
+  openCode: (target: CodeTarget) => void;
 }
 
 export type DatabaseTableActions = ReturnType<typeof useDatabaseTableActions>['actions'];
@@ -54,7 +56,8 @@ export function useDatabaseTableActions({
   tableColumns,
   setTableColumns,
   openSpec,
-  openCompare
+  openCompare,
+  openCode
 }: UseDatabaseTableActionsParams) {
   const [request, setRequest] = useState<WorkspaceRequest | null>(null);
   const nextId = useRef(1);
@@ -131,7 +134,9 @@ export function useDatabaseTableActions({
       else openSpec(name, type, 'ddl');
     },
     describe: (name: string, type: DbObjectType) => openSpec(name, type),
-    compare: openCompare
+    compare: openCompare,
+    openCode,
+    findInCode: (name: string) => openCode({ tab: 'search', text: name })
   };
 
   return { request, openSql, actions };

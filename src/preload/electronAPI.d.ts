@@ -8,6 +8,7 @@ import type {
 } from '../shared/infrVersionManifest';
 import type { Routine801InstalledResult, Routine801PlanRequest, Routine801PlanResult, Routine801VerifyRequest, Routine801VerifyResult } from '../shared/routine801Plan';
 import type { DbCompareRequest, DbCompareResult } from '../shared/databaseCompareTypes';
+import type { DbCodeSearchRequest, DbCodeSearchResult, DbInvalidObjectsResult, DbObjectRef, DbRecompileResult } from '../shared/databaseCodeTypes';
 import type { InfrCheckCommandId, InfrEnvCheck, InfrRole } from '../shared/infrEnvCheck';
 import type { InfrDiagnosticRequest, InfrDiagnosticResult } from '../shared/infrDiagnosticTypes';
 import type { WeatherReport } from '../shared/weather';
@@ -401,6 +402,9 @@ export interface ElectronAPI {
   listDbTablesWithColumn: (config: DatabaseConnectionConfig, column: string) => Promise<DbTablesResult>;
   /** Compara uma tabela (ou um registro) entre dois lados. Só leitura. */
   compareDbTables: (request: DbCompareRequest) => Promise<DbCompareResult>;
+  searchDbCode: (config: DatabaseConnectionConfig, request: DbCodeSearchRequest) => Promise<DbCodeSearchResult>;
+  listInvalidDbObjects: (config: DatabaseConnectionConfig) => Promise<DbInvalidObjectsResult>;
+  recompileDbObject: (config: DatabaseConnectionConfig, ref: DbObjectRef) => Promise<DbRecompileResult>;
   getDbObjectDdl: (config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string) => Promise<ObjectDdlResult>;
   listDbObjects: (config: DatabaseConnectionConfig) => Promise<DbObjectInfo[]>;
   /** Sessão dedicada do editor SQL: conexão própria com auto-commit/manual, commit, rollback e cancelamento. */

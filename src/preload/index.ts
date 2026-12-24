@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { Routine801PlanRequest, Routine801VerifyRequest } from '../shared/routine801Plan';
 import type { DockerExecResult } from '../shared/containerCommandSuggestions';
 import { databaseCompareApi } from './databaseCompareApi';
+import { databaseCodeApi } from './databaseCodeApi';
 import { delphiApi } from './delphiApi';
 import { karafStreamApi } from './karafStreamApi';
 import { karafInstallApi } from './karafInstallApi';
@@ -416,6 +417,7 @@ const electronAPI = {
     ipcRenderer.invoke('routine801:install-features', request),
 
   ...databaseCompareApi,
+  ...databaseCodeApi,
   ...delphiApi,
   ...karafStreamApi,
   ...karafInstallApi,
