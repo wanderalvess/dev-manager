@@ -1265,6 +1265,11 @@ export interface DatabaseConnectionConfig {
   tnsAlias?: string;
   /** Flag para SSL/TLS (PostgreSQL e MySQL) */
   ssl?: boolean;
+  /**
+   * Limite, em segundos, das consultas feitas fora da aba do editor (lista de tabelas, API, MCP).
+   * De 10 a 1800; ausente = 60. A leitura passa por `queryTimeoutSeconds()`, em dbQueryTimeout.ts.
+   */
+  queryTimeoutSeconds?: number;
   isDefault?: boolean;
   /** Conexão de produção: o editor SQL começa em modo manual de commit e destaca o ambiente. */
   isProduction?: boolean;

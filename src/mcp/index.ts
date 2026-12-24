@@ -78,6 +78,7 @@ import { buildCompactTraceDetails } from '../main/utils/apmUtils';
 import { mergeBackupConfig, validateBackupConfig } from '../main/utils/backupConfigUtils';
 import { isValidIdentifier, isSafeLocalPath, isSafeKarafCommand, isSafeUrl } from '../main/utils/security';
 import { analyzeExplainPlan } from '../main/services/explainAnalyzer';
+import { queryTimeoutSeconds } from '../shared/dbQueryTimeout';
 import { isReadOnlySql } from '../shared/sqlSplitUtils';
 import { annotationsFor, getMcpMode, isToolAllowed } from './toolSafety';
 import type { AppSettings, BackupConfig, BackupWebhookConfig, DatabaseConnectionConfig, DeployProfile } from '../shared/types';
@@ -252,6 +253,7 @@ const DatabaseConnectionConfigSchema = z.object({
   oracleThickMode: z.boolean().optional(),
   tnsAlias: z.string().optional(),
   ssl: z.boolean().optional(),
+  queryTimeoutSeconds: z.number().int().optional().describe('Limite de cada consulta, em segundos: de 10 a 1800 (padrão: 60).'),
   isDefault: z.boolean().optional(),
   isProduction: z.boolean().optional(),
   readOnly: z.boolean().optional()
@@ -1944,6 +1946,7 @@ server.registerTool(
       oracleClientPath: c.oracleClientPath,
       oracleThickMode: c.oracleThickMode,
       ssl: c.ssl,
+      queryTimeoutSeconds: queryTimeoutSeconds(c),
       isDefault: c.isDefault
     }));
     return ok({ connections });

@@ -7,6 +7,7 @@ import { DatabaseService } from '../DatabaseService';
  * Só roda com as variáveis abaixo; a senha vem do ambiente e nunca é gravada em arquivo.
  *
  *   DM_IT_MYSQL_HOST, DM_IT_MYSQL_PORT, DM_IT_MYSQL_DATABASE, DM_IT_MYSQL_USER, DM_IT_MYSQL_PASSWORD
+ *   DM_IT_MYSQL_SSL=1 no MySQL 8, que não entrega a chave da senha numa conexão sem SSL
  *   npx vitest run src/main/services/database/databaseReal.mysql.integration.test.ts
  *
  * Cria e remove apenas objetos com prefixo dm_validation_ no database informado.
@@ -27,7 +28,8 @@ describe.skipIf(!enabled)('Database Studio contra MySQL real', () => {
     port: Number(env.DM_IT_MYSQL_PORT ?? 3306),
     database: env.DM_IT_MYSQL_DATABASE ?? 'test',
     user: env.DM_IT_MYSQL_USER ?? '',
-    password: env.DM_IT_MYSQL_PASSWORD
+    password: env.DM_IT_MYSQL_PASSWORD,
+    ssl: env.DM_IT_MYSQL_SSL === '1'
   };
 
   const q = (sql: string, max = 200) => svc.executeQuery(config, sql, max);
@@ -235,4 +237,24 @@ describe.skipIf(!enabled)('Database Studio contra MySQL real', () => {
     await svc.closeSession(a.sessionId);
     await svc.closeSession(b.sessionId);
   }, 60000);
+
+  it('(j) passou do limite da conexão: o comando para no servidor e não grava; a aba do editor não tem limite', async () => {
+    const limited = { ...config, queryTimeoutSeconds: 10 };
+    await q(`INSERT INTO ${T} (id, name, qty) VALUES (900, 'limite', 1)`);
+    const start = Date.now();
+    const { sessionId } = await svc.openSession(limited);
+    const [slow, queued, editor] = await Promise.all([
+      svc.executeQuery(limited, `UPDATE ${T} SET qty = 99 + SLEEP(40) WHERE id = 900`),
+      svc.executeQuery(limited, 'SELECT 1 AS n'),
+      svc.executeInSession(sessionId, 'SELECT SLEEP(12), 7 AS n')
+    ]);
+    expect(slow.error).toContain('passou do limite de 10 segundos');
+    expect(queued.rows).toEqual([{ n: 1 }]);
+    expect(editor.rows[0].n).toBe(7);
+    expect(Date.now() - start).toBeLessThan(20_000);
+    expect(Number((await q(`SELECT qty FROM ${T} WHERE id = 900`)).rows[0].qty)).toBe(1);
+    const running = await q("SELECT COUNT(*) AS c FROM information_schema.processlist WHERE info LIKE '%SLEEP(40)%' AND id <> CONNECTION_ID()");
+    expect(Number(running.rows[0].c)).toBe(0);
+    await svc.closeSession(sessionId);
+  }, 40000);
 });
