@@ -1,7 +1,7 @@
 # Achar e consertar o código que está dentro do banco
 
 - **Issue:** a criar (o arquivo ganha o número dela no nome)
-- **Estado:** Entregue; falta validar no Oracle 11g e em PostgreSQL e MySQL reais
+- **Estado:** Entregue; falta validar no Oracle 11g
 - **Autor:** @wanderalvess
 - **Módulos:** Banco de Dados
 - **Decisões relacionadas:** nenhuma
@@ -84,7 +84,10 @@ inteira, código ofuscado, lista de inválidos com o erro e recompilação que f
 No Oracle 11g de teste rodaram, só leitura, o filtro da busca (81 objetos em 23 s, com a rede instável), a contagem de código ofuscado e
 a de objetos inválidos.
 
-Falta conferir no Oracle 11g o tempo da busca com a rede boa e a recompilação, e rodar a busca em PostgreSQL e MySQL reais.
+Em PostgreSQL 16 e MySQL 8.4 reais, a busca achou a tabela em function, procedure, view e view materializada, com a linha certa, e tratou
+`%` e barra invertida como texto. Os testes ficam em `databaseCode.definitions.integration.test.ts`.
+
+Falta conferir no Oracle 11g o tempo da busca com a rede boa e a recompilação.
 
 ## Perguntas em aberto
 
