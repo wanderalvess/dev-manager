@@ -16,7 +16,7 @@ describe('helpData', () => {
     });
 
     it('should provide the standard MCP command for Claude Code', () => {
-      expect(MCP_ADD_COMMAND).toContain('claude mcp add dev-manager');
+      expect(MCP_ADD_COMMAND).toContain('claude mcp add hub-manager');
       expect(MCP_ADD_COMMAND).toContain('dev-manager-mcp.cmd');
     });
   });

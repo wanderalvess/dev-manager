@@ -98,7 +98,7 @@ Ao personalizar comandos de backup, utilize os seguintes marcadores dinâmicos q
 | `{port}` | Porta de conexão do banco de dados | `1521` (Oracle), `5432` (PG), `3306` (MySQL) |
 | `{user}` | Usuário autenticado | `SYSTEM` ou `postgres` |
 | `{password}` | Senha do banco (mascarada na UI, injetada na execução) | `******` |
-| `{connectString}` | String de conexão Oracle no formato `host:port/service`. Use com a senha (`{user}/{password}@{connectString}`): sem ela, o `exp`/`expdp` lê a `/` do serviço como senha (ORA-12504). Sem conexão no comando, vale a variável `LOCAL`/`TWO_TASK` que o Dev Manager define com a conexão | `localhost:1521/XEPDB1` |
+| `{connectString}` | String de conexão Oracle no formato `host:port/service`. Use com a senha (`{user}/{password}@{connectString}`): sem ela, o `exp`/`expdp` lê a `/` do serviço como senha (ORA-12504). Sem conexão no comando, vale a variável `LOCAL`/`TWO_TASK` que o Hub Manager define com a conexão | `localhost:1521/XEPDB1` |
 | `{schema}` | Schema ou usuário alvo selecionado | `PRODUCAO` |
 | `{database}` | Nome da base de dados ou SID/Service | `winthor` |
 | `{timestamp}` | Carimbo de data/hora atual no formato `YYYYMMDD_HHmmss` | `20260916_103000` |
@@ -379,7 +379,7 @@ O Setup já instala o MCP dentro do app, em `resources\mcp\dev-manager-mcp.cmd` 
 
 1. Registre no assistente (Prompt de Comando):
    ```bash
-   claude mcp add dev-manager --scope user -- cmd /c "%LOCALAPPDATA%\Programs\Hub Manager\resources\mcp\dev-manager-mcp.cmd"
+   claude mcp add hub-manager --scope user -- cmd /c "%LOCALAPPDATA%\Programs\Hub Manager\resources\mcp\dev-manager-mcp.cmd"
    ```
    Em arquivos JSON (`.mcp.json`, `mcp.json` do VS Code ou `mcp_config.json` do Antigravity), use `"command": "cmd"` e `"args": ["/c", "C:\\Users\\SEU_USUARIO\\AppData\\Local\\Programs\\Hub Manager\\resources\\mcp\\dev-manager-mcp.cmd"]` (no VS Code a chave raiz é `servers`, nos demais `mcpServers`).
 2. Instalou em outra pasta? Use o caminho dela: o launcher acha o `Hub Manager.exe` duas pastas acima.

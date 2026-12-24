@@ -107,13 +107,13 @@ Dentro do app: Central de Ajuda (Alt+9).
   1) Registre no seu assistente (ajuste o caminho se instalou em outra pasta):
 
      Claude Code (Prompt de Comando):
-       claude mcp add dev-manager --scope user -- cmd /c "%LOCALAPPDATA%\Programs\Hub Manager\resources\mcp\dev-manager-mcp.cmd"
+       claude mcp add hub-manager --scope user -- cmd /c "%LOCALAPPDATA%\Programs\Hub Manager\resources\mcp\dev-manager-mcp.cmd"
 
      Claude Code / Antigravity (arquivo JSON - .mcp.json ou
      %USERPROFILE%\.gemini\config\mcp_config.json):
        {
          "mcpServers": {
-           "dev-manager": {
+           "hub-manager": {
              "type": "stdio",
              "command": "cmd",
              "args": ["/c", "C:\\Users\\SEU_USUARIO\\AppData\\Local\\Programs\\Hub Manager\\resources\\mcp\\dev-manager-mcp.cmd"]
@@ -124,7 +124,7 @@ Dentro do app: Central de Ajuda (Alt+9).
      VS Code / GitHub Copilot (mcp.json):
        {
          "servers": {
-           "dev-manager": {
+           "hub-manager": {
              "type": "stdio",
              "command": "cmd",
              "args": ["/c", "C:\\Users\\SEU_USUARIO\\AppData\\Local\\Programs\\Hub Manager\\resources\\mcp\\dev-manager-mcp.cmd"]
@@ -132,7 +132,7 @@ Dentro do app: Central de Ajuda (Alt+9).
          }
        }
 
-  2) Reinicie o assistente e confira se o servidor "dev-manager" conectou
+  2) Reinicie o assistente e confira se o servidor "hub-manager" conectou
      (no Claude Code: /mcp).
 
   Observações:

@@ -38,7 +38,7 @@ import { settingsPath } from '../../utils/settingsPath';
 export type { HelpCategory } from './helpSections';
 
 // O Setup já instala o MCP em <pasta do app>\resources\mcp (caminho padrão do instalador por usuário). Prompt de Comando: %LOCALAPPDATA% expande no cmd.
-export const MCP_ADD_COMMAND = 'claude mcp add dev-manager --scope user -- cmd /c "%LOCALAPPDATA%\\Programs\\Hub Manager\\resources\\mcp\\dev-manager-mcp.cmd"';
+export const MCP_ADD_COMMAND = 'claude mcp add hub-manager --scope user -- cmd /c "%LOCALAPPDATA%\\Programs\\Hub Manager\\resources\\mcp\\dev-manager-mcp.cmd"';
 
 // Mesmos links do LEIA-ME.txt gerado no release (scripts/release-templates/LEIA-ME.txt) e do README.
 export const OPTIONAL_DOWNLOADS = {
@@ -847,7 +847,7 @@ export function getFaqList({
               <li>Instale o Hub pelo <strong className="text-foreground">Setup</strong> (versão 1.103.1 ou mais nova). O MCP já vem em <code className="font-mono text-primary">resources\mcp</code>, dentro da pasta do app; a versão portátil não serve.</li>
               <li>Registre o servidor: no Claude Code, use o comando da pergunta anterior; no VS Code/Copilot e no IntelliJ, aponte o <code className="font-mono text-primary">mcp.json</code> para <code className="font-mono text-primary">cmd /c</code> + o caminho do <code className="font-mono text-primary">dev-manager-mcp.cmd</code>.</li>
               <li><strong className="text-foreground">Reinicie a IDE</strong> e, no Copilot, abra o chat em modo <strong className="text-foreground">Agent</strong> (no modo Ask/Chat simples as ferramentas não são usadas).</li>
-              <li>Confira se conectou: no Claude Code, <code className="font-mono text-primary">/mcp</code>; no VS Code, o ícone de ferramentas do chat ou <em>MCP: List Servers</em>; no IntelliJ, a lista de ferramentas do chat. Deve aparecer <code className="font-mono text-primary">dev-manager</code> com {MCP_TOOL_COUNT} tools.</li>
+              <li>Confira se conectou: no Claude Code, <code className="font-mono text-primary">/mcp</code>; no VS Code, o ícone de ferramentas do chat ou <em>MCP: List Servers</em>; no IntelliJ, a lista de ferramentas do chat. Deve aparecer <code className="font-mono text-primary">hub-manager</code> com {MCP_TOOL_COUNT} tools.</li>
               <li>Peça em linguagem natural, por exemplo: <em>"Compile o projeto X com Maven e confira se os bundles subiram"</em> ou <em>"Mostre os traces com erro dos últimos 15 minutos"</em> (este último com o Hub aberto).</li>
             </ol>
           </div>
@@ -884,7 +884,7 @@ export function getFaqList({
               <div className="relative p-2.5 rounded-lg bg-muted font-mono text-2xs text-foreground border border-border/60 overflow-x-auto">
                 <pre>{`{
   "mcpServers": {
-    "dev-manager": {
+    "hub-manager": {
       "command": "npx.cmd",
       "args": [
         "tsx",
@@ -900,7 +900,7 @@ export function getFaqList({
                       JSON.stringify(
                         {
                           mcpServers: {
-                            'dev-manager': {
+                            'hub-manager': {
                               command: 'npx.cmd',
                               args: ['tsx', 'C:/caminho/para/winthor-dev-manager/src/mcp/index.ts'],
                               cwd: 'C:/caminho/para/winthor-dev-manager'
@@ -929,7 +929,7 @@ export function getFaqList({
                 <li>Clique no botão <strong className="text-foreground">+</strong> (Add Server):
                   <ul className="list-disc pl-4 mt-1 space-y-0.5">
                     <li><strong className="text-foreground">Type:</strong> STDIO</li>
-                    <li><strong className="text-foreground">Name:</strong> <code className="font-mono text-primary">dev-manager</code></li>
+                    <li><strong className="text-foreground">Name:</strong> <code className="font-mono text-primary">hub-manager</code></li>
                     <li><strong className="text-foreground">Command:</strong> <code className="font-mono text-primary">npx.cmd</code> (ou <code className="font-mono text-primary">npm.cmd</code>)</li>
                     <li><strong className="text-foreground">Arguments:</strong> <code className="font-mono text-primary">tsx src/mcp/index.ts</code> (ou <code className="font-mono text-primary">run mcp</code>)</li>
                     <li><strong className="text-foreground">Working Directory:</strong> pasta raiz do winthor-dev-manager</li>
@@ -968,7 +968,7 @@ export function getFaqList({
               <div className="relative p-2.5 rounded-lg bg-muted font-mono text-2xs text-foreground border border-border/60 overflow-x-auto">
                 <pre>{`{
   "servers": {
-    "dev-manager": {
+    "hub-manager": {
       "type": "stdio",
       "command": "npx.cmd",
       "args": [
@@ -985,7 +985,7 @@ export function getFaqList({
                       JSON.stringify(
                         {
                           servers: {
-                            'dev-manager': {
+                            'hub-manager': {
                               type: 'stdio',
                               command: 'npx.cmd',
                               args: ['tsx', 'C:/caminho/para/winthor-dev-manager/src/mcp/index.ts'],
@@ -1015,7 +1015,7 @@ export function getFaqList({
               <ol className="list-decimal pl-4 space-y-1 text-2xs">
                 <li>Abra o Copilot Chat (<kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-2xs text-foreground font-bold shadow-2xs">Ctrl+Alt+I</kbd>).</li>
                 <li>Selecione o modo <strong className="text-foreground">Agent</strong> (ou digite <code className="font-mono text-primary">@agent</code> no campo de mensagem).</li>
-                <li>No campo de chat, clique no ícone de ferramentas / anexos (🛠️) para conferir que as {MCP_TOOL_COUNT} tools do <code className="font-mono text-primary">dev-manager</code> estão ativas.</li>
+                <li>No campo de chat, clique no ícone de ferramentas / anexos (🛠️) para conferir que as {MCP_TOOL_COUNT} tools do <code className="font-mono text-primary">hub-manager</code> estão ativas.</li>
                 <li>Envie sua solicitação diretamente (ex.: <em>"Faça o clean install (pulando testes) do projeto atual e instale a feature no Karaf. No final, confirme se ela ficou ativa."</em>).</li>
               </ol>
             </div>

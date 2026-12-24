@@ -1,6 +1,6 @@
 {
   "servers": {
-    "dev-manager": {
+    "hub-manager": {
       "type": "stdio",
       "command": "npx",
       "args": ["tsx", "${workspaceFolder}/src/mcp/index.ts"]

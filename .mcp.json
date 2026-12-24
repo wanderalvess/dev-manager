@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "dev-manager": {
+    "hub-manager": {
       "type": "stdio",
       "command": "node",
       "args": ["--import", "tsx", "${CLAUDE_PROJECT_DIR:-.}/src/mcp/index.ts"]

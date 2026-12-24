@@ -162,7 +162,7 @@ function safeFileNamePart(value: string): string {
   return value.replace(/[^a-zA-Z0-9_-]/g, '_');
 }
 
-/** Sufixo de todo arquivo de backup gerado pelo Dev Manager: o timestamp ISO e a extensão. */
+/** Sufixo de todo arquivo de backup gerado pelo Hub Manager: o timestamp ISO e a extensão. */
 const BACKUP_FILE_SUFFIX = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.(sql(\.gz)?|dump|dmp)$/i;
 
 /**
