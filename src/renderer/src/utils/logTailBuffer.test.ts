@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appendCapped, applyChunk, queueChunk, resolveActiveSourceId } from './logTailBuffer';
+import { appendCapped, applyChunk, MAX_BUFFERED_LINES, queueChunk, resolveActiveSourceId } from './logTailBuffer';
 
 const source = (id: string) => ({ id, name: id, filePath: `C:\\logs\\${id}.log` });
 
@@ -25,6 +25,15 @@ describe('eventos do arquivo', () => {
     expect(queued[0]).toBe('a');
     expect(queued[2]).toBe('b');
     expect(queued).toHaveLength(3);
+  });
+
+  it('pausa longa: a fila não cresce sem fim e, ao retomar, ficam as linhas mais novas', () => {
+    let queue: string[] = [];
+    for (let i = 0; i < 200; i++) queue = queueChunk(queue, { lines: Array.from({ length: 100 }, (_, n) => `linha ${i * 100 + n}`) });
+    expect(queue).toHaveLength(MAX_BUFFERED_LINES);
+    const resumed = appendCapped(['lida antes da pausa'], queue);
+    expect(resumed).toHaveLength(MAX_BUFFERED_LINES);
+    expect(resumed[resumed.length - 1]).toBe('linha 19999');
   });
 });
 

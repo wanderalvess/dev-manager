@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HttpCollection, HttpRequestItem, HttpResponseData } from '../../../shared/types';
-import { hasUnsavedEdits, requestFromHistory, resolveSaveLocation } from './httpRequestDraft';
+import { afterSave, hasUnsavedEdits, requestFromHistory, resolveSaveLocation } from './httpRequestDraft';
 
 const makeRequest = (patch: Partial<HttpRequestItem> = {}): HttpRequestItem => ({
   id: 'r1',
@@ -15,6 +15,23 @@ const makeRequest = (patch: Partial<HttpRequestItem> = {}): HttpRequestItem => (
 });
 
 const makeCollection = (id: string, requests: HttpRequestItem[] = []): HttpCollection => ({ id, name: id, folders: [], requests });
+
+describe('afterSave', () => {
+  const sent = makeRequest({ id: 'rascunho', name: ' Login ' });
+  const saved = makeRequest({ id: 'r9', collectionId: 'c1' });
+
+  it('o rascunho ganha id e coleção sem perder o que foi digitado durante a gravação', () => {
+    const after = afterSave({ ...sent, url: 'http://localhost/outra' }, sent, saved);
+    expect(after).toMatchObject({ id: 'r9', name: 'Login', collectionId: 'c1', url: 'http://localhost/outra' });
+    expect(hasUnsavedEdits(after, saved)).toBe(true);
+    expect(hasUnsavedEdits(afterSave(sent, sent, saved), saved)).toBe(false);
+  });
+
+  it('outra requisição aberta durante a gravação continua na tela', () => {
+    const other = makeRequest({ id: 'r2' });
+    expect(afterSave(other, sent, saved)).toBe(other);
+  });
+});
 
 describe('hasUnsavedEdits', () => {
   it('só o conteúdo conta: datas e coleção não são edição', () => {

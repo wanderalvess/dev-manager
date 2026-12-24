@@ -283,7 +283,7 @@ export function getFaqList({
               </li>
             </ul>
             <p className="pt-1 text-2xs">
-              Acesse o monitor pelo cartão <strong className="text-foreground">"Memória JVM"</strong> da tela <strong className="text-foreground">Karaf</strong> (menu Infra, ou Ctrl+K).
+              Acesse o monitor pelo cartão <strong className="text-foreground">"Memória JVM"</strong> da tela <strong className="text-foreground">Karaf</strong> (menu Infraestrutura, ou Ctrl+K).
             </p>
           </div>
         </div>
@@ -306,7 +306,7 @@ export function getFaqList({
                 <strong className="text-foreground">Ativar Ambiente WSL:</strong> Em <strong className="text-foreground">{settingsPath('karaf')}</strong>, escolha <em>WSL 2</em> em <em>Onde o Karaf roda</em> e selecione sua distro (ex: Ubuntu ou Debian).
               </li>
               <li>
-                <strong className="text-foreground">Diretório do Karaf:</strong> Informe o caminho Linux (ex: <code className="font-mono text-primary">/home/usuario/karaf</code>) ou o caminho UNC Windows (<code className="font-mono text-primary">\\wsl.localhost\Ubuntu\home\usuario\karaf</code>). O Hub Manager resolve ambos automaticamente.
+                <strong className="text-foreground">Pasta do Karaf:</strong> Informe o caminho Linux (ex: <code className="font-mono text-primary">/home/usuario/karaf</code>) ou o caminho UNC Windows (<code className="font-mono text-primary">\\wsl.localhost\Ubuntu\home\usuario\karaf</code>). O Hub Manager resolve ambos automaticamente.
               </li>
               <li>
                 <strong className="text-foreground">Rede Espelhada (Recomendado):</strong> Para máxima estabilidade nas portas SSH (<code className="font-mono text-primary">8101</code>) e Debug (<code className="font-mono text-primary">5005</code>), configure seu <code className="font-mono text-foreground">%USERPROFILE%\.wslconfig</code> com <code className="font-mono text-primary">[wsl2] networkingMode=mirrored</code>.
@@ -340,7 +340,7 @@ export function getFaqList({
               </li>
             </ul>
             <p className="pt-1 text-2xs">
-              Acesse pelo cartão <strong className="text-foreground">"Features &amp; Repositórios"</strong> da tela <strong className="text-foreground">Karaf</strong> (menu Infra, ou Ctrl+K).
+              Acesse pelo cartão <strong className="text-foreground">"Features &amp; Repositórios"</strong> da tela <strong className="text-foreground">Karaf</strong> (menu Infraestrutura, ou Ctrl+K).
             </p>
           </div>
         </div>
@@ -734,13 +734,13 @@ export function getFaqList({
             A aba <strong className="text-foreground">Documentação</strong> é a central de busca inteligente do Hub Manager. Ela indexa manuais, diagnósticos de projetos, mapeamentos de rotinas e contratos de API REST (<code className="font-mono text-primary">.md, .txt, .pdf, .docx</code>), permitindo encontrar informações técnicas em segundos.
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
-            <span className="font-semibold text-foreground block text-xs text-primary">Busca Vetorizada (Embeddings) vs. Ctrl+F:</span>
+            <span className="font-semibold text-foreground block text-xs text-primary">Diferença para o Ctrl+F:</span>
             <ul className="list-disc pl-4 space-y-1">
               <li>
                 <strong className="text-foreground">Busca comum (Ctrl+F):</strong> Faz correspondência literal de caracteres. Se buscar por <em>"estoque"</em> e o documento falar em <em>"saldo de mercadoria"</em>, nada é encontrado.
               </li>
               <li>
-                <strong className="text-foreground">Busca Vetorizada (RAG Local):</strong> O modelo de IA local (<code className="font-mono text-primary font-semibold">FastEmbed AllMiniLML6V2</code>) converte cada trecho em um vetor matemático de 384 dimensões que representa seu significado conceitual. Ao buscar <em>"como consultar saldo disponível na filial?"</em>, o sistema traz os trechos exatos de contratos de API e rotinas correspondentes, mesmo com vocabulário diferente.
+                <strong className="text-foreground">Busca por sentido:</strong> compara o significado, não só as palavras. Ao buscar <em>"como consultar saldo disponível na filial?"</em>, aparecem os trechos sobre o assunto, mesmo escritos com outras palavras. Tudo roda no seu computador.
               </li>
             </ul>
           </div>
@@ -1781,7 +1781,7 @@ export function getFaqList({
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-1.5 shadow-xs">
             <span className="font-semibold text-foreground block text-xs text-primary">Onde ver, desligar e apagar:</span>
             <ul className="list-disc pl-4 space-y-1">
-              <li>Abra <strong className="text-foreground">{settingsPath('usage')}</strong> e abra <strong className="text-foreground">Resumo do meu uso</strong> para ver as execuções por módulo, por semana e as ações mais usadas.</li>
+              <li>Abra <strong className="text-foreground">{settingsPath('usage')}</strong> e abra <strong className="text-foreground">Meu uso</strong> para ver as execuções por módulo, por semana e as ações mais usadas.</li>
               <li>O interruptor <strong className="text-foreground">Contagem de uso</strong> liga e desliga o registro; como as demais configurações, vale ao clicar em <strong className="text-foreground">Salvar</strong>.</li>
               <li><strong className="text-foreground">Apagar histórico</strong> remove todas as contagens desta máquina (o identificador aleatório é mantido).</li>
               <li>Uso pela interface, pela API REST e pelo MCP é somado no mesmo módulo. Peça a uma IA: <em>"Quantas vezes usei o pipeline nos últimos 30 dias?"</em> (tool <code className="font-mono text-primary">usage_get_summary</code>).</li>

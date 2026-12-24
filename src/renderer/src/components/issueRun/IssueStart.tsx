@@ -22,7 +22,7 @@ export const IssueStart: React.FC<{
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4 content-start">
+    <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_360px] gap-4 content-start">
       <form onSubmit={submit} className="rounded-2xl border border-border bg-card p-5 self-start">
         <label htmlFor="issue-run-issue" className="block text-xs font-medium text-muted-foreground mb-2">
           Issue (chave ou link do Jira)
@@ -34,7 +34,7 @@ export const IssueStart: React.FC<{
             onChange={(e) => setIssue(e.target.value)}
             placeholder="WIN-1234"
             autoFocus
-            className="flex-1 h-11 px-4 rounded-[10px] border border-border bg-background font-mono text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+            className="flex-1 min-w-0 h-11 px-4 rounded-[10px] border border-border bg-background font-mono text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
           />
           <button
             type="submit"

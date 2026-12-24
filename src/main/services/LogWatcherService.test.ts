@@ -109,6 +109,47 @@ describe('LogWatcherService', () => {
     await vi.waitFor(() => expect(received).toEqual(['ação']), { timeout: 3000 });
   });
 
+  it('rotação: outro arquivo com o mesmo nome é lido do início, mesmo já sendo maior que o anterior', async () => {
+    const logFile = path.join(tempDir, 'rotacao.log');
+    fs.writeFileSync(logFile, iconv.encode('Emissão antiga\n', 'windows-1252'));
+    const events: Array<{ lines: string[]; rotated: boolean }> = [];
+    await service.startWatch(
+      'rotacao',
+      logFile,
+      (event) => events.push({ lines: event.lines, rotated: Boolean(event.truncatedOrRotated) }),
+      10,
+      'windows-1252'
+    );
+
+    const next = path.join(tempDir, 'novo.log');
+    fs.writeFileSync(next, iconv.encode('Primeira linha da emissão nova\nSegunda ação\n', 'windows-1252'));
+    fs.renameSync(logFile, path.join(tempDir, 'rotacao.log.1'));
+    fs.renameSync(next, logFile);
+
+    const newLines = () => events.filter((e) => !e.rotated).flatMap((e) => e.lines);
+    await vi.waitFor(() => expect(newLines()).toEqual(['Primeira linha da emissão nova', 'Segunda ação']), { timeout: 3000 });
+    expect(events[0].rotated).toBe(true);
+  });
+
+  it('arquivo zerado por outro programa: avisa e continua com o que vier depois', async () => {
+    const logFile = path.join(tempDir, 'truncado.log');
+    fs.writeFileSync(logFile, 'uma linha comprida que será descartada\n');
+    const lines: string[] = [];
+    let rotated = 0;
+    await service.startWatch(
+      'truncado',
+      logFile,
+      (event) => {
+        if (event.truncatedOrRotated) rotated++;
+        else lines.push(...event.lines);
+      },
+      10
+    );
+    fs.writeFileSync(logFile, 'ação\n');
+    await vi.waitFor(() => expect(lines).toEqual(['ação']), { timeout: 3000 });
+    expect(rotated).toBeGreaterThanOrEqual(1);
+  });
+
   it('não lê nem monitora arquivos dentro da pasta de dados do app', async () => {
     const appData = fs.mkdtempSync(path.join(os.tmpdir(), 'dev-manager-appdata-'));
     const prev = process.env.CONFIG_DIR;

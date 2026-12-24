@@ -72,7 +72,7 @@ export const QaRunnerToolbar: React.FC<QaRunnerToolbarProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2 flex-1 min-w-[280px]">
+        <div className="flex items-center gap-2 flex-1 min-w-[420px]">
           <label htmlFor="qa-regression-template" className="text-xs font-semibold text-muted-foreground">
             Template
           </label>
@@ -80,7 +80,7 @@ export const QaRunnerToolbar: React.FC<QaRunnerToolbarProps> = ({
             id="qa-regression-template"
             value={selectedTemplateId}
             onChange={(e) => onSelectTemplate(e.target.value)}
-            className={`${SELECT_CLASS} flex-1 max-w-2xl truncate`}
+            className={`${SELECT_CLASS} flex-1 min-w-0 max-w-2xl truncate`}
           >
             {templates.map((t) => (
               <option key={t.id} value={t.id}>

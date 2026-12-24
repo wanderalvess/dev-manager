@@ -71,6 +71,7 @@ export const GitTaskBranchModal: React.FC<GitTaskBranchModalProps> = ({ project,
         onSearch={() => task.handleSearchTasks(task.taskRawInput)}
         onSelectTask={task.handleSelectTask}
         search={task.taskSearch}
+        azureRepo={Boolean(project.isAzure && project.azureOrg && project.azureProject)}
         onNavigateToSettings={
           onNavigateToSettings &&
           ((tab) => {

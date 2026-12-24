@@ -42,6 +42,7 @@ export const KarafFeatureUninstallModal: React.FC<KarafFeatureUninstallModalProp
           type="button"
           onClick={onClose}
           disabled={isProcessing}
+          aria-label="Fechar"
           className="text-muted-foreground hover:text-foreground cursor-pointer p-1"
         >
           <X className="w-4 h-4" />

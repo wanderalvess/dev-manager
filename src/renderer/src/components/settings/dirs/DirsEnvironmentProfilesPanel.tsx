@@ -1,7 +1,9 @@
 import React from 'react';
-import { Layers, Trash2, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { AppSettings, EnvironmentProfile } from '../../../../../shared/types';
 import { AppliesNowTag } from '../AppliesNowTag';
+import { SETTINGS_BUTTON_CLASS, SETTINGS_TEXT_INPUT_CLASS, SettingsCard } from '../SettingsCard';
+import { SettingsRemoveButton, SettingsStatus } from '../SettingsControls';
 
 interface DirsEnvironmentProfilesPanelProps {
   settings: AppSettings;
@@ -19,87 +21,66 @@ export const DirsEnvironmentProfilesPanel: React.FC<DirsEnvironmentProfilesPanel
   newEnvironmentProfileLabel,
   setNewEnvironmentProfileLabel,
   handleSaveCurrentAsEnvironmentProfile
-}) => (
-  <div className="cockpit-panel rounded-xl p-5 space-y-3 border border-border">
-    <div className="flex items-center justify-between pb-1 border-b border-border/60">
-      <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-        <Layers className="w-3.5 h-3.5 text-primary" /> Presets de ambiente
-      </h3>
-      <AppliesNowTag />
-    </div>
-    <p className="text-2xs text-muted-foreground -mt-1">
-      Guarda as pastas (projetos, Karaf, rotinas, JDK, IDE) e as portas de agora com um nome, para trocar entre clientes com um clique.
-    </p>
-
-    {(settings.environmentProfiles || []).length > 0 && (
-      <ul className="space-y-1.5">
-        {(settings.environmentProfiles || []).map((profile) => {
-          const isActive = settings.activeEnvironmentProfileId === profile.id;
-          return (
-            <li
-              key={profile.id}
-              className={`flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg border text-xs ${
-                isActive ? 'border-primary/50 bg-primary/10' : 'border-border/80 bg-card'
-              }`}
-            >
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                <span className="font-semibold text-foreground truncate">{profile.label}</span>
-                {isActive && (
-                  <span className="text-2xs font-mono px-1.5 py-0.2 rounded-full bg-primary/20 text-primary shrink-0">
-                    Ativo
-                  </span>
+}) => {
+  const profiles = settings.environmentProfiles || [];
+  return (
+    <SettingsCard
+      title="Presets de ambiente"
+      description="Guarda com um nome as pastas (projetos, Karaf, rotinas, JDK, editor) e as portas de agora, para trocar de cliente com um clique."
+      actions={<AppliesNowTag />}
+    >
+      {profiles.length > 0 && (
+        <ul className="divide-y divide-border border-y border-border">
+          {profiles.map((profile) => {
+            const isActive = settings.activeEnvironmentProfileId === profile.id;
+            return (
+              <li key={profile.id} className="flex items-center gap-2 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
+                    <span className="truncate">{profile.label}</span>
+                    {isActive && <SettingsStatus tone="success">Em uso</SettingsStatus>}
+                  </p>
+                  <p className="truncate font-mono text-xs text-muted-foreground" title={profile.projectsPath}>
+                    {profile.projectsPath}
+                  </p>
+                </div>
+                {!isActive && (
+                  <button type="button" onClick={() => handleActivateEnvironmentProfile(profile)} className={SETTINGS_BUTTON_CLASS} aria-label={`Usar o preset ${profile.label}`}>
+                    Usar este
+                  </button>
                 )}
-                <span className="font-mono text-2xs text-muted-foreground truncate">{profile.projectsPath}</span>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => handleActivateEnvironmentProfile(profile)}
-                  disabled={isActive}
-                  className="px-2 py-1 bg-muted hover:bg-muted/80 text-foreground rounded-md text-2xs font-bold transition disabled:opacity-50 cursor-pointer"
-                >
-                  Ativar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteEnvironmentProfile(profile.id)}
-                  aria-label={`Excluir o preset ${profile.label}`}
-                  title={`Excluir o preset ${profile.label}`}
-                  className="p-1 rounded-md hover:bg-destructive/10 text-destructive/70 hover:text-destructive transition cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    )}
+                <SettingsRemoveButton label={`Excluir o preset ${profile.label}`} onClick={() => handleDeleteEnvironmentProfile(profile.id)} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-    <div className="flex items-center gap-2" data-tour="environment-profiles">
-      <input
-        aria-label="Nome do novo preset"
-        type="text"
-        value={newEnvironmentProfileLabel}
-        onChange={(e) => setNewEnvironmentProfileLabel(e.target.value)}
-        placeholder="Nome do preset (ex.: Cliente A)"
-        className="flex-1 bg-background border border-input rounded-[10px] px-3 py-2.5 text-sm text-foreground focus:outline-hidden"
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            handleSaveCurrentAsEnvironmentProfile();
-          }
-        }}
-      />
-      <button
-        type="button"
-        onClick={handleSaveCurrentAsEnvironmentProfile}
-        disabled={!newEnvironmentProfileLabel.trim()}
-        className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1.5 transition cursor-pointer shrink-0"
-      >
-        <Plus className="w-3.5 h-3.5" />
-        <span>Salvar como preset</span>
-      </button>
-    </div>
-  </div>
-);
+      <div className="flex flex-wrap items-center gap-2" data-tour="environment-profiles">
+        <div className="min-w-0 flex-1 basis-52 max-w-sm">
+          <input
+            aria-label="Nome do novo preset"
+            value={newEnvironmentProfileLabel}
+            onChange={(e) => setNewEnvironmentProfileLabel(e.target.value)}
+            placeholder="Nome do preset, ex: Cliente A"
+            className={SETTINGS_TEXT_INPUT_CLASS}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleSaveCurrentAsEnvironmentProfile();
+              }
+            }}
+          />
+        </div>
+        <button
+          type="button"
+          onClick={handleSaveCurrentAsEnvironmentProfile}
+          disabled={!newEnvironmentProfileLabel.trim()}
+          className={SETTINGS_BUTTON_CLASS}
+        >
+          <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Salvar como preset
+        </button>
+      </div>
+    </SettingsCard>
+  );
+};

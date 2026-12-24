@@ -27,7 +27,7 @@ export const PortsMonitor: React.FC<PortsMonitorProps> = ({
             type="button"
             onClick={() => onNavigateToHelp('em uso')}
             className="text-muted-foreground hover:text-foreground transition-colors p-0.5 rounded hover:bg-muted cursor-pointer"
-            title="O que significa uma porta 'Em uso'? Ver na Central de Ajuda" aria-label="O que significa uma porta 'Em uso'? Ver na Central de Ajuda"
+            title="O que significa uma porta 'Em uso'? Ver na Ajuda" aria-label="O que significa uma porta 'Em uso'? Ver na Ajuda"
           >
             <HelpCircle className="w-3.5 h-3.5" />
           </button>

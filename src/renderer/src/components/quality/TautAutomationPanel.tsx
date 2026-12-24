@@ -31,8 +31,9 @@ export const TautAutomationPanel: React.FC<TautAutomationPanelProps> = ({
   const unusable = !project.projectStatus?.exists && !runner.isRunning;
 
   return (
-    <div className="space-y-3">
+    <div className={unusable ? 'h-full flex flex-col' : 'space-y-3'}>
       <TautProjectHeader
+        blocking={unusable}
         projectStatus={project.projectStatus}
         specs={project.specs}
         loading={project.loading}

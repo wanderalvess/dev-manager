@@ -126,7 +126,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
 
         {/* Etapas à esquerda; portas, rede e monitorados à direita (o console fica no dock global) */}
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0 min-w-0">
-          <div className="lg:col-span-7 flex flex-col space-y-4 min-w-0 lg:overflow-y-auto lg:pr-2 lg:pb-2">
+          <div className="lg:col-span-6 xl:col-span-7 flex flex-col space-y-4 min-w-0 lg:overflow-y-auto lg:pr-2 lg:pb-2">
             <StepCardsPanel
               states={stepStates}
               stepActionLoading={stepActions.stepActionLoading}
@@ -140,7 +140,7 @@ export const EnvironmentPage: React.FC<EnvironmentPageProps> = ({
             />
           </div>
 
-          <div className="lg:col-span-5 flex flex-col space-y-4 min-w-0 lg:overflow-y-auto lg:pr-2 lg:pb-2">
+          <div className="lg:col-span-6 xl:col-span-5 flex flex-col space-y-4 min-w-0 lg:overflow-y-auto lg:pr-2 lg:pb-2">
             <PortsMonitor
               ports={ports}
               isChecking={status.isCheckingPorts}

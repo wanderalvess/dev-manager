@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import type { RoutineBackupEntry } from '../../../../shared/types';
 import { requestConfirm } from '../../components/ui/confirmService';
 import { getBackupPath, getPathBaseName, getRestoredVersionSuffix } from '../../utils/ccwModalUtils';
+import { ipcErrorText } from '../../utils/ipcErrorText';
 
 interface UseCcwRollbackParams {
   initialRoutineName: string;
@@ -48,7 +49,7 @@ export function useCcwRollback({ initialRoutineName, onSuccess, setErrorMsg }: U
       // Falha na consulta não é "nenhum backup": mostra o motivo
       setBackups([]);
       setSearchedFor(null);
-      setErrorMsg(`Não foi possível listar as cópias: ${err?.message || 'erro desconhecido'}.`);
+      setErrorMsg(`Não foi possível listar as cópias: ${ipcErrorText(err)}.`);
     } finally {
       if (mine === seq.current) setIsLoadingBackups(false);
     }
@@ -82,7 +83,7 @@ export function useCcwRollback({ initialRoutineName, onSuccess, setErrorMsg }: U
         setErrorMsg(res.message || 'Falha ao restaurar versão do backup.');
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Erro inesperado ao restaurar backup.');
+      setErrorMsg(`Não foi possível restaurar a cópia: ${ipcErrorText(err)}`);
     } finally {
       setRestoringBackupPath(null);
     }
@@ -110,7 +111,7 @@ export function useCcwRollback({ initialRoutineName, onSuccess, setErrorMsg }: U
         setErrorMsg(res.message || res.error || 'Falha ao excluir backup.');
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Erro ao excluir backup.');
+      setErrorMsg(`Não foi possível excluir a cópia: ${ipcErrorText(err)}`);
     } finally {
       setDeletingBackupPath(null);
     }

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { OnboardingTour } from '../components/onboarding/OnboardingTour';
 import { usePageTour } from '../components/onboarding/usePageTour';
 import { CONTAINERS_TOUR_STEPS, CONTAINERS_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/containersTour';
@@ -41,6 +41,12 @@ export const ContainersPage: React.FC<ContainersPageProps> = ({ isActive, settin
   const compose = useDockerCompose(data);
   useContainersSettingsSync(settingsVersion, data, compose, envs.loadEnvironments);
   usePageRefresh('containers', data.loadDockerData);
+
+  // Excluir uma distro no Ambiente WinThor apaga os grupos dela: relê ao voltar para cá.
+  const { loadEnvironments } = envs;
+  useEffect(() => {
+    if (isActive) void loadEnvironments();
+  }, [isActive, loadEnvironments]);
 
   const stoppedCount = useMemo(() => data.containers.filter((c) => c.state !== 'running').length, [data.containers]);
 

@@ -175,7 +175,7 @@ export function getReadinessSummary(failed: number, pending: number, total = 1, 
     return 'Nenhum cenário foi testado ainda. Mude o status na Matriz conforme a equipe de QA avança.';
   }
   if (failed > 0) {
-    return `Existem ${failed} falhas registradas que precisam de resolução pela equipe de desenvolvimento antes da entrega.`;
+    return `${failed} ${failed === 1 ? 'falha precisa ser corrigida' : 'falhas precisam ser corrigidas'} antes da entrega.`;
   }
   if (blocked > 0) {
     return `${blocked} ${blocked === 1 ? 'cenário está bloqueado' : 'cenários estão bloqueados'} e ainda não ${blocked === 1 ? 'pôde' : 'puderam'} ser validado${blocked === 1 ? '' : 's'}.`;
@@ -184,7 +184,7 @@ export function getReadinessSummary(failed: number, pending: number, total = 1, 
     return `${inProgress} ${inProgress === 1 ? 'cenário ainda está' : 'cenários ainda estão'} em teste${pending > 0 ? ` e ${pending} ${pending === 1 ? 'pendente' : 'pendentes'}` : ''}.`;
   }
   if (pending > 0) {
-    return `Restam ${pending} cenários pendentes de execução pela equipe de QA.`;
+    return pending === 1 ? 'Falta testar 1 cenário.' : `Falta testar ${pending} cenários.`;
   }
   return 'Todos os testes foram executados com sucesso sem impedimentos técnicos.';
 }

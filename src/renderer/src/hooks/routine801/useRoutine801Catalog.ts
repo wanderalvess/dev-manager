@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Routine801CatalogResponse } from '../../../../shared/types';
+import { ipcErrorText } from '../../utils/ipcErrorText';
 import { resolveRoutine801Address, routine801UrlToSave, type Routine801Address } from '../../utils/routine801Address';
 import { buildCatalogFailureMessage, getCatalogFailureDetail } from '../../utils/routine801ModalUtils';
 
@@ -70,7 +71,7 @@ export const useRoutine801Catalog = (fixedUrl?: string) => {
       try {
         next = resolveRoutine801Address(await window.electronAPI.getSettings());
       } catch (err) {
-        if (mine === addressSeq.current) setErrorBanner(`Não consegui ler o endereço do WTA nas Configurações: ${(err as Error)?.message || 'erro desconhecido'}. Clique em Reconsultar.`);
+        if (mine === addressSeq.current) setErrorBanner(`Não consegui ler o endereço do WTA nas Configurações: ${ipcErrorText(err)}. Clique em Reconsultar.`);
         return;
       }
       if (mine !== addressSeq.current) return;
@@ -93,7 +94,7 @@ export const useRoutine801Catalog = (fixedUrl?: string) => {
       const res = await window.electronAPI.routine801CheckServer(url);
       setTestResult({ url, ok: res.ok, message: res.message });
     } catch (err) {
-      setTestResult({ url, ok: false, message: (err as Error)?.message || 'Falha no teste de conexão.' });
+      setTestResult({ url, ok: false, message: ipcErrorText(err) });
     } finally {
       setIsTestingConnection(false);
     }
@@ -104,7 +105,7 @@ export const useRoutine801Catalog = (fixedUrl?: string) => {
     try {
       await window.electronAPI.saveSettings({ routine801Url: routine801UrlToSave(typed, address.defaultUrl) });
     } catch (err) {
-      setErrorBanner(`Não foi possível salvar o endereço: ${(err as Error)?.message || 'erro desconhecido'}`);
+      setErrorBanner(`Não foi possível salvar o endereço: ${ipcErrorText(err)}`);
       return;
     }
     closeConfig();

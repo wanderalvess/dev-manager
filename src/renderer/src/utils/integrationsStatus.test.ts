@@ -58,6 +58,7 @@ describe('integrationsStatus', () => {
     expect(status({ integrationCredentials: { confluence: saved } }, 'confluence')[0]).toBe('active');
     expect(status({ integrationCredentials: { confluence: saved } })).toEqual(['unconfigured', 'Não configurado']);
     expect(status({ integrationCredentials: { jira: { ...saved, hasToken: false } } })).toEqual(['unconfigured', 'Falta o token']);
+    expect(status({ integrationCredentials: { jira: { ...saved, baseUrl: '' } } })).toEqual(['unconfigured', 'Falta a URL do servidor']);
     expect(status({ jiraSources: [source()] })).toEqual(['unconfigured', 'Falta o token']);
     expect(status({ jiraSources: [source('https://antigo')] })).toEqual(['active', '1 fonte(s)']);
     expect(status({})).toEqual(['unconfigured', 'Não configurado']);

@@ -53,7 +53,12 @@ export const EnvironmentHeader: React.FC<EnvironmentHeaderProps> = ({
   return (
     <PageHeader
       page="env"
-      description={activeProfile?.description || 'Sobe serviços, IDE e Karaf na ordem que você definir'}
+      description={
+        // O texto é do usuário e pode ser longo: cortado para não quebrar o cabeçalho em duas linhas.
+        <span className="block max-w-md truncate" title={activeProfile?.description || undefined}>
+          {activeProfile?.description || 'Sobe serviços, IDE e Karaf na ordem que você definir'}
+        </span>
+      }
       status={
         isRunningProfile ? (
           <span role="status" className="shrink-0 text-xs bg-accent text-accent-foreground px-2.5 py-0.5 rounded-full font-medium flex items-center gap-1.5">

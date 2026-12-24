@@ -23,8 +23,8 @@ interface ContainerListSectionProps {
   filteredContainers: DockerContainerInfo[];
   containerStats: Record<string, DockerContainerStats>;
   selectedDistro: string;
-  /** O estado do Docker já foi lido pelo menos uma vez. */
-  dockerKnown: boolean;
+  /** A lista já foi lida pelo menos uma vez. */
+  hasLoaded: boolean;
   dockerRunning: boolean;
   isLoading: boolean;
   loadError: string | null;
@@ -49,7 +49,7 @@ export const ContainerListSection: React.FC<ContainerListSectionProps> = ({
   filteredContainers,
   containerStats,
   selectedDistro,
-  dockerKnown,
+  hasLoaded,
   dockerRunning,
   isLoading,
   loadError,
@@ -126,7 +126,7 @@ export const ContainerListSection: React.FC<ContainerListSectionProps> = ({
       : { title: 'Nenhum container com estes filtros', description: `Filtrando por ${describeCriteria(criteria)}.` };
     return (
       <LoadState
-        loading={isLoading && !dockerKnown}
+        loading={isLoading && !hasLoaded}
         loadingLabel="Lendo os containers…"
         error={noContainers ? loadError : null}
         errorTitle="Não foi possível ler os containers"

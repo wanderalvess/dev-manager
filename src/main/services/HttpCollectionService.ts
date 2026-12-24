@@ -132,31 +132,31 @@ export class HttpCollectionService {
   }
 
   public getEnvironments(): HttpEnvironment[] {
+    const list = this.readEnvironments();
+    if (list.length > 0) return list;
+    const defaultEnv = this.createDefaultEnvironment();
+    this.saveEnvironments([defaultEnv]);
+    return [defaultEnv];
+  }
+
+  private readEnvironments(): HttpEnvironment[] {
+    if (!fs.existsSync(this.environmentsFile)) return [];
     try {
-      if (!fs.existsSync(this.environmentsFile)) {
-        const defaultEnv = this.createDefaultEnvironment();
-        this.saveEnvironments([defaultEnv]);
-        return [defaultEnv];
-      }
-      const content = fs.readFileSync(this.environmentsFile, 'utf-8');
-      const list = JSON.parse(content) || [];
-      if (list.length === 0) {
-        const defaultEnv = this.createDefaultEnvironment();
-        this.saveEnvironments([defaultEnv]);
-        return [defaultEnv];
-      }
-      return list;
-    } catch {
-      return [this.createDefaultEnvironment()];
+      return JSON.parse(fs.readFileSync(this.environmentsFile, 'utf-8')) || [];
+    } catch (err) {
+      // Devolver o ambiente padrão aqui faria a próxima gravação apagar os ambientes da pessoa.
+      throw new Error(`Não foi possível ler os ambientes em ${this.environmentsFile}: ${errorMessage(err)}`);
     }
   }
 
   public saveEnvironments(environments: HttpEnvironment[]): void {
+    // Arquivo que não abre não é sobrescrito: ainda dá para consertar à mão.
+    this.readEnvironments();
     try {
       this.ensureDir();
       fs.writeFileSync(this.environmentsFile, JSON.stringify(environments, null, 2), 'utf-8');
     } catch (err) {
-      console.error('[HttpCollectionService] Falha ao salvar ambientes:', err);
+      throw new Error(`Não foi possível gravar os ambientes em ${this.environmentsFile}: ${errorMessage(err)}`);
     }
   }
 

@@ -108,6 +108,8 @@ export function useCodeDocs() {
     const publishedRevision = revision.current;
     setBusy('publish');
     setError(null);
+    // A importação anterior não inclui o que está sendo gravado agora.
+    setImported(null);
     try {
       const overrides = Object.fromEntries(selected.filter((id) => id in edited).map((id) => [id, edited[id]]));
       const result = await window.electronAPI.kbPublishCode(scan.scanId, selected, overrides);
@@ -121,10 +123,13 @@ export function useCodeDocs() {
   };
 
   const importNow = async () => {
+    const importedRevision = revision.current;
     setBusy('import');
     setError(null);
     try {
       const s = await window.electronAPI.kbImport();
+      // Editou enquanto importava: o resultado é de um texto que já não está na tela.
+      if (revision.current !== importedRevision) return;
       setImported(`Importado: ${s.created} novo(s), ${s.updated} atualizado(s), ${s.unchanged} sem mudança${s.errors ? `, ${s.errors} com erro` : ''}.`);
     } catch (err) {
       setError(errorText(err));

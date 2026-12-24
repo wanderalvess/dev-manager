@@ -17,6 +17,18 @@ describe('describeTaskSearch', () => {
     ]);
   });
 
+  it('sem Jira, diz que o Azure foi consultado só em repositório do Azure com token', () => {
+    const noJira = { source: 'jira', kind: 'not-configured' } as const;
+    const noAzure = { source: 'azure', kind: 'not-configured' } as const;
+    const texts = (warnings: Parameters<typeof describeTaskSearch>[0]) => describeTaskSearch(warnings, 0, true).map((n) => n.text);
+    expect(texts({ warnings: [noJira] })).toEqual(['Nenhuma tarefa encontrada no Azure DevOps.', 'Jira não configurado.']);
+    expect(texts({ warnings: [noJira, noAzure] })).toEqual(['Jira não configurado.', 'Azure DevOps não configurado.']);
+    expect(texts({ warnings: [noJira, { source: 'azure', kind: 'failed', message: 'sem rede' }] })).toEqual([
+      'Não consegui consultar o Azure DevOps: sem rede.',
+      'Jira não configurado.'
+    ]);
+  });
+
   it('falha de uma fonte aparece mesmo quando a outra achou tarefas', () => {
     expect(describeTaskSearch({ warnings: [{ source: 'jira', kind: 'failed', message: 'sem rede' }] }, 2)).toHaveLength(1);
   });

@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Container, Monitor, RefreshCw, Terminal } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import type { AppSettings, WslDistroInfo } from '../../../../../shared/types';
 import { apiBridge } from '../../../services/apiBridge';
 import { getAppPage } from '../../../utils/appPages';
 import { IconButton } from '../../ui/IconButton';
-import { SETTINGS_INPUT_CLASS, SettingsCard, SettingsField } from '../SettingsCard';
+import { SETTINGS_INPUT_CLASS, SETTINGS_SELECT_CLASS, SettingsCard, SettingsField } from '../SettingsCard';
+import { SettingsSegmented } from '../SettingsControls';
 
 interface KarafWslSectionProps {
   settings: AppSettings;
@@ -13,10 +14,10 @@ interface KarafWslSectionProps {
 
 type KarafRuntime = NonNullable<AppSettings['karafEnvironment']>;
 
-const RUNTIMES: { id: KarafRuntime; label: string; icon: React.ReactNode }[] = [
-  { id: 'local', label: 'Windows', icon: <Monitor className="w-3.5 h-3.5" /> },
-  { id: 'wsl', label: 'WSL 2', icon: <Terminal className="w-3.5 h-3.5" /> },
-  { id: 'docker', label: 'Container', icon: <Container className="w-3.5 h-3.5" /> }
+const RUNTIMES: { id: KarafRuntime; label: string }[] = [
+  { id: 'local', label: 'Windows' },
+  { id: 'wsl', label: 'WSL 2' },
+  { id: 'docker', label: 'Container' }
 ];
 
 const DISTRO_STATE: Record<string, string> = { Running: 'em execução', Stopped: 'parada' };
@@ -48,7 +49,7 @@ const WslDistroField: React.FC<KarafWslSectionProps> = ({ settings, setSettings 
   const found = distros ?? [];
 
   return (
-    <div className="space-y-1.5">
+    <div className="max-w-xl space-y-1.5">
       <SettingsField
         label="Distribuição do WSL"
         htmlFor="karaf-wsl-distro"
@@ -61,7 +62,7 @@ const WslDistroField: React.FC<KarafWslSectionProps> = ({ settings, setSettings 
       >
         <div className="flex items-center gap-2">
           {found.length > 0 ? (
-            <select id="karaf-wsl-distro" value={saved} onChange={(e) => setDistro(e.target.value)} className={SETTINGS_INPUT_CLASS}>
+            <select id="karaf-wsl-distro" value={saved} onChange={(e) => setDistro(e.target.value)} className={SETTINGS_SELECT_CLASS}>
               <option value="">Escolha a distribuição</option>
               {saved && !found.some((d) => d.name === saved) && <option value={saved}>{saved} (não encontrada)</option>}
               {found.map((d) => (
@@ -112,28 +113,19 @@ export const KarafWslSection: React.FC<KarafWslSectionProps> = ({ settings, setS
       title="Onde o Karaf roda"
       description="Direto no Windows, numa distribuição Linux do WSL 2 ou dentro de um container Docker."
       actions={
-        <div role="group" aria-label="Onde o Karaf roda" className="inline-flex items-center gap-1 p-1 bg-muted/40 border border-border rounded-xl">
-          {RUNTIMES.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              aria-pressed={runtime === option.id}
-              onClick={() => setSettings((prev) => ({ ...prev, karafEnvironment: option.id }))}
-              className={`h-8 px-3 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer border ${
-                runtime === option.id ? 'bg-card text-primary border-border' : 'border-transparent text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {option.icon}
-              {option.label}
-            </button>
-          ))}
-        </div>
+        <SettingsSegmented
+          label="Onde o Karaf roda"
+          options={RUNTIMES}
+          value={runtime}
+          onChange={(karafEnvironment) => setSettings((prev) => ({ ...prev, karafEnvironment }))}
+        />
       }
     >
       {runtime === 'wsl' && <WslDistroField settings={settings} setSettings={setSettings} />}
 
       {runtime === 'docker' && (
         <SettingsField
+          className="max-w-xl"
           label="Container do Karaf"
           htmlFor="karaf-docker-container"
           hint={

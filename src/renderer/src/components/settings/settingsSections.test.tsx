@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { AppSettings } from '../../../../shared/types';
 import { ThemeProvider } from '../../context/ThemeContext';
 import { getAppPage } from '../../utils/appPages';
+import { OverviewEssentials } from './overview/OverviewEssentials';
 import { SettingsSectionContent, type SettingsSectionContentProps } from './SettingsSectionContent';
 import { SETTINGS_SEARCH_INDEX } from './settingsSearchData';
 import { normalizeSettingsTab, SETTINGS_SECTION_GROUPS, SETTINGS_SECTIONS, type SettingsTab } from './settingsSections';
@@ -23,7 +24,6 @@ const renderSection = (tab: SettingsTab): string => {
     envProfiles: { newEnvironmentProfileLabel: '' },
     importExport: { fileInputRef: { current: null } },
     setup: { checklist: [] },
-    statuses: {},
     onOpenSection: noop,
     onNavigate: noop
   };
@@ -65,5 +65,26 @@ describe('settingsSections', () => {
     expect(html).not.toBe('');
     const missing = SETTINGS_SEARCH_INDEX.filter((entry) => entry.tab === tab && !entry.page && !html.includes(`id="${entry.id}"`));
     expect(missing.map((entry) => entry.id)).toEqual([]);
+  });
+
+  it.each(Object.keys(SETTINGS_SECTIONS) as SettingsTab[])('todo rótulo de "%s" aponta para um campo que existe', (tab) => {
+    const html = renderSection(tab);
+    const targets = [...html.matchAll(/<label[^>]* for="([^"]+)"/g)].map((match) => match[1]);
+    expect(targets.filter((id) => !html.includes(` id="${id}"`))).toEqual([]);
+  });
+
+  it('a visão geral mostra primeiro o que falta, com o botão, e resume o que está pronto em uma linha', () => {
+    const html = renderToStaticMarkup(
+      <OverviewEssentials
+        checklist={[
+          { id: 'dirs', label: 'Pasta dos projetos', done: true },
+          { id: 'ide', label: 'Editor de código', done: false, action: noop, actionLabel: 'Configurar' },
+          { id: 'database', label: 'Conexão de banco', done: true }
+        ]}
+      />
+    );
+    expect(html).toContain('Falta 1 ajuste essencial');
+    expect(html).toContain('aria-label="Configurar: Editor de código"');
+    expect(html.indexOf('Editor de código')).toBeLessThan(html.indexOf('Pasta dos projetos · Conexão de banco'));
   });
 });

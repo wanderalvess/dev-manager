@@ -1,6 +1,6 @@
 import React from 'react';
 import type { AppSettings } from '../../../../../shared/types';
-import { getWebUrl } from '../../../../../shared/webPortal';
+import { getWebUrl, resolveWebPortal } from '../../../../../shared/webPortal';
 import { getAppPage } from '../../../utils/appPages';
 import { SettingsCard } from '../SettingsCard';
 import { SettingsOwnerLink } from '../SettingsOwnerLink';
@@ -17,11 +17,11 @@ export const PortsMainCard: React.FC<PortsMainCardProps> = ({ settings, onOpenSe
   const toKaraf = { actionLabel: `Alterar em ${SETTINGS_SECTIONS.karaf.label}`, onAction: () => onOpenSection('karaf') };
   return (
     <SettingsCard title="Portas do Hub" description="Cada porta é editada num lugar só.">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 @4xl:grid-cols-2 gap-x-10 gap-y-5">
         <SettingsOwnerLink
           label="Portal web"
           value={getWebUrl(settings)}
-          hint="Segue o endereço do portal WTA."
+          hint={resolveWebPortal(settings).conflict ? 'Ainda na porta antiga, diferente do endereço do portal WTA.' : 'Segue o endereço do portal WTA.'}
           actionLabel={`Alterar em ${SETTINGS_SECTIONS.routines.label}`}
           onAction={() => onOpenSection('routines')}
         />

@@ -2,7 +2,7 @@ import React from 'react';
 import type { AppSettings } from '../../../../../shared/types';
 import { useDirsTabFields } from '../../../hooks/settings/useDirsTabFields';
 import { AzureTokenCard } from '../azure/AzureTokenCard';
-import { SETTINGS_INPUT_CLASS, SettingsCard, SettingsField } from '../SettingsCard';
+import { SETTINGS_CARDS_2, SETTINGS_INPUT_CLASS, SettingsCard, SettingsField } from '../SettingsCard';
 import { SettingsPathField } from '../SettingsPathField';
 
 interface AzureTabProps {
@@ -22,7 +22,7 @@ function presetBranches(settings: AppSettings): string[] {
 export const AzureTab: React.FC<AzureTabProps> = ({ settings, setSettings, validateSinglePath, handleBrowseDirectory }) => {
   const { setField } = useDirsTabFields({ setSettings, validateSinglePath });
   return (
-    <div className="space-y-4" id="field-azure">
+    <div className={SETTINGS_CARDS_2} id="field-azure">
       <AzureTokenCard settings={settings} setSettings={setSettings} />
       <SettingsCard title="Pull requests e artefatos">
         <SettingsField
@@ -30,14 +30,14 @@ export const AzureTab: React.FC<AzureTabProps> = ({ settings, setSettings, valid
           htmlFor="azure-target-branch"
           hint="Vem preenchida ao abrir um pull request pelo Hub. Dá para trocar na hora."
         >
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              id="azure-target-branch"
-              value={settings.targetPrBranch || ''}
-              onChange={(e) => setField('targetPrBranch', e.target.value)}
-              className={`${SETTINGS_INPUT_CLASS} flex-1 min-w-48`}
-              placeholder="develop"
-            />
+          <input
+            id="azure-target-branch"
+            value={settings.targetPrBranch || ''}
+            onChange={(e) => setField('targetPrBranch', e.target.value)}
+            className={SETTINGS_INPUT_CLASS}
+            placeholder="develop"
+          />
+          <div role="group" aria-label="Branches de destino mais usadas" className="flex flex-wrap items-center gap-2 pt-0.5">
             {presetBranches(settings).map((branch) => {
               const active = settings.targetPrBranch === branch;
               return (
@@ -46,9 +46,9 @@ export const AzureTab: React.FC<AzureTabProps> = ({ settings, setSettings, valid
                   type="button"
                   aria-pressed={active}
                   onClick={() => setField('targetPrBranch', branch)}
-                  className={`h-9 px-3 rounded-lg border text-xs font-mono transition-colors cursor-pointer ${
+                  className={`h-9 px-3 rounded-lg border text-[13px] font-mono transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
                     active
-                      ? 'border-primary/40 bg-primary/10 text-primary font-semibold'
+                      ? 'border-primary/40 bg-accent text-accent-foreground font-semibold'
                       : 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted'
                   }`}
                 >
@@ -60,12 +60,12 @@ export const AzureTab: React.FC<AzureTabProps> = ({ settings, setSettings, valid
         </SettingsField>
         <SettingsPathField
           inputId="azure-artifacts-dir"
-          label="Pasta dos artefatos de pipeline"
+          label="Pasta dos artefatos"
           value={settings.azureArtifactsDir}
           onChange={(value) => setField('azureArtifactsDir', value)}
           onBrowse={() => void handleBrowseDirectory('azureArtifactsDir')}
-          placeholder="Padrão: %USERPROFILE%\Downloads\HubManager-Azure"
-          hint="Onde os .zip baixados pelo Hub são gravados."
+          placeholder="%USERPROFILE%\Downloads\HubManager-Azure"
+          hint="Onde o Hub grava os .zip que baixa das pipelines."
         />
       </SettingsCard>
     </div>

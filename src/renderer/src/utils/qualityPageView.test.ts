@@ -109,7 +109,9 @@ describe('qualityPageView', () => {
 
   it('prioriza falhas, depois pendências no resumo', () => {
     expect(getReadinessSummary(2, 3)).toContain('2 falhas');
+    expect(getReadinessSummary(1, 3, 5)).toBe('1 falha precisa ser corrigida antes da entrega.');
     expect(getReadinessSummary(0, 3)).toContain('3 cenários');
+    expect(getReadinessSummary(0, 1, 5)).toBe('Falta testar 1 cenário.');
     expect(getReadinessSummary(0, 0)).toContain('sucesso');
     expect(getReadinessSummary(0, 0, 5, 1)).toContain('bloqueado');
     expect(getReadinessSummary(0, 0, 5, 0, 1)).toContain('em teste');

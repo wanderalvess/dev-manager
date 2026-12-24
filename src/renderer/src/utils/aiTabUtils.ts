@@ -33,9 +33,9 @@ export function keepsSavedKey(draft: Partial<LlmProviderConfig>, providers: LlmP
 /** Nunca exibe a chave inteira: só os 4 últimos caracteres da recém-digitada; a gravada nem chega à tela. */
 export function maskApiKey(provider: Pick<LlmProviderConfig, 'apiKey' | 'provider' | 'hasApiKey'>): string {
   if (provider.apiKey) return `••••••••${provider.apiKey.slice(-4)}`;
-  if (provider.hasApiKey) return 'Salva e protegida';
+  if (provider.hasApiKey) return 'Chave salva e protegida';
   if (provider.provider === 'copilot-cli') return 'Login do Copilot CLI';
-  return provider.provider === 'ollama' ? 'Sem chave (Local)' : 'Não informada';
+  return provider.provider === 'ollama' ? 'Sem chave (Local)' : 'Chave não informada';
 }
 
 export function formatEndpoint(baseUrl: string | undefined): string {

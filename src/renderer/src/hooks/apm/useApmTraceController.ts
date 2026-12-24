@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ObservabilityOverview, TraceDetails, TraceSummary } from '../../../../shared/types';
+import type { ApmReceiverStatus, ObservabilityOverview, TraceDetails, TraceSummary } from '../../../../shared/types';
 import { api } from '../../services/apiBridge';
 import { showToast } from '../../components/ToastHost';
 import { requestConfirm } from '../../components/ui/confirmService';
-import { mergeLiveTraces } from '../../utils/apmUiUtils';
+import { mergeLiveTraces, shouldReloadTraceList } from '../../utils/apmUiUtils';
 
 const LIVE_TRACE_FLUSH_MS = 400;
 /** Igual ao teto de traces em memória: a lista vem inteira e os filtros rodam aqui, então as contagens batem. */
@@ -25,31 +25,43 @@ export function useApmTraceController({ isActive, selectedService }: { isActive:
   const [isUpdating, setIsUpdating] = useState(true);
   const selectedTraceIdRef = useRef<string | null>(null);
   const refreshIdRef = useRef(0);
+  const isRefreshingRef = useRef(false);
+  const lastListRef = useRef<{ status: ApmReceiverStatus; at: number } | null>(null);
 
-  const refreshData = useCallback(async () => {
+  const refresh = useCallback(async (reloadList: boolean) => {
     if (!api?.getApmOverview || !api?.getApmTraces) return;
+    // A leitura periódica espera a anterior: se cada uma descartasse a de antes, numa máquina lenta nada chegaria à tela
+    if (!reloadList && isRefreshingRef.current) return;
     const refreshId = ++refreshIdRef.current;
+    isRefreshingRef.current = true;
     try {
-      const [nextOverview, traces] = await Promise.all([
-        api.getApmOverview({ serviceName: selectedService !== 'ALL' ? selectedService : undefined }),
-        api.getApmTraces({ limit: TRACE_FETCH_LIMIT })
-      ]);
+      const nextOverview = await api.getApmOverview({ serviceName: selectedService !== 'ALL' ? selectedService : undefined });
       if (refreshId !== refreshIdRef.current) return;
       setOverview(nextOverview);
-      setRawTraces(traces);
+      const reading = { status: nextOverview.receiverStatus, at: Date.now() };
+      if (reloadList || shouldReloadTraceList(lastListRef.current, reading, Boolean(api.onApmNewTrace))) {
+        // Depois do resumo: o que chegar entre os dois muda o contador, e a lista é relida mais adiante
+        const traces = await api.getApmTraces({ limit: TRACE_FETCH_LIMIT });
+        if (refreshId !== refreshIdRef.current) return;
+        setRawTraces(traces);
+        lastListRef.current = reading;
+      }
       setLoadError(null);
     } catch (err) {
       if (refreshId === refreshIdRef.current) setLoadError(messageOf(err));
+    } finally {
+      if (refreshId === refreshIdRef.current) isRefreshingRef.current = false;
     }
   }, [selectedService]);
+  const refreshData = useCallback(() => refresh(true), [refresh]);
 
   useEffect(() => {
     if (!isActive) return;
     refreshData();
     if (!isUpdating) return;
-    const interval = setInterval(refreshData, 3000);
+    const interval = setInterval(() => void refresh(false), 3000);
     return () => clearInterval(interval);
-  }, [isActive, isUpdating, refreshData]);
+  }, [isActive, isUpdating, refresh, refreshData]);
 
   const loadTraceDetails = useCallback(async (traceId: string, options?: { silent?: boolean }) => {
     if (!api?.getApmTraceDetails) return;

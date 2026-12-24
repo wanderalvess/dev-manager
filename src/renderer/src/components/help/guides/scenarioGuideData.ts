@@ -19,17 +19,17 @@ export interface GuideRow {
 /** O que preencher em Configurações antes do primeiro teste. */
 export const SCENARIO_GUIDE_SETUP: GuideRow[] = [
   {
-    name: 'URL do Portal WTA',
+    name: 'Endereço do portal WTA',
     text: 'Configurações › WinThor & CCW. É o {{wtaUrl}} dos cenários e a URL padrão do Bloqueio de Login.',
     extra: 'Os dois cenários'
   },
   {
-    name: 'Usuário WTA e Senha / Hash WTA',
+    name: 'Usuário do WTA e Senha do WTA',
     text: 'Configurações › WinThor & CCW. Digite a senha normal: o Hub manda o MD5 em maiúsculas que o WTA espera.',
     extra: 'Validação de API com "Login do WTA de Configurações"'
   },
   {
-    name: 'Diretório do Apache Karaf',
+    name: 'Pasta do Karaf',
     text: 'Configurações › Karaf. O winthor.log é lido em <pasta do Karaf>/data/log/winthor.log.',
     extra: 'Regra "Registrado no log" e correlação de logs do Bloqueio'
   },
@@ -142,7 +142,7 @@ export const SCENARIO_GUIDE_PROBLEMS: GuideRow[] = [
   },
   {
     name: '"winthor.log não configurado" ou "não encontrado"',
-    text: 'Diretório do Apache Karaf vazio ou apontando para outra pasta.',
+    text: 'Pasta do Karaf em branco ou apontando para outro lugar.',
     extra: 'Configurações › Karaf. No Bloqueio, dá para informar o caminho do arquivo direto no campo "Arquivo de log".'
   },
   {

@@ -1,10 +1,9 @@
 import React from 'react';
-import { Folder, FolderOpen, HardDrive, FileCode2, Code2 } from 'lucide-react';
-import { AppSettings, EnvironmentProfile } from '../../../../../shared/types';
+import { AppSettings, detectIdeInfo, EnvironmentProfile } from '../../../../../shared/types';
 import { useDirsTabFields } from '../../../hooks/settings/useDirsTabFields';
-import { DirsPathField } from '../dirs/DirsPathField';
 import { DirsEnvironmentProfilesPanel } from '../dirs/DirsEnvironmentProfilesPanel';
-import { DirsIdeNameField } from '../dirs/DirsIdeNameField';
+import { SETTINGS_GRID_2, SETTINGS_TEXT_INPUT_CLASS, SettingsCard, SettingsField } from '../SettingsCard';
+import { SettingsPathField } from '../SettingsPathField';
 
 interface DirsTabProps {
   settings: AppSettings;
@@ -20,7 +19,7 @@ interface DirsTabProps {
   handleSaveCurrentAsEnvironmentProfile: () => void;
 }
 
-/** Repositórios, JDK e IDE. Karaf, rotinas e testes automatizados têm abas próprias. */
+/** Repositórios, JDK e editor. Karaf, rotinas e testes automatizados têm seções próprias. */
 export const DirsTab: React.FC<DirsTabProps> = ({
   settings,
   setSettings,
@@ -28,90 +27,62 @@ export const DirsTab: React.FC<DirsTabProps> = ({
   validateSinglePath,
   handleBrowseDirectory,
   handleBrowseFile,
-  handleActivateEnvironmentProfile,
-  handleDeleteEnvironmentProfile,
-  newEnvironmentProfileLabel,
-  setNewEnvironmentProfileLabel,
-  handleSaveCurrentAsEnvironmentProfile
+  ...presets
 }) => {
   const { setField, setPathField } = useDirsTabFields({ setSettings, validateSinglePath });
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
-      <div className="lg:col-span-12 space-y-4 flex flex-col">
-        {/* Repositórios, JDK e IDE */}
-        <div className="cockpit-panel rounded-xl p-5 space-y-4 border border-border">
-          <div className="flex items-center justify-between pb-1 border-b border-border/60">
-            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-              <Folder className="w-3.5 h-3.5 text-primary" /> Diretórios e Executáveis Locais
-            </h3>
-            <span className="text-2xs text-muted-foreground font-mono">Windows Explorer</span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs items-start">
-            <DirsPathField
-              fieldId="field-projectsPath"
-              labelIcon={<HardDrive className="w-3.5 h-3.5 text-primary" />}
-              labelText="Diretório Base dos Repositórios Git:"
-              labelTitle="Pasta onde ficam (ou vão ficar) os repositórios Git clonados. O Hub Manager escaneia essa pasta para listar seus projetos na aba Git & Azure DevOps."
-              statusBadge={renderPathStatusBadge('projectsPath')}
-              inputValue={settings.projectsPath}
-              inputTourId="dirs-projects-path"
-              placeholder="Ex: C:\Projetos ou C:\Users\seu.usuario\Projetos"
-              onChange={(val) => setPathField('projectsPath', val)}
-              onBrowse={() => handleBrowseDirectory('projectsPath')}
-              browseIcon={<FolderOpen className="w-3.5 h-3.5 text-primary" />}
-              browseTitle="Selecionar pasta no Windows Explorer"
+    <div className="space-y-4">
+      <SettingsCard title="Pastas e programas">
+        <div className={SETTINGS_GRID_2}>
+          <SettingsPathField
+            id="field-projectsPath"
+            inputId="dirs-projects"
+            tourId="dirs-projects-path"
+            label="Pasta dos projetos"
+            status={renderPathStatusBadge('projectsPath')}
+            value={settings.projectsPath}
+            onChange={(val) => setPathField('projectsPath', val)}
+            onBrowse={() => void handleBrowseDirectory('projectsPath')}
+            placeholder="Ex: C:\Projetos"
+            hint="Os repositórios Git clonados aqui aparecem no Hub."
+          />
+          <SettingsPathField
+            id="field-jdkPath"
+            inputId="dirs-jdk"
+            label="Java (JDK)"
+            status={renderPathStatusBadge('jdkPath')}
+            value={settings.jdkPath}
+            onChange={(val) => setPathField('jdkPath', val)}
+            onBrowse={() => void handleBrowseDirectory('jdkPath')}
+            placeholder="Ex: C:\Program Files\Java\jdk-17"
+            hint="Compila com o Maven e roda o Karaf. Em branco, vale o JAVA_HOME do Windows."
+          />
+          <SettingsPathField
+            id="field-intellijPath"
+            inputId="dirs-ide"
+            label="Editor de código"
+            status={renderPathStatusBadge('intellijPath')}
+            value={settings.intellijPath}
+            onChange={(val) => setPathField('intellijPath', val)}
+            onBrowse={() => void handleBrowseFile('intellijPath')}
+            placeholder="Ex: idea64.exe, Code.exe, Cursor.exe"
+            hint="O programa que abre os projetos com um clique."
+          />
+          <SettingsField label="Nome do editor" htmlFor="dirs-ide-name-field-1" optional hint="Como ele aparece nos botões do Hub.">
+            <input
+              id="dirs-ide-name-field-1"
+              value={settings.ideName || ''}
+              onChange={(e) => setField('ideName', e.target.value)}
+              className={SETTINGS_TEXT_INPUT_CLASS}
+              placeholder={detectIdeInfo(settings.intellijPath).name}
             />
-
-            <DirsPathField
-              fieldId="field-jdkPath"
-              labelIcon={<HardDrive className="w-3.5 h-3.5 text-warning" />}
-              labelText="Diretório Java JDK (JAVA_HOME):"
-              labelTitle="JDK usado para compilar/rodar o Karaf embutido e builds Maven. Equivalente à variável de ambiente JAVA_HOME."
-              statusBadge={renderPathStatusBadge('jdkPath')}
-              inputValue={settings.jdkPath || ''}
-              placeholder="Ex: C:\Program Files\Java\jdk-17 ou C:\tools\jdk..."
-              onChange={(val) => setPathField('jdkPath', val)}
-              onBrowse={() => handleBrowseDirectory('jdkPath')}
-              browseIcon={<FolderOpen className="w-3.5 h-3.5 text-warning" />}
-              browseTitle="Selecionar pasta do JDK"
-              hint={
-                <p className="text-2xs text-muted-foreground">
-                  Utilizado pelo runtime, compilador Maven e scripts. Se vazio, detecta o JAVA_HOME padrão do sistema operacional.
-                </p>
-              }
-            />
-
-            {/* Executável da IDE */}
-            <DirsPathField
-              fieldId="field-intellijPath"
-              labelIcon={<Code2 className="w-3.5 h-3.5 text-primary" />}
-              labelText="Executável da IDE / Editor de Código:"
-              labelTitle="Caminho do .exe da sua IDE (IntelliJ IDEA, VS Code, etc). Usado pelo botão 'Abrir na IDE' para abrir projetos com um clique."
-              statusBadge={renderPathStatusBadge('intellijPath')}
-              inputValue={settings.intellijPath}
-              placeholder="Ex: idea64.exe, Code.exe, Cursor.exe..."
-              onChange={(val) => setPathField('intellijPath', val)}
-              onBrowse={() => handleBrowseFile('intellijPath')}
-              browseIcon={<FileCode2 className="w-3.5 h-3.5 text-primary" />}
-              browseTitle="Selecionar executável (.exe)"
-            />
-
-            <DirsIdeNameField settings={settings} onChange={(val) => setField('ideName', val)} />
-          </div>
+          </SettingsField>
         </div>
+      </SettingsCard>
 
-        {/* Presets de Ambiente: ficam depois dos campos que eles guardam */}
-        <DirsEnvironmentProfilesPanel
-          settings={settings}
-          handleActivateEnvironmentProfile={handleActivateEnvironmentProfile}
-          handleDeleteEnvironmentProfile={handleDeleteEnvironmentProfile}
-          newEnvironmentProfileLabel={newEnvironmentProfileLabel}
-          setNewEnvironmentProfileLabel={setNewEnvironmentProfileLabel}
-          handleSaveCurrentAsEnvironmentProfile={handleSaveCurrentAsEnvironmentProfile}
-        />
-      </div>
+      {/* Ficam depois dos campos que eles guardam */}
+      <DirsEnvironmentProfilesPanel settings={settings} {...presets} />
     </div>
   );
 };

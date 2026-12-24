@@ -1410,7 +1410,7 @@ export class BackupService {
       const help: BackupHelp = {
         steps: [
           `Instale o cliente Oracle com o Data Pump: Instant Client Basic + Tools, ou o Oracle Client completo.`,
-          `Se ele já está instalado, informe nas configurações de backup o caminho completo do ${path.basename(binary)}.exe, ou ponha a pasta bin dele no PATH e reinicie o Dev Manager.`
+          `Se ele já está instalado, informe nas configurações de backup o caminho completo do ${path.basename(binary)}.exe, ou ponha a pasta bin dele no PATH e reinicie o Hub.`
         ]
       };
       return { success: false, message: `${binary} não encontrado.`, help };
@@ -1471,7 +1471,7 @@ export class BackupService {
       const help: BackupHelp = {
         steps: [
           'Instale o cliente PostgreSQL da mesma versão do servidor ou mais nova (o instalador oficial traz pg_dump, psql e pg_restore; dá para instalar só as Command Line Tools).',
-          `Se ele já está instalado, informe nas configurações de backup o caminho completo do ${tool}.exe (ex.: C:\\Program Files\\PostgreSQL\\16\\bin\\${tool}.exe), ou ponha a pasta bin no PATH e reinicie o Dev Manager.`
+          `Se ele já está instalado, informe nas configurações de backup o caminho completo do ${tool}.exe (ex.: C:\\Program Files\\PostgreSQL\\16\\bin\\${tool}.exe), ou ponha a pasta bin no PATH e reinicie o Hub.`
         ]
       };
       return { success: false, message: `${binary} não encontrado.`, help };

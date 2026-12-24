@@ -146,7 +146,7 @@ export class IntegrationTraceService {
     if (!validation.ok) return { success: false, error: validation.error };
 
     const flow = this.listFlows().find((entry) => entry.id === validation.value.flowId);
-    if (!flow) return { success: false, error: 'Fluxo não encontrado ou desativado em Configurações → Integração ponta a ponta.' };
+    if (!flow) return { success: false, error: 'Fluxo não encontrado ou desativado em Configurações › Integração.' };
 
     const layers = Object.fromEntries(this.getLayers().map((layer) => [layer.layer, layer]));
     const trace = await runBatchTrace(

@@ -5,6 +5,7 @@ import { HttpResponseHeadersTab } from './HttpResponseHeadersTab';
 import { HttpResponseTopBar } from './HttpResponseTopBar';
 import { Globe, AlertCircle, Wand2 } from 'lucide-react';
 import { showToast } from '../ToastHost';
+import { EmptyState } from '../ui/LoadState';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { getAppPage } from '../../utils/appPages';
 
@@ -121,13 +122,12 @@ export const HttpResponseViewer: React.FC<HttpResponseViewerProps> = ({
 
   if (!response) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-8 text-muted-foreground bg-background">
-        <Globe className="w-10 h-10 mb-3 text-muted-foreground/30" />
-        <p className="text-xs font-medium">A resposta aparece aqui.</p>
-        <p className="text-xs text-muted-foreground/60 mt-1">
-          Informe a URL e clique em &quot;Enviar&quot; ou pressione <kbd className="px-1.5 py-0.5 bg-muted rounded font-mono text-xs">Enter</kbd> no campo da URL.
-        </p>
-      </div>
+      <EmptyState
+        icon={Globe}
+        title="A resposta aparece aqui"
+        description="Informe a URL e clique em Enviar, ou pressione Enter no campo da URL."
+        className="flex-1 bg-background"
+      />
     );
   }
 

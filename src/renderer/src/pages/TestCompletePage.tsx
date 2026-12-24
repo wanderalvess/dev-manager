@@ -22,9 +22,7 @@ import { useTestCompleteRoute } from '../hooks/testcomplete/useTestCompleteRoute
 import { useTestCompleteScenario } from '../hooks/testcomplete/useTestCompleteScenario';
 import { EMPTY_LIBRARY_FILTERS } from '../utils/testCompleteLibraryView';
 import { scenarioRows } from '../utils/testCompleteStepView';
-
-/** No navegador o apiBridge marca a janela; no Electron o preload é o de verdade. */
-const isWebBridge = () => !!(window as unknown as { __HUB_WEB_BRIDGE__?: boolean }).__HUB_WEB_BRIDGE__;
+import { isWebBridge } from '../utils/webBridgeMode';
 
 /** TestComplete: compara os logs da automação e mostra o passo a passo dos cenários. */
 export const TestCompletePage: React.FC<{ isActive: boolean; settingsVersion: number }> = ({ isActive, settingsVersion }) => {

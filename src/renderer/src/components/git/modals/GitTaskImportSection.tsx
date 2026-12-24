@@ -13,6 +13,8 @@ interface GitTaskImportSectionProps {
   onSearch: () => void;
   onSelectTask: (task: GitTaskItem) => void;
   search: GitTaskSearchOutcome | null;
+  /** O repositório é do Azure DevOps: a busca também passa por lá. */
+  azureRepo: boolean;
   onNavigateToSettings?: (tab: SettingsTab) => void;
 }
 
@@ -26,6 +28,7 @@ export const GitTaskImportSection: React.FC<GitTaskImportSectionProps> = ({
   onSearch,
   onSelectTask,
   search,
+  azureRepo,
   onNavigateToSettings
 }) => (
   <div className="p-3 bg-muted/20 border border-border/60 rounded-lg space-y-2">
@@ -53,7 +56,7 @@ export const GitTaskImportSection: React.FC<GitTaskImportSectionProps> = ({
         <span>{isLoadingTasks ? 'Buscando...' : 'Buscar'}</span>
       </button>
     </div>
-    {describeTaskSearch(search, tasks.length).map((notice) => (
+    {describeTaskSearch(search, tasks.length, azureRepo).map((notice) => (
       <p
         key={notice.text}
         role={notice.failed ? 'alert' : 'status'}

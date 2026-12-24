@@ -23,6 +23,21 @@ export function resolveSaveLocation(
   return { collectionId: collections[0]?.id, folderId: undefined };
 }
 
+/**
+ * A tela depois de salvar: `sent` é a requisição que estava aberta ao clicar e `saved` a que foi gravada. O que a pessoa
+ * digitou enquanto gravava continua, e uma requisição aberta nesse meio tempo não é trocada pela salva.
+ */
+export function afterSave(onScreen: HttpRequestItem, sent: HttpRequestItem, saved: HttpRequestItem): HttpRequestItem {
+  if (onScreen.id !== sent.id) return onScreen;
+  return {
+    ...onScreen,
+    id: saved.id,
+    name: onScreen.name === sent.name ? saved.name : onScreen.name,
+    collectionId: saved.collectionId,
+    folderId: saved.folderId
+  };
+}
+
 /** Requisição de uma chamada do histórico, ligada de novo à original quando ela ainda está salva. */
 export function requestFromHistory(item: HttpResponseData, collections: HttpCollection[]): HttpRequestItem | null {
   const snapshot = item.requestSnapshot;

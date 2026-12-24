@@ -95,7 +95,7 @@ export function buildIntegrations(
       id: 'jira',
       group: 'ai',
       title: 'Jira',
-      description: 'Leitura de tarefas em Executar tarefa e nas telas de qualidade, e issues na busca de documentação.',
+      description: 'Lê issues no Git, nas Rotinas e nas telas de Qualidade, e entra na busca de documentação.',
       ...sharedTokenStatus(s.integrationCredentials?.jira, s.jiraSources),
       actionLabel: 'Configurar',
       target: { kind: 'settings', tab: 'tokens' },
@@ -164,11 +164,13 @@ function sharedTokenStatus(
 ): Pick<IntegrationItem, 'status' | 'statusLabel'> {
   const total = count(sources);
   const hasServer = Boolean(credential?.baseUrl?.trim());
-  if (hasServer && (credential?.hasToken || credential?.token?.trim())) {
+  const hasToken = Boolean(credential?.hasToken || credential?.token?.trim());
+  if (hasServer && hasToken) {
     return { status: 'active', statusLabel: total > 0 ? `Token salvo · ${total} fonte(s)` : 'Token salvo, sem fonte na Documentação' };
   }
   const withOwnServer = (sources ?? []).filter((source) => source.baseUrl?.trim()).length;
   if (withOwnServer > 0) return { status: 'active', statusLabel: `${withOwnServer} fonte(s)` };
+  if (hasToken) return { status: 'unconfigured', statusLabel: 'Falta a URL do servidor' };
   return { status: 'unconfigured', statusLabel: hasServer || total > 0 ? 'Falta o token' : 'Não configurado' };
 }
 

@@ -79,11 +79,11 @@ export const TerminalServerSidebar: React.FC<TerminalServerSidebarProps> = ({
             </button>
           )}
           {onImport && (
-            <button type="button" onClick={onImport} className={iconButton} aria-label="Importar arquivo .rdp" title="Importar arquivo .rdp">
+            <button type="button" onClick={onImport} className={iconButton} aria-label="Importar conexão de um arquivo .rdp" title="Importar conexão de um arquivo .rdp">
               <FileUp className="w-4 h-4" />
             </button>
           )}
-          <button type="button" onClick={onNewGroup} className={iconButton} aria-label="Novo grupo" title="Novo grupo">
+          <button type="button" onClick={onNewGroup} className={iconButton} aria-label="Novo grupo de servidores" title="Novo grupo de servidores">
             <FolderPlus className="w-4 h-4" />
           </button>
         </div>
@@ -106,7 +106,7 @@ export const TerminalServerSidebar: React.FC<TerminalServerSidebarProps> = ({
           errorTitle="Não consegui carregar os servidores"
           onRetry={onRetryLoad}
           isEmpty={!hasAny}
-          empty={<p className="mx-3 mt-2 text-xs text-muted-foreground leading-relaxed">Nenhuma conexão ainda. Cadastre um servidor com o login e abra com dois cliques.</p>}
+          empty={<p className="mx-3 mt-2 text-xs text-muted-foreground leading-relaxed">As conexões cadastradas aparecem aqui.</p>}
         />
         {hasAny && searching && views.length === 0 && <p className="mx-3 mt-2 text-2xs text-muted-foreground">Nada encontrado para &quot;{query}&quot;.</p>}
         {views.map(({ group, servers }) => {

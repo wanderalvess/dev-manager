@@ -144,8 +144,8 @@ export const NAV_THEME_GROUPS: NavThemeGroup[] = [
   },
   {
     id: 'data',
-    title: 'Banco de Dados & Backups',
-    shortTitle: 'Banco de Dados',
+    title: 'Dados',
+    shortTitle: 'Dados',
     compactTitle: 'Dados',
     icon: Database,
     items: [

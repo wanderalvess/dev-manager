@@ -1,21 +1,18 @@
 import React from 'react';
-import { Eye, EyeOff } from 'lucide-react';
 import type { AppSettings } from '../../../../../shared/types';
 import { useDirsTabFields } from '../../../hooks/settings/useDirsTabFields';
 import { getAppPage } from '../../../utils/appPages';
-import { IconButton } from '../../ui/IconButton';
 import { KarafInstallCard } from '../karaf/KarafInstallCard';
 import { KarafPathsPanel } from '../karaf/KarafPathsPanel';
 import { PortField } from '../PortField';
-import { SETTINGS_INPUT_CLASS, SettingsCard, SettingsField } from '../SettingsCard';
+import { SETTINGS_CARDS_3, SETTINGS_GRID_2, SETTINGS_INPUT_CLASS, SettingsCard, SettingsField } from '../SettingsCard';
+import { SavedSecretBadge, SettingsSecretInput } from '../SettingsControls';
 import { SettingsOwnerLink } from '../SettingsOwnerLink';
 import { KarafWslSection } from './KarafWslSection';
 
 interface KarafTabProps {
   settings: AppSettings;
   setSettings: React.Dispatch<React.SetStateAction<AppSettings>>;
-  showPassword: boolean;
-  setShowPassword: (show: boolean) => void;
   renderPathStatusBadge: (field: keyof AppSettings) => React.ReactNode;
   validateSinglePath: (field: keyof AppSettings, value: string) => Promise<void>;
   handleBrowseDirectory: (field: keyof AppSettings) => Promise<void>;
@@ -27,8 +24,6 @@ interface KarafTabProps {
 export const KarafTab: React.FC<KarafTabProps> = ({
   settings,
   setSettings,
-  showPassword,
-  setShowPassword,
   renderPathStatusBadge,
   validateSinglePath,
   handleBrowseDirectory,
@@ -37,7 +32,6 @@ export const KarafTab: React.FC<KarafTabProps> = ({
 }) => {
   const { setField } = useDirsTabFields({ setSettings, validateSinglePath });
   const inDocker = settings.karafEnvironment === 'docker';
-  const apmLabel = getAppPage('apm').label;
 
   return (
     <div className="space-y-4">
@@ -58,10 +52,15 @@ export const KarafTab: React.FC<KarafTabProps> = ({
         </>
       )}
 
-      <SettingsCard title="Acesso ao console" description="Usado nos comandos OSGi, no deploy de bundles e nos diagnósticos.">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div id="field-karafUser">
+      <div className={SETTINGS_CARDS_3}>
+        <SettingsCard
+          title="Acesso ao console"
+          description="Usado nos comandos OSGi, na publicação de bundles e nos diagnósticos."
+          className="@4xl:col-span-2"
+        >
+          <div className={SETTINGS_GRID_2}>
             <SettingsField
+              id="field-karafUser"
               label="Usuário"
               htmlFor="karaf-user"
               hint={
@@ -80,54 +79,43 @@ export const KarafTab: React.FC<KarafTabProps> = ({
                 placeholder="karaf"
               />
             </SettingsField>
-          </div>
-          <div id="field-karafPass">
-            <SettingsField label="Senha" htmlFor="karaf-pass">
-              <div className="flex items-center gap-2">
-                <input
-                  id="karaf-pass"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="off"
-                  value={settings.karafPass || ''}
-                  onChange={(e) => setField('karafPass', e.target.value)}
-                  className={SETTINGS_INPUT_CLASS}
-                  placeholder={settings.hasKarafPass ? 'Salva e protegida. Deixe em branco para manter.' : 'karaf'}
-                />
-                <IconButton
-                  label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                  icon={showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  onClick={() => setShowPassword(!showPassword)}
-                />
-              </div>
+            <SettingsField id="field-karafPass" label="Senha" htmlFor="karaf-pass" badge={<SavedSecretBadge saved={settings.hasKarafPass} />}>
+              <SettingsSecretInput
+                id="karaf-pass"
+                value={settings.karafPass}
+                onChange={(karafPass) => setField('karafPass', karafPass)}
+                saved={settings.hasKarafPass}
+                placeholder="karaf"
+              />
             </SettingsField>
+            <PortField
+              inputId="karaf-ssh-port"
+              label="Porta SSH"
+              value={settings.karafSshPort}
+              defaultPort={8101}
+              onChange={(port) => setField('karafSshPort', port)}
+            />
+            <PortField
+              inputId="karaf-debug-port"
+              label="Porta de debug da JVM"
+              value={settings.karafDebugPort}
+              defaultPort={5005}
+              onChange={(port) => setField('karafDebugPort', port)}
+              hint="Onde o editor conecta o debug remoto."
+            />
           </div>
-          <PortField
-            inputId="karaf-ssh-port"
-            label="Porta SSH"
-            value={settings.karafSshPort}
-            defaultPort={8101}
-            onChange={(port) => setField('karafSshPort', port)}
-          />
-          <PortField
-            inputId="karaf-debug-port"
-            label="Porta de debug da JVM"
-            value={settings.karafDebugPort}
-            defaultPort={5005}
-            onChange={(port) => setField('karafDebugPort', port)}
-            hint="Onde a IDE conecta o debug remoto."
-          />
-        </div>
-      </SettingsCard>
+        </SettingsCard>
 
-      <SettingsCard title="Telemetria">
-        <SettingsOwnerLink
-          id="field-apmInstrumentation"
-          label="Agente OpenTelemetry ao iniciar o Karaf"
-          value={settings.apmInstrumentationEnabled ? 'Ligado' : 'Desligado'}
-          actionLabel={`Abrir ${apmLabel}`}
-          onAction={() => onNavigate?.('apm')}
-        />
-      </SettingsCard>
+        <SettingsCard title="Telemetria" description="O agente OpenTelemetry que sobe junto com o Karaf.">
+          <SettingsOwnerLink
+            id="field-apmInstrumentation"
+            label="Agente ao iniciar"
+            value={settings.apmInstrumentationEnabled ? 'Ligado' : 'Desligado'}
+            actionLabel={`Abrir ${getAppPage('apm').label}`}
+            onAction={() => onNavigate?.('apm')}
+          />
+        </SettingsCard>
+      </div>
     </div>
   );
 };

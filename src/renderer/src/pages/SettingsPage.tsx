@@ -3,8 +3,9 @@ import { AlertTriangle, CheckCircle2, Sparkles } from 'lucide-react';
 import { OnboardingTour } from '../components/onboarding/OnboardingTour';
 import { usePageTour } from '../components/onboarding/usePageTour';
 import { SETTINGS_TOUR_STEPS, SETTINGS_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/settingsTour';
-import { LoadState, UI_BUTTON_CLASS } from '../components/ui/LoadState';
+import { LoadState } from '../components/ui/LoadState';
 import { PageHeader } from '../components/ui/PageHeader';
+import { SETTINGS_BUTTON_CLASS } from '../components/settings/SettingsCard';
 import type { SettingsTab } from '../components/settings/settingsSections';
 import { SettingsSectionNav } from '../components/settings/SettingsSectionNav';
 import { SettingsSectionHeader } from '../components/settings/SettingsSectionHeader';
@@ -33,9 +34,9 @@ interface SettingsPageProps {
 const BANNER_BASE = 'px-4 py-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 shrink-0';
 
 /**
- * Orquestra a tela de Configurações: menu lateral de seções à esquerda, a seção ativa à direita e uma barra de salvar
- * única no rodapé. O estado e as regras vivem nos hooks de `hooks/settings`; cada seção monta as abas de
- * `components/settings/tabs` em `SettingsSectionContent`.
+ * Orquestra a tela de Configurações: nome, busca e seções na coluna da esquerda; a seção ativa à direita, com o nome
+ * dela fixo no topo e uma barra de salvar única no rodapé. O estado e as regras vivem nos hooks de `hooks/settings`;
+ * cada seção monta as abas de `components/settings/tabs` em `SettingsSectionContent`.
  */
 export const SettingsPage: React.FC<SettingsPageProps> = ({ isActive, settingsVersion, onSettingsSaved, onNavigate }) => {
   const tour = usePageTour(SETTINGS_TOUR_STORAGE_KEY);
@@ -87,23 +88,25 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isActive, settingsVe
 
   return (
     <div className="h-full w-full flex flex-col gap-3 px-4 py-3 md:px-5 md:py-4 overflow-hidden">
-      <PageHeader page="settings" onOpenTour={draft.status === 'ready' ? tour.open : undefined} />
-
       {draft.status !== 'ready' ? (
-        <LoadState
-          loading={draft.status === 'loading'}
-          loadingLabel="Lendo as configurações…"
-          error={draft.loadError}
-          errorTitle="Não foi possível ler as configurações"
-          onRetry={() => void draft.reload()}
-          className="flex-1"
-        />
+        <>
+          <PageHeader page="settings" />
+          <LoadState
+            loading={draft.status === 'loading'}
+            loadingLabel="Lendo as configurações…"
+            error={draft.loadError}
+            errorTitle="Não foi possível ler as configurações"
+            onRetry={() => void draft.reload()}
+            className="flex-1"
+          />
+        </>
       ) : (
         <div className="flex-1 min-h-0 flex flex-col md:flex-row gap-4 md:gap-6">
           <SettingsSectionNav
             activeTab={activeTab}
             onTabChange={setActiveTab}
             statuses={statuses}
+            header={<PageHeader page="settings" />}
             search={
               <SettingsSearchBar
                 query={search.query}
@@ -116,65 +119,68 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isActive, settingsVe
             }
           />
 
-          <div ref={contentRef} className="flex-1 min-w-0 min-h-0 overflow-y-auto pr-1 -mr-1">
-            <div className="w-full flex flex-col gap-4 min-h-full">
-              <SettingsSectionHeader
-                tab={activeTab}
-                actions={
-                  showDetect && (
-                    <button
-                      data-tour="auto-detect-button"
-                      type="button"
-                      onClick={() => void handleAutoDetect()}
-                      disabled={paths.isDetecting}
-                      className={UI_BUTTON_CLASS}
-                    >
-                      <Sparkles className={`w-3.5 h-3.5 text-primary ${paths.isDetecting ? 'animate-pulse' : ''}`} />
-                      {paths.isDetecting ? 'Detectando…' : activeTab === 'dirs' ? 'Detectar de novo' : 'Detectar caminhos'}
-                    </button>
-                  )
-                }
-              />
+          <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-3">
+            <SettingsSectionHeader
+              tab={activeTab}
+              onOpenTour={tour.open}
+              actions={
+                showDetect && (
+                  <button
+                    data-tour="auto-detect-button"
+                    type="button"
+                    onClick={() => void handleAutoDetect()}
+                    disabled={paths.isDetecting}
+                    className={SETTINGS_BUTTON_CLASS}
+                  >
+                    <Sparkles className={`w-3.5 h-3.5 text-primary ${paths.isDetecting ? 'animate-pulse' : ''}`} aria-hidden="true" />
+                    {paths.isDetecting ? 'Detectando…' : 'Detectar caminhos'}
+                  </button>
+                )
+              }
+            />
 
-              {importExport.statusMessage && (
-                <div role="status" className={`${BANNER_BASE} bg-success/10 border-success/30 text-success`}>
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>{importExport.statusMessage}</span>
+            <div ref={contentRef} className="flex-1 min-h-0 overflow-y-auto px-1 -mx-1">
+              <div className="w-full flex flex-col gap-4 min-h-full">
+                {importExport.statusMessage && (
+                  <div role="status" className={`${BANNER_BASE} bg-success/10 border-success/30 text-success`}>
+                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{importExport.statusMessage}</span>
+                  </div>
+                )}
+
+                {draft.saveError && (
+                  <div role="alert" className={`${BANNER_BASE} bg-danger/10 border-danger/30 text-danger`}>
+                    <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Não foi possível salvar as configurações: {draft.saveError}</span>
+                  </div>
+                )}
+
+                {/* As grades das seções medem esta coluna, não a janela */}
+                <div className="flex-1 @container">
+                  <SettingsSectionContent
+                    tab={activeTab}
+                    settings={settings}
+                    setSettings={setSettings}
+                    paths={paths}
+                    launcher={launcher}
+                    lists={lists}
+                    llm={llm}
+                    envProfiles={envProfiles}
+                    importExport={importExport}
+                    setup={setup}
+                    onOpenSection={setActiveTab}
+                    onNavigate={onNavigate}
+                  />
                 </div>
-              )}
 
-              {draft.saveError && (
-                <div role="alert" className={`${BANNER_BASE} bg-danger/10 border-danger/30 text-danger`}>
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span>Não foi possível salvar as configurações: {draft.saveError}</span>
-                </div>
-              )}
-
-              <div className="flex-1">
-                <SettingsSectionContent
-                  tab={activeTab}
-                  settings={settings}
-                  setSettings={setSettings}
-                  paths={paths}
-                  launcher={launcher}
-                  lists={lists}
-                  llm={llm}
-                  envProfiles={envProfiles}
-                  importExport={importExport}
-                  setup={setup}
-                  statuses={statuses}
-                  onOpenSection={setActiveTab}
-                  onNavigate={onNavigate}
+                <SettingsSaveBar
+                  changedCount={draft.changedCount}
+                  isSaving={draft.isSaving}
+                  savedSuccess={draft.savedSuccess}
+                  onDiscard={handleDiscard}
+                  onSave={() => void draft.handleSave()}
                 />
               </div>
-
-              <SettingsSaveBar
-                changedCount={draft.changedCount}
-                isSaving={draft.isSaving}
-                savedSuccess={draft.savedSuccess}
-                onDiscard={handleDiscard}
-                onSave={() => void draft.handleSave()}
-              />
             </div>
           </div>
         </div>

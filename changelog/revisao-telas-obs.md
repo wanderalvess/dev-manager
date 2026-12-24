@@ -9,5 +9,7 @@
 
 ### Corrigido
 - **Logs**: linhas que chegavam com o console pausado não se perdem mais.
+- **Logs**: quando o arquivo é trocado por um novo com o mesmo nome, o novo é lido desde a primeira linha.
+- **APM & Traces**: a tela aberta com milhares de traces ficou mais leve.
 - **APM & Traces**: a contagem das faixas de duração bate com a lista, e falha ao carregar aparece como erro, não como lista vazia.
 - **Rastreio de Integração**: falha ao ler os fluxos ou o histórico aparece com o motivo, não como lista vazia.

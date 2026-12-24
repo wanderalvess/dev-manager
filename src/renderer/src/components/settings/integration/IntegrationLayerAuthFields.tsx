@@ -4,10 +4,10 @@ import type {
   IntegrationLayerAuthType,
   IntegrationLayerId
 } from '../../../../../shared/integrationTypes';
+import { SETTINGS_GRID_3, SETTINGS_INPUT_CLASS, SETTINGS_SELECT_CLASS, SettingsField } from '../SettingsCard';
+import { SavedSecretBadge, SettingsSecretInput } from '../SettingsControls';
 import { SETTINGS_SECTIONS } from '../settingsSections';
-import { INPUT_CLASS, IntegrationField } from './IntegrationField';
 import { authOptionsFor, defaultAuthType } from './authOptions';
-import { SecretInput } from './SecretInput';
 
 interface IntegrationLayerAuthFieldsProps {
   idPrefix: string;
@@ -18,17 +18,36 @@ interface IntegrationLayerAuthFieldsProps {
   hubLogin?: string;
 }
 
+/** Segredo da camada: o valor salvo nunca volta para a tela, só o sinal de que existe. */
+const SecretField: React.FC<{ id: string; label: string; value?: string; saved?: boolean; onChange: (value: string) => void }> = ({
+  id,
+  label,
+  value,
+  saved,
+  onChange
+}) => (
+  <SettingsField label={label} htmlFor={id} badge={<SavedSecretBadge saved={saved && !value}>Salvo e protegido</SavedSecretBadge>}>
+    <SettingsSecretInput id={id} value={value} saved={saved} onChange={onChange} />
+  </SettingsField>
+);
+
 export const IntegrationLayerAuthFields: React.FC<IntegrationLayerAuthFieldsProps> = ({ idPrefix, layer, auth, onChange, hubLogin }) => {
   const type = auth?.type ?? defaultAuthType(layer);
   const usesUser = type === 'basic' || type === 'winthor' || type === 'rac-password';
+  const hubHint =
+    type !== 'hub-winthor'
+      ? undefined
+      : hubLogin
+        ? `Usa o login "${hubLogin}", salvo em ${SETTINGS_SECTIONS.routines.label}.`
+        : `Sem login do WinThor em ${SETTINGS_SECTIONS.routines.label}, o pré-voo não testa o login.`;
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-3 border-t border-border/60">
-      <IntegrationField id={`${idPrefix}-auth-type`} label="Autenticação">
+    <div className={SETTINGS_GRID_3}>
+      <SettingsField label="Autenticação" htmlFor={`${idPrefix}-auth-type`} hint={hubHint}>
         <select
           id={`${idPrefix}-auth-type`}
           value={type}
           onChange={(e) => onChange({ type: e.target.value as IntegrationLayerAuthType })}
-          className={INPUT_CLASS}
+          className={SETTINGS_SELECT_CLASS}
         >
           {authOptionsFor(layer).map((option) => (
             <option key={option.value} value={option.value}>
@@ -36,27 +55,19 @@ export const IntegrationLayerAuthFields: React.FC<IntegrationLayerAuthFieldsProp
             </option>
           ))}
         </select>
-      </IntegrationField>
-      {type === 'hub-winthor' && (
-        <p className="md:col-span-2 self-end text-2xs text-muted-foreground pb-2">
-          {hubLogin
-            ? `Usa o login "${hubLogin}", salvo em ${SETTINGS_SECTIONS.routines.label}.`
-            : `Sem login do WinThor em ${SETTINGS_SECTIONS.routines.label}, o pré-voo não testa o login.`}
-        </p>
-      )}
+      </SettingsField>
       {usesUser && (
         <>
-          <IntegrationField id={`${idPrefix}-auth-user`} label="Usuário">
+          <SettingsField label="Usuário" htmlFor={`${idPrefix}-auth-user`}>
             <input
               id={`${idPrefix}-auth-user`}
-              type="text"
               value={auth?.user || ''}
               onChange={(e) => onChange({ user: e.target.value })}
-              className={INPUT_CLASS}
+              className={SETTINGS_INPUT_CLASS}
               autoComplete="off"
             />
-          </IntegrationField>
-          <SecretInput
+          </SettingsField>
+          <SecretField
             id={`${idPrefix}-auth-password`}
             label="Senha"
             value={auth?.password}
@@ -67,17 +78,16 @@ export const IntegrationLayerAuthFields: React.FC<IntegrationLayerAuthFieldsProp
       )}
       {type === 'rac-password' && (
         <>
-          <IntegrationField id={`${idPrefix}-auth-clientId`} label="client_id">
+          <SettingsField label="client_id" htmlFor={`${idPrefix}-auth-clientId`}>
             <input
               id={`${idPrefix}-auth-clientId`}
-              type="text"
               value={auth?.clientId || ''}
               onChange={(e) => onChange({ clientId: e.target.value })}
-              className={INPUT_CLASS}
+              className={SETTINGS_INPUT_CLASS}
               autoComplete="off"
             />
-          </IntegrationField>
-          <SecretInput
+          </SettingsField>
+          <SecretField
             id={`${idPrefix}-auth-clientSecret`}
             label="client_secret"
             value={auth?.clientSecret}
@@ -87,13 +97,7 @@ export const IntegrationLayerAuthFields: React.FC<IntegrationLayerAuthFieldsProp
         </>
       )}
       {type === 'bearer' && (
-        <SecretInput
-          id={`${idPrefix}-auth-token`}
-          label="Token"
-          value={auth?.token}
-          saved={auth?.hasToken}
-          onChange={(token) => onChange({ token })}
-        />
+        <SecretField id={`${idPrefix}-auth-token`} label="Token" value={auth?.token} saved={auth?.hasToken} onChange={(token) => onChange({ token })} />
       )}
     </div>
   );

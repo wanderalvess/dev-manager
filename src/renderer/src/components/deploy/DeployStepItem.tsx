@@ -52,7 +52,7 @@ export const DeployStepItem: React.FC<DeployStepItemProps> = ({
     <div
       className={`flex items-center gap-2.5 p-2.5 rounded-lg border text-xs group transition-all ${
         !isEnabled
-          ? 'border-border/40 bg-muted/20 opacity-60'
+          ? 'border-dashed border-border bg-muted/20'
           : isRunning
           ? 'border-primary bg-primary/10 ring-1 ring-primary shadow-xs'
           : status?.status === 'completed'
@@ -60,7 +60,7 @@ export const DeployStepItem: React.FC<DeployStepItemProps> = ({
           : status?.status === 'failed'
           ? 'border-danger/40 bg-danger/5'
           : status?.status === 'skipped'
-          ? 'border-border/50 bg-muted/30 opacity-60'
+          ? 'border-border/70 bg-muted/30'
           : 'border-border/70 bg-card hover:border-border'
       }`}
     >

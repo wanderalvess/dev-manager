@@ -54,7 +54,8 @@ export const RoutinesListArea: React.FC<RoutinesListAreaProps> = ({ routines, ap
   };
 
   return (
-    <div className={AREA_GRID}>
+    // Sem rotina na pasta não há o que detalhar: a lista usa a largura toda
+    <div className={routines.length > 0 ? AREA_GRID : 'flex-1 min-h-0 grid grid-cols-1'}>
       <section className={PANEL_CLASS} aria-label="Rotinas da pasta">
         <div className={TOOLBAR_CLASS}>
           <div className="relative flex-1 min-w-44" data-tour="busca-rotina">
@@ -64,7 +65,7 @@ export const RoutinesListArea: React.FC<RoutinesListAreaProps> = ({ routines, ap
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Buscar rotina"
-              placeholder="Buscar rotina por número ou nome"
+              placeholder="Número ou nome"
               className={`${FIELD_CLASS} w-full pl-9`}
             />
           </div>
@@ -157,23 +158,25 @@ export const RoutinesListArea: React.FC<RoutinesListAreaProps> = ({ routines, ap
           </ul>
         </div>
       </section>
-      <aside className={PANEL_CLASS} aria-label="Rotina escolhida">
-        {selected ? (
-          <RoutineDetail
-            key={selected.fullPath}
-            routine={selected}
-            appPath={appPath}
-            running={runningId === selected.id}
-            onLaunch={onLaunch}
-            onInspect={onInspect}
-            onChanged={onRefresh}
-            onBusyChange={setDetailBusy}
-            onNavigateToSettings={onNavigateToSettings}
-          />
-        ) : (
-          routines.length > 0 && <EmptyState title="Nenhuma rotina escolhida" />
-        )}
-      </aside>
+      {routines.length > 0 && (
+        <aside className={PANEL_CLASS} aria-label="Rotina escolhida">
+          {selected ? (
+            <RoutineDetail
+              key={selected.fullPath}
+              routine={selected}
+              appPath={appPath}
+              running={runningId === selected.id}
+              onLaunch={onLaunch}
+              onInspect={onInspect}
+              onChanged={onRefresh}
+              onBusyChange={setDetailBusy}
+              onNavigateToSettings={onNavigateToSettings}
+            />
+          ) : (
+            <EmptyState title="Nenhuma rotina escolhida" />
+          )}
+        </aside>
+      )}
     </div>
   );
 };

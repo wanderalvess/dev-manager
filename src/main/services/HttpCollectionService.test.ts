@@ -59,6 +59,21 @@ describe('HttpCollectionService', () => {
     expect(fs.readFileSync(file, 'utf-8')).toBe('{quebrado');
   });
 
+  it('ambientes ilegíveis: avisa e não troca o arquivo pelo ambiente padrão', () => {
+    const file = path.join(dir, 'environments.json');
+    fs.writeFileSync(file, '[quebrado', 'utf-8');
+    expect(() => service.getEnvironments()).toThrow(/environments\.json/);
+    expect(() => service.saveEnvironments([])).toThrow(/environments\.json/);
+    expect(() => service.updateEnvironmentToken('e1', 'abc')).toThrow();
+    expect(fs.readFileSync(file, 'utf-8')).toBe('[quebrado');
+  });
+
+  it('sem ambientes ainda, cria e grava o padrão', () => {
+    const [created] = service.getEnvironments();
+    expect(created.variables.map((v) => v.key)).toContain('host');
+    expect(service.getEnvironments()[0].id).toBe(created.id);
+  });
+
   it('sem arquivo ainda, a lista é vazia', () => {
     expect(service.getCollections()).toEqual([]);
   });

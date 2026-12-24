@@ -11,6 +11,8 @@ export function useDockerData(isActive?: boolean) {
   const [containers, setContainers] = useState<DockerContainerInfo[]>([]);
   const [daemonStatus, setDaemonStatus] = useState<DockerDaemonStatus | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  /** A lista já foi lida ao menos uma vez: antes disso, "0 containers" seria mentira. */
+  const [hasLoaded, setHasLoaded] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [containerStats, setContainerStats] = useState<Record<string, DockerContainerStats>>({});
   const [availableDistros, setAvailableDistros] = useState<WslDistroInfo[]>([]);
@@ -66,6 +68,7 @@ export function useDockerData(isActive?: boolean) {
         }
       }
       setLoadError(null);
+      setHasLoaded(true);
     } catch (err: any) {
       setLoadError(err?.message || String(err));
     } finally {
@@ -90,6 +93,7 @@ export function useDockerData(isActive?: boolean) {
     daemonStatus,
     setDaemonStatus,
     isLoading,
+    hasLoaded,
     loadError,
     containerStats,
     availableDistros,

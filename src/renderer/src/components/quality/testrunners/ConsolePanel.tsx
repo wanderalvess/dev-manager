@@ -88,12 +88,10 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({
       activeTab === 'console' && viewedHistory ? (
         <div className="px-3 py-1.5 border-b border-border bg-info/10 text-xs text-foreground flex flex-wrap items-center justify-between gap-2 shrink-0">
           <span>Log do histórico, de {new Date(viewedHistory.executedAt).toLocaleString('pt-BR')}</span>
-          {hasLive && (
-            <button type="button" onClick={onBackToLive} className={SMALL_BUTTON}>
-              <CornerUpLeft className="w-3 h-3" />
-              Voltar para a execução atual
-            </button>
-          )}
+          <button type="button" onClick={onBackToLive} className={SMALL_BUTTON}>
+            {hasLive && <CornerUpLeft className="w-3 h-3" />}
+            {hasLive ? 'Voltar para a execução atual' : 'Fechar log'}
+          </button>
         </div>
       ) : undefined
     }

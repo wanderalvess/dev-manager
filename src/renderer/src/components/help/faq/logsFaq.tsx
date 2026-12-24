@@ -6,12 +6,12 @@ export function getLogsFaq(onNavigate?: (tab: string) => void): FaqItem[] {
     {
       id: 'logs-files',
       question: 'Onde cadastro os arquivos de log e o que faz "Zerar arquivo"?',
-      category: 'Logs em Tempo Real',
+      category: 'Logs',
       tags: ['logs', 'arquivo', 'fonte', 'cadastrar', 'gerenciar', 'zerar', 'limpar', 'pausar', 'acentos', 'codificação'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Em Logs em Tempo Real, clique em <strong className="text-foreground">Gerenciar arquivos</strong>. Remover um arquivo da lista não
+            Em Logs, clique em <strong className="text-foreground">Gerenciar arquivos</strong>. Remover um arquivo da lista não
             apaga nada do disco. Se os acentos saírem trocados, mude a codificação do arquivo ali mesmo.
           </p>
           <ul className="list-disc pl-4 space-y-1.5">
@@ -25,7 +25,7 @@ export function getLogsFaq(onNavigate?: (tab: string) => void): FaqItem[] {
     {
       id: 'logs-search-modes',
       question: 'Como funciona a busca nos logs? Qual a diferença entre Localizar e Filtrar?',
-      category: 'Logs em Tempo Real',
+      category: 'Logs',
       tags: ['logs', 'busca', 'localizar', 'filtrar', 'contexto', 'tail', 'pesquisa', 'linhas'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
@@ -53,7 +53,7 @@ export function getLogsFaq(onNavigate?: (tab: string) => void): FaqItem[] {
               onClick={() => onNavigate('logs')}
               className="text-2xs font-semibold text-primary hover:underline cursor-pointer"
             >
-              Abrir Logs em Tempo Real
+              Abrir Logs
             </button>
           )}
         </div>

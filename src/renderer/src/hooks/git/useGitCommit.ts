@@ -19,6 +19,8 @@ export function useGitCommit({ currentProject, setGitOutput, setGitOutputIsError
   const [commitFilesError, setCommitFilesError] = useState<string | null>(null);
   const [isLoadingCommitFiles, setIsLoadingCommitFiles] = useState<boolean>(false);
   const loadSeq = useRef(0);
+  /** Repositório da janela de commit: o push de outro, ainda em andamento, não pode fechá-la nem mostrar erro nela. */
+  const modalPath = useRef<string | null>(null);
 
   const currentPath = currentProject?.path;
   const commitMessage = (currentPath && drafts[currentPath]) || '';
@@ -29,6 +31,7 @@ export function useGitCommit({ currentProject, setGitOutput, setGitOutputIsError
   const openCommitModal = async () => {
     if (!currentProject) return;
     const mine = ++loadSeq.current;
+    modalPath.current = currentProject.path;
     setCommitError(null);
     setCommitFilesError(null);
     setCommitFiles([]);
@@ -55,20 +58,20 @@ export function useGitCommit({ currentProject, setGitOutput, setGitOutputIsError
       const res = await window.electronAPI.commitAndPush(path, commitMessage.trim());
       if (!res.success) {
         // Mantém o modal aberto com a mensagem digitada para o usuário corrigir e tentar de novo.
-        setCommitError(res.output);
+        if (modalPath.current === path) setCommitError(res.output);
         setGitOutputIsError(true);
         setGitOutput(res.output);
       } else {
         // Push com falha: o commit já existe localmente, então o modal fecha, mas o aviso fica em destaque.
         setGitOutputIsError(Boolean(res.pushFailed));
         setGitOutput(res.output);
-        setIsCommitModalOpen(false);
+        if (modalPath.current === path) setIsCommitModalOpen(false);
         setDrafts((prev) => ({ ...prev, [path]: '' }));
       }
       await refreshAfterGitChange(path);
     } catch (err) {
       const message = `Erro no commit/push: ${ipcErrorText(err)}`;
-      setCommitError(message);
+      if (modalPath.current === path) setCommitError(message);
       setGitOutputIsError(true);
       setGitOutput(message);
     } finally {

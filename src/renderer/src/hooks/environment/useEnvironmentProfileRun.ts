@@ -113,7 +113,10 @@ export function useEnvironmentProfileRun({
     });
     if (!confirmed) return;
     await stopActiveProfile();
+    // Mantém os botões travados na espera: um clique em Subir aqui rodaria o perfil duas vezes.
+    setActionLoading('stop-all');
     await new Promise((r) => setTimeout(r, 1500));
+    setActionLoading(null);
     await handleRunActiveProfile();
   };
 

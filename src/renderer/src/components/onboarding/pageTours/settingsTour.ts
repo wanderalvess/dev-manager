@@ -6,7 +6,7 @@ export const SETTINGS_TOUR_STEPS: TourStep[] = [
   {
     target: 'settings-nav',
     title: 'Seções das Configurações',
-    desc: 'Cada ajuste mora numa seção só, agrupada em Essencial, Conexões, Operação e Preferências. O check verde diz que a seção está pronta; "falta 1" mostra o que ainda impede uma tela de funcionar.'
+    desc: 'Cada ajuste mora numa seção só. No menu, o check verde diz que a seção está pronta e "falta 1" mostra o que ainda impede uma tela de funcionar.'
   },
   {
     target: 'settings-search',
@@ -15,13 +15,13 @@ export const SETTINGS_TOUR_STEPS: TourStep[] = [
   },
   {
     target: 'settings-essentials',
-    title: 'Essenciais para decolar',
-    desc: 'Os cinco itens sem os quais as telas principais não funcionam, com o atalho para resolver cada pendência.'
+    title: 'O que falta primeiro',
+    desc: 'Só o que ainda impede uma tela de funcionar, com o botão que resolve. O que já está pronto fica em uma linha.'
   },
   {
     target: 'auto-detect-button',
     title: 'Detectar caminhos',
-    desc: 'Procura Karaf, JDK, IDE e as pastas no seu computador e preenche só o que estiver vazio. Ao terminar, mostra o que encontrou.'
+    desc: 'Procura o Karaf, o Java, o editor de código e as pastas no seu computador e preenche só o que estiver vazio. Ao terminar, mostra o que encontrou.'
   },
   {
     target: 'settings-transfer',

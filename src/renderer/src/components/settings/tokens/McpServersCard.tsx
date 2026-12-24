@@ -1,16 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { FileJson, Plus, Trash2, Wrench } from 'lucide-react';
-import {
-  MCP_SECRET_PLACEHOLDER,
-  type McpImportCandidate,
-  type McpServerConfig,
-  type McpServerView,
-  type McpTransportKind
-} from '../../../../../shared/mcpHub';
+import { FolderOpen, Plus } from 'lucide-react';
+import { MCP_SECRET_PLACEHOLDER, type McpImportCandidate, type McpServerConfig, type McpServerView } from '../../../../../shared/mcpHub';
 import { getAppPage } from '../../../utils/appPages';
 import { requestConfirm } from '../../ui/confirmService';
 import { AppliesNowTag } from '../AppliesNowTag';
-import { SettingsCard, SETTINGS_BUTTON_CLASS, SETTINGS_GHOST_BUTTON_CLASS, SETTINGS_INPUT_CLASS, SETTINGS_PRIMARY_BUTTON_CLASS } from '../SettingsCard';
+import { SettingsCard, SettingsEmpty, SETTINGS_BUTTON_CLASS, SETTINGS_GHOST_BUTTON_CLASS, SETTINGS_PRIMARY_BUTTON_CLASS } from '../SettingsCard';
+import { SettingsRemoveButton } from '../SettingsControls';
+import { McpServerForm, type McpServerDraft } from './McpServerForm';
 
 /** "Nome: valor" por linha → objeto. Linha com o marcador mantém o segredo já salvo. */
 const parseKv = (text: string): Record<string, string> => {
@@ -24,24 +20,15 @@ const parseKv = (text: string): Record<string, string> => {
 
 const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-interface Draft {
-  id: string;
-  name: string;
-  transport: McpTransportKind;
-  url: string;
-  headers: string;
-  command: string;
-  args: string;
-  env: string;
-}
+const emptyDraft: McpServerDraft = { id: '', name: '', transport: 'http', url: '', headers: '', command: '', args: '', env: '' };
 
-const emptyDraft: Draft = { id: '', name: '', transport: 'http', url: '', headers: '', command: '', args: '', env: '' };
+const ROW = 'flex flex-wrap items-center gap-2 py-2';
 
 /** Servidores MCP usados pela tela Jira & Zephyr. Importa o mcp.json que já existe; cadastro à mão só se não houver nenhum. */
 export const McpServersCard: React.FC = () => {
   const [servers, setServers] = useState<McpServerView[]>([]);
   const [candidates, setCandidates] = useState<McpImportCandidate[]>([]);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraft] = useState<McpServerDraft | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [testing, setTesting] = useState('');
   const [detectError, setDetectError] = useState<string | null>(null);
@@ -62,7 +49,8 @@ export const McpServersCard: React.FC = () => {
   const run = async (fn: () => Promise<unknown>, done: string) => {
     setMessage(null);
     try {
-      await fn();
+      // null: a escolha do arquivo foi cancelada, nada mudou
+      if ((await fn()) === null) return;
       setMessage({ ok: true, text: done });
       await reload();
     } catch (e) {
@@ -121,7 +109,8 @@ export const McpServersCard: React.FC = () => {
     try {
       const res = await window.electronAPI.qaMcpTools(s.id);
       if (!res.success) throw new Error(res.error || 'o servidor não listou as ferramentas');
-      setMessage({ ok: true, text: `${s.name}: conectado, ${res.tools.length} ferramenta(s).` });
+      const count = res.tools.length;
+      setMessage({ ok: true, text: `${s.name}: conectado, ${count} ${count === 1 ? 'ferramenta' : 'ferramentas'}.` });
     } catch (e) {
       setMessage({ ok: false, text: `${s.name}: ${errorText(e)}` });
     } finally {
@@ -129,128 +118,89 @@ export const McpServersCard: React.FC = () => {
     }
   };
 
-  const noServers = servers.length === 0;
-
   return (
     <SettingsCard
       id="field-tokens-mcp"
       title="Servidores MCP (Jira & Zephyr)"
-      description="A tela Jira & Zephyr usa os mesmos servidores que o VS Code. Se você já tem um mcp.json, importe-o: não precisa cadastrar de novo. Só cadastre à mão se a máquina não tiver nenhum."
+      description={`A tela ${getAppPage('qa-jira-zephyr').label} usa os mesmos servidores que o VS Code. Se a máquina já tem um mcp.json, importe-o em vez de cadastrar de novo.`}
       actions={
         <>
           <AppliesNowTag />
+          <button type="button" className={SETTINGS_BUTTON_CLASS} onClick={() => void pick()}>
+            <FolderOpen className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" /> Procurar mcp.json
+          </button>
           <button type="button" className={SETTINGS_BUTTON_CLASS} onClick={() => setDraft({ ...emptyDraft })}>
-            <Plus className="w-3.5 h-3.5" /> Cadastrar à mão
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Cadastrar à mão
           </button>
         </>
       }
     >
-      {candidates.length > 0 && (
-        <div className="space-y-2">
-          <p className="text-xs text-muted-foreground">Encontrei estes arquivos nesta máquina:</p>
-          {candidates.map((c) => (
-            <div key={c.path} className="flex items-center gap-3 rounded-lg border border-border px-3 py-2">
-              <FileJson className="w-4 h-4 text-muted-foreground" />
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium text-foreground">{c.label}</div>
-                <div className="text-xs text-muted-foreground font-mono truncate">{c.path} · {c.servers} servidor(es)</div>
-              </div>
-              <button type="button" className={SETTINGS_PRIMARY_BUTTON_CLASS} onClick={() => void importFrom(c.path)}>
-                Importar
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {detectError && <p className="text-xs text-danger">Não foi possível procurar o mcp.json: {detectError}</p>}
-
-      {!detectError && candidates.length === 0 && noServers && (
-        <p className="text-sm text-muted-foreground">Não encontrei nenhum mcp.json nesta máquina. Escolha o arquivo ou cadastre um servidor à mão.</p>
-      )}
-
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className={SETTINGS_BUTTON_CLASS} onClick={() => void pick()}>
-          <FileJson className="w-3.5 h-3.5" /> Escolher outro arquivo…
-        </button>
-      </div>
-
       {servers.length > 0 && (
-        <ul className="space-y-2">
+        <ul className="divide-y divide-border border-t border-border">
           {servers.map((s) => (
-            <li key={s.id} className="flex items-center gap-2 text-sm">
-              <span className="font-medium text-foreground w-36 truncate">{s.name}</span>
-              <span className="text-xs text-muted-foreground w-12">{s.transport}</span>
-              <span className="text-xs text-muted-foreground flex-1 truncate">{s.url || s.command}</span>
-              <span className="text-xs text-muted-foreground">{s.origin ? 'importado' : 'manual'}</span>
+            <li key={s.id} className={ROW}>
+              <div className="min-w-0 flex-1 basis-48">
+                <p className="text-[13px] font-semibold text-foreground">
+                  {s.name}
+                  <span className="ml-2 text-xs font-normal text-muted-foreground">
+                    {s.transport}, {s.origin ? 'importado' : 'cadastrado à mão'}
+                  </span>
+                </p>
+                <p className="truncate font-mono text-xs text-muted-foreground" title={s.url || s.command}>
+                  {s.url || s.command}
+                </p>
+              </div>
               <button type="button" className={SETTINGS_BUTTON_CLASS} disabled={testing === s.id} onClick={() => void test(s)}>
-                <Wrench className="w-3.5 h-3.5" /> {testing === s.id ? 'Testando…' : 'Testar'}
+                {testing === s.id ? 'Testando…' : 'Testar conexão'}
               </button>
-              <button type="button" className={SETTINGS_GHOST_BUTTON_CLASS} onClick={() => edit(s)}>Editar</button>
-              <button
-                type="button"
-                aria-label={`Remover ${s.name}`}
-                title={`Remover ${s.name}`}
-                className={`${SETTINGS_GHOST_BUTTON_CLASS} hover:text-danger`}
-                onClick={() => void remove(s)}
-              >
-                <Trash2 className="w-3.5 h-3.5" />
+              <button type="button" className={SETTINGS_GHOST_BUTTON_CLASS} aria-label={`Editar ${s.name}`} onClick={() => edit(s)}>
+                Editar
               </button>
+              <SettingsRemoveButton label={`Remover ${s.name}`} onClick={() => void remove(s)} />
             </li>
           ))}
         </ul>
       )}
 
-      {draft && (
-        <div className="border-t border-border pt-4 grid grid-cols-2 gap-3">
-          <label className="space-y-1">
-            <span className="text-xs font-medium text-muted-foreground">Nome</span>
-            <input className={SETTINGS_INPUT_CLASS} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="jira" />
-          </label>
-          <label className="space-y-1">
-            <span className="text-xs font-medium text-muted-foreground">Tipo</span>
-            <select className={SETTINGS_INPUT_CLASS} value={draft.transport} onChange={(e) => setDraft({ ...draft, transport: e.target.value as McpTransportKind })}>
-              <option value="http">HTTP (URL)</option>
-              <option value="sse">SSE (URL)</option>
-              <option value="stdio">stdio (comando local)</option>
-            </select>
-          </label>
-          {draft.transport === 'stdio' ? (
-            <>
-              <label className="space-y-1">
-                <span className="text-xs font-medium text-muted-foreground">Comando</span>
-                <input className={SETTINGS_INPUT_CLASS} value={draft.command} onChange={(e) => setDraft({ ...draft, command: e.target.value })} placeholder="npx" />
-              </label>
-              <label className="space-y-1">
-                <span className="text-xs font-medium text-muted-foreground">Argumentos (separados por espaço)</span>
-                <input className={SETTINGS_INPUT_CLASS} value={draft.args} onChange={(e) => setDraft({ ...draft, args: e.target.value })} />
-              </label>
-              <label className="space-y-1 col-span-2">
-                <span className="text-xs font-medium text-muted-foreground">Variáveis de ambiente (uma por linha, NOME: valor)</span>
-                <textarea className={`${SETTINGS_INPUT_CLASS} h-auto py-2`} rows={3} value={draft.env} onChange={(e) => setDraft({ ...draft, env: e.target.value })} />
-              </label>
-            </>
-          ) : (
-            <>
-              <label className="space-y-1 col-span-2">
-                <span className="text-xs font-medium text-muted-foreground">URL</span>
-                <input className={SETTINGS_INPUT_CLASS} value={draft.url} onChange={(e) => setDraft({ ...draft, url: e.target.value })} placeholder="https://mcp-jira.exemplo.com/mcp" />
-              </label>
-              <label className="space-y-1 col-span-2">
-                <span className="text-xs font-medium text-muted-foreground">Cabeçalhos (uma linha por cabeçalho, ex.: Authorization: Bearer …)</span>
-                <textarea className={`${SETTINGS_INPUT_CLASS} h-auto py-2`} rows={2} value={draft.headers} onChange={(e) => setDraft({ ...draft, headers: e.target.value })} />
-              </label>
-            </>
-          )}
-          <div className="col-span-2 flex justify-end gap-2">
-            <button type="button" className={SETTINGS_BUTTON_CLASS} onClick={() => setDraft(null)}>Cancelar</button>
-            <button type="button" className={SETTINGS_PRIMARY_BUTTON_CLASS} onClick={save}>Salvar</button>
-          </div>
+      {candidates.length > 0 && (
+        <div className="border-t border-border pt-4">
+          <p className="text-xs font-medium text-muted-foreground">Arquivos encontrados nesta máquina</p>
+          <ul className="divide-y divide-border">
+            {candidates.map((c) => (
+              <li key={c.path} className={ROW}>
+                <div className="min-w-0 flex-1 basis-48">
+                  <p className="text-[13px] font-semibold text-foreground">
+                    {c.label}
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">{c.servers === 1 ? '1 servidor' : `${c.servers} servidores`}</span>
+                  </p>
+                  <p className="truncate font-mono text-xs text-muted-foreground" title={c.path}>
+                    {c.path}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className={servers.length === 0 ? SETTINGS_PRIMARY_BUTTON_CLASS : SETTINGS_BUTTON_CLASS}
+                  aria-label={`Importar ${c.label}`}
+                  onClick={() => void importFrom(c.path)}
+                >
+                  Importar
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
+      {detectError && <p className="text-xs text-danger">Não foi possível procurar o mcp.json: {detectError}</p>}
+
+      {!detectError && candidates.length === 0 && servers.length === 0 && !draft && (
+        <SettingsEmpty>Nenhum mcp.json encontrado nesta máquina. Procure o arquivo ou cadastre um servidor à mão.</SettingsEmpty>
+      )}
+
+      {draft && <McpServerForm draft={draft} onChange={setDraft} onCancel={() => setDraft(null)} onSave={save} />}
+
       {message && (
-        <p role={message.ok ? 'status' : 'alert'} className={`text-sm ${message.ok ? 'text-success' : 'text-danger'}`}>
+        <p role={message.ok ? 'status' : 'alert'} className={`text-xs ${message.ok ? 'text-success' : 'text-danger'}`}>
           {message.text}
         </p>
       )}

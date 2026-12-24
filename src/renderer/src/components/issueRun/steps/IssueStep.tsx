@@ -65,7 +65,7 @@ export const IssueStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBac
 
   return (
     <>
-      <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4 content-start">
+      <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_360px] gap-4 content-start">
         <section className={`${CARD} self-start`} aria-label="Resumo da issue">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2">

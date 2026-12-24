@@ -20,23 +20,23 @@ const button =
 export const DocsLibraryHeader: React.FC<DocsLibraryHeaderProps> = ({ hasIndex, lastIndexedAt, isIndexing, isAddingFolder, progress, onRefresh, onAddFolder }) => {
   const ago = formatAgo(lastIndexedAt);
   const count = progress && progress.total > 0 ? ` ${progress.current}/${progress.total}` : '';
+  // Sem documentos, o vazio logo abaixo já explica o que fazer e traz os botões.
+  if (!hasIndex) return null;
 
   return (
     <div className="shrink-0 flex flex-wrap items-end justify-between gap-2">
       <p className="text-xs text-muted-foreground">Os arquivos das suas pastas, projetos Git, Confluence e Jira.</p>
-      {(hasIndex || isIndexing) && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground tabular-nums mr-1" role="status">
-            {isIndexing ? `Procurando mudanças…${count}` : ago && `Atualizado ${ago}`}
-          </span>
-          <button type="button" onClick={onAddFolder} disabled={isIndexing || isAddingFolder} className={button}>
-            <FolderPlus className="w-3.5 h-3.5" /> Adicionar pasta
-          </button>
-          <button type="button" onClick={onRefresh} disabled={isIndexing} title="Procurar arquivos novos, alterados ou apagados nas suas fontes" className={button}>
-            <RefreshCw className={`w-3.5 h-3.5 ${isIndexing ? 'animate-spin' : ''}`} /> Atualizar
-          </button>
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-muted-foreground tabular-nums mr-1" role="status">
+          {isIndexing ? `Procurando mudanças…${count}` : ago && `Atualizado ${ago}`}
+        </span>
+        <button type="button" onClick={onAddFolder} disabled={isIndexing || isAddingFolder} className={button}>
+          <FolderPlus className="w-3.5 h-3.5" /> Adicionar pasta
+        </button>
+        <button type="button" onClick={onRefresh} disabled={isIndexing} title="Procurar arquivos novos, alterados ou apagados nas suas fontes" className={button}>
+          <RefreshCw className={`w-3.5 h-3.5 ${isIndexing ? 'animate-spin' : ''}`} /> Atualizar
+        </button>
+      </div>
     </div>
   );
 };

@@ -9,6 +9,7 @@ import {
   type Routine801List,
   type Routine801Service
 } from '../../../../shared/routine801Services';
+import { ipcErrorText } from '../../utils/ipcErrorText';
 import { useRoutine801Catalog } from './useRoutine801Catalog';
 
 /** Listas da 801 (para atualizar, em dia, disponíveis), a versão escolhida de cada serviço e os marcados. */
@@ -37,7 +38,7 @@ export function useRoutine801Services(open: boolean, target?: { serverUrl: strin
       const res = await window.electronAPI.routine801GetInstalled(url);
       if (mine === seq.current) setInstalled(res);
     } catch (err) {
-      if (mine === seq.current) setInstalled({ installed: null, reason: `Não deu para consultar o Karaf: ${(err as Error)?.message || 'erro desconhecido'}.` });
+      if (mine === seq.current) setInstalled({ installed: null, reason: `Não deu para consultar o Karaf: ${ipcErrorText(err)}.` });
     } finally {
       if (mine === seq.current) setLoadingInstalled(false);
     }

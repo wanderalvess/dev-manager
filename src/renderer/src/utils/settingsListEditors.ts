@@ -85,12 +85,12 @@ export function computeSetupChecklistStatus(
   return [
     {
       id: 'dirs',
-      label: 'Diretório de Repositórios',
+      label: 'Pasta dos projetos',
       done: Boolean(pathStatuses.projectsPath?.exists)
     },
     {
       id: 'karaf-path',
-      label: inDocker ? 'Container do Karaf' : 'Diretório do Karaf',
+      label: inDocker ? 'Container do Karaf' : 'Pasta do Karaf',
       done: inDocker
         ? Boolean(settings.karafDockerContainer?.trim() || settings.activeEnvironment?.trim())
         : Boolean(pathStatuses.karafPath?.exists)
@@ -102,12 +102,12 @@ export function computeSetupChecklistStatus(
     },
     {
       id: 'karaf-creds',
-      label: 'Credenciais do Karaf',
+      label: 'Usuário e senha do Karaf',
       done: Boolean(settings.karafUser?.trim() && (settings.karafPass?.trim() || settings.hasKarafPass))
     },
     {
       id: 'database',
-      label: 'Conexão de Banco de Dados',
+      label: 'Conexão de banco',
       done: Boolean(settings.databaseConnections && settings.databaseConnections.length > 0)
     }
   ];

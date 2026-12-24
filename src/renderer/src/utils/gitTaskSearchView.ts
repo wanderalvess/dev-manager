@@ -18,8 +18,11 @@ const SOURCES = {
   azure: { name: 'Azure DevOps', settingsTab: 'azure' }
 } as const;
 
-/** O que dizer embaixo da busca de tarefas. Fonte sem cadastro só interessa a quem não achou nada. */
-export function describeTaskSearch(outcome: GitTaskSearchOutcome | null, found: number): GitTaskSearchNotice[] {
+/**
+ * O que dizer embaixo da busca de tarefas. Fonte sem cadastro só interessa a quem não achou nada. `azureRepo`: o
+ * repositório é do Azure DevOps, então ele também foi consultado, mesmo sem Jira.
+ */
+export function describeTaskSearch(outcome: GitTaskSearchOutcome | null, found: number, azureRepo = false): GitTaskSearchNotice[] {
   if (!outcome) return [];
   if (outcome.error) return [{ text: `Não consegui buscar as tarefas: ${outcome.error}`, failed: true }];
 
@@ -34,7 +37,11 @@ export function describeTaskSearch(outcome: GitTaskSearchOutcome | null, found: 
   const missing = outcome.warnings
     .filter((w) => w.kind === 'not-configured')
     .map((w): GitTaskSearchNotice => ({ text: `${SOURCES[w.source].name} não configurado.`, failed: false, settingsTab: SOURCES[w.source].settingsTab }));
-  const nothing: GitTaskSearchNotice[] =
-    failures.length === 0 && !missing.some((m) => m.settingsTab === 'tokens') ? [{ text: 'Nenhuma tarefa encontrada.', failed: false }] : [];
+  const isMissing = (tab: GitTaskSearchNotice['settingsTab']) => missing.some((m) => m.settingsTab === tab);
+  const nothing: GitTaskSearchNotice[] = [];
+  if (failures.length === 0) {
+    if (!isMissing('tokens')) nothing.push({ text: 'Nenhuma tarefa encontrada.', failed: false });
+    else if (azureRepo && !isMissing('azure')) nothing.push({ text: 'Nenhuma tarefa encontrada no Azure DevOps.', failed: false });
+  }
   return [...nothing, ...failures, ...missing];
 }

@@ -43,7 +43,7 @@ export const InfrWtaLoginForm: React.FC<{ o: InfrOriginCheckState }> = ({ o }) =
         {saving ? 'Testando...' : 'Salvar e testar'}
       </button>
       <p className="basis-full text-2xs text-muted-foreground">
-        Fica salvo em {settingsPath('routines', 'Usuário WTA')}, criptografado. A senha não volta para a tela.
+        Fica salvo em {settingsPath('routines', 'Usuário do WTA')}, criptografado. A senha não volta para a tela.
       </p>
       {error && <p className="basis-full text-2xs text-danger">{error}</p>}
     </form>

@@ -1,8 +1,8 @@
 import React from 'react';
-import { MessageSquareText } from 'lucide-react';
 import type { AppSettings } from '../../../../../shared/types';
-import { SECTION_TITLE_CLASS } from '../../ui/PageHeader';
+import { getAppPage } from '../../../utils/appPages';
 import { requestSupportModal } from '../../support/supportBus';
+import { SETTINGS_BUTTON_CLASS, SETTINGS_SELECT_CLASS, SettingsCard, SettingsField } from '../SettingsCard';
 
 interface FeedbackSettingsCardProps {
   settings: AppSettings;
@@ -13,34 +13,30 @@ interface FeedbackSettingsCardProps {
 export const FeedbackSettingsCard: React.FC<FeedbackSettingsCardProps> = ({ settings, setSettings }) => {
   const hooks = settings.backupWebhooks ?? [];
   return (
-    <section id="field-feedbackWebhookId" aria-labelledby="settings-feedback" className="rounded-xl border border-border bg-card p-5 space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 id="settings-feedback" className={SECTION_TITLE_CLASS}>
-            Feedback
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            O feedback vai para o Google Chat de quem mantém o Hub, e uma cópia fica neste PC. O webhook abaixo é um destino extra, que você
-            marca a cada envio; os webhooks são cadastrados em Banco de Dados › Backup. Seu nome só vai se você se identificar.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => requestSupportModal({ type: 'feedback' })}
-          className="px-3 py-1.5 bg-muted hover:bg-primary/10 text-foreground rounded-xl text-xs font-semibold flex items-center space-x-1.5 cursor-pointer"
-        >
-          <MessageSquareText className="w-3.5 h-3.5" />
-          <span>Enviar feedback</span>
+    <SettingsCard
+      id="field-feedbackWebhookId"
+      title="Feedback"
+      description="Vai para o Google Chat de quem mantém o Hub, com uma cópia neste PC. Seu nome só vai se você se identificar."
+      actions={
+        <button type="button" onClick={() => requestSupportModal({ type: 'feedback' })} className={SETTINGS_BUTTON_CLASS}>
+          Enviar feedback
         </button>
-      </div>
-      <label className="flex flex-wrap items-center gap-3 text-xs text-foreground">
-        <span className="font-semibold">Webhook de feedback</span>
+      }
+    >
+      <SettingsField
+        label="Webhook de feedback"
+        htmlFor="feedback-webhook"
+        optional
+        className="max-w-xl"
+        hint={`Destino extra, marcado a cada envio. Os webhooks são cadastrados em ${getAppPage('db-backups').label}.`}
+      >
         <select
+          id="feedback-webhook"
           value={settings.feedbackWebhookId ?? ''}
           onChange={(e) => setSettings((prev) => ({ ...prev, feedbackWebhookId: e.target.value }))}
-          className="h-9 px-3 rounded-xl border border-border bg-background text-xs cursor-pointer min-w-56"
+          className={SETTINGS_SELECT_CLASS}
         >
-          <option value="">Nenhum (só guardar nesta máquina)</option>
+          <option value="">Nenhum destino extra</option>
           {hooks.map((h) => (
             <option key={h.id} value={h.id}>
               {h.name}
@@ -48,7 +44,7 @@ export const FeedbackSettingsCard: React.FC<FeedbackSettingsCardProps> = ({ sett
             </option>
           ))}
         </select>
-      </label>
-    </section>
+      </SettingsField>
+    </SettingsCard>
   );
 };

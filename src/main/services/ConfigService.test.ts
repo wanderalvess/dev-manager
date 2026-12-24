@@ -85,6 +85,19 @@ describe('ConfigService', () => {
     });
   });
 
+  it('gravar uma chave não apaga nenhuma outra, nem as camadas da integração', () => {
+    const service = new ConfigService();
+    service.saveSettings({
+      jdkPath: 'C:/jdk',
+      integrationLayers: [{ layer: 'winthor', baseUrl: 'http://localhost:8889', auth: { type: 'basic', user: 'u', password: 'p' } }]
+    });
+    const before = new ConfigService().getSettings();
+    service.saveSettings({ jdkPath: 'C:/outro' });
+
+    expect(new ConfigService().getSettings()).toEqual({ ...before, jdkPath: 'C:/outro' });
+    expect(before.integrationLayers?.[0].auth?.password).toBe('p');
+  });
+
   it('diz se cada motor de IA tem chave salva, sem devolver a chave', () => {
     const service = new ConfigService();
     const base = { provider: 'openai' as const, model: 'm', enabled: true };

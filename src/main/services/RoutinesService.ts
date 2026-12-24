@@ -763,7 +763,7 @@ export class RoutinesService {
             routineName: normalized.baseName,
             routineCode: normalized.code || undefined,
             winthorVersion,
-            message: `Acesso negado pela Central de Controle ao tentar baixar a rotina ${normalized.baseName} (HTTP ${res.status}). Configure o cookie da CCW (suukie=...) em Configurações → Diretórios → CCW; sem ele, nem a rota antiga entregou a rotina.`
+            message: `Acesso negado pela Central de Controle ao tentar baixar a rotina ${normalized.baseName} (HTTP ${res.status}). Configure o cookie da CCW (suukie=...) em Configurações › WinThor & CCW; sem ele, nem a rota antiga entregou a rotina.`
           };
         }
         return {
@@ -791,7 +791,7 @@ export class RoutinesService {
 
       const installed = this.installRoutineBuffer(buffer, normalized, basePath, req.targetModule, req.backupExisting, winthorVersion);
       if (installed.success && viaLegacyWithoutAuth) {
-        installed.message = `${installed.message} Veio pela rota antiga da CCW, só a rotina, sem as dependências: a rota com dependências pede o cookie da CCW (Configurações → Diretórios → CCW).`;
+        installed.message = `${installed.message} Veio pela rota antiga da CCW, só a rotina, sem as dependências: a rota com dependências pede o cookie da CCW (Configurações › WinThor & CCW).`;
         installed.withoutDependencies = true;
       }
       return installed;

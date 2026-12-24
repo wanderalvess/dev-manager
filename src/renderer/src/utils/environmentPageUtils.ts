@@ -27,8 +27,8 @@ export function resolveActiveProfile(
 export function getMissingRequiredPaths(settings: AppSettings | null): string[] {
   if (!settings) return [];
   const missing: string[] = [];
-  if (!settings.projectsPath) missing.push('Diretório de Repositórios Git');
-  if (!settings.intellijPath) missing.push('IDE / Editor de Código');
+  if (!settings.projectsPath) missing.push('Pasta dos projetos');
+  if (!settings.intellijPath) missing.push('Editor de código');
   return missing;
 }
 

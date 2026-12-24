@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, FolderOpen } from 'lucide-react';
+import { FolderOpen } from 'lucide-react';
 import type { MonitoredPortConfig, RealtimeLogSource, TrackedProcessConfig, TrackedServiceConfig } from '../../../../../shared/types';
 import { INHERITED_FROM, type InheritedField } from '../../../../../shared/integrationInheritance';
 import {
@@ -10,8 +10,10 @@ import {
 } from '../../../../../shared/integrationTypes';
 import { usesPdvSyncLogin } from '../../../../../shared/pdvSyncConfig';
 import { isLayerConfigured, parsePortInput, validateLayer } from '../../../utils/integrationSettingsUtils';
+import { SETTINGS_BUTTON_CLASS, SETTINGS_GRID_3, SETTINGS_INPUT_CLASS, SettingsField } from '../SettingsCard';
+import { SettingsStatus } from '../SettingsControls';
 import { SETTINGS_SECTIONS } from '../settingsSections';
-import { INPUT_CLASS, IntegrationField } from './IntegrationField';
+import { IntegrationIssues } from './IntegrationIssues';
 import { IntegrationLayerAuthFields } from './IntegrationLayerAuthFields';
 import { PdvSyncEndpointsFields } from './PdvSyncEndpointsFields';
 
@@ -30,7 +32,7 @@ interface IntegrationLayerCardProps {
   onBrowseLog: () => void;
 }
 
-/** Uma camada da cadeia. As conexões de banco (WinThor e PDV) são escolhidas só no cartão de essenciais, no topo da aba. */
+/** Uma camada da cadeia. As conexões de banco (WinThor e PDV) são escolhidas só no cartão Bancos, no topo da aba. */
 export const IntegrationLayerCard: React.FC<IntegrationLayerCardProps> = ({
   layer,
   services,
@@ -44,42 +46,40 @@ export const IntegrationLayerCard: React.FC<IntegrationLayerCardProps> = ({
   onBrowseLog
 }) => {
   const idPrefix = `integration-layer-${layer.layer}`;
-  const inheritedHint = (field: InheritedField) => (inherited[field] ? `Vazio: usa ${inherited[field]}, ${INHERITED_FROM[field]}.` : undefined);
-  const issues = validateLayer(layer);
+  const label = INTEGRATION_LAYER_LABELS[layer.layer];
+  const inheritedHint = (field: InheritedField) => (inherited[field] ? `Em branco, usa ${inherited[field]}, ${INHERITED_FROM[field]}.` : undefined);
   const configured = isLayerConfigured(layer);
   const inheriting = !configured && Object.keys(inherited).length > 0;
 
   return (
-    <div className="bg-card/70 border border-border/80 rounded-xl p-4 space-y-3 hover:border-border transition-colors" id={`${idPrefix}-card`}>
-      <div className="flex items-center justify-between gap-3">
-        <h4 className="text-xs font-semibold text-foreground">{INTEGRATION_LAYER_LABELS[layer.layer]}</h4>
-        <span className={`text-2xs font-medium ${configured || inheriting ? 'text-success' : 'text-muted-foreground'}`}>
+    <div className="space-y-4 border-t border-border pt-4" id={`${idPrefix}-card`}>
+      <h4 className="flex flex-wrap items-center gap-x-2 text-[13px] font-semibold text-foreground">
+        {label}
+        <SettingsStatus tone={configured || inheriting ? 'success' : 'muted'}>
           {configured ? 'Configurada' : inheriting ? 'Usando as outras telas' : 'Não configurada'}
-        </span>
-      </div>
+        </SettingsStatus>
+      </h4>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <IntegrationField id={`${idPrefix}-baseUrl`} label="URL base" className="md:col-span-2" hint={inheritedHint('baseUrl') ?? 'Ex.: http://localhost:9000'}>
+      <div className={SETTINGS_GRID_3}>
+        <SettingsField label="Endereço" htmlFor={`${idPrefix}-baseUrl`} className="@4xl:col-span-2" hint={inheritedHint('baseUrl')}>
           <input
             id={`${idPrefix}-baseUrl`}
-            type="text"
             value={layer.baseUrl || ''}
             onChange={(e) => onPatch({ baseUrl: e.target.value })}
-            className={INPUT_CLASS}
-            placeholder={inherited.baseUrl ?? 'http://localhost:porta'}
+            className={SETTINGS_INPUT_CLASS}
+            placeholder={inherited.baseUrl ?? 'http://localhost:9000'}
           />
-        </IntegrationField>
-        <IntegrationField id={`${idPrefix}-healthPath`} label="Caminho de health" hint="Sem isso, o pré-voo testa só a porta.">
+        </SettingsField>
+        <SettingsField label="Caminho de health" htmlFor={`${idPrefix}-healthPath`} hint="Em branco, o pré-voo testa só a porta.">
           <input
             id={`${idPrefix}-healthPath`}
-            type="text"
             value={layer.healthPath || ''}
             onChange={(e) => onPatch({ healthPath: e.target.value })}
-            className={INPUT_CLASS}
+            className={SETTINGS_INPUT_CLASS}
             placeholder="/actuator/health"
           />
-        </IntegrationField>
-        <IntegrationField id={`${idPrefix}-port`} label="Porta TCP">
+        </SettingsField>
+        <SettingsField label="Porta" htmlFor={`${idPrefix}-port`}>
           <input
             id={`${idPrefix}-port`}
             type="number"
@@ -88,7 +88,7 @@ export const IntegrationLayerCard: React.FC<IntegrationLayerCardProps> = ({
             list={`${idPrefix}-port-options`}
             value={layer.port ?? ''}
             onChange={(e) => onPatch({ port: parsePortInput(e.target.value) })}
-            className={INPUT_CLASS}
+            className={SETTINGS_INPUT_CLASS}
           />
           <datalist id={`${idPrefix}-port-options`}>
             {ports.map((port) => (
@@ -97,15 +97,14 @@ export const IntegrationLayerCard: React.FC<IntegrationLayerCardProps> = ({
               </option>
             ))}
           </datalist>
-        </IntegrationField>
-        <IntegrationField id={`${idPrefix}-service`} label="Serviço Windows" hint={`Nome do serviço, como em ${SETTINGS_SECTIONS.debug.label}.`}>
+        </SettingsField>
+        <SettingsField label="Serviço Windows" htmlFor={`${idPrefix}-service`} hint={`O nome usado em ${SETTINGS_SECTIONS.debug.label}.`}>
           <input
             id={`${idPrefix}-service`}
-            type="text"
             list={`${idPrefix}-service-options`}
             value={layer.windowsServiceName || ''}
             onChange={(e) => onPatch({ windowsServiceName: e.target.value })}
-            className={INPUT_CLASS}
+            className={SETTINGS_INPUT_CLASS}
           />
           <datalist id={`${idPrefix}-service-options`}>
             {services.map((service) => (
@@ -114,15 +113,14 @@ export const IntegrationLayerCard: React.FC<IntegrationLayerCardProps> = ({
               </option>
             ))}
           </datalist>
-        </IntegrationField>
-        <IntegrationField id={`${idPrefix}-process`} label="Processo" hint="Ex.: executável do PDV.">
+        </SettingsField>
+        <SettingsField label="Processo" htmlFor={`${idPrefix}-process`}>
           <input
             id={`${idPrefix}-process`}
-            type="text"
             list={`${idPrefix}-process-options`}
             value={layer.processName || ''}
             onChange={(e) => onPatch({ processName: e.target.value })}
-            className={INPUT_CLASS}
+            className={SETTINGS_INPUT_CLASS}
             placeholder="programa.exe"
           />
           <datalist id={`${idPrefix}-process-options`}>
@@ -132,16 +130,15 @@ export const IntegrationLayerCard: React.FC<IntegrationLayerCardProps> = ({
               </option>
             ))}
           </datalist>
-        </IntegrationField>
-        <IntegrationField id={`${idPrefix}-log`} label="Arquivo de log" className="md:col-span-3" hint={inheritedHint('logFilePath')}>
+        </SettingsField>
+        <SettingsField label="Arquivo de log" htmlFor={`${idPrefix}-log`} className="@2xl:col-span-2 @4xl:col-span-3" hint={inheritedHint('logFilePath')}>
           <div className="flex items-center gap-2">
             <input
               id={`${idPrefix}-log`}
-              type="text"
               list={`${idPrefix}-log-options`}
               value={layer.logFilePath || ''}
               onChange={(e) => onPatch({ logFilePath: e.target.value })}
-              className={INPUT_CLASS}
+              className={`${SETTINGS_INPUT_CLASS} min-w-0`}
               placeholder={inherited.logFilePath ?? 'C:\\caminho\\do\\servico.log'}
             />
             <datalist id={`${idPrefix}-log-options`}>
@@ -151,31 +148,17 @@ export const IntegrationLayerCard: React.FC<IntegrationLayerCardProps> = ({
                 </option>
               ))}
             </datalist>
-            <button
-              type="button"
-              onClick={onBrowseLog}
-              className="px-3 py-2 bg-muted hover:bg-muted/80 text-foreground border border-border rounded-xl text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors"
-            >
-              <FolderOpen className="w-3.5 h-3.5" />
-              <span>Procurar...</span>
+            <button type="button" onClick={onBrowseLog} aria-label={`Procurar: arquivo de log de ${label}`} className={SETTINGS_BUTTON_CLASS}>
+              <FolderOpen className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" /> Procurar
             </button>
           </div>
-        </IntegrationField>
+        </SettingsField>
       </div>
 
       {layer.layer !== 'pdv' && <IntegrationLayerAuthFields idPrefix={idPrefix} layer={layer.layer} auth={layer.auth} onChange={onPatchAuth} hubLogin={inherited.auth} />}
       {usesPdvSyncLogin(layer) && <PdvSyncEndpointsFields idPrefix={idPrefix} layer={layer} onChange={onPatchPdvSync} />}
 
-      {issues.length > 0 && (
-        <ul className="text-2xs text-danger space-y-0.5" role="alert">
-          {issues.map((issue) => (
-            <li key={issue} className="flex items-center gap-1">
-              <AlertTriangle className="w-3 h-3 shrink-0" />
-              <span>{issue}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <IntegrationIssues issues={validateLayer(layer)} />
     </div>
   );
 };

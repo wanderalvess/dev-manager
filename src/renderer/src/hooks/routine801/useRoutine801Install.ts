@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { catalogRepoFor } from '../../../../shared/infrVersionManifest';
 import type { Routine801CatalogResponse, Routine801Feature, Routine801InstallRequest, Routine801InstallResult } from '../../../../shared/types';
 import type { Routine801PlanResult, Routine801VerifyResult } from '../../../../shared/routine801Plan';
+import { ipcErrorText as errorText } from '../../utils/ipcErrorText';
 
 export type Routine801Via = 'api' | 'karaf_cli';
 
@@ -20,7 +21,6 @@ interface Params {
   onFinished: () => void;
 }
 
-const errorText = (err: unknown) => (err as Error)?.message || 'erro desconhecido';
 const planKey = (f: Routine801Feature) => `${f.nome}@${f.versao}`;
 const planOf = (requested: Routine801Feature[], serverUrl: string) =>
   window.electronAPI.routine801Plan({ items: requested.map(({ nome, versao }) => ({ nome, versao })), serverUrl });

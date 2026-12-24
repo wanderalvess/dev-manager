@@ -1,7 +1,7 @@
 import React from 'react';
 import type { AppSettings } from '../../../../shared/types';
 import type { SettingsTab } from './settingsSections';
-import type { SectionStatus } from '../../utils/settingsSectionStatus';
+import { SETTINGS_CARDS_3 } from './SettingsCard';
 import { PathStatusBadge } from './PathStatusBadge';
 import { AutoDetectResult } from './AutoDetectResult';
 import { SettingsOverview } from './overview/SettingsOverview';
@@ -40,7 +40,6 @@ export interface SettingsSectionContentProps {
   envProfiles: ReturnType<typeof useEnvironmentProfiles>;
   importExport: ReturnType<typeof useSettingsImportExport>;
   setup: ReturnType<typeof useSetupChecklist>;
-  statuses: Partial<Record<SettingsTab, SectionStatus>>;
   onOpenSection: (tab: SettingsTab) => void;
   onNavigate?: (page: string) => void;
 }
@@ -48,7 +47,6 @@ export interface SettingsSectionContentProps {
 /** Corpo da seção ativa: liga cada seção aos hooks de `hooks/settings`. */
 export const SettingsSectionContent: React.FC<SettingsSectionContentProps> = (props) => {
   const { tab, settings, setSettings, paths, launcher, lists, llm, envProfiles, onOpenSection, onNavigate } = props;
-  const [showPassword, setShowPassword] = React.useState(false);
   const [showWtaPassword, setShowWtaPassword] = React.useState(false);
   const renderPathStatusBadge = (fieldKey: string) => <PathStatusBadge status={paths.pathStatuses[fieldKey]} />;
   const pathProps = { renderPathStatusBadge, validateSinglePath: paths.validateSinglePath, handleBrowseDirectory: paths.handleBrowseDirectory };
@@ -59,7 +57,6 @@ export const SettingsSectionContent: React.FC<SettingsSectionContentProps> = (pr
         <SettingsOverview
           settings={settings}
           checklist={props.setup.checklist}
-          statuses={props.statuses}
           onOpenSection={onOpenSection}
           importExport={props.importExport}
         />
@@ -102,8 +99,6 @@ export const SettingsSectionContent: React.FC<SettingsSectionContentProps> = (pr
         <KarafTab
           settings={settings}
           setSettings={setSettings}
-          showPassword={showPassword}
-          setShowPassword={setShowPassword}
           {...pathProps}
           handleBrowseFile={paths.handleBrowseFile}
           onNavigate={onNavigate}
@@ -135,10 +130,12 @@ export const SettingsSectionContent: React.FC<SettingsSectionContentProps> = (pr
     case 'appearance':
       return (
         <div className="space-y-4">
-          <RoleSettingsCard settings={settings} setSettings={setSettings} />
-          <ModulesTab settings={settings} setSettings={setSettings} />
-          <StartTabSettingsCard settings={settings} setSettings={setSettings} />
           <ThemeSettingsCard />
+          <div className={SETTINGS_CARDS_3}>
+            <RoleSettingsCard settings={settings} setSettings={setSettings} className="@4xl:col-span-2" />
+            <StartTabSettingsCard settings={settings} setSettings={setSettings} />
+          </div>
+          <ModulesTab settings={settings} setSettings={setSettings} />
         </div>
       );
     case 'usage':

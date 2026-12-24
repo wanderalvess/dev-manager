@@ -100,7 +100,7 @@ export function useWslSnapshots(data: DockerDataState) {
     const confirmed = await requestConfirm({
       title: `Excluir a distro "${distroName}"?`,
       message:
-        'O disco virtual dela é apagado: containers, bancos, arquivos e tudo o que estiver dentro da distro. Os grupos de containers salvos para ela deixam de funcionar.\n\nSó dá para voltar atrás com um backup .tar exportado antes.',
+        'O disco virtual dela é apagado: containers, bancos, arquivos e tudo o que estiver dentro da distro. Os grupos de containers salvos para ela também são excluídos.\n\nSó dá para voltar atrás com um backup .tar exportado antes.',
       confirmLabel: 'Excluir distro',
       tone: 'danger'
     });

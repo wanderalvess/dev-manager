@@ -10,11 +10,11 @@ import { api } from '../../services/apiBridge';
 import { showToast } from '../../components/ToastHost';
 import { requestConfirm } from '../../components/ui/confirmService';
 import { environmentToVariableMap } from '../../utils/httpVariablePreview';
-import { hasUnsavedEdits, newHttpId, requestFromHistory, resolveSaveLocation } from '../../utils/httpRequestDraft';
+import { afterSave, hasUnsavedEdits, newHttpId, requestFromHistory, resolveSaveLocation } from '../../utils/httpRequestDraft';
 
 const DEFAULT_REQUEST: HttpRequestItem = {
   id: 'draft-req',
-  name: 'Nova Requisição',
+  name: 'Nova requisição',
   method: 'GET',
   url: 'http://{{host}}:{{port}}/winthor/autenticacao/v1/usuariologado',
   params: [],
@@ -30,6 +30,8 @@ export function useHttpClientState() {
   const [environments, setEnvironments] = useState<HttpEnvironment[]>([]);
   const [selectedEnvId, setSelectedEnvId] = useState<string>('');
   const [currentRequest, setCurrentRequest] = useState<HttpRequestItem>(DEFAULT_REQUEST);
+  const currentRequestId = useRef(currentRequest.id);
+  currentRequestId.current = currentRequest.id;
   // A requisição como foi aberta ou salva; `null` quando ela só existe na tela (coleção excluída).
   const baseline = useRef<HttpRequestItem | null>(DEFAULT_REQUEST);
   const [response, setResponse] = useState<HttpResponseData | null>(null);
@@ -155,8 +157,8 @@ export function useHttpClientState() {
         folderId: location.folderId
       };
       await api.httpSaveRequest(toSave);
-      baseline.current = toSave;
-      setCurrentRequest(toSave);
+      if (currentRequestId.current === currentRequest.id) baseline.current = toSave;
+      setCurrentRequest((onScreen) => afterSave(onScreen, currentRequest, toSave));
       const updatedCols = await api.httpListCollections();
       setCollections(updatedCols || []);
       const collectionName = (updatedCols || []).find((c) => c.id === collectionId)?.name;
@@ -170,7 +172,7 @@ export function useHttpClientState() {
     if (!(await confirmDiscardEdits())) return;
     const newReq: HttpRequestItem = {
       id: newHttpId(),
-      name: 'Nova Requisição',
+      name: 'Nova requisição',
       method: 'GET',
       url: 'http://{{host}}:{{port}}/',
       params: [],
@@ -242,9 +244,18 @@ export function useHttpClientState() {
     }
   };
 
-  const handleSaveEnvironments = async (envs: HttpEnvironment[]) => {
+  /** Mostra na hora e volta ao que estava se não gravar. Devolve se gravou. */
+  const handleSaveEnvironments = async (envs: HttpEnvironment[]): Promise<boolean> => {
+    const previous = environments;
     setEnvironments(envs);
-    await api.httpSaveEnvironments(envs);
+    try {
+      await api.httpSaveEnvironments(envs);
+      return true;
+    } catch (err: any) {
+      setEnvironments((current) => (current === envs ? previous : current));
+      showToast(err?.message || 'Não foi possível salvar os ambientes.', 'error');
+      return false;
+    }
   };
 
   const handleUpdateActiveToken = async (newToken: string) => {
@@ -270,9 +281,7 @@ export function useHttpClientState() {
       return { ...env, variables: updatedVars };
     });
 
-    setEnvironments(updatedEnvs);
-    await api.httpSaveEnvironments(updatedEnvs);
-    showToast('Variável {{TOKEN}} atualizada no ambiente ativo com sucesso!', 'success');
+    if (await handleSaveEnvironments(updatedEnvs)) showToast('Variável {{TOKEN}} atualizada no ambiente ativo.', 'success');
   };
 
   const handleRestoreHistory = async (historyItem: HttpResponseData) => {

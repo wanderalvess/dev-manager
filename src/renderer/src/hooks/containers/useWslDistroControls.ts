@@ -27,7 +27,9 @@ export function useWslDistroControls(data: DockerDataState, errors: ContainerErr
       await loadDockerData();
       return true;
     } catch (err: any) {
-      setErrorMessage(`Falha ao alterar contexto WSL: ${err?.message || err}`);
+      // O Hub continua na distro de antes: o seletor não pode mostrar a nova.
+      setSelectedDistro(selectedDistro);
+      setErrorMessage(`Não foi possível trocar de distro: ${err?.message || err}`);
       return false;
     } finally {
       setIsSwitchingDistro(false);

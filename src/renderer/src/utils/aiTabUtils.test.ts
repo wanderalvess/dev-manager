@@ -42,12 +42,12 @@ describe('aiTabUtils', () => {
     expect(masked).toBe('••••••••1234');
     expect(masked).not.toContain('secret');
     expect(maskApiKey(makeProvider({ provider: 'ollama', apiKey: '' }))).toBe('Sem chave (Local)');
-    expect(maskApiKey(makeProvider({ apiKey: '' }))).toBe('Não informada');
+    expect(maskApiKey(makeProvider({ apiKey: '' }))).toBe('Chave não informada');
   });
 
   it('chave já gravada conta como informada, mesmo sem chegar à tela', () => {
     const saved = makeProvider({ apiKey: '', hasApiKey: true });
-    expect(maskApiKey(saved)).toBe('Salva e protegida');
+    expect(maskApiKey(saved)).toBe('Chave salva e protegida');
     expect(llmProviderNeedsKey(saved)).toBe(false);
   });
 

@@ -33,7 +33,7 @@ export const DocsRagModuleCard: React.FC<ModuleCardProps> = ({ onNavigate }) => 
   <ModuleCardShell page="docs" onNavigate={onNavigate}>
     <ModuleBullets>
       <span><strong>Perguntas em Linguagem Natural:</strong> Encontre respostas mesmo sem saber o nome exato da função.</span>
-      <span><strong>100% Offline e Seguro:</strong> Processamento de embeddings local, sem envio de código para nuvem.</span>
+      <span><strong>Busca no seu computador:</strong> os documentos são preparados e buscados aqui mesmo, sem ir para a nuvem.</span>
       <span><strong>Documentos:</strong> lê e busca nos arquivos das suas pastas, projetos Git, Confluence e Jira. <em>Adicionar pasta</em> e <em>Atualizar</em> ficam no alto da tela.</span>
       <span><strong>Perguntar:</strong> a IA responde e cita as fontes. Escolha onde ela procura: <em>Meus documentos</em> ou <em>Base compartilhada</em> (APIs Java + TDN). Quem escreve é o motor de IA do Hub ou, na base, o GitHub Copilot CLI. Ligue a base em {settingsPath('ai', 'Base de Conhecimento')}.</span>
       <span><strong>Escrever → A partir de uma issue:</strong> monta título, situação, solução e rótulos para você revisar e colar no TDN.</span>

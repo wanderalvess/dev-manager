@@ -49,12 +49,12 @@ describe('onboardingContent', () => {
         databaseConnections: [{}, {}]
       } as unknown as Partial<AppSettings>);
       const find = (label: string) => sections.flatMap((s) => s.rows).find((r) => r.label === label)!;
-      expect(find('Diretório de Repositórios Git')).toMatchObject({ done: true, value: 'C:\\repos' });
-      expect(find('IDE / Editor de Código').done).toBe(false);
+      expect(find('Pasta dos projetos')).toMatchObject({ done: true, value: 'C:\\repos' });
+      expect(find('Editor de código').done).toBe(false);
       expect(find('Credenciais').value).toBe('karaf');
       expect(find('Portas SSH e Debug').value).toBe(':8101 · :5005');
       expect(find('Banco de Dados').value).toBe('2 conexão(ões)');
-      expect(find('Diretório de Repositórios Git').key).toBe('projectsPath');
+      expect(find('Pasta dos projetos').key).toBe('projectsPath');
       expect(sectionProgress(sections[0])).toBe('1/3');
     });
 

@@ -1,5 +1,4 @@
 import React from 'react';
-import { ChevronRight } from 'lucide-react';
 import type { AppSettings } from '../../../../../shared/types';
 import { dayKey } from '../../../../../shared/usageDates';
 import { useUsageMetrics } from '../../../hooks/settings/useUsageMetrics';
@@ -13,6 +12,7 @@ import {
 } from '../../../utils/usageImpactViewUtils';
 import { requestConfirm } from '../../ui/confirmService';
 import { showToast } from '../../ToastHost';
+import { SETTINGS_CARDS_2 } from '../SettingsCard';
 import { UsageReportCard } from '../usage/UsageReportCard';
 import { FeedbackSettingsCard } from '../usage/FeedbackSettingsCard';
 import { AiUsagePanel } from '../usage/AiUsagePanel';
@@ -25,17 +25,6 @@ interface UsageTabProps {
   settings: AppSettings;
   setSettings: React.Dispatch<React.SetStateAction<AppSettings>>;
 }
-
-/** Relatório recolhido: os ajustes vêm primeiro, os números só para quem abrir. */
-const UsageReport: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <details className="group rounded-xl border border-border bg-card">
-    <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none px-5 py-3 flex items-center gap-2 text-[13px] font-semibold text-foreground">
-      <ChevronRight className="w-4 h-4 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden="true" />
-      {title}
-    </summary>
-    <div className="px-5 pb-5">{children}</div>
-  </details>
-);
 
 export const UsageTab: React.FC<UsageTabProps> = ({ settings, setSettings }) => {
   const { summary, loading, error, range, setRange, clearHistory } = useUsageMetrics();
@@ -75,33 +64,31 @@ export const UsageTab: React.FC<UsageTabProps> = ({ settings, setSettings }) => 
   };
 
   return (
-    <div className="space-y-4 flex flex-col flex-1" id="field-usage">
-      <UsageControlsPanel
-        enabled={enabled}
-        onToggle={(next) => setSettings((prev) => ({ ...prev, usageMetricsEnabled: next }))}
-        installId={summary?.installId ?? ''}
-        hasHistory={Boolean(summary && summary.totalRuns > 0)}
-        onClear={() => void handleClear()}
-      />
-      <PiiMaskingCard settings={settings} setSettings={setSettings} />
+    <div className="space-y-4" id="field-usage">
+      <div className={SETTINGS_CARDS_2}>
+        <UsageControlsPanel
+          enabled={enabled}
+          onToggle={(next) => setSettings((prev) => ({ ...prev, usageMetricsEnabled: next }))}
+          installId={summary?.installId ?? ''}
+          hasHistory={Boolean(summary && summary.totalRuns > 0)}
+          onClear={() => void handleClear()}
+        />
+        <PiiMaskingCard settings={settings} setSettings={setSettings} />
+      </div>
       <UsageReportCard settings={settings} setSettings={setSettings} />
       <FeedbackSettingsCard settings={settings} setSettings={setSettings} />
-      <UsageReport title="Meu impacto e tempos à mão">
-        <UsageImpactPanel
-          impact={impactState.impact}
-          loading={impactState.loading}
-          error={impactState.error}
-          onChangeBaseline={handleChangeBaseline}
-          onResetBaseline={handleResetBaseline}
-          onExport={handleExport}
-        />
-      </UsageReport>
-      <UsageReport title="Resumo do meu uso">
-        <UsageSummaryPanel summary={summary} loading={loading} error={error} range={range} onRangeChange={setRange} />
-      </UsageReport>
-      <UsageReport title="Consumo de IA">
-        <AiUsagePanel />
-      </UsageReport>
+
+      {/* Relatórios recolhidos: os ajustes vêm primeiro, os números só para quem abrir */}
+      <UsageImpactPanel
+        impact={impactState.impact}
+        loading={impactState.loading}
+        error={impactState.error}
+        onChangeBaseline={handleChangeBaseline}
+        onResetBaseline={handleResetBaseline}
+        onExport={handleExport}
+      />
+      <UsageSummaryPanel summary={summary} loading={loading} error={error} range={range} onRangeChange={setRange} />
+      <AiUsagePanel />
     </div>
   );
 };

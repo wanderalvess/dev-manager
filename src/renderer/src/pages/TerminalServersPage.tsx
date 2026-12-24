@@ -162,6 +162,7 @@ export const TerminalServersPage: React.FC<{ isActive?: boolean }> = ({ isActive
           <RdpStagePlaceholder
             session={rdp.active}
             supported={rdp.supported}
+            noServers={!data.loading && !data.loadError && data.servers.length === 0}
             onNewServer={() => setServerDialog({})}
             onReconnect={(id) => void rdp.reconnect(id)}
             onClose={(id) => void rdp.close(id)}

@@ -45,6 +45,8 @@ export const BackupScheduleTab: React.FC<BackupScheduleTabProps> = ({
     backupFolder
   } = form;
   const missingFolder = !backupFolder.trim();
+  // A conexão salva pode ter sido excluída ou marcada como produção depois: ela já não serve para o teste.
+  const hasDrillConnection = connections.some((c) => c.id === drillScratchConnectionId);
 
   return (
     <div className="space-y-4 animate-fade-in">
@@ -171,7 +173,7 @@ export const BackupScheduleTab: React.FC<BackupScheduleTabProps> = ({
             ) : (
               drillCron.trim() &&
               drillScheduleEnabled &&
-              !drillScratchConnectionId && <p className="text-2xs text-warning">Sem a conexão de teste, o teste agendado não roda.</p>
+              !hasDrillConnection && <p className="text-2xs text-warning">Sem a conexão de teste, o teste agendado não roda.</p>
             )}
           </div>
         </div>

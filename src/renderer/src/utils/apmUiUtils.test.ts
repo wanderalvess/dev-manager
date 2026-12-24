@@ -13,9 +13,27 @@ import {
   latencySeverity,
   latencyTextClass,
   mergeLiveTraces,
-  splitSqlTokens
+  shouldReloadTraceList,
+  splitSqlTokens,
+  TRACE_LIST_RESYNC_MS
 } from './apmUiUtils';
 import { TraceSummary, TraceDetails, TraceSpan } from '../../../shared/types';
+
+describe('shouldReloadTraceList', () => {
+  const reading = (totalIngestedSpans: number, bufferSize: number, at = 0) => ({ status: { totalIngestedSpans, bufferSize }, at });
+
+  it('parado, a lista inteira não é relida; com tráfego, só depois do intervalo', () => {
+    expect(shouldReloadTraceList(reading(10, 2), reading(10, 2, TRACE_LIST_RESYNC_MS * 10), true)).toBe(false);
+    expect(shouldReloadTraceList(reading(10, 2), reading(50, 9, 3000), true)).toBe(false);
+    expect(shouldReloadTraceList(reading(10, 2), reading(50, 9, TRACE_LIST_RESYNC_MS), true)).toBe(true);
+  });
+
+  it('relê na hora na primeira vez, sem aviso ao vivo ou quando os traces foram apagados', () => {
+    expect(shouldReloadTraceList(null, reading(0, 0), true)).toBe(true);
+    expect(shouldReloadTraceList(reading(10, 2), reading(10, 2, 3000), false)).toBe(true);
+    expect(shouldReloadTraceList(reading(10, 2), reading(0, 0, 3000), true)).toBe(true);
+  });
+});
 
 describe('apmUiUtils', () => {
   const makeTrace = (partial: Partial<TraceSummary>): TraceSummary => ({

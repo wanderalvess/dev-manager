@@ -4,6 +4,7 @@ import type {
   DocSyncResult,
   DocSyncTargetConfig
 } from '../../../../shared/types';
+import { showToast } from '../../components/ToastHost';
 import { requestConfirm } from '../../components/ui/confirmService';
 import { ipcErrorText } from '../../utils/ipcErrorText';
 
@@ -35,6 +36,18 @@ export function useDocsSync({ syncTargets, setSyncTargets, reloadSettings }: Use
     setSyncResults(null);
   };
 
+  /** Só muda a tela depois de gravar: uma falha não pode parecer que foi salva. */
+  const saveTargets = async (updated: DocSyncTargetConfig[]): Promise<boolean> => {
+    try {
+      await window.electronAPI?.saveSettings({ docSyncTargets: updated });
+      setSyncTargets(updated);
+      return true;
+    } catch (err) {
+      showToast(`Não foi possível salvar os destinos: ${ipcErrorText(err)}`, 'error');
+      return false;
+    }
+  };
+
   const handleSaveTarget = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingTarget?.name || !editingTarget?.endpointUrl) return;
@@ -56,9 +69,7 @@ export function useDocsSync({ syncTargets, setSyncTargets, reloadSettings }: Use
       ? syncTargets.map((t) => (t.id === editingTarget.id ? targetToSave : t))
       : [...syncTargets, targetToSave];
 
-    setSyncTargets(updated);
-    await window.electronAPI?.saveSettings({ docSyncTargets: updated });
-    setEditingTarget(null);
+    if (await saveTargets(updated)) setEditingTarget(null);
   };
 
   const handleDeleteTarget = async (id: string) => {
@@ -72,17 +83,12 @@ export function useDocsSync({ syncTargets, setSyncTargets, reloadSettings }: Use
     });
     if (!confirmed) return;
     const updated = syncTargets.filter((t) => t.id !== id);
-    setSyncTargets(updated);
-    await window.electronAPI?.saveSettings({ docSyncTargets: updated });
-    if (editingTarget?.id === id) {
-      setEditingTarget(null);
-    }
+    if ((await saveTargets(updated)) && editingTarget?.id === id) setEditingTarget(null);
   };
 
   const handleToggleTargetEnabled = async (target: DocSyncTargetConfig, enabled: boolean) => {
     const updated = syncTargets.map((t) => (t.id === target.id ? { ...t, enabled } : t));
-    setSyncTargets(updated);
-    await window.electronAPI?.saveSettings({ docSyncTargets: updated });
+    await saveTargets(updated);
   };
 
   const handleSyncNow = async (targetId?: string) => {

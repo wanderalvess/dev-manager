@@ -6,6 +6,7 @@ import { useRoutine801Console } from '../../hooks/routine801/useRoutine801Consol
 import { useRoutine801Install } from '../../hooks/routine801/useRoutine801Install';
 import { useRoutine801Services } from '../../hooks/routine801/useRoutine801Services';
 import { buildDirectInstallFeature, type Routine801DirectType } from '../../utils/routine801ModalUtils';
+import { ipcErrorText } from '../../utils/ipcErrorText';
 import { AREA_GRID, FIELD_CLASS, FOOTER_CLASS, Note, PANEL_CLASS, PRIMARY_CLASS, SECONDARY_CLASS, Segmented, TOOLBAR_CLASS } from '../routines/areaUi';
 import { showToast } from '../ToastHost';
 import { requestConfirm } from '../ui/confirmService';
@@ -70,7 +71,7 @@ export const Routine801Area: React.FC<Routine801AreaProps> = ({ open, target, se
       else catalog.setErrorBanner(res.output);
       return res.success;
     } catch (err) {
-      catalog.setErrorBanner((err as Error)?.message || 'Falha ao falar com o Karaf.');
+      catalog.setErrorBanner(ipcErrorText(err));
       return false;
     } finally {
       setRunning(false);
@@ -149,7 +150,8 @@ export const Routine801Area: React.FC<Routine801AreaProps> = ({ open, target, se
                 value={services.search}
                 onChange={(e) => services.setSearch(e.target.value)}
                 aria-label="Buscar serviço"
-                placeholder="Buscar serviço, rotina ou descrição"
+                title="Busca por serviço, rotina ou descrição"
+                placeholder="Serviço ou rotina"
                 className={`${FIELD_CLASS} w-full pl-9`}
               />
             </div>

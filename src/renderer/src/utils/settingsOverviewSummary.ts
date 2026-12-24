@@ -27,7 +27,10 @@ export function buildSectionSummaries(settings: Partial<AppSettings>, totalModul
     dirs: lastSegment(settings.projectsPath),
     karaf: settings.karafEnvironment === 'docker' ? 'em container' : lastSegment(settings.karafPath),
     routines: settings.winthorStartEnabled ? 'WTA ligado' : lastSegment(settings.appPath),
-    tokens: ['jira', 'confluence', 'zephyr'].filter((k) => settings.integrationCredentials?.[k as 'jira']?.hasToken || settings.integrationCredentials?.[k as 'jira']?.token).join(' · '),
+    tokens: (['jira', 'confluence', 'zephyr'] as const)
+      .filter((k) => settings.integrationCredentials?.[k]?.hasToken || settings.integrationCredentials?.[k]?.token)
+      .map((k) => k[0].toUpperCase() + k.slice(1))
+      .join(' · '),
     azure: settings.hasAzureDevOpsToken || settings.azureDevOpsToken ? 'token salvo' : '',
     backup: backupToolsSummary(settings),
     ai: activeProvider ? `em uso: ${activeProvider.name}` : providers.length ? plural(providers.length, 'motor', 'motores') : '',

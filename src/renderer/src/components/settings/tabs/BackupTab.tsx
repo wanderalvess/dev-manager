@@ -1,7 +1,7 @@
 import React from 'react';
 import type { AppSettings } from '../../../../../shared/types';
 import { BACKUP_TOOLS, RESTORE_TOOLS, type BackupTool } from '../../../utils/backupTools';
-import { SettingsCard } from '../SettingsCard';
+import { SETTINGS_CARDS_3, SETTINGS_GRID_2, SettingsCard } from '../SettingsCard';
 import { SettingsPathField } from '../SettingsPathField';
 import { DatabaseConnectionsCard } from './DatabaseConnectionsCard';
 
@@ -15,8 +15,9 @@ interface BackupTabProps {
 /** Programas de backup e restauração e o tnsnames.ora. As conexões são da tela Banco de Dados. */
 export const BackupTab: React.FC<BackupTabProps> = ({ settings, setSettings, handleBrowseFile, onNavigate }) => {
   const setField = (field: keyof AppSettings, value: string) => setSettings((prev) => ({ ...prev, [field]: value }));
-  const toolFields = (tools: BackupTool[]) => (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  const toolFields = (title: string, tools: BackupTool[]) => (
+    <div className="min-w-0 space-y-4">
+      <h4 className="border-b border-border pb-1.5 text-xs font-medium text-muted-foreground">{title}</h4>
       {tools.map((tool) => (
         <SettingsPathField
           key={tool.field}
@@ -33,29 +34,30 @@ export const BackupTab: React.FC<BackupTabProps> = ({ settings, setSettings, han
 
   return (
     <div className="space-y-4">
-      <DatabaseConnectionsCard settings={settings} onNavigate={onNavigate} />
+      <div className={SETTINGS_CARDS_3}>
+        <DatabaseConnectionsCard settings={settings} onNavigate={onNavigate} />
+        <SettingsCard id="field-oracleTnsnames" title="Rede Oracle" className="@4xl:col-span-2">
+          <SettingsPathField
+            inputId="backup-tnsnames"
+            label="Arquivo tnsnames.ora"
+            value={settings.oracleTnsnamesPath}
+            onChange={(value) => setField('oracleTnsnamesPath', value)}
+            onBrowse={() => void handleBrowseFile('oracleTnsnamesPath')}
+            placeholder="Ex: C:\oracle\network\admin\tnsnames.ora"
+            hint="Preenche host, porta e serviço das conexões Oracle. A pasta dele também vira o TNS_ADMIN do driver."
+          />
+        </SettingsCard>
+      </div>
 
       <SettingsCard
         id="field-backup"
         title="Programas de backup e restauração"
         description="Em branco, o Hub usa o que estiver no PATH do Windows."
       >
-        <h4 className="text-xs font-semibold text-muted-foreground">Para fazer backup</h4>
-        {toolFields(BACKUP_TOOLS)}
-        <h4 className="text-xs font-semibold text-muted-foreground pt-1">Para restaurar</h4>
-        {toolFields(RESTORE_TOOLS)}
-      </SettingsCard>
-
-      <SettingsCard id="field-oracleTnsnames" title="Rede Oracle">
-        <SettingsPathField
-          inputId="backup-tnsnames"
-          label="Arquivo tnsnames.ora"
-          value={settings.oracleTnsnamesPath}
-          onChange={(value) => setField('oracleTnsnamesPath', value)}
-          onBrowse={() => void handleBrowseFile('oracleTnsnamesPath')}
-          placeholder="Ex: C:\oracle\product\11.2.0\dbhome_1\network\admin\tnsnames.ora"
-          hint="Preenche host, porta e serviço das conexões Oracle. A pasta dele também vira o TNS_ADMIN do driver."
-        />
+        <div className={SETTINGS_GRID_2}>
+          {toolFields('Para fazer backup', BACKUP_TOOLS)}
+          {toolFields('Para restaurar', RESTORE_TOOLS)}
+        </div>
       </SettingsCard>
     </div>
   );

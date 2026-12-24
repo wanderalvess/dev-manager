@@ -9,5 +9,8 @@
 - **Jira & Zephyr**: trocar de issue não leva mais o nome do ciclo nem os casos da anterior. É preciso carregar o projeto de novo, e remover um caso preenchido pede confirmação.
 - **Validador Regressivo**: o token da busca de payload não fica mais salvo, a lista mostra só bancos Oracle e o template padrão excluído não volta.
 - **Test Runners**: os runners de exemplo não voltam depois de excluídos, e abrir um log do histórico não se mistura com a execução atual.
+- **Test Runners e TAUT**: interromper termina a execução mesmo quando um processo do teste fica para trás.
+- **Cenários**: falha ao ler, baixar ou apagar o histórico mostra o erro, em vez de uma lista vazia.
+- **TAUT e Jira & Zephyr**: sem projeto ou servidor, a tela mostra no centro o que falta e o botão para resolver.
 - **TAUT**: se o Cypress não abrir, a tela avisa e não mostra o resultado da execução anterior.
 - **Qualidade**: quando uma lista não carrega, a tela mostra o erro e "Tentar de novo". "Copiado" só aparece quando o texto foi mesmo copiado.

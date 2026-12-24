@@ -1,5 +1,6 @@
 ### Alterado
 - **Menu**: cada tela tem um nome só no menu, na busca, no título e na Ajuda. Os nomes antigos continuam valendo na busca.
+- **Menu**: o grupo de Banco de Dados e Backups agora se chama "Dados".
 - **Menu**: Início, Ajuda e Configurações ficam na barra lateral e não se repetem no topo.
 - **Atualizar**: o botão do topo recarrega mais telas e diz quando só atualiza serviços e repositórios.
 - **Ajuda**: os problemas comuns vêm logo no começo, há guias de Karaf, Ambiente WinThor e Backups, e a busca fica no topo.

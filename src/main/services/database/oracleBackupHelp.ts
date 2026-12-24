@@ -86,7 +86,7 @@ function explainDirectory(ctx: OracleFailureContext, code: string): OracleFailur
       'Dê permissão de gravação nela à conta do serviço do Oracle. Pastas dentro do perfil do usuário (C:\\Users\\...) costumam bloquear o serviço: prefira algo como C:\\oracle\\backup.'
     ];
     if (folderDiffers && ctx.operation === 'backup') {
-      steps.push(`Use ${found.path} como Pasta de destino, para o Dev Manager achar o dump depois.`);
+      steps.push(`Use ${found.path} como Pasta de destino, para o Hub achar o dump depois.`);
     }
     const snippets = [
       {
@@ -147,8 +147,8 @@ export function explainOracleFailure(output: string, ctx: OracleFailureContext):
       help: {
         steps: [
           'Descubra a pasta da instalação Oracle: é a que contém bin\\ e rdbms\\mesg\\ (ex.: C:\\oracle\\product\\11.2.0\\client_1).',
-          'Defina a variável de ambiente ORACLE_HOME com essa pasta e reinicie o Dev Manager.',
-          `Ou informe nas configurações o caminho completo do ${tool} dentro dessa instalação: o Dev Manager deduz o ORACLE_HOME a partir dele.`
+          'Defina a variável de ambiente ORACLE_HOME com essa pasta e reinicie o Hub.',
+          `Ou informe nas configurações o caminho completo do ${tool} dentro dessa instalação: o Hub deduz o ORACLE_HOME a partir dele.`
         ],
         snippets: [{ label: 'Definir ORACLE_HOME para o seu usuário (no Prompt de Comando)', code: 'setx ORACLE_HOME "C:\\oracle\\product\\11.2.0\\client_1"' }]
       }
@@ -206,7 +206,7 @@ export function explainOracleFailure(output: string, ctx: OracleFailureContext):
       message: `A senha de ${ctx.user} expirou (ORA-28001).`,
       help: {
         code: 'ORA-28001',
-        steps: ['Defina uma senha nova como SYS ou SYSTEM e atualize a senha na conexão do Dev Manager.'],
+        steps: ['Defina uma senha nova como SYS ou SYSTEM e atualize a senha na conexão do Hub.'],
         snippets: [{ label: 'Nova senha (como SYS ou SYSTEM)', code: `ALTER USER ${quoted(ctx.user)} IDENTIFIED BY "nova_senha";` }]
       }
     });

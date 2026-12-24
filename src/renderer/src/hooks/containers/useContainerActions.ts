@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import type { DockerContainerInfo, DockerContainerInspect } from '../../../../shared/types';
-import { requestConfirm } from '../../components/ui/confirmService';
-import { cleanContainerName } from '../../utils/containerListFilters';
 import type { DockerDataState } from './useDockerData';
 import type { ContainerErrorsState } from './useContainerErrors';
 
@@ -68,21 +66,7 @@ export function useContainerActions(data: DockerDataState, errors: ContainerErro
       return;
     }
 
-    if (action === 'stop' || action === 'restart') {
-      const name = cleanContainerName(container);
-      const verb = action === 'stop' ? 'Parar' : 'Reiniciar';
-      const confirmed = await requestConfirm({
-        title: `${verb} o container "${name}"?`,
-        message:
-          action === 'stop'
-            ? 'Quem estiver usando este container perde a conexão até ele subir de novo.'
-            : 'Quem estiver usando este container perde a conexão enquanto ele reinicia.',
-        confirmLabel: verb,
-        tone: 'warning'
-      });
-      if (!confirmed) return;
-    }
-
+    // Parar ou reiniciar um só não pergunta: desfaz com um clique. Lote, grupo e compose perguntam.
     await executeContainerAction(container, action);
   };
 

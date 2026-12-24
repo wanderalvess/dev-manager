@@ -1,4 +1,5 @@
 import {
+  ApmReceiverStatus,
   TraceSummary,
   TraceDetails,
   TraceSpan,
@@ -170,6 +171,23 @@ export function mergeLiveTraces(current: TraceSummary[], incoming: TraceSummary[
   return Array.from(byId.values())
     .sort((a, b) => b.startTimeUnixMs - a.startTimeUnixMs)
     .slice(0, Math.max(1, limit));
+}
+
+/** Com os traces chegando ao vivo, a lista inteira só é relida de tempos em tempos, para acertar o que se perdeu no caminho. */
+export const TRACE_LIST_RESYNC_MS = 15_000;
+
+interface TraceListReading {
+  status: Pick<ApmReceiverStatus, 'totalIngestedSpans' | 'bufferSize'>;
+  at: number;
+}
+
+/** Se a lista de traces (até milhares de itens) precisa ser relida, comparando o receptor agora com a última leitura. */
+export function shouldReloadTraceList(last: TraceListReading | null, now: TraceListReading, hasLivePush: boolean): boolean {
+  if (!last || !hasLivePush) return true;
+  // Diminuiu: os traces foram apagados ou o receptor recomeçou, e a tela mostraria o que já não existe
+  if (now.status.bufferSize < last.status.bufferSize || now.status.totalIngestedSpans < last.status.totalIngestedSpans) return true;
+  const changed = now.status.totalIngestedSpans > last.status.totalIngestedSpans || now.status.bufferSize > last.status.bufferSize;
+  return changed && now.at - last.at >= TRACE_LIST_RESYNC_MS;
 }
 
 /**

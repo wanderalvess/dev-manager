@@ -22,6 +22,8 @@ interface ActiveWatcher {
   readError?: string;
   lastOffset: number;
   lastMtimeMs: number;
+  /** Identidade do arquivo no disco: muda quando a rotação cria outro com o mesmo nome. */
+  fileId?: number;
   timer: NodeJS.Timeout | null;
   fsWatcher: fs.FSWatcher | null;
   onChunk: (event: LogChunkEvent) => void;
@@ -151,6 +153,7 @@ export class LogWatcherService {
     let initialLines: string[] = [];
     let currentOffset = 0;
     let mtimeMs = 0;
+    let fileId: number | undefined;
 
     if (status.exists) {
       try {
@@ -159,6 +162,7 @@ export class LogWatcherService {
         currentOffset = readResult.fileSizeBytes;
         const stat = fs.statSync(filePath);
         mtimeMs = stat.mtimeMs;
+        fileId = stat.ino;
       } catch (err: any) {
         status.error = err?.message || 'Erro ao ler o arquivo';
         console.warn(`[LogWatcherService] Erro ao ler linhas iniciais de ${filePath}:`, err);
@@ -173,6 +177,7 @@ export class LogWatcherService {
       readError: status.exists ? status.error : undefined,
       lastOffset: currentOffset,
       lastMtimeMs: mtimeMs,
+      fileId,
       timer: null,
       fsWatcher: null,
       onChunk,
@@ -190,6 +195,8 @@ export class LogWatcherService {
         watcherInfo.fsWatcher = fs.watch(filePath, { persistent: false }, () => {
           this.pollFileDelta(watcherInfo);
         });
+        // Sem ouvinte, um erro do sistema (arquivo removido, rede fora) derrubaria o processo; o polling continua lendo.
+        watcherInfo.fsWatcher.on('error', () => watcherInfo.fsWatcher?.close());
       }
     } catch {
       // Ignora erro de fs.watch nativo se não suportado no SO/arquivo
@@ -233,15 +240,17 @@ export class LogWatcherService {
 
       const stat = fs.statSync(filePath);
 
-      // Se tamanho diminuiu, o arquivo foi truncado ou rotacionado
-      if (stat.size < watcher.lastOffset) {
+      // Tamanho menor, ou outro arquivo com o mesmo nome (que pode já ter passado do tamanho lido): recomeça do início
+      const replaced = watcher.lastOffset > 0 && Boolean(watcher.fileId) && stat.ino !== watcher.fileId;
+      watcher.fileId = stat.ino;
+      if (stat.size < watcher.lastOffset || replaced) {
         watcher.lastOffset = 0;
         watcher.lastMtimeMs = stat.mtimeMs;
         this.resetText(watcher);
         onChunk({
           sourceId,
           filePath,
-          lines: ['[LogWatcher] Arquivo foi limpo ou rotacionado (tamanho reduzido).'],
+          lines: ['[LogWatcher] Arquivo foi limpo ou rotacionado.'],
           truncatedOrRotated: true,
           timestamp: new Date().toISOString()
         });

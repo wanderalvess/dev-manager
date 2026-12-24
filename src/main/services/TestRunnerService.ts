@@ -124,16 +124,26 @@ export class TestRunnerService {
     const run = this.active.get(owner);
     if (!run) return false;
     run.aborted = true;
-    if (run.child?.pid) {
-      try {
-        killProcessTree(run.child.pid);
-        run.child = null;
-        return true;
-      } catch {
-        return false;
-      }
+    // Sem processo ainda: quem o cria vê `aborted` e o encerra na hora
+    if (run.child) this.stopChild(run.child);
+    return true;
+  }
+
+  /**
+   * Encerra a árvore do processo. Um neto que escapa do taskkill (nasceu durante o encerramento, ou o pai dele já tinha
+   * saído) segura a saída aberta, e a execução ficaria "em andamento" até ele terminar: por isso a saída é solta junto.
+   */
+  private stopChild(child: ChildProcess): void {
+    const releaseOutput = () => {
+      child.stdout?.destroy();
+      child.stderr?.destroy();
+    };
+    if (child.exitCode !== null || child.signalCode !== null) {
+      releaseOutput();
+      return;
     }
-    return false;
+    child.once('exit', releaseOutput);
+    if (child.pid) killProcessTree(child.pid);
   }
 
   /**
@@ -303,7 +313,7 @@ export class TestRunnerService {
     const onSpawn = (child: ChildProcess) => {
       run.child = child;
       // Interrompido enquanto o processo ainda subia
-      if (run.aborted && child.pid) killProcessTree(child.pid);
+      if (run.aborted) this.stopChild(child);
     };
     try {
       const processResult = isWin

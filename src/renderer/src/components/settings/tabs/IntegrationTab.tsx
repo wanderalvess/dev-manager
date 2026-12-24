@@ -4,11 +4,9 @@ import { useIntegrationConfig } from '../../../hooks/settings/useIntegrationConf
 import { IntegrationLayersEditor } from '../integration/IntegrationLayersEditor';
 import { IntegrationFlowsEditor } from '../integration/IntegrationFlowsEditor';
 import { IntegrationEssentialsCard } from '../integration/IntegrationEssentialsCard';
-import { IntegrationOptionalSection } from '../integration/IntegrationOptionalSection';
 import { hubDefaultsFrom } from '../../../../../shared/integrationInheritance';
-import { getAppPage } from '../../../utils/appPages';
 import { countConfiguredLayers } from '../../../utils/integrationSettingsUtils';
-import { SETTINGS_BUTTON_CLASS } from '../SettingsCard';
+import { SettingsDisclosure } from '../SettingsCard';
 
 interface IntegrationTabProps {
   settings: AppSettings;
@@ -23,19 +21,22 @@ interface IntegrationTabProps {
 export const IntegrationTab: React.FC<IntegrationTabProps> = ({ settings, setSettings, onNavigate }) => {
   const config = useIntegrationConfig(settings, setSettings);
   const winthor = config.layers.find((layer) => layer.layer === 'winthor');
+  const flowCount = config.flows.length;
   return (
-    <div className="space-y-3 flex flex-col flex-1" id="field-integration">
+    <div className="space-y-4" id="field-integration">
       <IntegrationEssentialsCard
         connections={settings.databaseConnections || []}
         connectionId={winthor?.dbConnectionId}
         onChange={(dbConnectionId) => config.updateLayer('winthor', { dbConnectionId })}
         pdvConnectionId={config.layers.find((layer) => layer.layer === 'pdv')?.dbConnectionId}
         onPdvChange={(dbConnectionId) => config.updateLayer('pdv', { dbConnectionId })}
+        onOpenPage={() => onNavigate?.('integration-trace')}
       />
 
-      <IntegrationOptionalSection
+      <SettingsDisclosure
+        id="field-integrationLayers"
         title="Pré-voo das camadas"
-        purpose="Confere se WinThor, WSH, CH e PDV estão de pé antes de um teste: serviço, processo, porta, health, login e log. A camada WinThor já usa a URL, o login e o log do Karaf das outras telas."
+        description="Confere se WinThor, WSH, CH e PDV estão de pé antes de um teste: serviço, processo, porta, health, login e log."
         summary={`${countConfiguredLayers(config.layers)} de ${config.layers.length} configuradas`}
       >
         <IntegrationLayersEditor
@@ -50,12 +51,13 @@ export const IntegrationTab: React.FC<IntegrationTabProps> = ({ settings, setSet
           onPatchLayerPdvSync={config.updateLayerPdvSync}
           onBrowseLog={(layer) => void config.browseLayerLog(layer)}
         />
-      </IntegrationOptionalSection>
+      </SettingsDisclosure>
 
-      <IntegrationOptionalSection
+      <SettingsDisclosure
+        id="field-integrationFlows"
         title="Rastrear lote pelo PDVSync"
-        purpose="Segue um lote pelo número, consultando o PDVSync e o banco do PDV. Precisa dos fluxos abaixo e do login do PDVSync na camada CH. O Monitor do WSH não precisa de nada disso."
-        summary={`${config.flows.length} fluxo(s)`}
+        description="Segue um lote pelo número no PDVSync e no banco do PDV. Precisa de um fluxo e do login do PDVSync na camada CH."
+        summary={flowCount === 1 ? '1 fluxo' : `${flowCount} fluxos`}
       >
         <IntegrationFlowsEditor
           flows={config.flows}
@@ -63,11 +65,7 @@ export const IntegrationTab: React.FC<IntegrationTabProps> = ({ settings, setSet
           onPatch={config.updateFlow}
           onRemove={(index) => void config.removeFlow(index)}
         />
-      </IntegrationOptionalSection>
-
-      <button type="button" onClick={() => onNavigate?.('integration-trace')} className={`${SETTINGS_BUTTON_CLASS} self-start`}>
-        Abrir {getAppPage('integration-trace').label}
-      </button>
+      </SettingsDisclosure>
     </div>
   );
 };

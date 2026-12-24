@@ -3,6 +3,7 @@ import { GitMerge, History, Pencil, Play, Square } from 'lucide-react';
 import type { DeployProfile } from '../../../../shared/types';
 import { countEnabledSteps, runProfileButtonLabel } from '../../utils/deployProfileUtils';
 import { getAppPage } from '../../utils/appPages';
+import { IconButton } from '../ui/IconButton';
 import { PageHeader } from '../ui/PageHeader';
 import { UI_BUTTON_CLASS, UI_PRIMARY_BUTTON_CLASS } from '../ui/LoadState';
 import { DeployProfileMenu } from './DeployProfileMenu';
@@ -55,7 +56,6 @@ export const DeployHeader: React.FC<DeployHeaderProps> = ({
   return (
     <PageHeader
       page="deploy"
-      description={activeProfile?.description}
       onOpenTour={onOpenTour}
       tabs={
         <div className="flex flex-wrap items-center gap-2">
@@ -96,15 +96,13 @@ export const DeployHeader: React.FC<DeployHeaderProps> = ({
       }
       actions={
         <>
-          <button type="button" onClick={onOpenHistory} className={UI_BUTTON_CLASS} title="Últimas execuções dos perfis">
-            <History className="w-4 h-4 text-muted-foreground" />
-            Histórico
-          </button>
-
-          <button type="button" onClick={onOpenKaraf} className={UI_BUTTON_CLASS} title={`Abrir a tela ${karafLabel}`}>
-            <KarafIcon className="w-4 h-4 text-muted-foreground" />
-            {karafLabel}
-          </button>
+          <IconButton
+            label="Histórico"
+            title="Histórico: últimas execuções dos perfis"
+            icon={<History className="w-4 h-4" />}
+            onClick={onOpenHistory}
+          />
+          <IconButton label={`Abrir a tela ${karafLabel}`} icon={<KarafIcon className="w-4 h-4" />} onClick={onOpenKaraf} />
 
           <button
             type="button"

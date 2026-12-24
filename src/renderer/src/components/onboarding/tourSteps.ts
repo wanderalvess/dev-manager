@@ -25,7 +25,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     target: 'nav-data',
-    title: 'Banco de Dados & Backups',
+    title: 'Dados',
     desc: 'SQL runner de Oracle, MySQL e Postgres, e os backups com agendamento e webhooks.'
   },
   {

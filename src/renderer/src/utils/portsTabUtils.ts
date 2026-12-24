@@ -1,20 +1,19 @@
 export interface QuickPortPreset {
   port: number;
   label: string;
+  /** Nome curto do atalho; `label` é a descrição que vai para a lista. */
   buttonLabel: string;
-  // Classe completa (não montada dinamicamente) para o Tailwind enxergá-la no build.
-  hoverBorderClass: string;
 }
 
 export const QUICK_PORT_PRESETS: QuickPortPreset[] = [
-  { port: 8889, label: 'Portal Web Local', buttonLabel: '+ :8889 (Portal Web)', hoverBorderClass: 'hover:border-primary/40' },
-  { port: 8181, label: 'Karaf Web Alternativo', buttonLabel: '+ :8181 (Karaf Web)', hoverBorderClass: 'hover:border-primary/40' },
-  { port: 8101, label: 'Karaf SSH (client.bat)', buttonLabel: '+ :8101 (Karaf SSH)', hoverBorderClass: 'hover:border-warning/40' },
-  { port: 8080, label: 'Tomcat / Web', buttonLabel: '+ :8080 (Web)', hoverBorderClass: 'hover:border-primary/40' },
-  { port: 5005, label: 'Java Remote Debug', buttonLabel: '+ :5005 (Debug JVM)', hoverBorderClass: 'hover:border-success/40' },
-  { port: 1521, label: 'Oracle DB Listener', buttonLabel: '+ :1521 (Oracle DB)', hoverBorderClass: 'hover:border-info/40' },
-  { port: 6379, label: 'Redis Cache', buttonLabel: '+ :6379 (Redis)', hoverBorderClass: 'hover:border-danger/40' },
-  { port: 8085, label: 'Serviço API Local', buttonLabel: '+ :8085 (API Local)', hoverBorderClass: 'hover:border-success/40' }
+  { port: 8889, label: 'Portal Web Local', buttonLabel: 'Portal web' },
+  { port: 8181, label: 'Karaf Web Alternativo', buttonLabel: 'Karaf web' },
+  { port: 8101, label: 'Karaf SSH (client.bat)', buttonLabel: 'Karaf SSH' },
+  { port: 8080, label: 'Tomcat / Web', buttonLabel: 'Tomcat' },
+  { port: 5005, label: 'Java Remote Debug', buttonLabel: 'Debug da JVM' },
+  { port: 1521, label: 'Oracle DB Listener', buttonLabel: 'Oracle' },
+  { port: 6379, label: 'Redis Cache', buttonLabel: 'Redis' },
+  { port: 8085, label: 'Serviço API Local', buttonLabel: 'API local' }
 ];
 
 /** Caminho digitado (sem a barra inicial exibida no campo) -> valor salvo com "/" ou vazio. */

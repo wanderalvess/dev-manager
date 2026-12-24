@@ -17,6 +17,8 @@ import { computeGroupStatus, getGroupContainerNames } from '../../../utils/docke
 export interface ContainerGroupsBarProps {
   environments: ContainerEnvironment[];
   containers: DockerContainerInfo[];
+  /** A lista de containers já foi lida pelo menos uma vez. */
+  hasLoaded: boolean;
   sequenceProgress: {
     running: boolean;
     currentName?: string;
@@ -38,6 +40,7 @@ export interface ContainerGroupsBarProps {
 export const ContainerGroupsBar: React.FC<ContainerGroupsBarProps> = ({
   environments,
   containers,
+  hasLoaded,
   sequenceProgress,
   activeGroupId,
   onStartGroup,
@@ -51,6 +54,8 @@ export const ContainerGroupsBar: React.FC<ContainerGroupsBarProps> = ({
   const [isExpanded, setIsExpanded] = useState(true);
   const blockedReason = sequenceProgress.running
     ? 'Espere a sequência em andamento terminar'
+    : !hasLoaded
+    ? 'A lista de containers ainda não foi lida'
     : containers.length === 0
     ? 'Não há containers no runtime escolhido para agrupar'
     : undefined;

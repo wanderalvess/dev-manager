@@ -3,6 +3,7 @@
 - **Containers**: grupos se criam, sobem e param só no painel Grupos. Escolher um grupo no cabeçalho não liga mais nada sem querer.
 - **Containers**: sem arquivo, o Docker Compose mostra só o botão "Escolher docker-compose.yml". As opções ganharam nome por extenso.
 - **Containers**: os filtros dizem o que são (Estado, Tipo, Ordenar por), e a lista vazia explica o motivo conforme o Docker escolhido.
+- **Containers**: as contagens só aparecem depois da primeira leitura, em vez de mostrar zero enquanto carrega.
 
 ### Corrigido
 - **Ambiente WinThor**: "Excluir distro" e "Desligar distro" agora pedem confirmação e dizem o que se perde.

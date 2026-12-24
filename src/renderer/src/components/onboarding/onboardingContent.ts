@@ -108,8 +108,8 @@ export function buildEnvSections(settings: Partial<AppSettings> | null): EnvSect
     {
       ...section('dirs'),
       rows: [
-        row('Diretório de Repositórios Git', 'obrigatório', text(s.projectsPath), 'projectsPath'),
-        row('IDE / Editor de Código', 'obrigatório', text(s.intellijPath), 'intellijPath'),
+        row('Pasta dos projetos', 'obrigatório', text(s.projectsPath), 'projectsPath'),
+        row('Editor de código', 'obrigatório', text(s.intellijPath), 'intellijPath'),
         row('JDK', 'opcional', text(s.jdkPath), 'jdkPath')
       ]
     },

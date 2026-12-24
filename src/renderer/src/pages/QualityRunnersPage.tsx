@@ -11,7 +11,7 @@ export const QualityRunnersPage: React.FC = () => {
     <QualityPageShell
       page="quality-runners"
       tour={{ steps: QA_RUNNERS_TOUR_STEPS, storageKey: QA_RUNNERS_TOUR_STORAGE_KEY }}
-      description={`Rode suítes de teste na sua máquina e leve o resultado para a Homologação. O projeto TAUT tem tela própria: ${getAppPage('quality-taut').label}.`}
+      description={`Rode suítes de teste na sua máquina e leve o resultado para a Homologação. O projeto Cypress do ${getAppPage('quality-taut').label} roda na tela dele.`}
     >
       <AutomatedTestRunners validationItems={validation.items} onSyncWithValidationMatrix={validation.handleSyncWithValidationMatrix} />
     </QualityPageShell>

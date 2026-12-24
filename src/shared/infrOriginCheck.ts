@@ -81,7 +81,7 @@ export function buildOriginCheck(i: InfrOriginCheckInput): InfrOriginCheckItem[]
       status: 'block',
       title: i.login.needsCredentials ? 'Falta o usuário do WTA' : 'O WTA recusou o login',
       detail: i.login.needsCredentials
-        ? 'O catálogo da 801 exige login. Informe o usuário e a senha do WinThor abaixo (ficam salvos nas Configurações, em Rotinas WinThor).'
+        ? 'O catálogo da 801 exige login. Informe o usuário e a senha do WinThor abaixo (ficam salvos em Configurações › WinThor & CCW).'
         : `${i.login.error ?? 'Login recusado'}. Confira o usuário e a senha abaixo: o usuário precisa existir no banco do ambiente de origem.`,
       askCredentials: true
     });

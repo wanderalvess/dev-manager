@@ -1,9 +1,8 @@
 import React from 'react';
-import { FileCode2, FolderOpen, Layers } from 'lucide-react';
 import type { AppSettings } from '../../../../../shared/types';
 import { useDirsTabFields } from '../../../hooks/settings/useDirsTabFields';
-import { DirsPathField } from '../dirs/DirsPathField';
 import { SettingsAdvanced, SettingsCard } from '../SettingsCard';
+import { SettingsPathField } from '../SettingsPathField';
 
 interface KarafPathsPanelProps {
   settings: AppSettings;
@@ -14,7 +13,7 @@ interface KarafPathsPanelProps {
   handleBrowseFile: (field: keyof AppSettings) => Promise<void>;
 }
 
-/** Onde o Karaf está instalado e como subir: fica junto das credenciais, na aba Karaf. */
+/** Onde o Karaf está instalado e como subir: fica junto das credenciais, na seção Karaf. */
 export const KarafPathsPanel: React.FC<KarafPathsPanelProps> = ({
   settings,
   setSettings,
@@ -26,40 +25,34 @@ export const KarafPathsPanel: React.FC<KarafPathsPanelProps> = ({
   const { setField, setPathField } = useDirsTabFields({ setSettings, validateSinglePath });
 
   return (
-    <SettingsCard title="Instalação" description="A pasta do Karaf (a que tem bin/client.bat). Usada para iniciar, parar, abrir o console e fazer deploy.">
-      <div className="space-y-4 text-xs">
-        <DirsPathField
-          fieldId="field-karafPath"
-          labelIcon={<Layers className="w-3.5 h-3.5 text-warning" />}
-          labelText="Diretório do Servidor Apache Karaf (OSGi):"
-          labelTitle="Raiz da instalação do servidor Apache Karaf (a pasta que contém bin/client.bat). Usado para iniciar/parar o Karaf, abrir o console e rodar deploys."
-          statusBadge={renderPathStatusBadge('karafPath')}
-          inputValue={settings.karafPath}
-          placeholder="Ex: C:\servers\runtime ou C:\app\server"
-          onChange={(val) => setPathField('karafPath', val)}
-          onBrowse={() => handleBrowseDirectory('karafPath')}
-          browseIcon={<FolderOpen className="w-3.5 h-3.5 text-warning" />}
-          browseTitle="Selecionar pasta do Karaf"
-        />
-
-        <SettingsAdvanced summary="Avançado: script de inicialização próprio" defaultOpen={Boolean(settings.karafScript)}>
-        <DirsPathField
-          labelIcon={<FileCode2 className="w-3.5 h-3.5 text-warning" />}
-          labelText="Script de Inicialização do Karaf (Opcional):"
-          inputValue={settings.karafScript || ''}
-          placeholder="Ex: start.bat, run.bat ou caminho completo"
+    <SettingsCard title="Instalação">
+      <SettingsPathField
+        id="field-karafPath"
+        inputId="karaf-path"
+        label="Pasta do Karaf"
+        status={renderPathStatusBadge('karafPath')}
+        value={settings.karafPath}
+        onChange={(val) => setPathField('karafPath', val)}
+        onBrowse={() => void handleBrowseDirectory('karafPath')}
+        placeholder="Ex: C:\servers\runtime"
+        hint={
+          <>
+            A que tem <code className="font-mono">bin\client.bat</code>. Serve para iniciar, parar, abrir o console e publicar.
+          </>
+        }
+      />
+      <SettingsAdvanced summary="Avançado: script de inicialização próprio" defaultOpen={Boolean(settings.karafScript)}>
+        <SettingsPathField
+          inputId="karaf-script"
+          label="Script de inicialização"
+          optional
+          value={settings.karafScript}
           onChange={(val) => setField('karafScript', val)}
-          onBrowse={() => handleBrowseFile('karafScript')}
-          browseIcon={<FileCode2 className="w-3.5 h-3.5 text-warning" />}
-          browseTitle="Selecionar script .bat / .cmd"
-          hint={
-            <p className="text-2xs text-muted-foreground">
-              Script usado para subir o servidor na automação. Se vazio, prioriza os scripts padrão detectados na raiz.
-            </p>
-          }
+          onBrowse={() => void handleBrowseFile('karafScript')}
+          placeholder="Ex: start.bat"
+          hint="Em branco, o Hub usa o script padrão que achar na pasta do Karaf."
         />
-        </SettingsAdvanced>
-      </div>
+      </SettingsAdvanced>
     </SettingsCard>
   );
 };

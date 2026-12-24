@@ -6,6 +6,9 @@
 
 ### Corrigido
 - **API Studio**: quando as coleções não abrem, a tela mostra o motivo em vez de uma lista vazia.
+- **API Studio**: um arquivo de ambientes com defeito não é mais trocado pelo ambiente padrão: a tela mostra o motivo e o arquivo fica como está.
+- **API Studio**: o que você digita enquanto a requisição é salva não se perde.
+- **Documentação**: falha ao salvar um destino de envio aparece na tela.
 - **Backups**: falha ao ler a pasta ou o histórico mostra o motivo em vez de dizer que não há backups.
 - **Documentação**: com "Atualizar sozinho" ligado, uma pasta adicionada depois também passa a ser acompanhada.
 - **Documentação**: a busca mostra o texto que você buscou, avisa quando falha e oferece "Tentar de novo".

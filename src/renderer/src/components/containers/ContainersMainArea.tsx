@@ -47,27 +47,37 @@ export const ContainersMainArea: React.FC<ContainersMainAreaProps> = ({
   const stoppedCount = containers.filter((c) => c.state !== 'running').length;
   const selectedCount = batch.selectedContainerIds.size;
   const hiddenSelectedCount = countHiddenSelected(batch.selectedContainerIds, filteredContainers);
+  // Compose e Grupos vazios têm uma linha cada: lado a lado, não empurram a lista para baixo.
+  const panelsAreEmpty =
+    !compose.composeFilePath.trim() &&
+    !compose.isComposeExpanded &&
+    !compose.composeOutput &&
+    compose.composeServices.length === 0 &&
+    envs.environments.length === 0;
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden space-y-3 pb-4">
-      <DockerComposePanel compose={compose} />
+      <div className={panelsAreEmpty ? 'grid gap-3 xl:grid-cols-2' : 'space-y-3'}>
+        <DockerComposePanel compose={compose} />
 
-      <ContainerGroupsBar
-        environments={envs.environments}
-        containers={containers}
-        sequenceProgress={sequence.sequenceProgress}
-        activeGroupId={envs.activeGroupId}
-        onStartGroup={envs.handleStartEnvironment}
-        onStopGroup={envs.handleStopEnvironment}
-        onEditGroup={envs.openEditGroup}
-        onDeleteGroup={(env) => envs.setEnvToDelete(env)}
-        onCreateGroup={() => envs.openCreateGroup()}
-        error={envs.environmentsError}
-        onReload={() => void envs.loadEnvironments()}
-      />
+        <ContainerGroupsBar
+          environments={envs.environments}
+          containers={containers}
+          hasLoaded={data.hasLoaded}
+          sequenceProgress={sequence.sequenceProgress}
+          activeGroupId={envs.activeGroupId}
+          onStartGroup={envs.handleStartEnvironment}
+          onStopGroup={envs.handleStopEnvironment}
+          onEditGroup={envs.openEditGroup}
+          onDeleteGroup={(env) => envs.setEnvToDelete(env)}
+          onCreateGroup={() => envs.openCreateGroup()}
+          error={envs.environmentsError}
+          onReload={() => void envs.loadEnvironments()}
+        />
+      </div>
 
       <div className="sticky top-0 z-30 space-y-2">
-        <ContainersFilterBar view={view} shownCount={filteredContainers.length} />
+        <ContainersFilterBar view={view} shownCount={filteredContainers.length} hasLoaded={data.hasLoaded} />
         {selectedCount > 0 && (
           <ContainerBatchBar
             selectedCount={selectedCount}
@@ -103,7 +113,7 @@ export const ContainersMainArea: React.FC<ContainersMainAreaProps> = ({
         filteredContainers={filteredContainers}
         containerStats={data.containerStats}
         selectedDistro={data.selectedDistro}
-        dockerKnown={data.daemonStatus !== null}
+        hasLoaded={data.hasLoaded}
         dockerRunning={data.daemonStatus?.running ?? true}
         isLoading={data.isLoading}
         loadError={data.loadError}

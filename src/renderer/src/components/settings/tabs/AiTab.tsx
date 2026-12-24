@@ -1,11 +1,13 @@
 import React from 'react';
+import { Plus } from 'lucide-react';
 import {
   AppSettings,
   LlmProviderConfig,
   LlmTestResult
 } from '../../../../../shared/types';
-import { createNewLlmProviderDraft, findActiveLlmProvider, isNewLlmProvider, keepsSavedKey } from '../../../utils/aiTabUtils';
-import { AiTabHeader } from '../ai/AiTabHeader';
+import { createNewLlmProviderDraft, findActiveLlmProvider, isNewLlmProvider, keepsSavedKey, llmProviderNeedsKey } from '../../../utils/aiTabUtils';
+import { SETTINGS_BUTTON_CLASS, SettingsCard } from '../SettingsCard';
+import { SettingsStatus } from '../SettingsControls';
 import { AiPresetGrid } from '../ai/AiPresetGrid';
 import { AiProviderList } from '../ai/AiProviderList';
 import { AiProviderForm } from '../ai/AiProviderForm';
@@ -44,43 +46,54 @@ export const AiTab: React.FC<AiTabProps> = ({
   handleSetActiveLlmProvider,
   handleTestLlmConnection
 }) => {
+  const active = findActiveLlmProvider(settings.llmProviders, settings.activeLlmProviderId);
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1" id="field-ai">
-      <div className="lg:col-span-12 space-y-4 flex flex-col">
-        <div className="cockpit-panel rounded-xl p-5 space-y-4 border border-border bg-card">
-          <AiTabHeader
-            activeProvider={findActiveLlmProvider(settings.llmProviders, settings.activeLlmProviderId)}
-            onNewProvider={() => setEditingLlmProvider(createNewLlmProviderDraft(Date.now()))}
-          />
+    <div className="space-y-4" id="field-ai">
+      <SettingsCard
+        title={
+          <span className="flex flex-wrap items-center gap-x-2">
+            Motores de IA
+            {!active ? (
+              <SettingsStatus tone="warning">Nenhum em uso</SettingsStatus>
+            ) : (
+              llmProviderNeedsKey(active) && <SettingsStatus tone="warning">Falta a chave de {active.name}</SettingsStatus>
+            )}
+          </span>
+        }
+        description="O Hub responde com o motor em uso. A chave é sua (OpenAI, Gemini, Claude, OpenRouter) e fica só neste PC; o Ollama nem precisa dela."
+        actions={
+          <button type="button" onClick={() => setEditingLlmProvider(createNewLlmProviderDraft(Date.now()))} className={SETTINGS_BUTTON_CLASS}>
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Novo motor
+          </button>
+        }
+      >
+        <AiProviderList
+          settings={settings}
+          isTestingLlmId={isTestingLlmId}
+          llmTestResults={llmTestResults}
+          onSetActive={handleSetActiveLlmProvider}
+          onTest={handleTestLlmConnection}
+          onToggle={handleToggleLlmProvider}
+          onEdit={setEditingLlmProvider}
+          onDelete={handleDeleteLlmProvider}
+        />
 
+        {editingLlmProvider ? (
+          <AiProviderForm
+            provider={editingLlmProvider}
+            onChange={setEditingLlmProvider}
+            showKey={showLlmFormKey}
+            onToggleShowKey={setShowLlmFormKey}
+            onSave={handleSaveLlmProvider}
+            isNew={isNewLlmProvider(settings.llmProviders, editingLlmProvider.id)}
+            hasSavedKey={keepsSavedKey(editingLlmProvider, settings.llmProviders)}
+          />
+        ) : (
           <AiPresetGrid onApplyTemplate={handleApplyLlmTemplate} />
+        )}
+      </SettingsCard>
 
-          <AiProviderList
-            settings={settings}
-            isTestingLlmId={isTestingLlmId}
-            llmTestResults={llmTestResults}
-            onSetActive={handleSetActiveLlmProvider}
-            onTest={handleTestLlmConnection}
-            onToggle={handleToggleLlmProvider}
-            onEdit={setEditingLlmProvider}
-            onDelete={handleDeleteLlmProvider}
-          />
-
-          {editingLlmProvider && (
-            <AiProviderForm
-              provider={editingLlmProvider}
-              onChange={setEditingLlmProvider}
-              showKey={showLlmFormKey}
-              onToggleShowKey={setShowLlmFormKey}
-              onSave={handleSaveLlmProvider}
-              isNew={isNewLlmProvider(settings.llmProviders, editingLlmProvider.id)}
-              hasSavedKey={keepsSavedKey(editingLlmProvider, settings.llmProviders)}
-            />
-          )}
-        </div>
-
-        <KnowledgeBaseCard settings={settings} setSettings={setSettings} />
-      </div>
+      <KnowledgeBaseCard settings={settings} setSettings={setSettings} />
     </div>
   );
 };

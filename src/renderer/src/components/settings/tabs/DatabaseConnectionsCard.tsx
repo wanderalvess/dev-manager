@@ -13,10 +13,10 @@ interface DatabaseConnectionsCardProps {
 export const DatabaseConnectionsCard: React.FC<DatabaseConnectionsCardProps> = ({ settings, onNavigate }) => {
   const count = settings.databaseConnections?.length ?? 0;
   return (
-    <SettingsCard title="Conexões">
+    <SettingsCard title="Conexões de banco">
       <SettingsOwnerLink
         id="field-databaseConnections"
-        label="Conexões de banco de dados"
+        label="Cadastradas"
         value={count === 0 ? 'Nenhuma conexão' : count === 1 ? '1 conexão' : `${count} conexões`}
         actionLabel={`Abrir ${getAppPage('database').label}`}
         onAction={() => onNavigate?.('database')}

@@ -2,6 +2,7 @@ import React from 'react';
 import { isModuleEnabled } from '../../../../../shared/appModules';
 import { getAppPage } from '../../../utils/appPages';
 import { NAV_THEME_GROUPS } from '../../header/headerNavConfig';
+import { SETTINGS_SELECT_CLASS } from '../SettingsCard';
 
 interface StartTabSelectProps {
   id: string;
@@ -9,16 +10,23 @@ interface StartTabSelectProps {
   value: string;
   onChange: (tab: string) => void;
   disabledModules: readonly string[];
+  /** `field`: igual aos campos das Configurações; `large`: o tamanho do onboarding. */
+  look?: 'field' | 'large';
   className?: string;
 }
 
+const LOOKS = {
+  field: SETTINGS_SELECT_CLASS,
+  large: 'h-11 px-3 rounded-xl border border-border bg-background text-sm text-foreground cursor-pointer'
+};
+
 /** Escolha da aba aberta ao clicar em Entrar no Hub: a última usada ou um módulo ligado. Usado nas Configurações e no onboarding. */
-export const StartTabSelect: React.FC<StartTabSelectProps> = ({ id, value, onChange, disabledModules, className = '' }) => (
+export const StartTabSelect: React.FC<StartTabSelectProps> = ({ id, value, onChange, disabledModules, look = 'large', className = '' }) => (
   <select
     id={id}
     value={value}
     onChange={(e) => onChange(e.target.value)}
-    className={`h-11 px-3 rounded-xl border border-border bg-background text-sm text-foreground cursor-pointer ${className}`}
+    className={`${LOOKS[look]} ${className}`}
   >
     <option value="">Última aba usada</option>
     {NAV_THEME_GROUPS.map((group) => {

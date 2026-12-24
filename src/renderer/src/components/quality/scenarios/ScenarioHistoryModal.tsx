@@ -5,6 +5,7 @@ import type { useScenarioHistory, ScenarioHistoryFilter } from '../../../hooks/q
 import type { ReadinessTone } from '../../../utils/integrationReadinessView';
 import { Modal } from '../../ui/Modal';
 import { TONE_BADGE } from '../../integrationtrace/toneClasses';
+import { QualitySettingsError } from '../page/QualitySettingsError';
 import { ScenarioRunDetail } from './ScenarioRunDetail';
 
 const VERDICT: Record<ScenarioRunVerdict, { label: string; tone: ReadinessTone }> = {
@@ -102,7 +103,10 @@ export const ScenarioHistoryModal: React.FC<ScenarioHistoryModalProps> = ({ open
               </button>
             ))}
           </div>
-          {history.visible.length === 0 ? (
+          {history.loadError && (
+            <QualitySettingsError title="Não foi possível ler o histórico." error={history.loadError} onRetry={history.reload} />
+          )}
+          {history.visible.length === 0 && history.loadError ? null : history.visible.length === 0 ? (
             <p className="py-8 text-center text-xs text-muted-foreground">
               {history.loading ? 'Carregando…' : 'Nenhuma execução ainda. Cada execução de cenário entra aqui sozinha.'}
             </p>

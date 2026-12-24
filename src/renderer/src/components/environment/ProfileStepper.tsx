@@ -31,13 +31,22 @@ const STATUS_TEXT: Record<StepState['status'], string> = {
 /** Trilha das etapas na ordem em que rodam; o detalhe de cada uma fica nos cartões. */
 export const ProfileStepper: React.FC<ProfileStepperProps> = ({ states }) => {
   const steps = states.map((s) => s.step);
-  const hasActiveStep = countActiveSteps(steps) > 0;
+
+  // Sem etapa ativa não há ordem a mostrar: a trilha só repetiria os cartões.
+  if (countActiveSteps(steps) === 0) {
+    return (
+      <p
+        className="shrink-0 bg-card border border-border rounded-[14px] px-4 py-3 shadow-xs text-xs text-warning font-medium"
+        data-tour="profile-stepper"
+      >
+        {runBlockedReason(steps)}
+      </p>
+    );
+  }
 
   return (
     <div className="shrink-0 bg-card border border-border rounded-[14px] px-4 py-3 shadow-xs" data-tour="profile-stepper">
-      <p className={`text-xs mb-2.5 ${hasActiveStep ? 'text-muted-foreground' : 'text-warning font-medium'}`}>
-        {hasActiveStep ? formatActiveSteps(steps) : runBlockedReason(steps)}
-      </p>
+      <p className="text-xs mb-2.5 text-muted-foreground">{formatActiveSteps(steps)}</p>
 
       <ol className="flex flex-wrap items-center gap-x-1 gap-y-2">
         {states.map(({ step, status }, index) => (

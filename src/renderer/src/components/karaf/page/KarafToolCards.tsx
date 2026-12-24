@@ -29,7 +29,7 @@ const TOOLS: ToolDef[] = [
   {
     id: 'catalog801',
     title: 'Serviços (801)',
-    description: 'Abre Rotinas → Serviços: versões, dependências e atualização dos serviços do WTA.',
+    description: 'Abre Rotinas › Serviços: versões, dependências e atualização dos serviços do WTA.',
     icon: Download,
     accent: 'text-success'
   },

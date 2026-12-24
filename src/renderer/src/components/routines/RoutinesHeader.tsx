@@ -12,19 +12,21 @@ interface RoutinesHeaderProps {
   winthorStartActive: boolean;
   karafStatus: KarafWtaStatusResult | null;
   isCheckingKaraf: boolean;
+  /** O aviso logo abaixo já diz que o WTA não responde: o selo repetiria a mesma coisa. */
+  hideStatus: boolean;
   onOpenShortcuts: () => void;
   onOpenDelphiBuild: () => void;
   onOpenTour: () => void;
 }
 
-export const RoutinesHeader: React.FC<RoutinesHeaderProps> = ({ appPath, shortcutsCount, winthorStartActive, karafStatus, isCheckingKaraf, onOpenShortcuts, onOpenDelphiBuild, onOpenTour }) => {
+export const RoutinesHeader: React.FC<RoutinesHeaderProps> = ({ appPath, shortcutsCount, winthorStartActive, karafStatus, isCheckingKaraf, hideStatus, onOpenShortcuts, onOpenDelphiBuild, onOpenTour }) => {
   const badge = getKarafWtaBadgeInfo(karafStatus, isCheckingKaraf, winthorStartActive);
   return (
     <PageHeader
       page="routines"
       tourId="catalogo-rotinas"
       onOpenTour={onOpenTour}
-      status={<span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${badge.colorClass}`} title={badge.tooltip}>{badge.label}</span>}
+      status={hideStatus ? undefined : <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${badge.colorClass}`} title={badge.tooltip}>{badge.label}</span>}
       description={
         <span className="break-all">
           {appPath && <><span className="font-mono text-foreground" title="Pasta das rotinas">{appPath}</span> · </>}

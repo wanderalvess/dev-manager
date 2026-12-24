@@ -29,7 +29,7 @@ export const TerminalServersModuleCard: React.FC<ModuleCardProps> = ({ onNavigat
         na barra de abas. Só existe com a sessão em aba (app desktop, Windows).
       </span>
       <span>
-        <strong>Arquivo .rdp:</strong> <em>Importar arquivo .rdp</em> preenche o cadastro com o endereço, o login e as opções
+        <strong>Arquivo .rdp:</strong> <em>Importar conexão de um arquivo .rdp</em> preenche o cadastro com o endereço, o login e as opções
         do arquivo, para você conferir e salvar (a senha do arquivo não é lida). Ao editar um servidor,{' '}
         <em>Exportar .rdp</em> gera o arquivo sem a senha.
       </span>

@@ -89,6 +89,8 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({ onNavigateToSettings
     className: `flex-1 min-h-0 flex-col ${area === id ? 'flex' : 'hidden'}`
   });
 
+  const showWtaWarning = area === 'routines' && shouldShowKarafWarningBanner(karafStatus, winthorStartActive) && !launchFeedback?.karafOffline;
+
   return (
     <div className="h-full w-full flex flex-col gap-3 px-4 py-3 md:px-5 md:py-4 overflow-hidden">
       <RoutinesHeader
@@ -97,6 +99,7 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({ onNavigateToSettings
         winthorStartActive={winthorStartActive}
         karafStatus={karafStatus}
         isCheckingKaraf={isCheckingKaraf}
+        hideStatus={showWtaWarning}
         onOpenShortcuts={() => setIsShortcutsOpen(true)}
         onOpenDelphiBuild={() => setIsDelphiBuildOpen(true)}
         onOpenTour={() => {
@@ -115,7 +118,7 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({ onNavigateToSettings
         }}
       />
 
-      {area === 'routines' && shouldShowKarafWarningBanner(karafStatus, winthorStartActive) && !launchFeedback?.karafOffline && (
+      {showWtaWarning && (
         <KarafWarningBanner karafStatus={karafStatus} isCheckingKaraf={isCheckingKaraf} onNavigateToEnv={onNavigateToEnv} onCheckKaraf={checkKaraf} />
       )}
 

@@ -1,16 +1,18 @@
 import React from 'react';
-import { RefreshCw, AlertTriangle, CheckCircle2, Database, Loader2, Settings } from 'lucide-react';
+import { RefreshCw, AlertTriangle, CheckCircle2, Database, FolderSearch, Loader2, Settings } from 'lucide-react';
 import type { TautProjectStatus, TautSpecSummary } from '../../../../../shared/types';
 import { describeTautProject } from '../../../utils/tautPanelUtils';
 import { settingsPath } from '../../../utils/settingsPath';
 import { IconButton } from '../../ui/IconButton';
-import { UI_BUTTON_CLASS, UI_PRIMARY_BUTTON_CLASS } from '../../ui/LoadState';
+import { EmptyState, LoadState, UI_BUTTON_CLASS, UI_PRIMARY_BUTTON_CLASS } from '../../ui/LoadState';
 
 interface TautProjectHeaderProps {
   projectStatus: TautProjectStatus | null;
   specs: TautSpecSummary[];
   loading: boolean;
   loadError: string | null;
+  /** O resto da tela não aparece: o problema ocupa o lugar dela, no centro, em vez de uma faixa sobre o vazio. */
+  blocking: boolean;
   syncingEnv: boolean;
   onSyncEnv: () => void;
   onReload: () => void;
@@ -23,6 +25,7 @@ export const TautProjectHeader: React.FC<TautProjectHeaderProps> = ({
   specs,
   loading,
   loadError,
+  blocking,
   syncingEnv,
   onSyncEnv,
   onReload,
@@ -39,6 +42,34 @@ export const TautProjectHeader: React.FC<TautProjectHeaderProps> = ({
       : found
         ? describeTautProject(projectStatus, specs).join(' · ')
         : '';
+
+  if (blocking && failed) {
+    return <LoadState className="flex-1" loading={loading} error={loadError} errorTitle={title} onRetry={onReload} />;
+  }
+  if (blocking && notFound) {
+    return (
+      <EmptyState
+        className="flex-1"
+        icon={FolderSearch}
+        title={title}
+        description={<span className="break-words">{detail}</span>}
+        action={
+          <>
+            {onNavigateToSettings && (
+              <button type="button" onClick={onNavigateToSettings} className={UI_PRIMARY_BUTTON_CLASS}>
+                <Settings className="w-3.5 h-3.5" />
+                Informar a pasta
+              </button>
+            )}
+            <button type="button" onClick={onReload} disabled={loading} className={UI_BUTTON_CLASS}>
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Procurar de novo
+            </button>
+          </>
+        }
+      />
+    );
+  }
 
   return (
     <div

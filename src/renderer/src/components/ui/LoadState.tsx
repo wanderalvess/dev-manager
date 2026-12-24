@@ -3,9 +3,9 @@ import { AlertTriangle, Loader2, RotateCw, type LucideIcon } from 'lucide-react'
 import { HexIcon } from './HexIcon';
 
 export const UI_BUTTON_CLASS =
-  'h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-sm font-medium text-foreground transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+  'h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-[13px] font-medium text-foreground transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 export const UI_PRIMARY_BUTTON_CLASS =
-  'h-9 px-3 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed';
+  'h-9 px-3 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-[13px] font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed';
 
 interface EmptyStateProps {
   icon?: LucideIcon;

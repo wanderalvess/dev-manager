@@ -31,7 +31,7 @@ export interface SettingsSectionGroup {
 }
 
 export const SETTINGS_SECTIONS: Record<SettingsTab, SettingsSectionDef> = {
-  overview: { id: 'overview', label: 'Visão geral', description: 'O que já está pronto, o que falta e onde mexer. Cada ajuste mora em um lugar só.' },
+  overview: { id: 'overview', label: 'Visão geral', description: 'O que falta para o Hub funcionar, o que está valendo e como levar tudo para outro PC.' },
   dirs: { id: 'dirs', label: 'Caminhos & IDE', description: 'Onde ficam seus projetos, o Java e o editor que o Hub abre.' },
   karaf: { id: 'karaf', label: 'Karaf', description: 'Onde o servidor OSGi roda, onde está instalado e como o Hub entra nele.' },
   routines: {
@@ -69,7 +69,7 @@ export const SETTINGS_SECTIONS: Record<SettingsTab, SettingsSectionDef> = {
     description: 'WinThor › WSH › Commerce Hub › PDV. Comece pelo essencial; o resto só se você for rastrear lotes.',
     optional: true
   },
-  appearance: { id: 'appearance', label: 'Navegação & aparência', description: 'Quais páginas aparecem na barra lateral e como o Hub se parece.' },
+  appearance: { id: 'appearance', label: 'Navegação & aparência', description: 'O tema, a tela que abre primeiro e as páginas da barra lateral.' },
   usage: {
     id: 'usage',
     label: 'Uso & privacidade',
@@ -99,9 +99,4 @@ const LEGACY_TABS: Record<string, SettingsTab> = {
 export function normalizeSettingsTab(tab: string): SettingsTab | null {
   if (tab in SETTINGS_SECTIONS) return tab as SettingsTab;
   return LEGACY_TABS[tab] ?? null;
-}
-
-/** Grupo da seção, para o rótulo "Essencial · Karaf" do cabeçalho. */
-export function sectionGroupTitle(tab: SettingsTab): string | null {
-  return SETTINGS_SECTION_GROUPS.find((g) => g.sections.includes(tab))?.title ?? null;
 }

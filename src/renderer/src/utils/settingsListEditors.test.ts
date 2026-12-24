@@ -152,7 +152,7 @@ describe('computeSetupChecklistStatus por ambiente do Karaf', () => {
 
   it('no Windows e no WSL olha a pasta', () => {
     for (const karafEnvironment of ['local', 'wsl'] as const) {
-      expect(karafItem({ karafEnvironment, karafDockerContainer: 'wta-x' })).toMatchObject({ label: 'Diretório do Karaf', done: false });
+      expect(karafItem({ karafEnvironment, karafDockerContainer: 'wta-x' })).toMatchObject({ label: 'Pasta do Karaf', done: false });
       expect(karafItem({ karafEnvironment }, true)?.done).toBe(true);
     }
   });

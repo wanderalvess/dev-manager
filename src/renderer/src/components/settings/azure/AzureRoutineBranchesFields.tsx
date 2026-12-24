@@ -1,6 +1,6 @@
 import React from 'react';
 import type { AppSettings } from '../../../../../shared/types';
-import { SETTINGS_INPUT_CLASS, SettingsField } from '../SettingsCard';
+import { SETTINGS_GRID_3, SETTINGS_INPUT_CLASS, SettingsField } from '../SettingsCard';
 
 interface AzureRoutineBranchesFieldsProps {
   settings: AppSettings;
@@ -10,7 +10,7 @@ interface AzureRoutineBranchesFieldsProps {
 /** Quais branches a aba Azure das Rotinas mostra: master, o suporte atual e, no período, a release. */
 export const AzureRoutineBranchesFields: React.FC<AzureRoutineBranchesFieldsProps> = ({ settings, setField }) => (
   <>
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div className={SETTINGS_GRID_3}>
       <SettingsField label="Branch de suporte atual" htmlFor="azure-support-branch" hint="Vazio mostra qualquer support/*.">
         <input
           id="azure-support-branch"
@@ -68,7 +68,7 @@ export const AzureRoutineBranchesFields: React.FC<AzureRoutineBranchesFieldsProp
         />
       </SettingsField>
     </div>
-    <p className="text-xs text-muted-foreground leading-relaxed">
+    <p className="max-w-3xl text-xs text-muted-foreground leading-relaxed">
       O filtro Release só aparece entre as duas datas; sem nenhuma, fica escondido. O ciclo é o primeiro número da versão e serve à busca
       pela issue pai.
     </p>

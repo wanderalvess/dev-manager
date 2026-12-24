@@ -93,12 +93,12 @@ export const RemoteControlCard: React.FC = () => {
         <div className="flex flex-col sm:flex-row gap-4 items-start text-xs">
           <img src={status.qrDataUrl} alt="QR do controle remoto" className="w-40 h-40 rounded-lg bg-white p-1" />
           <div className="space-y-2 min-w-0 flex-1">
-            <p className="text-muted-foreground leading-relaxed">
+            <p className="max-w-xl text-muted-foreground leading-relaxed">
               Aponte a câmera do celular para o QR. Ele muda toda vez que você liga ou troca a chave, e o antigo deixa de funcionar.
             </p>
             {status.urls.map((url) => (
-              <div key={url} className="flex items-center gap-2 bg-muted/30 border border-border rounded-lg px-2.5 py-1.5">
-                <code className="font-mono text-2xs truncate flex-1">{url}</code>
+              <div key={url} className="flex max-w-xl items-center gap-2 border-t border-border pt-2">
+                <code className="min-w-0 flex-1 truncate font-mono text-[13px] text-foreground" title={url}>{url}</code>
                 <IconButton
                   size="sm"
                   label="Copiar endereço"
@@ -118,7 +118,7 @@ export const RemoteControlCard: React.FC = () => {
           </div>
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground leading-relaxed">
+        <p className="max-w-3xl text-xs text-muted-foreground leading-relaxed">
           Ao ligar, o Windows pode perguntar se libera o Hub no firewall: marque “Redes privadas”. Só aparelhos da rede local (ou do
           Tailscale) conseguem entrar.
         </p>

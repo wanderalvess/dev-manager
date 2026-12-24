@@ -85,9 +85,9 @@ export const WinthorEnvChoice: React.FC<WinthorEnvChoiceProps> = ({ view, onChan
                 {shown && <Check className="w-4 h-4 mt-1 shrink-0 text-primary" aria-hidden />}
               </button>
               {first && (
-                <dl className="text-sm space-y-1.5 pl-[52px]">
+                <dl className="text-sm space-y-1.5 xl:pl-[52px]">
                   {facts.map(([name, value]) => (
-                    <div key={name} className="flex gap-2">
+                    <div key={name} className="xl:flex xl:gap-2">
                       <dt className="shrink-0 w-24 font-semibold text-foreground">{name}</dt>
                       <dd className="text-foreground/80">{value}</dd>
                     </div>

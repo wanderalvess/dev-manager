@@ -1,5 +1,6 @@
 import React from 'react';
 import type { AppSettings } from '../../../../../shared/types';
+import { SETTINGS_CARDS_3 } from '../SettingsCard';
 import { QualityTautPanel } from '../quality/QualityTautPanel';
 import { QualityEvidencePanel } from '../quality/QualityEvidencePanel';
 
@@ -22,8 +23,9 @@ export const QualityTab: React.FC<QualityTabProps> = ({
   handleBrowseDirectory,
   onNavigate
 }) => (
-  <div className="space-y-4" id="field-quality">
+  <div className={SETTINGS_CARDS_3} id="field-quality">
     <QualityTautPanel
+      className="@4xl:col-span-2"
       settings={settings}
       setSettings={setSettings}
       renderPathStatusBadge={renderPathStatusBadge}

@@ -119,12 +119,13 @@ export function useBackupActions({
 
   const handleSaveBackupSchedule = async () => {
     if (!activeConnection || !backupFolder.trim() || !window.electronAPI?.saveDbBackupConfig) return;
+    const connectionId = activeConnection.id;
     setIsSavingSchedule(true);
     setScheduleSaveResult(null);
     try {
       const config = buildBackupConfig(activeConnection, form);
       const res = await window.electronAPI.saveDbBackupConfig(config);
-      setScheduleSaveResult(res);
+      if (isStillActive(connectionId)) setScheduleSaveResult(res);
       if (res.success) {
         onSettingsUpdate?.((prev) => {
           if (!prev) return prev;
@@ -135,7 +136,9 @@ export function useBackupActions({
         });
       }
     } catch (err: any) {
-      setScheduleSaveResult({ success: false, message: err?.message || 'Erro inesperado ao salvar agendamento.' });
+      if (isStillActive(connectionId)) {
+        setScheduleSaveResult({ success: false, message: err?.message || 'Erro inesperado ao salvar agendamento.' });
+      }
     } finally {
       setIsSavingSchedule(false);
     }

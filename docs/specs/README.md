@@ -27,6 +27,7 @@ Spec entregue não é reescrita para acompanhar o código: mudança posterior é
 | [#273](https://github.com/wanderalvess/dev-manager/issues/273) | [Passo a passo dos cenários do TestComplete](273-passo-a-passo-testcomplete.md) | TestComplete | Em andamento |
 | a criar | [Rotinas, objetos de banco e serviços do WTA na mesma tela](rotinas-814-e-servicos-801.md) | Catálogo de Rotinas | Entregue; falta validar num WTA real |
 | a criar | [Comparar registros entre dois bancos](comparar-registros-entre-conexoes.md) | Banco de Dados | Em andamento |
+| a criar | [Revisão geral das telas](revisao-geral-telas.md) | Todos | Entregue, exceto Banco de Dados e Evidências; falta validar com sistemas reais |
 
 ## Documentos anteriores a este formato
 

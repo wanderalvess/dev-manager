@@ -71,7 +71,7 @@ export const ManageLogSourcesModal: React.FC<ManageLogSourcesModalProps> = ({
       onClose={close}
       size="lg"
       title="Arquivos de log"
-      description="Os arquivos que você acompanha em Logs em Tempo Real."
+      description="Os arquivos que você acompanha nesta tela."
       closeOnBackdrop={false}
       closeOnEscape={false}
     >

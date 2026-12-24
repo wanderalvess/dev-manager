@@ -43,6 +43,7 @@ export const DeployStepsPanel: React.FC<DeployStepsPanelProps> = ({
 
   return (
     <div className="bg-card rounded-[14px] p-5 space-y-3 border border-border shadow-xs" data-tour="steps-list-panel">
+      {activeProfile?.description && <p className="text-xs text-muted-foreground">{activeProfile.description}</p>}
       <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
         {totalCount > 0 ? (
           <div className="flex items-center gap-3">

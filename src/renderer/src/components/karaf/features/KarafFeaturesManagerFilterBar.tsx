@@ -49,7 +49,9 @@ export const KarafFeaturesManagerFilterBar: React.FC<KarafFeaturesManagerFilterB
       />
       {searchQuery && (
         <button
+          type="button"
           onClick={() => onSearchChange('')}
+          aria-label="Limpar busca"
           className="absolute right-2.5 top-2 text-muted-foreground hover:text-foreground cursor-pointer"
         >
           <X className="w-3.5 h-3.5" />

@@ -1,6 +1,6 @@
 # Revisão geral das telas do Hub
 
-- **Estado:** Em andamento
+- **Estado:** Entregue, exceto Banco de Dados e Evidências; falta validar com sistemas reais
 - **Módulos:** todos
 - **Decisões relacionadas:** nenhuma nova; as escolhas estão em "O que mudou de lugar ou de regra"
 
@@ -18,173 +18,228 @@ interior ficou para trás.
 - **Um cabeçalho** (`PageHeader`), com o tour e as ações no mesmo lugar.
 - **Falha nunca vira lista vazia** (`LoadState`), e ação que apaga ou para algo pede confirmação.
 
+## O que mudou de lugar ou de regra
+
+### Configurações
+
+- Salvar grava só o que a pessoa mudou, sobre o que está no disco. Antes a tela regravava tudo e desfazia o que outras
+  telas tinham salvo; as camadas da Integração podiam sumir nesse caminho.
+- Importar configurações pede confirmação. A importação continua sem restaurar todas as chaves da exportação completa
+  (ferramentas de backup, distro do Karaf, perfis de ambiente, fontes de log e módulos desligados). Já era assim.
+- Só se editam na tela dona: conexões de banco, sugestão depois do print, telemetria do APM no Karaf e fontes de log. A
+  seção Logs deixou de existir.
+- As fontes de Qualidade e os interruptores da preparação do debug saíram porque nada no código os lia. Os valores
+  continuam no `config.json`.
+- Portas vigiadas ficam em "Ambiente de debug", o download de rotinas do Azure em "WinThor & CCW" e o relatório de erros
+  da integração em Rastreio de Integração, no Monitor do WSH.
+- Lista de portas vazia é respeitada, sem voltar ao padrão.
+- A versão padrão do CCW é uma só, 37.00. Quem tem "30" gravado precisa trocar à mão, porque não dá para saber se foi escolha.
+- O portal WTA tem um endereço só (`src/shared/webPortal.ts`): com a porta padrão ou sem porta, segue o endereço do WTA. Uma porta
+  própria é mantida com aviso, até a pessoa ativar outro ambiente do WinThor.
+
+### Navegação
+
+- Os nomes das telas ficaram mais curtos e iguais em menu, aba, busca e título. "Validação de Cenários" virou "Cenários" e o
+  grupo "Banco de Dados & Backups" virou "Dados".
+- O menu Qualidade segue a ordem do trabalho. O indicador "Online", que era fixo no código, saiu.
+- Alt+N e Ctrl+K não agem com um diálogo aberto.
+
+### Telas
+
+- Karaf: saíram a aba Bundles dos diagnósticos e o botão Serviços (801) do gerenciador de bundles, repetidos de outras telas.
+- Rotina 801: o endereço próprio virou exceção; o normal é usar o das Configurações.
+- Parar um único container não pergunta; em lote, grupo ou compose, pergunta.
+- Test Runners começa vazio, sem exemplos que pareciam testes de verdade.
+- Os tokens que a aba de payload guardava no navegador são apagados.
+
+### MCP e REST
+
+- `test_runner_list` não devolve mais exemplos quando nada foi salvo.
+- Salvar requisição em coleção inexistente, `collections.json` ilegível, status do compose e APM no modo web devolvem erro em
+  vez de sucesso ou lista vazia.
+- Parar um perfil devolve `success: false` quando alguma etapa não para.
+- A configuração sem segredos ganhou `hasApiKey`.
+
+### Testes
+
+- A suíte roda numa pasta de dados temporária (`src/testDataDir.ts`). Antes, os testes do Deploy gravavam execuções falsas
+  no histórico do `config.json` real de quem rodava a suíte.
+
+## O que ficou de fora
+
+- **Banco de Dados (T142 a T145) e Evidências:** os arquivos estavam em uso por outras entregas. Também faltam ali o
+  cabeçalho padrão e a cópia pelo utilitário único.
+- **Docker:** se `docker ps` falha, o serviço ainda devolve lista vazia.
+- **Git no modo navegador:** uma falha ainda aparece como "nada pendente".
+- **Sistemas reais:** Karaf, RDP, Zephyr e as ações destrutivas do Docker não foram exercitados de verdade.
+
 ## Lista de achados
 
 ### Configurações
 
 | Nº | Tela | Problema | Gravidade | Situação |
 | :--- | :--- | :--- | :--- | :--- |
-| T001 | Configurações: barra Salvar | Salvar em Configurações desfaz o que outras telas gravaram | alta | Em correção |
-| T002 | Preparação do debug | As opções da preparação não mudam nada | alta | Em correção |
-| T003 | Várias seções | A mesma opção é editada em Configurações e na tela dona, com regras de salvar diferentes | alta | Em correção |
-| T004 | Qualidade & QA | Fontes de Qualidade pedem token e não alimentam nada | alta | Em correção |
-| T005 | WinThor & CCW | Versão padrão do WinThor vira 30 sem ninguém escolher | alta | Em correção |
-| T006 | WinThor & CCW | Não dá para digitar vírgula nas extensões | média | Em correção |
-| T007 | WinThor & CCW | Campos voltam ao padrão enquanto a pessoa apaga | média | Em correção |
-| T008 | Configurações: barra Salvar | Descartar não desfaz tudo na tela | média | Em correção |
-| T009 | Caminhos & IDE | Preset grava na hora, mas a barra diz que falta salvar | média | Em correção |
-| T010 | Configurações: abertura | Falha ao carregar mostra valores padrão como se fossem os seus | média | Em correção |
-| T011 | Portas & acesso remoto / Preparação do debug | Lista esvaziada volta cheia | média | Em correção |
-| T012 | Preparação do debug | Adicionar cria um serviço ou processo falso já ligado | média | Em correção |
-| T013 | Karaf / Visão geral | Karaf em container ainda cobra pasta no Windows | média | Em correção |
-| T014 | Visão geral | Importar substitui e grava sem perguntar | média | Em correção |
-| T015 | IA & LLM | Excluir motor ou servidor MCP não pede confirmação | média | Em correção |
-| T016 | IA & LLM | Avisos e nomes do formulário de motor enganam | média | Em correção |
-| T017 | Uso & privacidade | A seção se contradiz sobre salvar e sobre o que sai da máquina | alta | Em correção |
-| T018 | Portas & acesso remoto / WinThor & CCW | Endereço do portal WTA em dois campos que podem divergir | média | Em correção |
-| T019 | Integração ponta a ponta | Conexão do PDV aparece duas vezes e há um painel de erros no meio dos ajustes | média | Em correção |
-| T020 | Git & Azure DevOps | Seção de Git carrega os ajustes de download de rotinas | média | Em correção |
+| T001 | Configurações: barra Salvar | Salvar em Configurações desfaz o que outras telas gravaram | alta | Corrigido na validação |
+| T002 | Preparação do debug | As opções da preparação não mudam nada | alta | Corrigido |
+| T003 | Várias seções | A mesma opção é editada em Configurações e na tela dona, com regras de salvar diferentes | alta | Corrigido |
+| T004 | Qualidade & QA | Fontes de Qualidade pedem token e não alimentam nada | alta | Corrigido |
+| T005 | WinThor & CCW | Versão padrão do WinThor vira 30 sem ninguém escolher | alta | Corrigido |
+| T006 | WinThor & CCW | Não dá para digitar vírgula nas extensões | média | Corrigido na validação |
+| T007 | WinThor & CCW | Campos voltam ao padrão enquanto a pessoa apaga | média | Corrigido |
+| T008 | Configurações: barra Salvar | Descartar não desfaz tudo na tela | média | Corrigido na validação |
+| T009 | Caminhos & IDE | Preset grava na hora, mas a barra diz que falta salvar | média | Corrigido |
+| T010 | Configurações: abertura | Falha ao carregar mostra valores padrão como se fossem os seus | média | Corrigido |
+| T011 | Portas & acesso remoto / Preparação do debug | Lista esvaziada volta cheia | média | Corrigido |
+| T012 | Preparação do debug | Adicionar cria um serviço ou processo falso já ligado | média | Corrigido |
+| T013 | Karaf / Visão geral | Karaf em container ainda cobra pasta no Windows | média | Corrigido |
+| T014 | Visão geral | Importar substitui e grava sem perguntar | média | Corrigido |
+| T015 | IA & LLM | Excluir motor ou servidor MCP não pede confirmação | média | Corrigido na validação |
+| T016 | IA & LLM | Avisos e nomes do formulário de motor enganam | média | Corrigido na validação |
+| T017 | Uso & privacidade | A seção se contradiz sobre salvar e sobre o que sai da máquina | alta | Corrigido na validação |
+| T018 | Portas & acesso remoto / WinThor & CCW | Endereço do portal WTA em dois campos que podem divergir | média | Corrigido na validação |
+| T019 | Integração ponta a ponta | Conexão do PDV aparece duas vezes e há um painel de erros no meio dos ajustes | média | Corrigido |
+| T020 | Git & Azure DevOps | Seção de Git carrega os ajustes de download de rotinas | média | Corrigido |
 | T021 | Várias seções e Ajuda | Textos mandam para seções que não existem mais | média | Repetido de outro item |
-| T022 | Menu de seções | Quinze seções com fronteiras confusas | média | Em correção |
-| T023 | Várias seções | Dois desenhos de cartão e campo convivem | média | Em correção |
-| T024 | Karaf / Logs | Caixas explicativas repetem o que a tela já diz | baixa | Em correção |
-| T025 | Banco & Backup | Sete campos copiados, um executável sem campo e resumo parcial | baixa | Em correção |
+| T022 | Menu de seções | Quinze seções com fronteiras confusas | média | Corrigido na validação |
+| T023 | Várias seções | Dois desenhos de cartão e campo convivem | média | Corrigido na validação |
+| T024 | Karaf / Logs | Caixas explicativas repetem o que a tela já diz | baixa | Corrigido |
+| T025 | Banco & Backup | Sete campos copiados, um executável sem campo e resumo parcial | baixa | Corrigido |
 
 ### Ambiente Dev, Containers, Ambiente WinThor e Karaf
 
 | Nº | Tela | Problema | Gravidade | Situação |
 | :--- | :--- | :--- | :--- | :--- |
-| T026 | Containers > Snapshots WSL | Desregistrar distro apaga o disco virtual inteiro com um clique | alta | Em correção |
-| T027 | Containers > Docker Compose | Down com -v apaga volumes sem confirmação e a opção pode estar escondida | alta | Em correção |
-| T028 | Containers (cabeçalho) e Ambiente WinThor | Escolher um grupo no select já inicia os containers; desligar distro não confirma | alta | Em correção |
-| T029 | Editor de perfil > etapa Karaf | Porta de debug da etapa Karaf é descartada ao salvar | alta | Em correção |
-| T030 | Karaf > Gerenciador de bundles | Erro de ação em lote ou recompilação some imediatamente | alta | Em correção |
-| T031 | Karaf > Features > Catálogo | Desinstalar feature pelo Catálogo não pede confirmação e não atualiza os bundles | alta | Em correção |
-| T032 | Karaf > Gerenciador de bundles | Espera de inicialização pode nunca terminar e Parar não encerra o Karaf embutido | alta | Em correção |
-| T033 | Ambiente Dev > trilha e cartões de etapa | Estado das etapas aparece errado | média | Em correção |
-| T034 | Ambiente Dev > ações da etapa | Subir, Parar e Reiniciar aparecem em etapas em que não fazem sentido | média | Em correção |
-| T035 | Ambiente Dev | Falhas ao salvar perfil, iniciar e parar são engolidas | média | Em correção |
-| T036 | Ambiente Dev > etapa de serviço | Serviço fora da lista monitorada parece sempre parado | média | Em correção |
-| T037 | Karaf > Log | Digitar a quantidade de linhas dispara um comando por tecla | média | Em correção |
-| T038 | Karaf > Instalar/atualizar bundle | Opção de iniciar após instalar não vale na atualização e a checagem falha calada | média | Em correção |
-| T039 | Karaf > Gerenciador de bundles | Ação em lote atinge bundles escondidos pelo filtro | média | Em correção |
-| T040 | Containers > Grupos | Parar grupo ignora a distro e a ordem inversa | média | Em correção |
-| T041 | Containers > Docker Compose | Sem arquivo há cinco botões mortos, e erro no Status some | média | Em correção |
-| T042 | Containers | Três botões para criar grupo e dois nomes para a mesma coisa | média | Em correção |
-| T043 | Containers > Lista e filtros | Dois selects Ambiente lado a lado e vazio com orientação errada | média | Em correção |
-| T044 | Ambiente Dev | Mesma ação em vários lugares e Parar tudo escondido | média | Em correção |
-| T045 | Ambiente Dev | Etapas com três nomes, contagens diferentes e tipos em jargão | média | Em correção |
-| T046 | Karaf & OSGi | Ferramentas repetidas e iniciar Karaf com vários nomes | média | Em correção |
-| T047 | Karaf > Features | Abas Instaladas e Catálogo se sobrepõem e mostram contagem zero falsa | baixa | Em correção |
-| T048 | Ambiente Dev, Karaf, Containers, Ambiente WinThor | Cabeçalhos próprios, margens desencontradas e tour diferente em cada tela | média | Em correção |
-| T049 | Ambiente Dev > Diagnóstico | Matar processo e parar todos os serviços sem confirmação; painel vazio sem orientação | média | Em correção |
-| T050 | Editor de perfil, Compose, Gerenciador de bundles | Campos e botões sem nome acessível | baixa | Em correção |
-| T051 | Ambiente Dev e Karaf > Memória da JVM | Estado e consultas que ninguém usa | baixa | Em correção |
+| T026 | Containers > Snapshots WSL | Desregistrar distro apaga o disco virtual inteiro com um clique | alta | Corrigido na validação |
+| T027 | Containers > Docker Compose | Down com -v apaga volumes sem confirmação e a opção pode estar escondida | alta | Corrigido |
+| T028 | Containers (cabeçalho) e Ambiente WinThor | Escolher um grupo no select já inicia os containers; desligar distro não confirma | alta | Corrigido na validação |
+| T029 | Editor de perfil > etapa Karaf | Porta de debug da etapa Karaf é descartada ao salvar | alta | Corrigido |
+| T030 | Karaf > Gerenciador de bundles | Erro de ação em lote ou recompilação some imediatamente | alta | Corrigido |
+| T031 | Karaf > Features > Catálogo | Desinstalar feature pelo Catálogo não pede confirmação e não atualiza os bundles | alta | Corrigido |
+| T032 | Karaf > Gerenciador de bundles | Espera de inicialização pode nunca terminar e Parar não encerra o Karaf embutido | alta | Corrigido |
+| T033 | Ambiente Dev > trilha e cartões de etapa | Estado das etapas aparece errado | média | Corrigido na validação |
+| T034 | Ambiente Dev > ações da etapa | Subir, Parar e Reiniciar aparecem em etapas em que não fazem sentido | média | Corrigido |
+| T035 | Ambiente Dev | Falhas ao salvar perfil, iniciar e parar são engolidas | média | Corrigido na validação |
+| T036 | Ambiente Dev > etapa de serviço | Serviço fora da lista monitorada parece sempre parado | média | Corrigido |
+| T037 | Karaf > Log | Digitar a quantidade de linhas dispara um comando por tecla | média | Corrigido |
+| T038 | Karaf > Instalar/atualizar bundle | Opção de iniciar após instalar não vale na atualização e a checagem falha calada | média | Corrigido |
+| T039 | Karaf > Gerenciador de bundles | Ação em lote atinge bundles escondidos pelo filtro | média | Corrigido |
+| T040 | Containers > Grupos | Parar grupo ignora a distro e a ordem inversa | média | Corrigido |
+| T041 | Containers > Docker Compose | Sem arquivo há cinco botões mortos, e erro no Status some | média | Corrigido na validação |
+| T042 | Containers | Três botões para criar grupo e dois nomes para a mesma coisa | média | Corrigido na validação |
+| T043 | Containers > Lista e filtros | Dois selects Ambiente lado a lado e vazio com orientação errada | média | Corrigido na validação |
+| T044 | Ambiente Dev | Mesma ação em vários lugares e Parar tudo escondido | média | Corrigido |
+| T045 | Ambiente Dev | Etapas com três nomes, contagens diferentes e tipos em jargão | média | Corrigido |
+| T046 | Karaf & OSGi | Ferramentas repetidas e iniciar Karaf com vários nomes | média | Corrigido na validação |
+| T047 | Karaf > Features | Abas Instaladas e Catálogo se sobrepõem e mostram contagem zero falsa | baixa | Corrigido |
+| T048 | Ambiente Dev, Karaf, Containers, Ambiente WinThor | Cabeçalhos próprios, margens desencontradas e tour diferente em cada tela | média | Corrigido na validação |
+| T049 | Ambiente Dev > Diagnóstico | Matar processo e parar todos os serviços sem confirmação; painel vazio sem orientação | média | Corrigido |
+| T050 | Editor de perfil, Compose, Gerenciador de bundles | Campos e botões sem nome acessível | baixa | Corrigido na validação |
+| T051 | Ambiente Dev e Karaf > Memória da JVM | Estado e consultas que ninguém usa | baixa | Corrigido |
 
 ### Deploy, Git, Rotinas e Servidores
 
 | Nº | Tela | Problema | Gravidade | Situação |
 | :--- | :--- | :--- | :--- | :--- |
-| T052 | Deploy: Cadeia multi-módulos | 'Executar Cadeia Completa' executa o perfil que estava ativo antes, não a cadeia criada | alta | Em correção |
-| T053 | Deploy: Cadeia multi-módulos | A etapa de Karaf da cadeia sai com versão fixa 1.0.0-SNAPSHOT | alta | Em correção |
-| T054 | Serviços (801) | Endereço do WTA ainda não salvo já é o destino da instalação | alta | Em correção |
-| T055 | CCW / Configurações > CCW | Versão padrão do WinThor vira '30' quando nunca foi configurada | alta | Em correção |
-| T056 | Git: alterações pendentes | Trocar de repositório rápido pode mostrar os arquivos do repositório anterior | média | Em correção |
-| T057 | Git: alterações pendentes e Commit | Falha do git aparece como 'árvore de trabalho limpa' | média | Em correção |
-| T058 | Git: Branch por tarefa | Busca de tarefas sem resultado ou com falha não diz nada | média | Em correção |
-| T059 | Git: Pull Request | Branch de destino das Configurações é ignorada ou sobrescreve a escolha da pessoa | média | Em correção |
-| T060 | Git: cabeçalho | 'Sincronizar todos' não sincroniza com o remoto | média | Em correção |
-| T061 | Git: Commit | Mensagem digitada para um repositório reaparece em outro | baixa | Em correção |
-| T062 | Serviços (801) | 'Testar conexão' mexe nas contagens da lista | média | Em correção |
-| T063 | 801: Versão fora da lista | Cancelar a confirmação apaga o que foi digitado | média | Em correção |
-| T064 | 801: Versão fora da lista | Modal fala em Karaf local, mas a instalação padrão vai pela API do WTA | média | Em correção |
-| T065 | Serviços (801) / Configurações > WTA | Dois endereços de WTA podem divergir sem aviso | média | Em correção |
-| T066 | Servidores RDP | 'Abrir no Windows' não faz nada em conexão rápida que falhou | média | Em correção |
-| T067 | Servidores RDP | Clicar num servidor sem sessão não o seleciona quando há outra aba aberta | média | Em correção |
-| T068 | Servidores RDP | Carregando ou com erro, a lista diz 'Nenhuma conexão ainda' | média | Em correção |
-| T069 | Catálogo de Rotinas | Sem a pasta configurada, o mesmo aviso aparece três vezes com dois botões iguais | média | Em correção |
-| T070 | Catálogo de Rotinas | Erro ao ler as rotinas vira lista vazia | média | Em correção |
-| T071 | CCW: Histórico & Rollback | Diz que não há backup antes de procurar | média | Em correção |
-| T072 | CCW: Árvore CCW | Cookie da CCW pedido de novo, sem dizer que já há um salvo | média | Em correção |
-| T073 | Deploy: editor de etapas | Habilitar a etapa aparece duas vezes na mesma tela | média | Em correção |
-| T074 | Deploy | Controles repetidos e muitos nomes para etapa ligada ou desligada | média | Em correção |
-| T075 | Deploy: lista de etapas | Motivo da falha é guardado mas não aparece, e o progresso começa negativo | média | Em correção |
-| T076 | Deploy: Cadeia multi-módulos | Reordenar ou adicionar camada perde 'Deploy Karaf' em silêncio | média | Em correção |
-| T077 | Rotinas, Deploy e Git (cabeçalhos) | Três cabeçalhos feitos à mão, cada um com tamanho e ícone diferentes | baixa | Em correção |
-| T078 | CCW, Deploy e Git (formulários e modais) | Campos e botões sem nome acessível | baixa | Em correção |
-| T079 | CCW, 801, Git e RDP (textos) | Jargão e nomes que não dizem o que o botão faz | baixa | Em correção |
-| T080 | Deploy, CCW e Git (hooks) | Código sem uso nos hooks | baixa | Em correção |
+| T052 | Deploy: Cadeia multi-módulos | 'Executar Cadeia Completa' executa o perfil que estava ativo antes, não a cadeia criada | alta | Corrigido |
+| T053 | Deploy: Cadeia multi-módulos | A etapa de Karaf da cadeia sai com versão fixa 1.0.0-SNAPSHOT | alta | Corrigido |
+| T054 | Serviços (801) | Endereço do WTA ainda não salvo já é o destino da instalação | alta | Corrigido na validação |
+| T055 | CCW / Configurações > CCW | Versão padrão do WinThor vira '30' quando nunca foi configurada | alta | Corrigido |
+| T056 | Git: alterações pendentes | Trocar de repositório rápido pode mostrar os arquivos do repositório anterior | média | Corrigido |
+| T057 | Git: alterações pendentes e Commit | Falha do git aparece como 'árvore de trabalho limpa' | média | Corrigido |
+| T058 | Git: Branch por tarefa | Busca de tarefas sem resultado ou com falha não diz nada | média | Corrigido na validação |
+| T059 | Git: Pull Request | Branch de destino das Configurações é ignorada ou sobrescreve a escolha da pessoa | média | Corrigido |
+| T060 | Git: cabeçalho | 'Sincronizar todos' não sincroniza com o remoto | média | Corrigido |
+| T061 | Git: Commit | Mensagem digitada para um repositório reaparece em outro | baixa | Corrigido na validação |
+| T062 | Serviços (801) | 'Testar conexão' mexe nas contagens da lista | média | Corrigido |
+| T063 | 801: Versão fora da lista | Cancelar a confirmação apaga o que foi digitado | média | Corrigido |
+| T064 | 801: Versão fora da lista | Modal fala em Karaf local, mas a instalação padrão vai pela API do WTA | média | Corrigido na validação |
+| T065 | Serviços (801) / Configurações > WTA | Dois endereços de WTA podem divergir sem aviso | média | Corrigido na validação |
+| T066 | Servidores RDP | 'Abrir no Windows' não faz nada em conexão rápida que falhou | média | Corrigido |
+| T067 | Servidores RDP | Clicar num servidor sem sessão não o seleciona quando há outra aba aberta | média | Corrigido |
+| T068 | Servidores RDP | Carregando ou com erro, a lista diz 'Nenhuma conexão ainda' | média | Corrigido |
+| T069 | Catálogo de Rotinas | Sem a pasta configurada, o mesmo aviso aparece três vezes com dois botões iguais | média | Corrigido |
+| T070 | Catálogo de Rotinas | Erro ao ler as rotinas vira lista vazia | média | Corrigido na validação |
+| T071 | CCW: Histórico & Rollback | Diz que não há backup antes de procurar | média | Corrigido |
+| T072 | CCW: Árvore CCW | Cookie da CCW pedido de novo, sem dizer que já há um salvo | média | Corrigido |
+| T073 | Deploy: editor de etapas | Habilitar a etapa aparece duas vezes na mesma tela | média | Corrigido |
+| T074 | Deploy | Controles repetidos e muitos nomes para etapa ligada ou desligada | média | Corrigido na validação |
+| T075 | Deploy: lista de etapas | Motivo da falha é guardado mas não aparece, e o progresso começa negativo | média | Corrigido |
+| T076 | Deploy: Cadeia multi-módulos | Reordenar ou adicionar camada perde 'Deploy Karaf' em silêncio | média | Corrigido |
+| T077 | Rotinas, Deploy e Git (cabeçalhos) | Três cabeçalhos feitos à mão, cada um com tamanho e ícone diferentes | baixa | Corrigido |
+| T078 | CCW, Deploy e Git (formulários e modais) | Campos e botões sem nome acessível | baixa | Corrigido |
+| T079 | CCW, 801, Git e RDP (textos) | Jargão e nomes que não dizem o que o botão faz | baixa | Corrigido |
+| T080 | Deploy, CCW e Git (hooks) | Código sem uso nos hooks | baixa | Corrigido |
 
 ### Logs, APM e Rastreio de Integração
 
 | Nº | Tela | Problema | Gravidade | Situação |
 | :--- | :--- | :--- | :--- | :--- |
-| T081 | APM & Traces | Atalhos do APM continuam ativos nas outras telas | alta | Em correção |
-| T082 | Logs em Tempo Real | Pausar não pausa o log | alta | Em correção |
-| T083 | Logs: Gerenciar Fontes de Log | Procurar... não faz nada ao cadastrar a primeira fonte | alta | Em correção |
-| T084 | Logs em Tempo Real | Codificação Windows-1252 deixa o log sempre vazio | alta | Em correção |
-| T085 | Logs em Tempo Real | Remover todas as fontes deixa o log antigo e LIVE TAIL na tela | alta | Em correção |
-| T086 | Logs e APM x Configurações | Salvar Configurações desfaz o que foi mudado em Logs e no APM | alta | Em correção |
-| T087 | APM: Dashboard | Filtrar da query lenta sempre leva a lista vazia | alta | Em correção |
-| T088 | APM: Traces Explorer | Busca sem resultado aparece como 'Aguardando telemetria' e sem como limpar o filtro | alta | Em correção |
-| T089 | APM: Traces Explorer | Contagens 'Todos', 'Top Lentos', espectro e aba mudam conforme o filtro | média | Em correção |
-| T090 | APM & Traces | Serviço escolhido em Traces filtra o Dashboard escondido e prende o seletor | média | Em correção |
-| T091 | APM: Dashboard | Atalhos do Dashboard e do Top Lentos herdam filtros antigos | média | Em correção |
-| T092 | APM: detalhe do trace | Trace carregando, com falha ou já descartado aparece como OK | média | Em correção |
-| T093 | APM & Traces | 'Pausar captura' só congela a tela | média | Em correção |
-| T094 | APM & Traces | Lixeira apaga todos os traces sem confirmar | média | Em correção |
-| T095 | APM: Traces Explorer | Filtros de lentidão repetidos e com cortes diferentes | média | Em correção |
-| T096 | Logs em Tempo Real | Navegar entre erros destaca a linha errada quando há filtro | média | Em correção |
-| T097 | Logs em Tempo Real | Ir para a linha não funciona se ela estiver filtrada | média | Em correção |
-| T098 | Logs: Zerar no Disco | Falha ao zerar o arquivo é silenciosa | média | Em correção |
-| T099 | Logs em Tempo Real | Fonte escolhida não é lembrada e volta sozinha | média | Em correção |
-| T100 | Logs e Configurações > Logs | Cadastro de fontes de log existe em dois lugares, com regras diferentes | média | Em correção |
-| T101 | APM: Como Conectar e Configurações > Karaf | Ligar o agente APM editável em dois lugares | média | Em correção |
-| T102 | Logs em Tempo Real | Tela sem título visível e cabeçalho difícil de entender | média | Em correção |
-| T103 | APM & Traces | Tela sem título e resumo do cabeçalho repetido no Dashboard | média | Em correção |
-| T104 | APM: receptor aguardando ou indisponível | Com a porta fechada, a tela ainda oferece o teste e tem texto cifrado | média | Em correção |
-| T105 | APM: detalhe do trace | Mesma régua HTTP/Java/JDBC desenhada duas vezes | média | Em correção |
-| T106 | APM: Dashboard | Cores de latência se contradizem no mesmo cartão | baixa | Em correção |
-| T107 | Rastreio de Integração: Monitor do WSH | Sem conexão configurada, a tela manda clicar em Buscar | média | Em correção |
-| T108 | Rastreio de Integração: Monitor do WSH | Busca vazia não lembra que o filtro padrão é só erros | média | Em correção |
-| T109 | Rastreio de Integração x Configurações | Log de erros da integração está escondido em Configurações | média | Em correção |
-| T110 | Rastreio de Integração: Rastrear lote | Ajuda dos campos com jargão de implementação | baixa | Em correção |
-| T111 | Logs em Tempo Real | Número da linha não é o do arquivo | baixa | Em correção |
-| T112 | Logs em Tempo Real | Controles sem nome acessível, ícone enganoso e estado vazio com cores fixas | média | Em correção |
-| T113 | Logs: Diagnóstico de Exceções | Vazio do filtro diz que não há anomalia | baixa | Em correção |
-| T114 | Logs e APM | Código morto e regra copiada | baixa | Em correção |
+| T081 | APM & Traces | Atalhos do APM continuam ativos nas outras telas | alta | Corrigido |
+| T082 | Logs em Tempo Real | Pausar não pausa o log | alta | Corrigido |
+| T083 | Logs: Gerenciar Fontes de Log | Procurar... não faz nada ao cadastrar a primeira fonte | alta | Corrigido |
+| T084 | Logs em Tempo Real | Codificação Windows-1252 deixa o log sempre vazio | alta | Corrigido na validação |
+| T085 | Logs em Tempo Real | Remover todas as fontes deixa o log antigo e LIVE TAIL na tela | alta | Corrigido |
+| T086 | Logs e APM x Configurações | Salvar Configurações desfaz o que foi mudado em Logs e no APM | alta | Corrigido |
+| T087 | APM: Dashboard | Filtrar da query lenta sempre leva a lista vazia | alta | Corrigido |
+| T088 | APM: Traces Explorer | Busca sem resultado aparece como 'Aguardando telemetria' e sem como limpar o filtro | alta | Corrigido |
+| T089 | APM: Traces Explorer | Contagens 'Todos', 'Top Lentos', espectro e aba mudam conforme o filtro | média | Corrigido na validação |
+| T090 | APM & Traces | Serviço escolhido em Traces filtra o Dashboard escondido e prende o seletor | média | Corrigido |
+| T091 | APM: Dashboard | Atalhos do Dashboard e do Top Lentos herdam filtros antigos | média | Corrigido |
+| T092 | APM: detalhe do trace | Trace carregando, com falha ou já descartado aparece como OK | média | Corrigido |
+| T093 | APM & Traces | 'Pausar captura' só congela a tela | média | Corrigido |
+| T094 | APM & Traces | Lixeira apaga todos os traces sem confirmar | média | Corrigido |
+| T095 | APM: Traces Explorer | Filtros de lentidão repetidos e com cortes diferentes | média | Corrigido |
+| T096 | Logs em Tempo Real | Navegar entre erros destaca a linha errada quando há filtro | média | Corrigido |
+| T097 | Logs em Tempo Real | Ir para a linha não funciona se ela estiver filtrada | média | Corrigido |
+| T098 | Logs: Zerar no Disco | Falha ao zerar o arquivo é silenciosa | média | Corrigido |
+| T099 | Logs em Tempo Real | Fonte escolhida não é lembrada e volta sozinha | média | Corrigido |
+| T100 | Logs e Configurações > Logs | Cadastro de fontes de log existe em dois lugares, com regras diferentes | média | Corrigido na validação |
+| T101 | APM: Como Conectar e Configurações > Karaf | Ligar o agente APM editável em dois lugares | média | Corrigido |
+| T102 | Logs em Tempo Real | Tela sem título visível e cabeçalho difícil de entender | média | Corrigido |
+| T103 | APM & Traces | Tela sem título e resumo do cabeçalho repetido no Dashboard | média | Corrigido |
+| T104 | APM: receptor aguardando ou indisponível | Com a porta fechada, a tela ainda oferece o teste e tem texto cifrado | média | Corrigido |
+| T105 | APM: detalhe do trace | Mesma régua HTTP/Java/JDBC desenhada duas vezes | média | Corrigido |
+| T106 | APM: Dashboard | Cores de latência se contradizem no mesmo cartão | baixa | Corrigido |
+| T107 | Rastreio de Integração: Monitor do WSH | Sem conexão configurada, a tela manda clicar em Buscar | média | Corrigido |
+| T108 | Rastreio de Integração: Monitor do WSH | Busca vazia não lembra que o filtro padrão é só erros | média | Corrigido |
+| T109 | Rastreio de Integração x Configurações | Log de erros da integração está escondido em Configurações | média | Corrigido na validação |
+| T110 | Rastreio de Integração: Rastrear lote | Ajuda dos campos com jargão de implementação | baixa | Corrigido |
+| T111 | Logs em Tempo Real | Número da linha não é o do arquivo | baixa | Corrigido |
+| T112 | Logs em Tempo Real | Controles sem nome acessível, ícone enganoso e estado vazio com cores fixas | média | Corrigido |
+| T113 | Logs: Diagnóstico de Exceções | Vazio do filtro diz que não há anomalia | baixa | Corrigido |
+| T114 | Logs e APM | Código morto e regra copiada | baixa | Corrigido |
 
 ### API Studio, Documentação, Backups e Banco de Dados
 
 | Nº | Tela | Problema | Gravidade | Situação |
 | :--- | :--- | :--- | :--- | :--- |
-| T115 | API Studio: Body | Digitar no Body restaura a requisição antiga e pode sobrescrever a errada | alta | Em correção |
-| T116 | API Studio: Requisições | Salvar diz que salvou quando a coleção foi excluída, e nada é gravado | alta | Em correção |
-| T117 | API Studio: barra lateral | Excluir coleção, requisição e histórico sem confirmação | alta | Em correção |
-| T118 | API Studio: Headers da resposta, cURL e diagnóstico por IA | Texto escuro sobre fundo escuro nos temas claros | alta | Em correção |
-| T119 | API Studio: modal cURL | cURL copiado sai com { {host}} sem resolver | média | Em correção |
-| T120 | API Studio: modal cURL | Importar cURL está pronto, mas não há como chegar nele | média | Em correção |
-| T121 | API Studio: Requisições | Trocar de requisição descarta edições sem avisar e mantém a resposta anterior | média | Em correção |
-| T122 | API Studio: Histórico | Requisição restaurada do histórico perde a coleção de origem | média | Em correção |
-| T123 | API Studio: barra lateral | Filtro ignora requisições fora de pasta e não age no Histórico | média | Em correção |
-| T124 | API Studio: Auth | 'Herdar' e 'Token WinThor' são a mesma opção | média | Em correção |
-| T125 | API Studio: Editor Swagger | Servidor digitado e autorização continuam ao abrir outro documento | média | Em correção |
-| T126 | API Studio: geral | Botões de ícone sem nome e ações da árvore só no hover | baixa | Em correção |
-| T127 | Backups: Executar e Arquivos | Digitar a pasta não recarrega a lista de arquivos | alta | Em correção |
-| T128 | Backups: Agendamento | Indicador 'agendamento ativo' mostra o formulário, não o que foi salvo | média | Adiado |
-| T129 | Backups: Agendamento | Salvar fica desabilitado sem explicar que falta a pasta | média | Adiado |
-| T130 | Backups: Arquivos e Histórico | Erro ao ler vira 'Nenhum arquivo de backup encontrado' | média | Adiado |
-| T131 | Backups: topo da página | Dois cabeçalhos para a mesma conexão, com nomes diferentes e bolinha sempre verde | média | Adiado |
-| T132 | Backups: Agendamento, Arquivos e Webhooks | 'Restore Drill', 'scratch' e cron exposto confundem | média | Adiado |
-| T133 | Documentação: Escrever, a partir do código | Trocar de área perde o mapeamento e os textos editados | alta | Em correção |
-| T134 | Documentação: Escrever, a partir do código | Depois de publicar, não dá para publicar uma correção | média | Em correção |
-| T135 | Documentação: Documentos | Busca mostra resultado antigo sob o termo novo e esconde falha | média | Em correção |
-| T136 | Documentação: Configurar e modal de fontes | As mesmas configurações em dois lugares | alta | Em correção |
-| T137 | Documentação: Configurar | 'Atualizar sozinho' não vigia pastas adicionadas depois | média | Em correção |
-| T138 | Documentação: modal de fontes | Remover ou ligar uma fonte não atualiza os documentos nem avisa | média | Em correção |
-| T139 | Documentação: modais de fontes e envio | Excluir Confluence, Jira, pasta ou destino sem confirmação | média | Em correção |
-| T140 | Documentação: modelo de busca, ajuda e envio | Textos com jargão, botão inexistente e estado do modelo errado | média | Em correção |
-| T141 | Documentação: menu e leitor | Nome cortado no menu e rótulos sem sentido no leitor | baixa | Em correção |
+| T115 | API Studio: Body | Digitar no Body restaura a requisição antiga e pode sobrescrever a errada | alta | Corrigido |
+| T116 | API Studio: Requisições | Salvar diz que salvou quando a coleção foi excluída, e nada é gravado | alta | Corrigido na validação |
+| T117 | API Studio: barra lateral | Excluir coleção, requisição e histórico sem confirmação | alta | Corrigido |
+| T118 | API Studio: Headers da resposta, cURL e diagnóstico por IA | Texto escuro sobre fundo escuro nos temas claros | alta | Corrigido |
+| T119 | API Studio: modal cURL | cURL copiado sai com { {host}} sem resolver | média | Corrigido |
+| T120 | API Studio: modal cURL | Importar cURL está pronto, mas não há como chegar nele | média | Corrigido |
+| T121 | API Studio: Requisições | Trocar de requisição descarta edições sem avisar e mantém a resposta anterior | média | Corrigido |
+| T122 | API Studio: Histórico | Requisição restaurada do histórico perde a coleção de origem | média | Corrigido |
+| T123 | API Studio: barra lateral | Filtro ignora requisições fora de pasta e não age no Histórico | média | Corrigido |
+| T124 | API Studio: Auth | 'Herdar' e 'Token WinThor' são a mesma opção | média | Corrigido |
+| T125 | API Studio: Editor Swagger | Servidor digitado e autorização continuam ao abrir outro documento | média | Corrigido |
+| T126 | API Studio: geral | Botões de ícone sem nome e ações da árvore só no hover | baixa | Corrigido |
+| T127 | Backups: Executar e Arquivos | Digitar a pasta não recarrega a lista de arquivos | alta | Corrigido |
+| T128 | Backups: Agendamento | Indicador 'agendamento ativo' mostra o formulário, não o que foi salvo | média | Corrigido na validação |
+| T129 | Backups: Agendamento | Salvar fica desabilitado sem explicar que falta a pasta | média | Corrigido |
+| T130 | Backups: Arquivos e Histórico | Erro ao ler vira 'Nenhum arquivo de backup encontrado' | média | Corrigido |
+| T131 | Backups: topo da página | Dois cabeçalhos para a mesma conexão, com nomes diferentes e bolinha sempre verde | média | Corrigido |
+| T132 | Backups: Agendamento, Arquivos e Webhooks | 'Restore Drill', 'scratch' e cron exposto confundem | média | Corrigido na validação |
+| T133 | Documentação: Escrever, a partir do código | Trocar de área perde o mapeamento e os textos editados | alta | Corrigido |
+| T134 | Documentação: Escrever, a partir do código | Depois de publicar, não dá para publicar uma correção | média | Corrigido na validação |
+| T135 | Documentação: Documentos | Busca mostra resultado antigo sob o termo novo e esconde falha | média | Corrigido |
+| T136 | Documentação: Configurar e modal de fontes | As mesmas configurações em dois lugares | alta | Corrigido |
+| T137 | Documentação: Configurar | 'Atualizar sozinho' não vigia pastas adicionadas depois | média | Corrigido |
+| T138 | Documentação: modal de fontes | Remover ou ligar uma fonte não atualiza os documentos nem avisa | média | Corrigido |
+| T139 | Documentação: modais de fontes e envio | Excluir Confluence, Jira, pasta ou destino sem confirmação | média | Corrigido na validação |
+| T140 | Documentação: modelo de busca, ajuda e envio | Textos com jargão, botão inexistente e estado do modelo errado | média | Corrigido na validação |
+| T141 | Documentação: menu e leitor | Nome cortado no menu e rótulos sem sentido no leitor | baixa | Corrigido |
 | T142 | Banco de Dados: resultados | Ordenar DESC no menu da coluna ordena ASC | média | Adiado |
 | T143 | Banco de Dados: editor SQL | Explain Plan envia o editor inteiro, não a consulta selecionada | média | Adiado |
 | T144 | Banco de Dados: modal de conexão | Modo Thick não desmarca quando há pasta informada | média | Adiado |
@@ -194,68 +249,68 @@ interior ficou para trás.
 
 | Nº | Tela | Problema | Gravidade | Situação |
 | :--- | :--- | :--- | :--- | :--- |
-| T146 | Jira & Zephyr > Prompt | Copiar prompt não funciona no app desktop | alta | Em correção |
-| T147 | Jira & Zephyr > Publicar | Trocar de issue mantém nome do ciclo e chaves da issue anterior | alta | Em correção |
-| T148 | Configurações > Qualidade e Homologação | Fontes de qualidade são uma configuração que nada lê | alta | Em correção |
-| T149 | Test Runners | Runners de exemplo voltam depois de excluídos | média | Em correção |
-| T150 | Test Runners | Interromper mostra mensagem que diz o contrário | média | Em correção |
-| T151 | Validador Regressivo > Templates | Template padrão excluído volta no próximo início | média | Em correção |
-| T152 | Validador Regressivo | Lista de bancos aceita conexão que não é Oracle | média | Em correção |
-| T153 | Homologação e Validador Regressivo | 'Exportar' só copia e sempre anuncia sucesso | média | Em correção |
-| T154 | TAUT | Falha ao abrir o Cypress some e o rodapé mostra a execução anterior | média | Em correção |
-| T155 | TAUT, Test Runners, Validador Regressivo, Homologação | Erro ao carregar é engolido e parece lista vazia | média | Em correção |
-| T156 | Validador Regressivo > Obter Payload | Token de autorização salvo em texto puro e selo 'JSON Válido' fixo | média | Em correção |
-| T157 | Validador Regressivo > Editor de template | Descrição e JSON de exemplo não podem ser editados | média | Em correção |
-| T158 | Modais do runner e do cenário | Esc descarta o que foi digitado e a pasta só entra por digitação | média | Em correção |
-| T159 | Validador Regressivo | Mesma ação em dois botões e muitos nomes para a mesma coisa | média | Em correção |
-| T160 | Homologação | Botão com ícone de atualizar substitui a matriz inteira por exemplos | média | Em correção |
-| T161 | Homologação > Prontidão | Percentuais e recomendações não refletem os testes | média | Em correção |
-| T162 | Homologação | Relatório sai com Responsável e Versão testada sempre vazios | baixa | Em correção |
-| T163 | TAUT | Título repetido, caixas dentro de caixas e promessa de IA inexistente | média | Em correção |
-| T164 | Homologação, Regressivo, Runners, TAUT, Cenários, Testar pela issue | Quatro versões de cabeçalho para a mesma área | média | Em correção |
-| T165 | Menu Qualidade | Nove itens sem ordem de uso e nomes que mudam entre menu, aba e título | média | Em correção |
-| T166 | TAUT e Test Runners | Dois consoles para o mesmo motor de execução | baixa | Em correção |
-| T167 | Test Runners | Abrir um log do histórico durante a execução mistura as saídas | baixa | Em correção |
-| T168 | Jira & Zephyr > Publicar | Instrução de configurar o servidor repetida e remoção sem confirmar | baixa | Em correção |
-| T169 | Configurações > Qualidade e Evidências | Preferência do que fazer depois do print em dois lugares | baixa | Adiado |
-| T170 | Validador Regressivo, Test Runners, Validação de Cenários | Propriedades sem uso, botão de copiar refeito e nome antigo do produto | baixa | Em correção |
+| T146 | Jira & Zephyr > Prompt | Copiar prompt não funciona no app desktop | alta | Corrigido |
+| T147 | Jira & Zephyr > Publicar | Trocar de issue mantém nome do ciclo e chaves da issue anterior | alta | Corrigido |
+| T148 | Configurações > Qualidade e Homologação | Fontes de qualidade são uma configuração que nada lê | alta | Corrigido |
+| T149 | Test Runners | Runners de exemplo voltam depois de excluídos | média | Corrigido |
+| T150 | Test Runners | Interromper mostra mensagem que diz o contrário | média | Corrigido na validação |
+| T151 | Validador Regressivo > Templates | Template padrão excluído volta no próximo início | média | Corrigido |
+| T152 | Validador Regressivo | Lista de bancos aceita conexão que não é Oracle | média | Corrigido |
+| T153 | Homologação e Validador Regressivo | 'Exportar' só copia e sempre anuncia sucesso | média | Corrigido |
+| T154 | TAUT | Falha ao abrir o Cypress some e o rodapé mostra a execução anterior | média | Corrigido |
+| T155 | TAUT, Test Runners, Validador Regressivo, Homologação | Erro ao carregar é engolido e parece lista vazia | média | Corrigido na validação |
+| T156 | Validador Regressivo > Obter Payload | Token de autorização salvo em texto puro e selo 'JSON Válido' fixo | média | Corrigido |
+| T157 | Validador Regressivo > Editor de template | Descrição e JSON de exemplo não podem ser editados | média | Corrigido |
+| T158 | Modais do runner e do cenário | Esc descarta o que foi digitado e a pasta só entra por digitação | média | Corrigido |
+| T159 | Validador Regressivo | Mesma ação em dois botões e muitos nomes para a mesma coisa | média | Corrigido |
+| T160 | Homologação | Botão com ícone de atualizar substitui a matriz inteira por exemplos | média | Corrigido |
+| T161 | Homologação > Prontidão | Percentuais e recomendações não refletem os testes | média | Corrigido na validação |
+| T162 | Homologação | Relatório sai com Responsável e Versão testada sempre vazios | baixa | Corrigido |
+| T163 | TAUT | Título repetido, caixas dentro de caixas e promessa de IA inexistente | média | Corrigido na validação |
+| T164 | Homologação, Regressivo, Runners, TAUT, Cenários, Testar pela issue | Quatro versões de cabeçalho para a mesma área | média | Corrigido |
+| T165 | Menu Qualidade | Nove itens sem ordem de uso e nomes que mudam entre menu, aba e título | média | Corrigido |
+| T166 | TAUT e Test Runners | Dois consoles para o mesmo motor de execução | baixa | Corrigido na validação |
+| T167 | Test Runners | Abrir um log do histórico durante a execução mistura as saídas | baixa | Corrigido na validação |
+| T168 | Jira & Zephyr > Publicar | Instrução de configurar o servidor repetida e remoção sem confirmar | baixa | Corrigido na validação |
+| T169 | Configurações > Qualidade e Evidências | Preferência do que fazer depois do print em dois lugares | baixa | Só leitura em Configurações; o resto fica com Evidências |
+| T170 | Validador Regressivo, Test Runners, Validação de Cenários | Propriedades sem uso, botão de copiar refeito e nome antigo do produto | baixa | Corrigido |
 
 ### Menu, busca, Ajuda, Integrações e avisos
 
 | Nº | Tela | Problema | Gravidade | Situação |
 | :--- | :--- | :--- | :--- | :--- |
-| T171 | Suporte e feedback › Meus feedbacks | A confirmação de 'Apagar tudo' abre atrás do modal | alta | Em correção |
-| T172 | Avisos rápidos (toasts) sobre Suporte e Primeiro acesso | Mensagens de erro ficam escondidas atrás dos modais de tela cheia | alta | Em correção |
-| T173 | Cabeçalho, menu lateral e popover de status | 'Online' e pontos verdes são fixos, não medem nada | alta | Em correção |
-| T174 | Cabeçalho › Recarregar | O botão Recarregar não recarrega a maioria das telas | alta | Em correção |
-| T175 | Busca Ctrl+K | Enter pode abrir o item errado | alta | Em correção |
-| T176 | Busca Ctrl+K | Falha ao abrir rotina some em silêncio | alta | Em correção |
+| T171 | Suporte e feedback › Meus feedbacks | A confirmação de 'Apagar tudo' abre atrás do modal | alta | Corrigido |
+| T172 | Avisos rápidos (toasts) sobre Suporte e Primeiro acesso | Mensagens de erro ficam escondidas atrás dos modais de tela cheia | alta | Corrigido |
+| T173 | Cabeçalho, menu lateral e popover de status | 'Online' e pontos verdes são fixos, não medem nada | alta | Corrigido |
+| T174 | Cabeçalho › Recarregar | O botão Recarregar não recarrega a maioria das telas | alta | Corrigido |
+| T175 | Busca Ctrl+K | Enter pode abrir o item errado | alta | Corrigido |
+| T176 | Busca Ctrl+K | Falha ao abrir rotina some em silêncio | alta | Corrigido |
 | T177 | Busca Ctrl+K | Jira & Zephyr não aparece na busca | média | Repetido de outro item |
-| T178 | Busca Ctrl+K | O campo promete buscar o que não busca, e escolher um repositório só abre o Git | média | Em correção |
-| T179 | Integrações | A aba Integrações nunca é restaurada | média | Em correção |
-| T180 | Integrações › cartões Jira e Confluence | O cartão ignora o token compartilhado e manda para a tela errada | alta | Em correção |
+| T178 | Busca Ctrl+K | O campo promete buscar o que não busca, e escolher um repositório só abre o Git | média | Corrigido na validação |
+| T179 | Integrações | A aba Integrações nunca é restaurada | média | Corrigido |
+| T180 | Integrações › cartões Jira e Confluence | O cartão ignora o token compartilhado e manda para a tela errada | alta | Corrigido na validação |
 | T181 | Integrações › cartão Fontes de teste | Mostra como ativa uma sincronização que não existe | média | Repetido de outro item |
-| T182 | Integrações › Monitorar uma API | O monitor continua chamando a API depois de sair da tela | média | Em correção |
-| T183 | Tela de início | Voltar ao Início e clicar no botão principal pode levar a outra tela | média | Em correção |
-| T184 | Atalhos globais | Alt+N e Ctrl+K agem por trás de modal aberto e da tela de início | média | Em correção |
-| T185 | Ajuda › botão '?' das telas | O '?' contextual só funciona na primeira vez | média | Em correção |
-| T186 | Ajuda › rever o tour de boas-vindas | Rever o tour apaga preferência, grava caminhos e muda de tela | média | Em correção |
-| T187 | Aviso de atualização e toasts | O cartão de atualização cobre os avisos | média | Em correção |
-| T188 | Seletor compacto (<1024px) | Integrações não existe na navegação em janela estreita | média | Em correção |
-| T189 | Menu lateral e cabeçalho | Início e Configurações aparecem duas vezes; Ajuda só num ícone | média | Em correção |
-| T190 | Menu, busca, Ajuda e títulos das páginas | Cada módulo tem vários nomes, copiados à mão em quatro listas | alta | Em correção |
-| T191 | Textos que citam Configurações (avisos, onboarding, Ajuda) | Os textos mandam para seções de Configurações que não existem com aquele nome | alta | Em correção |
-| T192 | Ajuda › Visão geral, Guia dos módulos e Atalhos | A Ajuda está incompleta e fora de ordem | média | Em correção |
-| T193 | Ajuda › Visão geral | Abertura com frases vazias e cartões que o teclado não alcança | média | Em correção |
-| T194 | Ajuda › Sobre & diagnóstico | Instruções de build e versões erradas para o usuário final | média | Em correção |
-| T195 | Consistência entre as páginas | PageHeader existe, mas só uma página usa | alta | Em correção |
-| T196 | Consistência entre as páginas › botão de tour | O mesmo botão de tour tem quatro aparências e lugares diferentes | média | Em correção |
-| T197 | Autenticação (qualidade) e Ajuda | O nome antigo 'Dev Manager' ainda aparece para o usuário | baixa | Em correção |
-| T198 | Popover de status | 'Central de Diagnósticos & Ajuda' não abre o diagnóstico | baixa | Em correção |
-| T199 | Novidades | Selo 'Atual' na versão errada e botão de voltar repetido | baixa | Em correção |
-| T200 | Pergunta de papel | A pergunta pode abrir por cima de Novidades | baixa | Em correção |
-| T201 | Toasts, Ctrl+K e popover de status | Controles sem nome ou papel para teclado e leitor de tela | baixa | Em correção |
-| T202 | Primeiro acesso | Passos de boas-vindas antigos sem uso | baixa | Em correção |
+| T182 | Integrações › Monitorar uma API | O monitor continua chamando a API depois de sair da tela | média | Corrigido |
+| T183 | Tela de início | Voltar ao Início e clicar no botão principal pode levar a outra tela | média | Corrigido |
+| T184 | Atalhos globais | Alt+N e Ctrl+K agem por trás de modal aberto e da tela de início | média | Corrigido |
+| T185 | Ajuda › botão '?' das telas | O '?' contextual só funciona na primeira vez | média | Corrigido |
+| T186 | Ajuda › rever o tour de boas-vindas | Rever o tour apaga preferência, grava caminhos e muda de tela | média | Corrigido |
+| T187 | Aviso de atualização e toasts | O cartão de atualização cobre os avisos | média | Corrigido |
+| T188 | Seletor compacto (<1024px) | Integrações não existe na navegação em janela estreita | média | Corrigido |
+| T189 | Menu lateral e cabeçalho | Início e Configurações aparecem duas vezes; Ajuda só num ícone | média | Corrigido |
+| T190 | Menu, busca, Ajuda e títulos das páginas | Cada módulo tem vários nomes, copiados à mão em quatro listas | alta | Corrigido na validação |
+| T191 | Textos que citam Configurações (avisos, onboarding, Ajuda) | Os textos mandam para seções de Configurações que não existem com aquele nome | alta | Corrigido |
+| T192 | Ajuda › Visão geral, Guia dos módulos e Atalhos | A Ajuda está incompleta e fora de ordem | média | Corrigido na validação |
+| T193 | Ajuda › Visão geral | Abertura com frases vazias e cartões que o teclado não alcança | média | Corrigido na validação |
+| T194 | Ajuda › Sobre & diagnóstico | Instruções de build e versões erradas para o usuário final | média | Corrigido |
+| T195 | Consistência entre as páginas | PageHeader existe, mas só uma página usa | alta | Corrigido |
+| T196 | Consistência entre as páginas › botão de tour | O mesmo botão de tour tem quatro aparências e lugares diferentes | média | Corrigido |
+| T197 | Autenticação (qualidade) e Ajuda | O nome antigo 'Dev Manager' ainda aparece para o usuário | baixa | Corrigido |
+| T198 | Popover de status | 'Central de Diagnósticos & Ajuda' não abre o diagnóstico | baixa | Corrigido |
+| T199 | Novidades | Selo 'Atual' na versão errada e botão de voltar repetido | baixa | Corrigido |
+| T200 | Pergunta de papel | A pergunta pode abrir por cima de Novidades | baixa | Corrigido |
+| T201 | Toasts, Ctrl+K e popover de status | Controles sem nome ou papel para teclado e leitor de tela | baixa | Corrigido |
+| T202 | Primeiro acesso | Passos de boas-vindas antigos sem uso | baixa | Corrigido |
 
 ## Telas analisadas
 

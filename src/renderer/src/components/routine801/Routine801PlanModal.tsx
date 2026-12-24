@@ -37,7 +37,7 @@ export const Routine801PlanModal: React.FC<Routine801PlanModalProps> = ({ instal
   const [accepted, setAccepted] = useState(false);
   if (!flow) return null;
 
-  const viaText = via === 'api' ? 'pela API do WTA' : 'pelo console do Karaf';
+  const viaText = via === 'api' ? 'pela API do WTA' : 'pelo console';
   const plan = 'plan' in flow ? flow.plan : null;
   const extra = plan?.items.filter((i) => i.requiredBy) ?? [];
   const homologation = plan?.items.filter((i) => !isReleased(i.feature)) ?? [];
@@ -47,7 +47,7 @@ export const Routine801PlanModal: React.FC<Routine801PlanModalProps> = ({ instal
   const titles = {
     planning: 'Conferindo as dependências',
     review: blocked ? 'Há conflito de dependências' : `Instalar ${plan?.items.length ?? 0} serviço(s) no Karaf?`,
-    installing: 'Instalando no WTA',
+    installing: via === 'api' ? 'Instalando no WTA' : 'Instalando no Karaf',
     verifying: 'Conferindo o que ficou instalado',
     done: 'Resultado',
     failed: 'Não deu para montar o plano'
@@ -72,14 +72,14 @@ export const Routine801PlanModal: React.FC<Routine801PlanModalProps> = ({ instal
   return (
     <Modal open onClose={install.close} size="lg" zIndexClass="z-60" dismissible={!busy} title={titles[flow.phase]} icon={<PackageCheck className="w-4 h-4 text-primary" />} footer={footer}>
       {flow.phase === 'planning' && <Waiting>Lendo o que está instalado e o features.xml de cada versão. A primeira leitura pode levar um minuto.</Waiting>}
-      {flow.phase === 'installing' && <Waiting detail={lastLog}>O WTA está instalando {flow.plan.items.length} serviço(s). Não feche o Hub.</Waiting>}
+      {flow.phase === 'installing' && <Waiting detail={lastLog}>{via === 'api' ? 'O WTA' : 'O Karaf'} está instalando {flow.plan.items.length} serviço(s). Não feche o Hub.</Waiting>}
       {flow.phase === 'verifying' && <Waiting>Relendo as versões e os bundles no Karaf.</Waiting>}
       {flow.phase === 'failed' && <Note tone="danger" role="alert">{flow.message}</Note>}
 
       {flow.phase === 'review' && (
         <div className="space-y-3 text-[13px]">
           <p>
-            Destino: <strong className="font-mono">{serverUrl}</strong>, {viaText}. Os serviços reiniciam durante a troca, e o Hub não desfaz a instalação.
+            Destino: {via === 'api' ? <strong className="font-mono">{serverUrl}</strong> : <strong>o Karaf das Configurações</strong>}, {viaText}. Os serviços reiniciam durante a troca, e o Hub não desfaz a instalação.
           </p>
           <ol className="max-h-56 overflow-y-auto rounded-[10px] border border-border divide-y divide-border/60">
             {flow.plan.items.map(({ feature: f, instalada, requiredBy }) => (

@@ -1,7 +1,7 @@
 import React from 'react';
 import type { AppSettings } from '../../../../../shared/types';
 import { AzureRoutineBranchesFields } from '../azure/AzureRoutineBranchesFields';
-import { SETTINGS_INPUT_CLASS, SettingsAdvanced, SettingsCard, SettingsField } from '../SettingsCard';
+import { SETTINGS_INPUT_CLASS, SETTINGS_LINK_CLASS, SettingsAdvanced, SettingsCard, SettingsField } from '../SettingsCard';
 import { SettingsPathField } from '../SettingsPathField';
 
 interface AzureRoutinesCardProps {
@@ -19,21 +19,21 @@ export const AzureRoutinesCard: React.FC<AzureRoutinesCardProps> = ({ settings, 
     description={
       <>
         De onde a aba Azure das Rotinas lê releases e builds. Usa o token de{' '}
-        <button type="button" onClick={onGoToAzure} className="font-semibold text-primary hover:underline cursor-pointer">
+        <button type="button" onClick={onGoToAzure} className={SETTINGS_LINK_CLASS}>
           Git &amp; Azure DevOps
         </button>
-        , com os escopos <code>Build (Read)</code> e <code>Release (Read)</code>.
+        , com os escopos <code className="font-mono">Build (Read)</code> e <code className="font-mono">Release (Read)</code>.
       </>
     }
   >
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 @2xl:grid-cols-4 gap-x-5 gap-y-4">
       <SettingsField label="Organização" htmlFor="azure-routines-org">
         <input
           id="azure-routines-org"
           value={settings.azureRoutinesOrg || ''}
           onChange={(e) => setField('azureRoutinesOrg', e.target.value)}
           className={SETTINGS_INPUT_CLASS}
-          placeholder="Padrão: totvstfs"
+          placeholder="totvstfs"
         />
       </SettingsField>
       <SettingsField label="Projeto" htmlFor="azure-routines-project">
@@ -42,18 +42,19 @@ export const AzureRoutinesCard: React.FC<AzureRoutinesCardProps> = ({ settings, 
           value={settings.azureRoutinesProject || ''}
           onChange={(e) => setField('azureRoutinesProject', e.target.value)}
           className={SETTINGS_INPUT_CLASS}
-          placeholder="Padrão: Linha-Winthor"
+          placeholder="Linha-Winthor"
         />
       </SettingsField>
+      <SettingsPathField
+        inputId="azure-pdv-dir"
+        label="Compilados do PDV (rotina 2030)"
+        value={settings.pdvCompiladosPath}
+        onChange={(value) => setField('pdvCompiladosPath', value)}
+        onBrowse={() => void handleBrowseDirectory('pdvCompiladosPath')}
+        placeholder="C:\Winvarejo\Compilados"
+        className="@2xl:col-span-2"
+      />
     </div>
-    <SettingsPathField
-      inputId="azure-pdv-dir"
-      label="Pasta dos compilados do PDV (rotina 2030)"
-      value={settings.pdvCompiladosPath}
-      onChange={(value) => setField('pdvCompiladosPath', value)}
-      onBrowse={() => void handleBrowseDirectory('pdvCompiladosPath')}
-      placeholder="Padrão: C:\Winvarejo\Compilados"
-    />
     <SettingsAdvanced summary="Avançado: branches e ciclos mostrados na lista">
       <AzureRoutineBranchesFields settings={settings} setField={setField} />
     </SettingsAdvanced>

@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { RoutineItem } from '../../../../shared/types';
 import { showToast } from '../../components/ToastHost';
+import { ipcErrorText } from '../../utils/ipcErrorText';
 import { toggleRoutineFavorite } from '../../utils/routinesPageUtils';
 
 export function useRoutinesCatalog() {
@@ -20,7 +21,7 @@ export function useRoutinesCatalog() {
       setRoutines(data || []);
       setLoadError(null);
     } catch (err) {
-      if (mine === seq.current) setLoadError((err as Error)?.message || 'Erro desconhecido.');
+      if (mine === seq.current) setLoadError(ipcErrorText(err));
     } finally {
       if (mine === seq.current) setIsLoading(false);
     }
@@ -32,7 +33,7 @@ export function useRoutinesCatalog() {
       await window.electronAPI.toggleFavoriteRoutine(id);
       setRoutines((prev) => toggleRoutineFavorite(prev, id));
     } catch (err) {
-      showToast(`Não foi possível salvar a favorita: ${(err as Error)?.message || 'erro desconhecido'}`, 'error');
+      showToast(`Não foi possível salvar a favorita: ${ipcErrorText(err)}`, 'error');
     }
   };
 

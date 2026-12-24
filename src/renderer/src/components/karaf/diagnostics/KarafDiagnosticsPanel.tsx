@@ -23,10 +23,10 @@ interface KarafDiagnosticsPanelProps {
 }
 
 const tabClass = (active: boolean) =>
-  `flex-1 py-1.5 px-2 rounded-md font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+  `-mb-px py-1.5 border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer ${
     active
-      ? 'bg-card text-foreground font-semibold shadow-2xs border border-border/60'
-      : 'text-muted-foreground hover:text-foreground'
+      ? 'border-primary text-foreground font-semibold'
+      : 'border-transparent text-muted-foreground font-medium hover:text-foreground'
   }`;
 
 /** Atalhos de comandos do Karaf; a saída vai para o console do rodapé. Ações sobre um bundle ficam em Bundles OSGi. */
@@ -78,12 +78,12 @@ export const KarafDiagnosticsPanel: React.FC<KarafDiagnosticsPanelProps> = ({
 
       {!collapsed && (
         <>
-          <div className="flex items-center gap-1 p-0.5 bg-muted/40 border border-border/70 rounded-lg text-xs">
-            <button type="button" onClick={() => setDiagTab('quick')} className={tabClass(diagTab === 'quick')}>
+          <div className="flex items-center gap-4 border-b border-border text-xs">
+            <button type="button" aria-pressed={diagTab === 'quick'} onClick={() => setDiagTab('quick')} className={tabClass(diagTab === 'quick')}>
               <Zap className="w-3.5 h-3.5 text-warning" />
               <span>Comandos</span>
             </button>
-            <button type="button" onClick={() => setDiagTab('feature')} className={tabClass(diagTab === 'feature')}>
+            <button type="button" aria-pressed={diagTab === 'feature'} onClick={() => setDiagTab('feature')} className={tabClass(diagTab === 'feature')}>
               <ListTree className="w-3.5 h-3.5 text-primary" />
               <span>Por feature</span>
             </button>

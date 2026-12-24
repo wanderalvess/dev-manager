@@ -1,7 +1,9 @@
 import React from 'react';
 import { DEFAULT_CCW_WINTHOR_VERSION } from '../../../../../shared/ccwRoutineCommon';
 import { AppSettings } from '../../../../../shared/types';
+import { getAppPage } from '../../../utils/appPages';
 import { SETTINGS_INPUT_CLASS, SettingsAdvanced, SettingsCard, SettingsField } from '../SettingsCard';
+import { SavedSecretBadge, SettingsSecretInput } from '../SettingsControls';
 
 interface DirsCcwPanelProps {
   settings: AppSettings;
@@ -10,11 +12,15 @@ interface DirsCcwPanelProps {
 
 const DEFAULT_CCW_URL = 'https://centraldecontrole.pcinformatica.com.br';
 
-/** Central de Controle WinThor: de onde o Catálogo de Rotinas baixa e atualiza executáveis. */
+/** Central de Controle WinThor: de onde a tela Rotinas baixa e atualiza executáveis. */
 export const DirsCcwPanel: React.FC<DirsCcwPanelProps> = ({ settings, setField }) => (
-  <SettingsCard id="field-ccw" title="Central de Controle WinThor (CCW)" description="De onde o Catálogo de Rotinas baixa e atualiza executáveis.">
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <SettingsField label="Endereço da CCW" htmlFor="ccw-url">
+  <SettingsCard
+    id="field-ccw"
+    title="Central de Controle WinThor (CCW)"
+    description={`De onde a tela ${getAppPage('routines').label} baixa e atualiza executáveis.`}
+  >
+    <div className="grid grid-cols-1 @2xl:grid-cols-4 gap-x-5 gap-y-4">
+      <SettingsField label="Endereço" htmlFor="ccw-url" className="@2xl:col-span-3">
         <input
           id="ccw-url"
           value={settings.ccwBaseUrl || ''}
@@ -24,7 +30,7 @@ export const DirsCcwPanel: React.FC<DirsCcwPanelProps> = ({ settings, setField }
           placeholder={DEFAULT_CCW_URL}
         />
       </SettingsField>
-      <SettingsField label="Versão padrão do WinThor" htmlFor="ccw-version">
+      <SettingsField label="Versão do WinThor" htmlFor="ccw-version">
         <input
           id="ccw-version"
           value={settings.ccwWinthorVersion || ''}
@@ -39,21 +45,21 @@ export const DirsCcwPanel: React.FC<DirsCcwPanelProps> = ({ settings, setField }
       <SettingsField
         label={
           <>
-            Cookie de autenticação (<code>auth_token</code> ou similar)
+            Cookie <code className="font-mono">auth_token</code>
           </>
         }
         htmlFor="ccw-cookie"
         optional
-        hint="Baixar pelo número da rotina não exige login. O cookie só serve para carregar a árvore completa de módulos e rotinas."
+        badge={<SavedSecretBadge saved={settings.hasCcwAuthCookie}>Salvo e protegido</SavedSecretBadge>}
+        hint="Só serve para carregar a árvore completa de módulos e rotinas. Baixar pelo número da rotina não exige login."
+        className="max-w-2xl"
       >
-        <input
+        <SettingsSecretInput
           id="ccw-cookie"
-          type="password"
-          autoComplete="off"
-          value={settings.ccwAuthCookie || ''}
-          onChange={(e) => setField('ccwAuthCookie', e.target.value)}
-          className={SETTINGS_INPUT_CLASS}
-          placeholder={settings.hasCcwAuthCookie ? 'Salvo e protegido. Deixe em branco para manter.' : 'Cole o cookie da sessão web'}
+          value={settings.ccwAuthCookie}
+          onChange={(value) => setField('ccwAuthCookie', value)}
+          saved={settings.hasCcwAuthCookie}
+          placeholder="Cole o cookie da sessão web"
         />
       </SettingsField>
     </SettingsAdvanced>

@@ -125,7 +125,7 @@ export const QualityMatrixPanel: React.FC<QualityMatrixPanelProps> = ({
           onChange={(e) => onCategoryFilterChange(e.target.value)}
           className="px-2.5 h-9 rounded-[10px] text-sm bg-card border border-input text-foreground cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-ring"
         >
-          <option value="all">Todas Categorias</option>
+          <option value="all">Todas as categorias</option>
           <option value="routine">Rotinas Delphi</option>
           <option value="service">Serviços / Karaf</option>
           <option value="api">APIs REST</option>
@@ -160,10 +160,10 @@ export const QualityMatrixPanel: React.FC<QualityMatrixPanelProps> = ({
           <thead className="bg-muted/50 border-b border-border text-muted-foreground text-xs font-semibold">
             <tr>
               <SortableTh label="Status" sortKey="status" active={sortKey} dir={sortDir} onSort={onSort} />
-              <SortableTh label="Cenário / Teste" sortKey="title" active={sortKey} dir={sortDir} onSort={onSort} />
-              <SortableTh label="Alvo / Componente" sortKey="targetName" active={sortKey} dir={sortDir} onSort={onSort} />
+              <SortableTh label="Cenário" sortKey="title" active={sortKey} dir={sortDir} onSort={onSort} />
+              <SortableTh label="Alvo" sortKey="targetName" active={sortKey} dir={sortDir} onSort={onSort} />
               <SortableTh label="Categoria" sortKey="category" active={sortKey} dir={sortDir} onSort={onSort} />
-              <th className="px-4 py-3">Notas &amp; Critérios</th>
+              <th className="px-4 py-3">Notas</th>
               <SortableTh label="Atualizado" sortKey="updatedAt" active={sortKey} dir={sortDir} onSort={onSort} />
               <th className="px-4 py-3 text-right">Ações</th>
             </tr>

@@ -701,7 +701,10 @@ export class ConfigService {
         return { ...s, apiToken: s.apiToken || (destinationChanged ? '' : existing?.apiToken || '') };
       });
     }
-    merged.integrationLayers = preserveIntegrationLayerSecrets(merged.integrationLayers, current.integrationLayers);
+    // Só quando veio no patch: atribuir `undefined` aqui apagaria as camadas salvas em toda gravação parcial
+    if (Array.isArray(merged.integrationLayers)) {
+      merged.integrationLayers = preserveIntegrationLayerSecrets(merged.integrationLayers, current.integrationLayers);
+    }
 
     return merged;
   }

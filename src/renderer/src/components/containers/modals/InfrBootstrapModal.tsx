@@ -126,7 +126,7 @@ export const InfrBootstrapModal: React.FC<InfrBootstrapModalProps> = ({
           onClose={() => setGuideOpen(false)}
           size="xl"
           title="Como funciona"
-          description="Ambientes WinThor no Docker: INFR-Docker e Hub. O mesmo guia está na Central de Ajuda → Guias."
+          description="Ambientes WinThor no Docker: INFR-Docker e Hub. O mesmo guia está em Ajuda → Guias."
           zIndexClass="z-[70]"
         >
           <InfrDockerGuide openLink={(url) => window.electronAPI?.openExternal?.(url)} />

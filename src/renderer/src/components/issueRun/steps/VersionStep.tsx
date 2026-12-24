@@ -45,7 +45,7 @@ export const VersionStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onB
 
   return (
     <>
-      <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-visible grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-4">
+      <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-visible grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_380px] gap-4">
         <section className="rounded-2xl border border-border bg-card p-5 flex flex-col lg:min-h-0">
           <VersionList
             result={v.result}
