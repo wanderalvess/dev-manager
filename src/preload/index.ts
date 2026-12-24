@@ -19,6 +19,7 @@ import { spikeApi } from './spikeApi';
 import { recordingApi } from './recordingApi';
 import { rdpExtrasApi } from './rdpExtrasApi';
 import { qaMcpApi } from './qaMcpApi';
+import { assistantConnectApi } from './assistantConnectApi';
 import { supportTicketApi } from './supportTicketApi';
 import { issueRunApi } from './issueRunApi';
 import { terminalApi } from './terminalApi';
@@ -435,6 +436,7 @@ const electronAPI = {
   ...recordingApi,
   ...rdpExtrasApi,
   ...qaMcpApi,
+  ...assistantConnectApi,
   ...supportTicketApi,
   ...issueRunApi,
   ...terminalApi,

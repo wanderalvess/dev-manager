@@ -32,6 +32,7 @@ Spec entregue não é reescrita para acompanhar o código: mudança posterior é
 | a criar | [Ver quem está travando quem no banco](travas-do-banco.md) | Banco de Dados | Entregue; falta o Oracle 11g |
 | a criar | [Importar CSV ou Excel para uma tabela](importar-planilha-para-tabela.md) | Banco de Dados | Entregue; falta o Oracle 11g |
 | a criar | [Revisão geral das telas](revisao-geral-telas.md) | Todos | Entregue, exceto Banco de Dados e Evidências; falta validar com sistemas reais |
+| a criar | [Conectar o assistente de IA ao Hub com um clique](conectar-ao-assistente.md) | Configurações, MCP | Entregue; falta validar no VS Code e no IntelliJ reais |
 | [#303](https://github.com/wanderalvess/dev-manager/issues/303) | [Documento de Spike com a conclusão na frente](303-documento-de-spike.md) | Evidências | Entregue; falta validar no Jira real |
 
 ## Documentos anteriores a este formato

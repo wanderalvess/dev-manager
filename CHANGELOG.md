@@ -4,6 +4,19 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.125.0] - 2026-12-24
+### Adicionado
+- **Conectar ao assistente**: em Configurações › Integrações & Tokens, um clique registra as ferramentas do Hub no VS Code, no IntelliJ (GitHub Copilot) ou no Claude Code. O Hub testa o servidor antes, guarda uma cópia do arquivo do VS Code e do IntelliJ e não mexe nos outros servidores. Dá para conectar em somente leitura.
+
+### Alterado
+- **Banco de Dados, janela da conexão**: Salvar, Cancelar e Testar Conexão ficam sempre à vista, junto do resultado do teste. Os campos foram reorganizados para rolar menos.
+- **Listas laterais**: Servidores, Banco de Dados, API Studio e Git têm o mesmo topo: título, ações, "Nova" e, no canto direito, recolher. API Studio e Git também passam a recolher a lista.
+- **Menu**: recolher o menu lateral foi para o topo, ao lado da versão, com o mesmo ícone das listas.
+
+### Corrigido
+- **Banco de Dados, salvar conexão**: quando outro programa estava com o arquivo de configurações aberto, a gravação falhava sem aviso: a tela mostrava o nome novo e o antigo voltava depois. Agora o Hub tenta de novo e, se não conseguir, diz que a conexão não foi salva.
+- **Banco de Dados, conexão nova**: ao trocar o tipo, o nome sugerido acompanha. Antes, uma conexão PostgreSQL podia ficar salva como "Oracle Local".
+
 ## [1.124.1] - 2026-12-24
 ### Corrigido
 - **Rotinas, Objetos de banco (814)**: atualizar um objeto falhava sempre com "HTTP 400", inclusive no botão **Atualizar e abrir**. O Hub agora envia o pedido no formato que o WTA espera.

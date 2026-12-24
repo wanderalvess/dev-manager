@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { DatabaseConnectionConfig } from '../../../shared/types';
-import { connectionForTest, connectionToSave, copyName, duplicateDraft, upsertConnection } from './dbConnectionDraft';
+import { connectionForTest, connectionToSave, copyName, duplicateDraft, NEW_CONNECTION_DRAFT, upsertConnection, withDraftType } from './dbConnectionDraft';
 
 const base: DatabaseConnectionConfig = { id: 'a', name: 'A', type: 'postgres', host: 'h', port: 5432, database: 'd', user: 'u', password: '' };
 
 describe('connectionToSave', () => {
   it('exige nome, host e usuário', () => {
     expect(connectionToSave({ name: 'x', host: 'h' })).toBeNull();
+    expect(connectionToSave({ name: '  ', host: 'h', user: 'u' })).toBeNull();
     expect(connectionToSave({ name: 'x', host: 'h', user: 'u' })).not.toBeNull();
   });
   it('apara os textos, usa a porta padrão do tipo e marca a senha como salva', () => {
@@ -20,6 +21,15 @@ describe('connectionToSave', () => {
   });
   it('senha em branco mantém hasPassword', () => {
     expect(connectionToSave({ ...base, password: '', hasPassword: true })!.hasPassword).toBe(true);
+  });
+});
+
+describe('withDraftType', () => {
+  it('o nome sugerido acompanha o tipo', () => {
+    expect(withDraftType(NEW_CONNECTION_DRAFT, 'postgres')).toMatchObject({ type: 'postgres', port: 5432, name: 'PostgreSQL Local' });
+  });
+  it('não mexe no nome escolhido pela pessoa', () => {
+    expect(withDraftType({ ...base, name: 'PDV' }, 'oracle')).toMatchObject({ type: 'oracle', port: 1521, name: 'PDV' });
   });
 });
 

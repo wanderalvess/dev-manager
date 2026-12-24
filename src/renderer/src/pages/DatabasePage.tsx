@@ -3,7 +3,6 @@ import { OnboardingTour } from '../components/onboarding/OnboardingTour';
 import { usePageTour } from '../components/onboarding/usePageTour';
 import { DATABASE_TOUR_STEPS, DATABASE_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/databaseTour';
 import type { SqlSnippet } from '../../../shared/types';
-import { DEFAULT_PORTS } from '../utils/dbPageTypes';
 import type { ExecutionHistoryItem } from '../utils/dbPageTypes';
 import { useDatabaseLayout } from '../hooks/database/useDatabaseLayout';
 import { useDatabaseConnections } from '../hooks/database/useDatabaseConnections';
@@ -276,7 +275,8 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
         isTesting={conn.isTesting}
         onTestConnection={conn.handleTestConnection}
         onSaveConnection={conn.handleSaveConnection}
-        defaultPorts={DEFAULT_PORTS}
+        isSaving={conn.isSaving}
+        saveError={conn.saveError}
       />
 
       <OnboardingTour

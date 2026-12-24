@@ -32,6 +32,7 @@ import { getTokensFaq } from './faq/tokensFaq';
 import { getStartScreenFaq } from './faq/startScreenFaq';
 import { getInfrVersionFaq } from './faq/infrVersionFaq';
 import { McpSafetyNote } from './modules/McpSafetyNote';
+import { AssistantConnectNote } from './modules/AssistantConnectNote';
 import { MCP_TOOL_COUNT } from '../../../../shared/mcpCatalog';
 import { BUNDLED_APP_VERSION } from '../../utils/bundledVersion';
 import { settingsPath } from '../../utils/settingsPath';
@@ -846,7 +847,7 @@ export function getFaqList({
             <span className="font-semibold text-foreground block text-xs text-primary mb-1">Passo a passo</span>
             <ol className="list-decimal pl-4 space-y-1">
               <li>Instale o Hub pelo <strong className="text-foreground">Setup</strong> (versão 1.103.1 ou mais nova). O MCP já vem em <code className="font-mono text-primary">resources\mcp</code>, dentro da pasta do app; a versão portátil não serve.</li>
-              <li>Registre o servidor: no Claude Code, use o comando da pergunta anterior; no VS Code/Copilot e no IntelliJ, aponte o <code className="font-mono text-primary">mcp.json</code> para <code className="font-mono text-primary">cmd /c</code> + o caminho do <code className="font-mono text-primary">dev-manager-mcp.cmd</code>.</li>
+              <li>Registre o servidor em {settingsPath('tokens')}, cartão <strong className="text-foreground">Conectar ao assistente</strong>. À mão: no Claude Code, use o comando da pergunta anterior; no VS Code/Copilot e no IntelliJ, aponte o <code className="font-mono text-primary">mcp.json</code> para <code className="font-mono text-primary">cmd /c</code> + o caminho do <code className="font-mono text-primary">dev-manager-mcp.cmd</code>.</li>
               <li><strong className="text-foreground">Reinicie a IDE</strong> e, no Copilot, abra o chat em modo <strong className="text-foreground">Agent</strong> (no modo Ask/Chat simples as ferramentas não são usadas).</li>
               <li>Confira se conectou: no Claude Code, <code className="font-mono text-primary">/mcp</code>; no VS Code, o ícone de ferramentas do chat ou <em>MCP: List Servers</em>; no IntelliJ, a lista de ferramentas do chat. Deve aparecer <code className="font-mono text-primary">hub-manager</code> com {MCP_TOOL_COUNT} tools.</li>
               <li>Peça em linguagem natural, por exemplo: <em>"Compile o projeto X com Maven e confira se os bundles subiram"</em> ou <em>"Mostre os traces com erro dos últimos 15 minutos"</em> (este último com o Hub aberto).</li>
@@ -873,6 +874,7 @@ export function getFaqList({
       tags: ['mcp', 'intellij', 'copilot', 'github copilot', 'ai assistant', 'jetbrains', 'configuracao', 'mcp.json', 'stdio'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <AssistantConnectNote />
           <p>
             Você pode conectar o servidor MCP do Hub Manager ao <strong className="text-foreground">IntelliJ IDEA</strong> tanto pelo <strong className="text-foreground">GitHub Copilot Chat</strong> (modo Agent) quanto pelo <strong className="text-foreground">JetBrains AI Assistant</strong> ou pelo plugin <strong className="text-foreground">Continue</strong>.
           </p>
@@ -957,6 +959,7 @@ export function getFaqList({
       tags: ['mcp', 'vscode', 'vs code', 'copilot', 'github copilot', 'agent mode', 'cline', 'roo code', 'mcp.json', 'stdio'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <AssistantConnectNote />
           <p>
             No <strong className="text-foreground">Visual Studio Code (VS Code)</strong>, você pode utilizar o servidor MCP do Hub Manager tanto com o <strong className="text-foreground">GitHub Copilot Chat</strong> (no modo <em>Agent</em>) quanto com extensões agênticas como <strong className="text-foreground">Cline</strong>, <strong className="text-foreground">Roo Code</strong> ou <strong className="text-foreground">Continue</strong>.
           </p>

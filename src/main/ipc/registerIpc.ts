@@ -37,6 +37,7 @@ import { registerApiScenarioHandlers } from './handlers/apiScenarioHandlers';
 import { registerScenarioHistoryHandlers } from './handlers/scenarioHistoryHandlers';
 import { registerEvidenceHandlers } from './handlers/evidenceHandlers';
 import { registerQaMcpHandlers } from './handlers/qaMcpHandlers';
+import { registerAssistantConnectHandlers } from './handlers/assistantConnectHandlers';
 import { registerTerminalHandlers } from './handlers/terminalHandlers';
 import { registerTestCompleteHandlers } from './handlers/testCompleteHandlers';
 import { registerTerminalServersHandlers } from './handlers/terminalServersHandlers';
@@ -85,6 +86,7 @@ export function registerIpcHandlers(ctx: IpcContext): void {
     registerScenarioHistoryHandlers(ctx);
     registerEvidenceHandlers(ctx);
     registerQaMcpHandlers(ctx);
+    registerAssistantConnectHandlers();
     registerTerminalServersHandlers(ctx);
     registerRdpSessionHandlers(ctx);
     registerTerminalHandlers(ctx);

@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { decryptSecret, encryptSecret } from '../utils/secretsCrypto';
+import { describeWriteError, writeFileAtomicSync } from '../utils/atomicWrite';
 import {
   decryptIntegrationLayersInPlace,
   encryptIntegrationLayersForDisk,
@@ -576,16 +577,12 @@ export class ConfigService {
     if ('favoriteModules' in candidate) updated.favoriteModules = normalizeFavoriteModules(candidate.favoriteModules);
     try {
       const forDisk = this.encryptSecretsForDisk(updated);
-      // Grava num temporário e renomeia: uma queda no meio da escrita não deixa o config.json truncado.
-      // O PID no nome evita que o app desktop e o servidor web gravem o mesmo temporário ao mesmo tempo.
-      const tmpPath = `${this.configPath}.${process.pid}.tmp`;
-      fs.writeFileSync(tmpPath, JSON.stringify(forDisk, null, 2), 'utf-8');
-      fs.renameSync(tmpPath, this.configPath);
+      writeFileAtomicSync(this.configPath, JSON.stringify(forDisk, null, 2));
       const stat = fs.statSync(this.configPath);
       this.cachedSettings = { data: updated, mtimeMs: stat.mtimeMs };
     } catch (err) {
       console.error('Erro ao salvar configurações:', err);
-      throw new Error(`Não foi possível gravar as configurações: ${err instanceof Error ? err.message : String(err)}`);
+      throw new Error(`Não foi possível gravar as configurações: ${describeWriteError(err)}`);
     }
     return updated;
   }
