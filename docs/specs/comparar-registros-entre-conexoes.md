@@ -1,7 +1,7 @@
 # Ver o que muda num registro ou parâmetro entre dois bancos
 
 - **Issue:** a criar (o arquivo ganha o número dela no nome)
-- **Estado:** Entregue; falta validar entre duas bases WinThor e em PostgreSQL e MySQL reais
+- **Estado:** Entregue; falta validar entre duas bases WinThor
 - **Autor:** @wanderalvess
 - **Módulos:** Banco de Dados
 - **Decisões relacionadas:** nenhuma
@@ -110,8 +110,13 @@ passou de 1 GB. Numa tabela de 800 colunas isso dá 2.500 linhas.
 
 Os testes cobrem casar linhas, chave repetida, colunas diferentes, limite, valores nulos e o SQL gerado. A tela é conferida no
 aplicativo com dois bancos simulados. **No sistema real**, em 2026-12-23, os números de duas filiais de
-`PCPARAMFILIAL` no Oracle 11g de teste bateram com a contagem feita por SQL (159 diferentes, 707 só na origem, 398 iguais). Falta
-comparar duas bases WinThor, que precisa de um segundo Oracle, e PostgreSQL e MySQL, que precisam de um banco local ligado.
+`PCPARAMFILIAL` no Oracle 11g de teste bateram com a contagem feita por SQL (159 diferentes, 707 só na origem, 398 iguais).
+
+Em PostgreSQL 16 e MySQL 8.4 reais, entre dois bancos e com todos os tipos comuns, o SQL gerado foi executado no destino e a nova comparação
+não achou diferença. Os testes ficam em `databaseCompare.equalize.integration.test.ts`. O Hub lê data e hora até o milissegundo: diferença só
+nos microssegundos não aparece.
+
+Falta comparar duas bases WinThor, que precisa de um segundo Oracle.
 
 ## Perguntas em aberto
 
