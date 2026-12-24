@@ -6,9 +6,26 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 
 ## [1.124.0] - 2026-12-24
 ### Adicionado
+- **Banco de Dados, buscar no código:** a lupa na lateral procura um texto em procedures, functions, packages, triggers e views, e mostra as linhas em destaque. No botão direito da tabela, **Onde aparece no código...** responde quem mexe nela.
+- **Banco de Dados, objetos inválidos (Oracle):** a lista mostra por que cada objeto não compila, com a linha do erro, e recompila os marcados na ordem certa, com progresso e botão de parar.
+- **Banco de Dados**: comparar uma tabela ou um registro entre duas bases, ou entre duas filiais da mesma base. No botão direito, **Comparar com outra base ou filial...** mostra o que é diferente e o que falta em cada lado. Só lê os bancos.
+- **Banco de Dados**: a partir da comparação, gerar o SQL que iguala o destino (aberto no editor, sem executar) e exportar as diferenças em CSV.
+- **Banco de Dados**: botão direito (ou **⋯**) em qualquer tabela da lateral: ver dados, contar registros, inserir registro, gerar SELECT, INSERT, UPDATE ou DELETE com as colunas da tabela, e copiar nome, colunas ou DDL.
+- **Banco de Dados**: formulário para inserir, editar ou duplicar um registro, com as colunas obrigatórias primeiro, busca de valores nas chaves estrangeiras e o comando à vista antes de gravar.
+- **Banco de Dados**: erro do banco agora vem com **Copiar erro**, **Copiar erro e SQL** e **Como resolver**. No ORA-02291, por exemplo, mostra a tabela onde falta cadastrar e abre o formulário já preenchido.
+- **Banco de Dados**: copiar a linha da grade como INSERT ou UPDATE e exportar o resultado como INSERTs.
+- **Banco de Dados, importar CSV ou Excel:** no botão direito da tabela, **Importar CSV ou Excel...** liga as colunas pelo nome, confere todas as linhas e grava tudo ou nada. A linha que o banco recusar aparece com o número dela no arquivo e o motivo. Também dá para abrir os `INSERT` no editor.
+- **Banco de Dados**: ir de um registro a outro pela grade. A seta na célula (ou o botão direito) abre em outra aba o cliente, o produto ou o pedido daquela linha, mesmo quando o banco não declara a chave estrangeira.
+- **Banco de Dados**: **Ver tabelas que usam este valor**, no botão direito da célula, lista as tabelas ligadas àquele registro e abre as linhas dele em cada uma.
+- **Banco de Dados**: tabelas favoritas no topo da lateral (estrela) e as últimas consultadas logo abaixo, guardadas por conexão.
 - **Banco de Dados:** o cadastro da conexão ganhou o **Tempo limite das consultas**. O padrão é 60 segundos e vai até 30 minutos, para banco lento.
+- **Banco de Dados, travas:** a aba **Travas** mostra qual sessão está segurando a tabela, quem espera por ela, há quanto tempo e o SQL de cada uma. Funciona com o comando do editor preso e avisa quando a trava é de uma aba do próprio Hub (Oracle e PostgreSQL).
 
 ### Alterado
+- **Banco de Dados**: a lista de tabelas carrega sozinha ao escolher a conexão e se atualiza depois de um CREATE, ALTER ou DROP.
+- **Banco de Dados**: clicar numa tabela já mostra os dados, sem apagar o que estava escrito no editor (nesse caso abre outra aba). Clicar numa coluna insere o nome onde está o cursor.
+- **Banco de Dados**: a largura da lateral pode ser arrastada, e o texto de erros, histórico e DDL pode ser selecionado.
+- **Banco de Dados**: a aba de consulta mostra o nome da tabela em vez de só um número.
 - **MCP, nome do servidor**: os comandos e exemplos da Ajuda agora registram o servidor como `hub-manager`, o mesmo nome dos comandos `/mcp__hub-manager__...`. Quem já registrou como `dev-manager` continua funcionando. Para trocar no Claude Code, rode `claude mcp remove dev-manager --scope user` e registre de novo com o comando da Ajuda.
 - **Ambiente Dev**: Subir, Parar e Reiniciar ficam no topo, as outras ações foram para o menu Perfil e há um único "Editar etapas".
 - **Containers**: grupos se criam, sobem e param só no painel Grupos. Escolher um grupo no cabeçalho não liga mais nada sem querer.
@@ -59,11 +76,16 @@ Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` a
 - **Homologação**: restaurar os exemplos só aparece com a matriz vazia, e a tela não mostra mais uma sincronização que não existe.
 
 ### Corrigido
+- **Banco de Dados (PostgreSQL):** coluna do tipo `interval` aparecia como `{"days":1}`, e o INSERT copiado dela não rodava. Agora aparece como no banco.
+- **Copiar**: no aplicativo instalado, vários botões de copiar (entre eles o do DDL) não copiavam nem avisavam. Agora copiam e, se falhar, dizem.
+- **Banco de Dados**: **Aplicar** na grade executava de novo todo o texto do editor, que já podia ser outro comando. Agora repete só a consulta da grade.
+- **Banco de Dados**: em janelas menores o botão **Executar** ficava fora da tela. Agora a barra quebra em linhas.
 - **Banco de Dados (Oracle):** se a rede ou a VPN caía no meio de uma consulta, o Hub esperava para sempre e as tabelas, o assistente e o que mais usasse a conexão ficavam travados. Agora ele desiste no tempo limite, avisa o motivo e abre outra conexão.
 - **Banco de Dados (PostgreSQL e MySQL):** a aba do editor cortava a consulta aos 60 segundos. Agora ela só para no **Cancelar**, como no Oracle.
 - **Banco de Dados (MySQL):** a consulta que passava do limite continuava rodando no servidor e segurava as outras telas. Agora ela é interrompida.
 - **Banco de Dados (PostgreSQL):** quando o banco reiniciava ou encerrava uma conexão parada, o Hub no modo Web e o MCP caíam junto. Agora a próxima consulta abre outra conexão.
 - **Banco de Dados (MySQL 8):** conectar sem SSL mostrava um aviso do driver em inglês. Agora a mensagem diz para marcar **Usar SSL/TLS na conexão**.
+- **Banco de Dados**: tabelas com mais de 300 colunas, como PCPRODUT e PCCLIENT, vinham cortadas na lista de colunas, no formulário de registro e nos modelos de SQL. Agora vêm completas.
 - **Ambiente WinThor**: "Excluir distro" e "Desligar distro" agora pedem confirmação e dizem o que se perde.
 - **Containers**: derrubar um compose pede confirmação, e apagar os volumes vale só para aquela vez.
 - **Containers**: parar um grupo troca para a distro dele e desliga na ordem inversa, com o banco por último.
