@@ -1,7 +1,7 @@
 # Ver quem está travando quem no banco
 
 - **Issue:** a criar (o arquivo ganha o número dela no nome)
-- **Estado:** Entregue; falta validar no Oracle 11g e num PostgreSQL real
+- **Estado:** Entregue; falta validar no Oracle 11g
 - **Autor:** @wanderalvess
 - **Módulos:** Banco de Dados
 - **Decisões relacionadas:** nenhuma
@@ -75,8 +75,10 @@ Num Oracle 26ai descartável, com o serviço e o aplicativo de verdade: fila de 
 `ALTER TABLE ... ADD` esperando na conexão do catálogo, sessão do próprio Hub, atualização automática, comando de encerrar só aberto no
 editor e usuário sem acesso às `V$`. Os testes ficam em `databaseLocks.oracle.integration.test.ts`.
 
-Falta conferir no Oracle 11g, em especial o tempo da consulta num banco com muitas sessões, e num PostgreSQL real, que só passou em
-teste automático com respostas simuladas.
+Num PostgreSQL 16 real: fila de três sessões, `ALTER TABLE` esperando na conexão do catálogo e o comando de encerrar, que soltou a fila. Os
+testes ficam em `databaseLocks.postgres.integration.test.ts`.
+
+Falta conferir no Oracle 11g, em especial o tempo da consulta num banco com muitas sessões.
 
 ## Perguntas em aberto
 
