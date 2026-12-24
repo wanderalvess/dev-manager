@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronsLeft, ChevronsRight, Home, MessageSquareText, Plug, Settings } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, Home, MessageSquareText } from 'lucide-react';
 import { AppLogo } from '../AppLogo';
 import type { NavThemeGroup } from '../header/headerNavConfig';
 import { requestSupportModal } from '../support/supportBus';
+import { SYSTEM_PAGES } from '../../utils/appPages';
 import { useSidebarGroups } from '../../hooks/app/useSidebarGroups';
 import { SidebarGroup } from './sidebar/SidebarGroup';
 import { SidebarItem } from './sidebar/SidebarItem';
@@ -17,6 +18,9 @@ interface AppSidebarProps {
   /** Volta para a tela de início (a de boas-vindas). */
   onOpenHome?: () => void;
 }
+
+/** A Ajuda fica no cabeçalho. */
+const FOOTER_PAGES = SYSTEM_PAGES.filter((page) => page.id !== 'help');
 
 const COLLAPSED_KEY = 'devManager.sidebar.collapsed';
 
@@ -116,22 +120,18 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab,
 
       <div className="px-2.5 py-2 shrink-0 border-t border-border/80 space-y-0.5">
         <div data-tour="nav-integrations" className="space-y-0.5">
-          <SidebarItem
-            icon={Plug}
-            label="Integrações"
-            isActive={activeTab === 'integrations'}
-            collapsed={collapsed}
-            onClick={() => setActiveTab('integrations')}
-            onOpenInBackground={() => onOpenInBackground('integrations')}
-          />
-          <SidebarItem
-            icon={Settings}
-            label="Configurações"
-            isActive={activeTab === 'settings'}
-            collapsed={collapsed}
-            onClick={() => setActiveTab('settings')}
-            onOpenInBackground={() => onOpenInBackground('settings')}
-          />
+          {FOOTER_PAGES.map((page) => (
+            <SidebarItem
+              key={page.id}
+              icon={page.icon}
+              label={page.label}
+              shortcut={page.shortcut}
+              isActive={activeTab === page.id}
+              collapsed={collapsed}
+              onClick={() => setActiveTab(page.id)}
+              onOpenInBackground={() => onOpenInBackground(page.id)}
+            />
+          ))}
         </div>
         <SidebarItem
           icon={MessageSquareText}

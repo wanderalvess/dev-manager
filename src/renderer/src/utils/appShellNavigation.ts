@@ -1,21 +1,10 @@
-import { isAppModuleId, isModuleEnabled } from '../../../shared/appModules';
+import { isModuleEnabled } from '../../../shared/appModules';
+import { APP_PAGES, getAppPage } from './appPages';
 
-// Mapa tecla -> aba dos atalhos Alt+N. Manter em sincronia com os `shortcut` do Header
-// (header/headerNavConfig.ts), os `badge` do QuickLauncherModal e a tabela da Central de Ajuda.
-export const ALT_SHORTCUT_TABS: Readonly<Record<string, string>> = {
-  '1': 'env',
-  '2': 'database',
-  '3': 'containers',
-  '4': 'deploy',
-  '5': 'git',
-  '6': 'routines',
-  '7': 'docs',
-  '8': 'logs',
-  '9': 'http-client',
-  '0': 'apm',
-  q: 'quality',
-  h: 'help'
-};
+// Mapa tecla -> aba dos atalhos Alt+N, tirado do `shortcut` de cada tela (utils/appPages.ts).
+export const ALT_SHORTCUT_TABS: Readonly<Record<string, string>> = Object.fromEntries(
+  APP_PAGES.flatMap((page) => (page.shortcut ? [[page.shortcut.replace('Alt+', '').toLowerCase(), page.id]] : []))
+);
 
 export interface ShortcutKeyEvent {
   key: string;
@@ -37,9 +26,9 @@ export const resolveAltShortcutTab = (e: ShortcutKeyEvent): string | null => {
 /** Última aba usada, para o app abrir nela da próxima vez. */
 export const LAST_TAB_STORAGE_KEY = 'devManager:lastTab';
 
-/** Abas que existem: os módulos, a Ajuda e as Configurações (valor guardado de versão antiga pode não existir mais). */
+/** Abas que existem: toda tela de utils/appPages.ts (valor guardado de versão antiga pode não existir mais). */
 export const isKnownTab = (tab: string | null | undefined): tab is string =>
-  !!tab && (isAppModuleId(tab) || tab === 'help' || tab === 'settings');
+  !!tab && !!getAppPage(tab);
 
 // Primeira tela no primeiro uso é 'help' (Central de Ajuda); depois do onboarding, a última aba usada ('env' sem ela).
 export const resolveInitialTab = (hasSeenOnboarding: boolean, lastTab?: string | null): string => {

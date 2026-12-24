@@ -32,7 +32,6 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { id: 'field-processes', tab: 'debug', label: 'Processos Conflitantes (Kill)', keywords: 'processos kill matar finalizar conflitante' },
   { id: 'field-ports', tab: 'ports', label: 'Portas TCP Monitoradas', keywords: 'porta port tcp rede monitorada' },
   { id: 'field-automation', tab: 'debug', label: 'Automação Padrão do Pipeline de Ambiente', keywords: 'automacao pipeline padrao debug embedded launch' },
-  { id: 'field-logs', tab: 'logs', label: 'Fontes de Logs em Tempo Real', keywords: 'logs tail arquivo fonte tempo real' },
   { id: 'field-databaseConnections', tab: 'backup', label: 'Conexões de banco de dados', keywords: 'conexao conexoes banco dados oracle postgres mysql host porta usuario senha tns service name sid' },
   { id: 'field-backup', tab: 'backup', label: 'Backup e Restore de Bancos de Dados', keywords: 'backup restore banco dados expdp impdp pg_dump agendamento webhook' },
   { id: 'field-oracleTnsnames', tab: 'backup', label: 'Arquivo tnsnames.ora (Oracle)', keywords: 'tnsnames tnsnames.ora tns oracle rede listener conexao banco' },

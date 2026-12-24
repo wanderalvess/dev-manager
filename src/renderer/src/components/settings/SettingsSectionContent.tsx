@@ -15,7 +15,6 @@ import { AzureTab } from './tabs/AzureTab';
 import { TokensTab } from './tabs/TokensTab';
 import { DebugPrepSection } from './debug/DebugPrepSection';
 import { PortsTab } from './tabs/PortsTab';
-import { LogsTab } from './tabs/LogsTab';
 import { BackupTab } from './tabs/BackupTab';
 import { AiTab } from './tabs/AiTab';
 import { QualityTab } from './tabs/QualityTab';
@@ -30,7 +29,7 @@ import type { useQualitySources } from '../../hooks/settings/useQualitySources';
 import type { useEnvironmentProfiles } from '../../hooks/settings/useEnvironmentProfiles';
 import type { useSettingsImportExport } from '../../hooks/settings/useSettingsImportExport';
 import type { useSetupChecklist } from '../../hooks/settings/useSetupChecklist';
-import { DEFAULT_LOG_SOURCES, DEFAULT_PORTS } from '../../utils/settingsDefaults';
+import { DEFAULT_PORTS } from '../../utils/settingsDefaults';
 
 export interface SettingsSectionContentProps {
   tab: SettingsTab;
@@ -49,7 +48,7 @@ export interface SettingsSectionContentProps {
   onNavigate?: (page: string) => void;
 }
 
-/** Corpo da seção ativa: liga cada seção aos hooks de `hooks/settings` (Preparação do debug e Navegação juntam duas abas antigas). */
+/** Corpo da seção ativa: liga cada seção aos hooks de `hooks/settings` (Ambiente de debug e Navegação juntam duas abas antigas). */
 export const SettingsSectionContent: React.FC<SettingsSectionContentProps> = (props) => {
   const { tab, settings, setSettings, paths, launcher, lists, llm, quality, envProfiles, onOpenSection } = props;
   const [showPassword, setShowPassword] = React.useState(false);
@@ -129,18 +128,6 @@ export const SettingsSectionContent: React.FC<SettingsSectionContentProps> = (pr
           handleRemovePort={lists.handleRemovePort}
           onGoToKaraf={() => onOpenSection('karaf')}
           onOpenApm={() => props.onNavigate?.('apm')}
-        />
-      );
-    case 'logs':
-      return (
-        <LogsTab
-          settings={settings}
-          defaultLogSources={DEFAULT_LOG_SOURCES}
-          handleResetLogSources={lists.handleResetLogSources}
-          handleAddLogSource={lists.handleAddLogSource}
-          handleUpdateLogSource={lists.handleUpdateLogSource}
-          handleRemoveLogSource={lists.handleRemoveLogSource}
-          handleBrowseLogPath={lists.handleBrowseLogPath}
         />
       );
     case 'backup':

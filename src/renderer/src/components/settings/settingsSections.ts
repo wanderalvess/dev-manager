@@ -12,7 +12,6 @@ export type SettingsTab =
   | 'quality'
   | 'debug'
   | 'ports'
-  | 'logs'
   | 'integration'
   | 'appearance'
   | 'usage';
@@ -60,14 +59,13 @@ export const SETTINGS_SECTIONS: Record<SettingsTab, SettingsSectionDef> = {
   },
   debug: {
     id: 'debug',
-    label: 'Preparação do debug',
-    description: 'O que o Hub faz quando você prepara o ambiente: serviços, processos e ações padrão, tudo num lugar só.'
+    label: 'Ambiente de debug',
+    description: 'Os serviços, processos e portas que o Hub acompanha ao preparar o ambiente.'
   },
-  ports: { id: 'ports', label: 'Portas & acesso remoto', description: 'As portas que o próprio Hub usa, as que ele vigia e o controle pelo celular.' },
-  logs: { id: 'logs', label: 'Logs', description: 'Os arquivos que a página Logs acompanha ao vivo. Adicionar uma fonte lá ou aqui dá no mesmo.' },
+  ports: { id: 'ports', label: 'Portas & acesso remoto', description: 'As portas que o próprio Hub usa e o controle pelo celular.' },
   integration: {
     id: 'integration',
-    label: 'Integração ponta a ponta',
+    label: 'Integração',
     description: 'WinThor › WSH › Commerce Hub › PDV. Comece pelo essencial; o resto só se você for rastrear lotes.',
     optional: true
   },
@@ -82,8 +80,8 @@ export const SETTINGS_SECTIONS: Record<SettingsTab, SettingsSectionDef> = {
 export const SETTINGS_SECTION_GROUPS: SettingsSectionGroup[] = [
   { title: null, sections: ['overview'] },
   { title: 'Essencial', sections: ['dirs', 'karaf', 'routines'] },
-  { title: 'Conexões', sections: ['tokens', 'azure', 'backup', 'ai', 'quality'] },
-  { title: 'Operação', sections: ['debug', 'ports', 'logs', 'integration'] },
+  { title: 'Conexões', sections: ['tokens', 'azure', 'backup', 'ai'] },
+  { title: 'Operação', sections: ['debug', 'ports', 'integration', 'quality'] },
   { title: 'Preferências', sections: ['appearance', 'usage'] }
 ];
 
@@ -91,6 +89,8 @@ export const SETTINGS_SECTION_GROUPS: SettingsSectionGroup[] = [
 const LEGACY_TABS: Record<string, SettingsTab> = {
   services: 'debug',
   automation: 'debug',
+  // As fontes de log são geridas na tela Logs
+  logs: 'debug',
   modules: 'appearance',
   winthor: 'routines'
 };

@@ -1,5 +1,6 @@
 import React from 'react';
 import { isModuleEnabled } from '../../../../../shared/appModules';
+import { getAppPage } from '../../../utils/appPages';
 import { NAV_THEME_GROUPS } from '../../header/headerNavConfig';
 
 interface StartTabSelectProps {
@@ -33,6 +34,6 @@ export const StartTabSelect: React.FC<StartTabSelectProps> = ({ id, value, onCha
         </optgroup>
       );
     })}
-    <option value="help">Central de Ajuda</option>
+    <option value="help">{getAppPage('help').label}</option>
   </select>
 );

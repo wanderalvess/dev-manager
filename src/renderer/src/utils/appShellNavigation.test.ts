@@ -43,6 +43,7 @@ describe('appShellNavigation', () => {
     expect(resolveInitialTab(true)).toBe('env');
     expect(resolveInitialTab(false)).toBe('help');
     expect(resolveInitialTab(true, 'git')).toBe('git');
+    expect(resolveInitialTab(true, 'integrations')).toBe('integrations');
     expect(resolveInitialTab(true, 'aba-que-nao-existe')).toBe('env');
     expect(resolveInitialTab(false, 'git')).toBe('help');
   });

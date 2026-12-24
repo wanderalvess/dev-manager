@@ -95,9 +95,9 @@ describe('applyRoleToNavGroups', () => {
   it('QA sobe o grupo de Qualidade e destaca regressivo, runners e TAUT', () => {
     const groups = applyRoleToNavGroups(NAV_THEME_GROUPS, 'qa');
     expect(groups[0].id).toBe('qa');
-    expect(groups[0].items.slice(0, 3).map((i) => i.id)).toEqual(['quality-regression', 'quality-runners', 'quality-taut']);
+    expect(groups[0].items.slice(0, 3).map((i) => i.id)).toEqual(['quality-regression', 'quality-taut', 'quality-runners']);
     const recommended = groups.flatMap((g) => g.items).filter((i) => i.recommended).map((i) => i.id);
-    expect(recommended).toEqual(['quality-regression', 'quality-runners', 'quality-taut']);
+    expect(recommended).toEqual(['quality-regression', 'quality-taut', 'quality-runners']);
   });
 
   it('Dev destaca Ambiente, Karaf, Banco e Git e não muda o grupo de cima', () => {

@@ -7,7 +7,7 @@ interface SettingsCardProps {
   description?: React.ReactNode;
   /** Botões, etiquetas ou um switch, à direita do título. */
   actions?: React.ReactNode;
-  /** Número do passo, para seções que seguem uma ordem (Preparação do debug). */
+  /** Número do passo, para seções que seguem uma ordem (Ambiente de debug). */
   step?: number;
   id?: string;
   className?: string;

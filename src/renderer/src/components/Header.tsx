@@ -198,7 +198,7 @@ export const Header: React.FC<HeaderProps> = ({
           data-tour="help"
           onClick={() => setActiveTab('help')}
           tone={activeTab === 'help' ? 'active' : 'neutral'}
-          label="Central de Ajuda, FAQ e Diagnósticos (Alt+H)"
+          label="Ajuda (Alt+H)"
           icon={<HelpCircle className="w-4 h-4" />}
         />
 
@@ -206,7 +206,7 @@ export const Header: React.FC<HeaderProps> = ({
           data-tour="settings"
           onClick={() => setActiveTab('settings')}
           tone={activeTab === 'settings' ? 'active' : 'neutral'}
-          label="Configurações do Sistema e Portas"
+          label="Configurações"
           icon={<Settings className="w-4 h-4" />}
         />
 

@@ -188,11 +188,7 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
           />
         </PageSlot>
         <PageSlot id="logs" {...slot}>
-          <LogsPage
-            onNavigateToSettings={() => goSettings('logs')}
-            isActive={activeTab === 'logs'}
-            settingsVersion={settingsVersion}
-          />
+          <LogsPage isActive={activeTab === 'logs'} settingsVersion={settingsVersion} />
         </PageSlot>
         <PageSlot id="apm" {...slot}>
           <ApmPage

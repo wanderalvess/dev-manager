@@ -1,12 +1,10 @@
 import type {
   AppSettings,
   MonitoredPortConfig,
-  RealtimeLogSource,
   TrackedProcessConfig,
   TrackedServiceConfig
 } from '../../../../shared/types';
 import {
-  DEFAULT_LOG_SOURCES,
   DEFAULT_PORTS,
   DEFAULT_PROCESSES,
   DEFAULT_SERVICES
@@ -15,11 +13,11 @@ import { addToList, coercePortFieldValue, removeAtIndex, updateAtIndex } from '.
 import type { SetSettings } from './settingsHookTypes';
 import { requestConfirm } from '../../components/ui/confirmService';
 
-type ListKey = 'trackedServices' | 'trackedProcesses' | 'monitoredPorts' | 'realtimeLogSources';
+type ListKey = 'trackedServices' | 'trackedProcesses' | 'monitoredPorts';
 
 /**
- * Editor genérico de uma lista de configuração (adicionar, alterar campo, remover, restaurar o padrão). As quatro
- * listas da tela (serviços, processos, portas, fontes de log) repetiam exatamente este padrão.
+ * Editor genérico de uma lista de configuração (adicionar, alterar campo, remover, restaurar o padrão). As três
+ * listas da tela (serviços, processos, portas) repetiam exatamente este padrão.
  */
 function createListEditor<T>(settings: AppSettings, setSettings: SetSettings, key: ListKey, defaults: T[]) {
   const current = (): T[] => ((settings[key] as T[] | undefined) || defaults);
@@ -36,12 +34,11 @@ function createListEditor<T>(settings: AppSettings, setSettings: SetSettings, ke
   };
 }
 
-/** Serviços Windows, processos conflitantes, portas e fontes de log monitorados, com a confirmação de "restaurar". */
+/** Serviços Windows, processos conflitantes e portas monitorados, com a confirmação de "restaurar". */
 export function useTrackedLists(settings: AppSettings, setSettings: SetSettings) {
   const services = createListEditor<TrackedServiceConfig>(settings, setSettings, 'trackedServices', DEFAULT_SERVICES);
   const processes = createListEditor<TrackedProcessConfig>(settings, setSettings, 'trackedProcesses', DEFAULT_PROCESSES);
   const ports = createListEditor<MonitoredPortConfig>(settings, setSettings, 'monitoredPorts', DEFAULT_PORTS);
-  const logs = createListEditor<RealtimeLogSource>(settings, setSettings, 'realtimeLogSources', DEFAULT_LOG_SOURCES);
 
   /** Pede confirmação só quando há algo a perder; a remoção só vale ao salvar. */
   const confirmRemoval = async (count: number, title: string, message: string) =>
@@ -86,31 +83,6 @@ export function useTrackedLists(settings: AppSettings, setSettings: SetSettings)
       if (confirmed) {
         ports.reset();
       }
-    },
-
-    handleAddLogSource: () =>
-      logs.add({ id: `log-source-${Date.now()}`, name: 'Nova Fonte de Log', filePath: '', encoding: 'utf-8', enabled: true }),
-    handleUpdateLogSource: (index: number, field: keyof RealtimeLogSource, value: unknown) =>
-      logs.update(index, { [field]: value } as Partial<RealtimeLogSource>),
-    handleRemoveLogSource: logs.remove,
-    handleResetLogSources: async () => {
-      const count = logs.count();
-      if (await confirmRemoval(count, 'Remover fontes de log?', `Remover as ${count} fonte(s) de log configurada(s)? Só vale depois de clicar em "Salvar alterações".`)) {
-        logs.reset();
-      }
-    },
-    handleBrowseLogPath: async (index: number) => {
-      const select = window.electronAPI?.selectFile;
-      if (!select) return;
-      const selected = await select({
-        filters: [
-          { name: 'Arquivos de Log (*.log, *.out, *.txt)', extensions: ['log', 'out', 'txt'] },
-          { name: 'Todos os arquivos (*.*)', extensions: ['*'] }
-        ]
-      });
-      if (!selected) return;
-      const autoName = selected.split(/[\\/]/).pop()?.replace(/\.(log|out|txt)$/i, '');
-      logs.update(index, autoName ? { filePath: selected, name: autoName } : { filePath: selected });
     }
   };
 }

@@ -6,7 +6,6 @@ import type {
   AppSettings,
   EnvironmentAutomationConfig,
   MonitoredPortConfig,
-  RealtimeLogSource,
   TrackedProcessConfig,
   TrackedServiceConfig
 } from '../../../shared/types';
@@ -23,8 +22,6 @@ export const DEFAULT_PORTS: MonitoredPortConfig[] = [
 export const DEFAULT_SERVICES: TrackedServiceConfig[] = [];
 
 export const DEFAULT_PROCESSES: TrackedProcessConfig[] = [];
-
-export const DEFAULT_LOG_SOURCES: RealtimeLogSource[] = [];
 
 export const DEFAULT_AUTOMATION: EnvironmentAutomationConfig = {
   stopServices: true,

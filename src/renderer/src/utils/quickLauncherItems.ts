@@ -1,7 +1,7 @@
 import { Grid, GitBranch } from 'lucide-react';
 import type { GitProjectInfo, RoutineItem } from '../../../shared/types';
 import { isModuleEnabled } from '../../../shared/appModules';
-import { fuzzyMatchBest } from './fuzzyMatch';
+import { fuzzyMatch, fuzzyMatchBest } from './fuzzyMatch';
 import {
   buildQuickLauncherActions,
   type QuickLauncherActionHandlers,
@@ -16,18 +16,26 @@ export interface BuildQuickLauncherItemsParams extends QuickLauncherActionHandle
   launchRoutine: (fullPath: string) => Promise<void>;
 }
 
-/** Aplica fuzzy match (título + subtítulo) e retorna o item enriquecido, ou null se não casar. */
+/** Um termo de busca pesa um pouco menos que o mesmo casamento no nome da tela. */
+const KEYWORD_PENALTY = 50;
+
+/** Nos termos de busca só vale trecho seguido: letras soltas em tantos termos trariam telas sem relação. */
+const keywordScore = (query: string, keywords: string[] = []): number =>
+  Math.max(0, ...keywords.filter((k) => k.toLowerCase().includes(query)).map((k) => fuzzyMatch(query, k).score - KEYWORD_PENALTY));
+
+/** Aplica fuzzy match (título + subtítulo, mais os termos de busca) e retorna o item enriquecido, ou null se não casar. */
 export function applyQuickLauncherMatch(
   query: string,
   item: QuickLauncherItem
 ): QuickLauncherItem | null {
   if (!query) return item;
   const best = fuzzyMatchBest(query, [item.title, item.subtitle ?? '']);
-  if (best.fieldIndex === -1) return null;
+  const score = Math.max(best.score, keywordScore(query, item.keywords));
+  if (score <= 0) return null;
   return {
     ...item,
-    score: best.score,
-    titleMatchIndices: best.fieldIndex === 0 ? best.matchedIndices : undefined
+    score,
+    titleMatchIndices: best.fieldIndex === 0 && best.score === score ? best.matchedIndices : undefined
   };
 }
 

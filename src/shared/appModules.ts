@@ -17,15 +17,15 @@ export const APP_MODULE_IDS = [
   'deploy',
   'http-client',
   'docs',
-  'quality',
-  'quality-regression',
-  'quality-runners',
-  'quality-taut',
-  'quality-testcomplete',
-  'quality-scenarios',
   'issue-run',
   'evidence',
-  'qa-jira-zephyr'
+  'qa-jira-zephyr',
+  'quality',
+  'quality-regression',
+  'quality-scenarios',
+  'quality-testcomplete',
+  'quality-taut',
+  'quality-runners'
 ] as const;
 
 export type AppModuleId = (typeof APP_MODULE_IDS)[number];

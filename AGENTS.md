@@ -281,13 +281,12 @@ Checklist ao entregar uma funcionalidade:
   atalho correspondente.
 - **FAQ** (`faqList`): se o uso não for óbvio (pré-requisito, configuração, permissão,
   porta, troubleshooting), adicione uma pergunta com `tags` pesquisáveis.
-- **Atalhos** (`keyboardShortcuts`): os atalhos `Alt+N` são definidos em 4 lugares que
-  precisam bater: o mapa Alt+tecla → aba em
-  [appShellNavigation.ts](src/renderer/src/utils/appShellNavigation.ts) (consumido pelo
-  `useGlobalShortcuts` em [App.tsx](src/renderer/src/App.tsx)), os `shortcut` do Header em
-  [headerNavConfig.ts](src/renderer/src/components/header/headerNavConfig.ts), os `badge` do
-  QuickLauncher em [quickLauncherActions.ts](src/renderer/src/utils/quickLauncherActions.ts) e a
-  tabela da Ajuda (mais a tabela do README).
+- **Atalhos** (`keyboardShortcuts`): o `shortcut` de cada tela fica em
+  [headerNavConfig.ts](src/renderer/src/components/header/headerNavConfig.ts) (módulos) ou em
+  [appPages.ts](src/renderer/src/utils/appPages.ts) (Integrações, Configurações e Ajuda); menu, busca rápida e
+  teclado leem daí. Atualize à mão só a tabela da Ajuda e a do README.
+- **Nome da tela**: um só, em `appPages.ts`. Menu, aba, busca e título usam `getAppPage(id).label`; o nome antigo vira
+  `keywords`. Caminho até uma seção das Configurações se escreve com `settingsPath()`.
 - **Números citados** (quantidade de tools MCP, portas padrão, limites): confira contra o
   código ou contra [docs/MCP_TOOLS.md](docs/MCP_TOOLS.md) em vez de copiar o texto antigo.
 - Use os nomes exatos da UI (rótulos de abas e botões) para o usuário achar o que o texto

@@ -30,7 +30,6 @@ export function buildSectionSummaries(settings: Partial<AppSettings>, totalModul
     quality: (settings.qualitySources ?? []).length ? plural(settings.qualitySources!.length, 'fonte', 'fontes') : '',
     debug: services || processes ? `${plural(services, 'serviço', 'serviços')} · ${plural(processes, 'processo', 'processos')}` : '',
     ports: (settings.monitoredPorts ?? []).length ? plural(settings.monitoredPorts!.length, 'porta vigiada', 'portas vigiadas') : '',
-    logs: (settings.realtimeLogSources ?? []).length ? plural(settings.realtimeLogSources!.length, 'fonte', 'fontes') : '',
     integration: (settings.integrationLayers ?? []).length ? plural(settings.integrationLayers!.length, 'camada', 'camadas') : '',
     appearance: `${totalModules - disabled}/${totalModules} módulos`,
     usage: settings.usageMetricsEnabled === false ? 'contagem desligada' : 'contagem ligada'
