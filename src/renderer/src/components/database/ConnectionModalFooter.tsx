@@ -3,17 +3,19 @@ import { RotateCw, ShieldCheck } from 'lucide-react';
 
 export interface ConnectionModalFooterProps {
   isTesting: boolean;
+  isSaving: boolean;
   onTestConnection: () => void;
   onClose: () => void;
 }
 
 export const ConnectionModalFooter: React.FC<ConnectionModalFooterProps> = ({
   isTesting,
+  isSaving,
   onTestConnection,
   onClose
 }) => {
   return (
-    <div className="pt-3 flex items-center justify-between border-t border-border/60">
+    <div className="flex items-center justify-between">
       <button
         type="button"
         onClick={onTestConnection}
@@ -38,9 +40,10 @@ export const ConnectionModalFooter: React.FC<ConnectionModalFooterProps> = ({
         </button>
         <button
           type="submit"
-          className="px-5 py-1.5 bg-primary text-primary-foreground rounded-lg font-bold hover:bg-primary/90 transition shadow-xs cursor-pointer"
+          disabled={isSaving}
+          className="px-5 py-1.5 bg-primary text-primary-foreground rounded-lg font-bold hover:bg-primary/90 transition shadow-xs cursor-pointer disabled:opacity-50"
         >
-          Salvar
+          {isSaving ? 'Salvando…' : 'Salvar'}
         </button>
       </div>
     </div>

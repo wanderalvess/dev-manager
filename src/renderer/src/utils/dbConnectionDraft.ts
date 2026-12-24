@@ -2,10 +2,16 @@ import type { DatabaseConnectionConfig } from '../../../shared/types';
 import { queryTimeoutSeconds } from '../../../shared/dbQueryTimeout';
 import { DEFAULT_PORTS } from './dbPageTypes';
 
+const SUGGESTED_NAMES: Record<DatabaseConnectionConfig['type'], string> = {
+  oracle: 'Oracle Local',
+  mysql: 'MySQL Local',
+  postgres: 'PostgreSQL Local'
+};
+
 /** Rascunho de uma conexão nova (modal de conexão, na tela Banco de Dados e em Configurações). */
 export const NEW_CONNECTION_DRAFT: Partial<DatabaseConnectionConfig> = {
   type: 'oracle',
-  name: 'Oracle Local',
+  name: SUGGESTED_NAMES.oracle,
   host: 'localhost',
   port: 1521,
   database: 'XEPDB1',
@@ -15,6 +21,12 @@ export const NEW_CONNECTION_DRAFT: Partial<DatabaseConnectionConfig> = {
   oracleThickMode: false,
   oracleClientPath: ''
 };
+
+/** Troca o tipo e a porta. O nome só acompanha enquanto for o sugerido, para "Oracle Local" não virar um PostgreSQL. */
+export function withDraftType(draft: Partial<DatabaseConnectionConfig>, type: DatabaseConnectionConfig['type']): Partial<DatabaseConnectionConfig> {
+  const suggested = !draft.name || Object.values(SUGGESTED_NAMES).includes(draft.name);
+  return { ...draft, type, port: DEFAULT_PORTS[type], name: suggested ? SUGGESTED_NAMES[type] : draft.name };
+}
 
 /** Conexão completa a partir do formulário, para testar (sem validar nada, nem gravar). */
 export function connectionForTest(draft: Partial<DatabaseConnectionConfig>): DatabaseConnectionConfig {
@@ -40,7 +52,7 @@ export function connectionForTest(draft: Partial<DatabaseConnectionConfig>): Dat
 
 /** Conexão pronta para gravar, ou null quando faltam nome, host ou usuário. */
 export function connectionToSave(draft: Partial<DatabaseConnectionConfig>): DatabaseConnectionConfig | null {
-  if (!draft.name || !draft.host || !draft.user) return null;
+  if (!draft.name?.trim() || !draft.host?.trim() || !draft.user?.trim()) return null;
   const type = draft.type || 'oracle';
   return {
     id: draft.id || `conn_${Date.now()}`,
