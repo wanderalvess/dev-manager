@@ -3,6 +3,9 @@ import { sanitizeRows } from '../../utils/databaseValueUtils';
 import { applyRowLimit } from '../../../shared/sqlStatementUtils';
 import type { DatabaseContext } from './databaseContext';
 
+/** interval, point e circle: o driver devolve objeto. Como texto, a tela mostra o que o banco mostra e dá para regravar. */
+const READ_AS_TEXT = new Set([1186, 600, 718]);
+
 export async function getPgClient(config: DatabaseConnectionConfig) {
   let pgModule: any;
   try {
@@ -11,7 +14,7 @@ export async function getPgClient(config: DatabaseConnectionConfig) {
     throw new Error("Driver do PostgreSQL não instalado. Execute: npm install pg @types/pg");
   }
 
-  const { Client } = pgModule.default || pgModule;
+  const { Client, types } = pgModule.default || pgModule;
   const client = new Client({
     host: config.host,
     port: config.port || 5432,
@@ -19,6 +22,7 @@ export async function getPgClient(config: DatabaseConnectionConfig) {
     user: config.user,
     password: config.password,
     ssl: config.ssl ? { rejectUnauthorized: false } : false,
+    types: { getTypeParser: (oid: number, format?: string) => (READ_AS_TEXT.has(oid) ? String : types.getTypeParser(oid, format)) },
     connectionTimeoutMillis: 7000,
     // Sem isto uma consulta travada ocupa a conexão compartilhada indefinidamente
     statement_timeout: 60000
