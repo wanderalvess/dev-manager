@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import type { DeployProfile, DeployProfileHistoryEntry } from '../../../../shared/types';
+import { showToast } from '../../components/ToastHost';
+import { requestConfirm } from '../../components/ui/confirmService';
 
 export function useDeployModals() {
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -21,17 +23,30 @@ export function useDeployModals() {
   };
 
   const handleOpenHistory = async () => {
-    if (window.electronAPI?.getDeployProfileHistory) {
-      const history = await window.electronAPI.getDeployProfileHistory();
+    try {
+      const history = await window.electronAPI?.getDeployProfileHistory?.();
       setHistoryList(history || []);
+      setIsHistoryModalOpen(true);
+    } catch (err: any) {
+      // Não abre vazio: pareceria que nunca houve execução.
+      showToast(`Não foi possível ler o histórico: ${err?.message || err}`, 'error');
     }
-    setIsHistoryModalOpen(true);
   };
 
   const handleClearHistory = async () => {
-    if (window.electronAPI?.clearDeployProfileHistory) {
+    if (!window.electronAPI?.clearDeployProfileHistory) return;
+    const confirmed = await requestConfirm({
+      title: 'Limpar o histórico de deploy?',
+      message: 'Os registros de todos os perfis são apagados e não dá para recuperar. Os perfis continuam.',
+      confirmLabel: 'Limpar histórico',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
+    try {
       await window.electronAPI.clearDeployProfileHistory();
       setHistoryList([]);
+    } catch (err: any) {
+      showToast(`Não foi possível limpar o histórico: ${err?.message || err}`, 'error');
     }
   };
 

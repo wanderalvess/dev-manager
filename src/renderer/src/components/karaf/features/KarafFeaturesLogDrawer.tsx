@@ -14,18 +14,18 @@ export const KarafFeaturesLogDrawer: React.FC<KarafFeaturesLogDrawerProps> = ({
   if (!logs) return null;
 
   return (
-    <div className="border-t border-border bg-slate-950 text-slate-200 shrink-0 flex flex-col max-h-48 overflow-hidden animate-in fade-in duration-150">
-      <div className="flex items-center justify-between px-4 py-2 border-b border-slate-800 bg-slate-900/60 text-2xs font-mono">
-        <div className="flex items-center space-x-2 text-indigo-400">
+    <div className="border-t border-border bg-background text-foreground shrink-0 flex flex-col max-h-48 overflow-hidden animate-in fade-in duration-150">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-border bg-muted/40 text-2xs font-mono">
+        <div className="flex items-center space-x-2 text-muted-foreground">
           <Terminal className="w-3.5 h-3.5" />
-          <span className="font-semibold">Log de Execução Karaf SSH</span>
+          <span className="font-semibold">Saída do Karaf</span>
         </div>
 
         <div className="flex items-center space-x-2">
           <button
             type="button"
             onClick={onClear}
-            className="text-slate-400 hover:text-slate-200 flex items-center space-x-1 cursor-pointer transition-colors"
+            className="text-muted-foreground hover:text-foreground flex items-center space-x-1 cursor-pointer transition-colors"
             title="Limpar saída"
           >
             <Trash2 className="w-3 h-3" />

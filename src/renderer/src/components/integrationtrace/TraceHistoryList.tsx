@@ -6,18 +6,21 @@ import { TONE_TEXT } from './toneClasses';
 
 interface TraceHistoryListProps {
   items: IntegrationTraceListItem[];
+  error: string | null;
   activeId?: string;
   onOpen: (id: string) => void;
   onRemove: (id: string) => void;
 }
 
 /** Últimos rastreios guardados nesta máquina; clicar reabre o resultado. */
-export const TraceHistoryList: React.FC<TraceHistoryListProps> = ({ items, activeId, onOpen, onRemove }) => (
+export const TraceHistoryList: React.FC<TraceHistoryListProps> = ({ items, error, activeId, onOpen, onRemove }) => (
   <div className="bg-card border border-border rounded-xl p-4 space-y-2">
     <h3 className="text-xs font-semibold text-foreground flex items-center gap-2">
       <History className="w-4 h-4 text-muted-foreground" /> Histórico
     </h3>
-    {items.length === 0 ? (
+    {error ? (
+      <p role="alert" className="text-xs text-danger">Não foi possível ler o histórico: {error}</p>
+    ) : items.length === 0 ? (
       <p className="text-xs text-muted-foreground">Os rastreios que você fizer aparecem aqui.</p>
     ) : (
       <ul className="space-y-1 max-h-72 overflow-y-auto">

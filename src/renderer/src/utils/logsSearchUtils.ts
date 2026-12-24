@@ -1,4 +1,4 @@
-import { LogLevelFilter } from './logsFilterUtils';
+import { matchesLevel, type LogLevelFilter } from './logsFilterUtils';
 
 export type LogSearchMode = 'find' | 'filter';
 export type LogContextLines = 0 | 1 | 3 | 5;
@@ -49,22 +49,6 @@ export const buildSearchPredicate = (
 
   const lowered = trimmed.toLowerCase();
   return (line: string) => line.toLowerCase().includes(lowered);
-};
-
-const matchesLevel = (line: string, level: LogLevelFilter): boolean => {
-  const upper = line.toUpperCase();
-  if (level === 'ERROR') {
-    return (
-      upper.includes('ERROR') ||
-      upper.includes('FATAL') ||
-      upper.includes('EXCEPTION') ||
-      upper.includes('CAUSED BY:')
-    );
-  }
-  if (level === 'WARN') return upper.includes('WARN') || upper.includes('WARNING');
-  if (level === 'INFO') return upper.includes('INFO');
-  if (level === 'DEBUG') return upper.includes('DEBUG') || upper.includes('TRACE');
-  return true;
 };
 
 /**

@@ -34,8 +34,6 @@ interface DockerEnvPanelProps {
   onOpenSnapshots: () => void;
 }
 
-const nothing = () => undefined;
-
 /** Ambiente em containers no WSL: a distro e a versão em uso, subir a sequência, o próximo passo e o estado das peças. */
 export const DockerEnvPanel: React.FC<DockerEnvPanelProps> = (p) => {
   const { data, wsl, logs, tools } = p;
@@ -60,12 +58,6 @@ export const DockerEnvPanel: React.FC<DockerEnvPanelProps> = (p) => {
             onSelectDistro={wsl.handleSelectDistro}
             onOpenWslTerminal={wsl.handleOpenWslTerminal}
             onTerminateDistro={wsl.handleTerminateDistro}
-            environments={[]}
-            selectedEnvId=""
-            onSelectEnvId={nothing}
-            onStartEnvironment={nothing}
-            onDeleteEnvironmentClick={nothing}
-            sequenceRunning={p.sequenceRunning}
           />
           <WinthorActiveEnv env={p.activeEnv} />
           <button type="button" onClick={p.onOpenSnapshots} title="Backup da distro do WSL em arquivo .tar: exportar, importar ou remover (para guardar ou levar o ambiente para outra máquina)" className={ENV_BTN}>
@@ -99,6 +91,11 @@ export const DockerEnvPanel: React.FC<DockerEnvPanelProps> = (p) => {
           onOpenWslTerminal={wsl.handleOpenWslTerminal}
           onRefreshData={data.loadDockerData}
         />
+      )}
+      {data.loadError && (
+        <p role="alert" className="rounded-xl bg-danger/10 px-3 py-2 text-xs text-foreground">
+          Não foi possível ler os containers: {data.loadError}
+        </p>
       )}
       {p.firstLoad ? (
         <p className="text-xs text-muted-foreground" role="status">Lendo o estado do Docker e dos containers… (pode levar alguns segundos)</p>

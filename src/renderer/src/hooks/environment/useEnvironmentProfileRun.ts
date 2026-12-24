@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { AutomationProfile } from '../../../../shared/types';
 import type { EnvironmentLogEntry } from './useEnvironmentLogs';
 import { showToast } from '../../components/ToastHost';
+import { requestConfirm } from '../../components/ui/confirmService';
 
 interface UseEnvironmentProfileRunOptions {
   activeProfile: AutomationProfile | null;
@@ -59,6 +60,7 @@ export function useEnvironmentProfileRun({
       if (!result.success) showToast(result.error || 'O perfil terminou com falhas. Veja o console.', 'error');
       refreshAllStatus();
     } catch (err: any) {
+      showToast(`Não foi possível subir "${activeProfile.name}": ${err?.message || err}`, 'error');
       setLogs((prev) => [
         ...prev,
         {
@@ -73,21 +75,48 @@ export function useEnvironmentProfileRun({
     }
   };
 
-  const handleStopActiveProfile = async () => {
+  const stopActiveProfile = async () => {
     if (!activeProfile || !window.electronAPI || !window.electronAPI.stopProfile) return;
     setActionLoading('stop-all');
     try {
-      await window.electronAPI.stopProfile(activeProfile);
-      refreshAllStatus();
+      const result = await window.electronAPI.stopProfile(activeProfile);
+      if (!result.success) {
+        const reason = result.logs.filter((log) => log.type === 'error').at(-1)?.message;
+        showToast(reason || `Nem tudo de "${activeProfile.name}" parou. Veja o console.`, 'error');
+      }
+    } catch (err: any) {
+      showToast(`Não foi possível parar "${activeProfile.name}": ${err?.message || err}`, 'error');
     } finally {
       setActionLoading(null);
+      refreshAllStatus();
     }
+  };
+
+  const handleStopActiveProfile = async () => {
+    if (!activeProfile) return;
+    const confirmed = await requestConfirm({
+      title: `Parar "${activeProfile.name}"?`,
+      message: 'O Hub para os serviços e containers das etapas ativas e encerra o que estiver usando as portas delas.',
+      confirmLabel: 'Parar ambiente',
+      tone: 'warning'
+    });
+    if (confirmed) await stopActiveProfile();
   };
 
   const handleRestartActiveProfile = async () => {
     if (!activeProfile) return;
-    await handleStopActiveProfile();
+    const confirmed = await requestConfirm({
+      title: `Reiniciar "${activeProfile.name}"?`,
+      message: 'O Hub para tudo o que as etapas ativas deixaram rodando e sobe o ambiente de novo, na ordem.',
+      confirmLabel: 'Reiniciar ambiente',
+      tone: 'warning'
+    });
+    if (!confirmed) return;
+    await stopActiveProfile();
+    // Mantém os botões travados na espera: um clique em Subir aqui rodaria o perfil duas vezes.
+    setActionLoading('stop-all');
     await new Promise((r) => setTimeout(r, 1500));
+    setActionLoading(null);
     await handleRunActiveProfile();
   };
 

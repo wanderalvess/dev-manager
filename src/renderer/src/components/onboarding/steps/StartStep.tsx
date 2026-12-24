@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { CheckCircle2, PlugZap, RotateCw } from 'lucide-react';
 import type { AppSettings } from '../../../../../shared/types';
 import { StartTabSelect } from '../../settings/appearance/StartTabSelect';
+import { settingsPath } from '../../../utils/settingsPath';
 import { Eyebrow, StepLead, StepTitle } from './stepUi';
 import { PANEL } from './stepStyles';
 import { buildJiraSource, validateJiraForm, type JiraFormInput } from './startStepUtils';
@@ -51,7 +52,7 @@ export const StartStep: React.FC<StartStepProps> = ({ settings, disabledModules,
         await onSaved();
       }
     } catch {
-      setStatus({ tone: 'error', text: kind === 'test' ? 'Não consegui testar a conexão.' : 'Não consegui salvar. Tente em Configurações › Integrações & Tokens.' });
+      setStatus({ tone: 'error', text: kind === 'test' ? 'Não consegui testar a conexão.' : `Não consegui salvar. Tente em ${settingsPath('tokens')}.` });
     } finally {
       setBusy(null);
     }
@@ -81,7 +82,7 @@ export const StartStep: React.FC<StartStepProps> = ({ settings, disabledModules,
             <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
             <span>
               Já ligado: <strong>{existing.name}</strong> <span className="font-mono text-muted-foreground">{existing.baseUrl}</span>. Para trocar,
-              use Configurações › Integrações &amp; Tokens.
+              use {settingsPath('tokens')}.
             </span>
           </p>
         ) : (
@@ -109,7 +110,7 @@ export const StartStep: React.FC<StartStepProps> = ({ settings, disabledModules,
               <button type="button" onClick={() => void run('save')} disabled={!!busy} className={`${BUTTON} bg-primary text-primary-foreground`}>
                 {busy === 'save' && <RotateCw className="w-4 h-4 animate-spin" />} Salvar Jira
               </button>
-              <span className="text-xs text-muted-foreground">Pode pular: dá para ligar depois em Configurações › Integrações &amp; Tokens.</span>
+              <span className="text-xs text-muted-foreground">Pode pular: dá para ligar depois em {settingsPath('tokens')}.</span>
             </div>
           </>
         )}
@@ -125,7 +126,7 @@ export const StartStep: React.FC<StartStepProps> = ({ settings, disabledModules,
           <h3 id="start-tab-title" className="m-0 text-lg font-extrabold">
             <label htmlFor="onboarding-start-tab">Ao entrar no Hub</label>
           </h3>
-          <p className="m-0 mt-1 text-sm text-muted-foreground">Abrir numa aba fixa ou na última que você usou. Muda depois em Configurações › Aparência.</p>
+          <p className="m-0 mt-1 text-sm text-muted-foreground">Abrir numa aba fixa ou na última que você usou. Muda depois em {settingsPath('appearance')}.</p>
         </div>
         <StartTabSelect id="onboarding-start-tab" value={startTab} onChange={(t) => void saveStartTab(t)} disabledModules={disabledModules} className="min-w-64" />
       </section>

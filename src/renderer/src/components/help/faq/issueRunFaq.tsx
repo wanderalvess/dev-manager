@@ -1,4 +1,5 @@
 import React from 'react';
+import { settingsPath } from '../../../utils/settingsPath';
 import type { FaqItem } from '../helpData';
 
 const code = (text: string) => <code className="font-mono text-primary">{text}</code>;
@@ -15,7 +16,7 @@ export function getIssueRunFaq(): FaqItem[] {
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
             Abra {strong('Qualidade → Testar pela issue')} (também no {code('Ctrl+K')}). Pré-requisito: Jira e Zephyr cadastrados em{' '}
-            {strong('Configurações › Integrações & Tokens')}. O fluxo tem cinco etapas na trilha do topo e guarda o andamento: dá para
+            {strong(settingsPath('tokens'))}. O fluxo tem cinco etapas na trilha do topo e guarda o andamento: dá para
             fechar o app e voltar em {strong('Retomar um teste')}.
           </p>
           <ol className="list-decimal pl-4 space-y-1.5">
@@ -26,7 +27,7 @@ export function getIssueRunFaq(): FaqItem[] {
             <li>
               {strong('Versão')}: lista as versões citadas na issue e nas subtarefas, agrupadas por rotina. As de issues vinculadas, de outra rotina
               ou só da descrição ficam em {strong('Outras versões encontradas')}. Para ver qual é
-              Master, Desenvolvimento e Suporte, preencha os ciclos em {strong('Configurações › Git & Azure DevOps')}. Escolha uma e clique em{' '}
+              Master, Desenvolvimento e Suporte, preencha os ciclos em {strong(settingsPath('routines', 'Rotinas pelo Azure DevOps'))}. Escolha uma e clique em{' '}
               {strong('Baixar e instalar')} (faz backup da rotina atual, baixa pelo Azure e instala; só roda com o seu clique). Se a issue também cita outra rotina no
               mesmo ciclo, o Hub avisa e você marca se quer instalar junto. Já instalou por
               fora? Use {strong('Pular, já está instalada')}, que grava a versão e segue para os casos, ou digite a versão (ex.: {code('38.0.0.172')}). Se a issue não cita a rotina, o Hub

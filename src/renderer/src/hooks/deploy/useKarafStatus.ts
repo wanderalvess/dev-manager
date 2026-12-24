@@ -23,5 +23,5 @@ export function useKarafStatus() {
 
   const { isStartingKaraf, handleStartEmbeddedKaraf } = useStartEmbeddedKaraf(checkKaraf);
 
-  return { isKarafOnline, isStartingKaraf, handleStartEmbeddedKaraf };
+  return { isKarafOnline, checkKaraf, isStartingKaraf, handleStartEmbeddedKaraf };
 }

@@ -63,13 +63,13 @@ export class Routine801PlanService {
   async installed(serverUrl?: string): Promise<Routine801InstalledResult> {
     if (!this.ownsKaraf(serverUrl)) return { installed: null, reason: 'Este WTA não é o das Configurações, então o console do Karaf configurado não vale para ele.' };
     try {
-      if (!(await this.karaf.isKarafRunning())) return { installed: null, reason: 'O console do Karaf não está respondendo. Inicie o Karaf ou confira a porta SSH em Configurações → Karaf.' };
+      if (!(await this.karaf.isKarafRunning())) return { installed: null, reason: 'O console do Karaf não está respondendo. Inicie o Karaf ou confira a porta SSH em Configurações › Karaf.' };
       const list = await this.karaf.listInstalledFeatures();
       // Um Karaf no ar sempre tem features: lista vazia é leitura que falhou
-      if (list.length === 0) return { installed: null, reason: 'O Karaf não devolveu a lista de instalados. Confira o usuário e a senha em Configurações → Karaf.' };
+      if (list.length === 0) return { installed: null, reason: 'O Karaf não devolveu a lista de instalados. Confira o usuário e a senha em Configurações › Karaf.' };
       return { installed: list.map((f) => ({ nome: f.name, versao: f.version })) };
     } catch {
-      return { installed: null, reason: 'Não deu para ler o console do Karaf. Confira os dados em Configurações → Karaf.' };
+      return { installed: null, reason: 'Não deu para ler o console do Karaf. Confira os dados em Configurações › Karaf.' };
     }
   }
 

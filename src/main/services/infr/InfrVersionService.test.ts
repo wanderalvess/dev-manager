@@ -344,7 +344,7 @@ describe('InfrVersionService: versão nova a partir de outro ambiente', () => {
     const res = await service().preview({ fromEnv: 'master', targetVersion: '40' });
     expect(res.success).toBe(false);
     expect(res.error).toContain('Como resolver');
-    expect(res.error).toContain('Usuário WTA (Login Automático)');
+    expect(res.error).toContain('Configurações › WinThor & CCW');
   });
 
   it('lista os ambientes da distro e os jars do WSH em /opt', async () => {

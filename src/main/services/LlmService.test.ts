@@ -115,6 +115,20 @@ describe('LlmService', () => {
       fetchSpy.mockRestore();
     });
 
+    it('sem chave digitada usa a salva, só quando o endereço é o mesmo', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, json: async () => ({}) } as any);
+      const service = new LlmService(mockConfigService);
+      const saved: LlmProviderConfig = { id: 'prov-openai', name: 'OpenAI Test', provider: 'openai', apiKey: '', model: 'gpt-4o-mini', enabled: true };
+
+      await service.testConnection(saved);
+      await service.testConnection({ ...saved, baseUrl: 'https://outro.exemplo.com/v1' });
+
+      const sentHeaders = fetchSpy.mock.calls.map(([, init]) => init?.headers as Record<string, string>);
+      expect(sentHeaders[0].Authorization).toBe('Bearer sk-test-key');
+      expect(sentHeaders[1].Authorization).toBeUndefined();
+      fetchSpy.mockRestore();
+    });
+
     it('retorna erro 401 amigável quando a chave é inválida', async () => {
       const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
         ok: false,

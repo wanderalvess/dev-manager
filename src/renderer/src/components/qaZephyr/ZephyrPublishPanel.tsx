@@ -1,8 +1,12 @@
 import React from 'react';
-import { FolderOpen, Plus, Send, Sparkles } from 'lucide-react';
+import { FolderOpen, Plug, Plus, Send, Settings, Sparkles } from 'lucide-react';
 import { COPILOT_CLI_USAGE_WARNING } from '../../../../shared/types';
 import { useZephyrPublish } from '../../hooks/qaZephyr/useZephyrPublish';
-import { BTN_PRIMARY, BTN_SECONDARY, CARD, INPUT, LABEL, TEXTAREA } from './styles';
+import { settingsPath } from '../../utils/settingsPath';
+import { isWebBridge } from '../../utils/webBridgeMode';
+import { showToast } from '../ToastHost';
+import { EmptyState, LoadState, UI_PRIMARY_BUTTON_CLASS } from '../ui/LoadState';
+import { BTN_PRIMARY, BTN_SECONDARY, CARD, INPUT, LABEL, TEXTAREA, errorText } from './styles';
 import { ZephyrCaseEditor } from './ZephyrCaseEditor';
 import { ZephyrFields } from './ZephyrFields';
 import { ZephyrHowTo } from './ZephyrHowTo';
@@ -19,23 +23,68 @@ export const ZephyrPublishPanel: React.FC<{ isActive: boolean; onOpenHelp?: () =
   const z = useZephyrPublish(isActive);
   const locked = z.busy !== '';
   const pickWorkspace = async () => {
-    const dir = await window.electronAPI.selectDirectory(z.workspace || undefined);
-    if (dir) z.setWorkspace(dir);
+    try {
+      const dir = await window.electronAPI.selectDirectory(z.workspace || undefined);
+      if (dir) z.setWorkspace(dir);
+    } catch (err) {
+      showToast(`Não foi possível escolher a pasta: ${errorText(err)}`, 'error');
+    }
   };
 
-  if (z.servers === null) return <p className="text-sm text-muted-foreground">Verificando os servidores MCP…</p>;
+  if (z.servers === null) {
+    return (
+      <LoadState
+        loading={!z.serversError}
+        loadingLabel="Verificando os servidores MCP…"
+        error={z.serversError}
+        errorTitle="Não foi possível ler os servidores MCP"
+        onRetry={() => void z.loadServers()}
+        isEmpty={false}
+        empty={null}
+      >
+        {null}
+      </LoadState>
+    );
+  }
   if (z.usable.length === 0) {
     const failed = z.servers.filter((s) => s.error);
+    const web = isWebBridge();
     return (
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-        <div className={CARD}>
-          <p className="text-sm text-foreground">
-            {z.servers.length === 0 ? 'Nenhum servidor MCP cadastrado.' : 'Nenhum servidor MCP cadastrado tem as tools de criar casos e ciclos do Zephyr.'} Importe o mcp.json em Configurações › Integrações & Tokens. Disponível só no app desktop.
-          </p>
-          {failed.map((s) => <p key={s.id} className="text-sm text-danger">{s.name}: {s.error}</p>)}
-          {z.message && <p className="text-sm text-danger" role="alert">{z.message.text}</p>}
-        </div>
-        <ZephyrHowTo open onOpenHelp={onOpenHelp} onOpenTokenSettings={onOpenTokenSettings} />
+      <div className="lg:h-full flex flex-col gap-4">
+        <EmptyState
+          className="flex-1"
+          icon={Plug}
+          title={
+            web
+              ? 'Publicar no Zephyr funciona só no aplicativo instalado'
+              : z.servers.length === 0
+                ? 'Nenhum servidor MCP cadastrado'
+                : 'Nenhum servidor MCP cria casos e ciclos no Zephyr'
+          }
+          description={
+            web ? (
+              'Os servidores MCP rodam na sua máquina, e o Hub aberto no navegador não tem acesso a eles.'
+            ) : (
+              <>
+                Importe o mcp.json em {settingsPath('tokens')}.
+                {failed.map((s) => (
+                  <span key={s.id} className="block mt-1 text-danger break-words">
+                    {s.name}: {s.error}
+                  </span>
+                ))}
+              </>
+            )
+          }
+          action={
+            !web &&
+            onOpenTokenSettings && (
+              <button type="button" className={UI_PRIMARY_BUTTON_CLASS} onClick={onOpenTokenSettings}>
+                <Settings className="w-3.5 h-3.5" aria-hidden /> Abrir Integrações & Tokens
+              </button>
+            )
+          }
+        />
+        <ZephyrHowTo onOpenHelp={onOpenHelp} />
       </div>
     );
   }
@@ -83,13 +132,13 @@ export const ZephyrPublishPanel: React.FC<{ isActive: boolean; onOpenHelp?: () =
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem] gap-4 lg:flex-1 lg:min-h-0">
         <section aria-label="Casos" className="space-y-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
           {z.cases.map((c, i) => (
-            <ZephyrCaseEditor key={c.id} index={i} draft={c} error={z.failures[c.id]} disabled={locked} onChange={z.updateCase} onRemove={() => z.removeCase(c.id)} />
+            <ZephyrCaseEditor key={c.id} index={i} draft={c} error={z.failures[c.id]} disabled={locked} onChange={z.updateCase} onRemove={() => void z.removeCase(c.id)} />
           ))}
           <button type="button" className={BTN_SECONDARY} disabled={locked} onClick={z.addCase}><Plus className="w-3.5 h-3.5" /> Adicionar caso</button>
         </section>
 
         <aside aria-label="Publicação" className="space-y-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
-          <ZephyrHowTo key={z.project ? 'ready' : 'start'} open={!z.project} onOpenHelp={onOpenHelp} onOpenTokenSettings={onOpenTokenSettings} />
+          <ZephyrHowTo key={z.project ? 'ready' : 'start'} open={!z.project} onOpenHelp={onOpenHelp} />
           {!z.project ? (
             <p className="text-sm text-muted-foreground">Carregue o projeto para preencher a pasta e os campos obrigatórios e publicar.</p>
           ) : (

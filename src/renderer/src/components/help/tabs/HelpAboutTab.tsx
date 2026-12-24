@@ -3,8 +3,6 @@ import { SystemAppInfo, UpdateStatus } from '../../../../../shared/types';
 import { HelpAboutAppHeader } from '../about/HelpAboutAppHeader';
 import { HelpAboutDiagnosticsGrid } from '../about/HelpAboutDiagnosticsGrid';
 import { HelpAboutConfigPath } from '../about/HelpAboutConfigPath';
-import { HelpAboutPackagingPanel } from '../about/HelpAboutPackagingPanel';
-import { HelpAboutStackPanel } from '../about/HelpAboutStackPanel';
 
 interface HelpAboutTabProps {
   appInfo: SystemAppInfo | null;
@@ -59,14 +57,6 @@ export const HelpAboutTab: React.FC<HelpAboutTabProps> = ({
           )}
         </div>
       </div>
-
-      <HelpAboutPackagingPanel
-        appInfo={appInfo}
-        copiedItem={copiedItem}
-        copyToClipboard={copyToClipboard}
-      />
-
-      <HelpAboutStackPanel />
     </div>
   );
 };

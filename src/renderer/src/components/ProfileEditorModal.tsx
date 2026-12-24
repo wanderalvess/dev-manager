@@ -13,21 +13,13 @@ interface ProfileEditorModalProps {
   isOpen: boolean;
   onClose: () => void;
   profile: AutomationProfile | null;
-  onSave: (savedProfile: AutomationProfile) => Promise<void>;
-  onDelete?: (profileId: string) => Promise<void>;
-  onExport?: (profile: AutomationProfile) => void;
+  /** `false` quando a gravação falhou: o editor continua aberto com o que foi digitado. */
+  onSave: (savedProfile: AutomationProfile) => Promise<boolean>;
 }
 
-export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
-  isOpen,
-  onClose,
-  profile,
-  onSave,
-  onDelete,
-  onExport
-}) => {
+export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({ isOpen, onClose, profile, onSave }) => {
   const { dbConnections, globalDebugPort } = useProfileEditorSettings(isOpen);
-  const editor = useProfileEditorState({ isOpen, onClose, profile, onSave, onExport });
+  const editor = useProfileEditorState({ isOpen, onClose, profile, onSave });
 
   if (!isOpen) return null;
 
@@ -70,15 +62,7 @@ export const ProfileEditorModal: React.FC<ProfileEditorModalProps> = ({
         />
       </div>
 
-      <ProfileEditorFooter
-        profileId={profile?.id}
-        profileName={profile?.name}
-        isSaving={editor.isSaving}
-        onClose={onClose}
-        onSave={editor.handleSave}
-        onDelete={onDelete}
-        onExport={onExport ? editor.handleExport : undefined}
-      />
+      <ProfileEditorFooter isSaving={editor.isSaving} onClose={onClose} onSave={editor.handleSave} />
     </Modal>
   );
 };

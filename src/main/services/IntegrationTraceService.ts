@@ -146,7 +146,7 @@ export class IntegrationTraceService {
     if (!validation.ok) return { success: false, error: validation.error };
 
     const flow = this.listFlows().find((entry) => entry.id === validation.value.flowId);
-    if (!flow) return { success: false, error: 'Fluxo não encontrado ou desativado em Configurações → Integração ponta a ponta.' };
+    if (!flow) return { success: false, error: 'Fluxo não encontrado ou desativado em Configurações › Integração.' };
 
     const layers = Object.fromEntries(this.getLayers().map((layer) => [layer.layer, layer]));
     const trace = await runBatchTrace(
@@ -202,14 +202,14 @@ export class IntegrationTraceService {
   }
 
   private static readonly NO_WSH_CONNECTION =
-    'Escolha a conexão Oracle da camada WinThor em Configurações → Integração ponta a ponta (é onde o WSH grava as integrações).';
+    'Escolha a conexão Oracle da camada WinThor em Configurações › Integração (é onde o WSH grava as integrações).';
 
   /** Rotas de busca que já gravaram alguma integração, para o filtro do monitor. */
   public async listWshRoutes(): Promise<WshRoutesResponse> {
     const connection = this.wshConnection();
-    if (!connection) return { success: false, error: IntegrationTraceService.NO_WSH_CONNECTION };
+    if (!connection) return { success: false, error: IntegrationTraceService.NO_WSH_CONNECTION, missingConnection: true };
     const result = await this.databaseService.executeQuery(connection, WSH_ROUTES_SQL, 500);
-    if (!result.success) return { success: false, error: result.error || 'Falha ao listar as rotas do WSH.' };
+    if (!result.success) return { success: false, error: result.error || 'Falha ao listar os fluxos do WSH.' };
     return { success: true, routes: (result.rows ?? []).map(toWshRoute) };
   }
 

@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react';
 import type { AppSettings, PathStatusInfo } from '../../../../shared/types';
 import { normalizeDisabledModules } from '../../../../shared/appModules';
+import { LAYER } from '../ui/layers';
 import { Modal } from '../ui/Modal';
 import { showToast } from '../ToastHost';
 import { computeSetupChecklistStatus } from '../../utils/settingsListEditors';
 import { pickDetectedPaths } from '../../utils/environmentPageUtils';
 import { requestSettingsTab } from '../../utils/settingsDeepLink';
+import { settingsPath } from '../../utils/settingsPath';
 import { WELCOME_STORAGE_KEY } from './welcomeSteps';
 import { ONBOARDING_STEPS, buildEnvSections } from './onboardingContent';
 import { OnboardingSidebar } from './steps/OnboardingSidebar';
@@ -96,7 +98,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ isOpen, onFi
       setModulesDirty(false);
       onSettingsSaved();
     } catch {
-      showToast('Não foi possível salvar os módulos. Ajuste em Configurações → Módulos.', 'error');
+      showToast('Não foi possível salvar os módulos. Ajuste em ' + settingsPath('appearance') + '.', 'error');
     }
   };
 
@@ -140,7 +142,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ isOpen, onFi
         if (keys.length > 0) showToast(`${keys.length} caminho(s) detectado(s) e salvo(s).`, 'success');
         else if (!silent) showToast('Nada novo para preencher: os campos já estavam configurados ou não foram encontrados.', 'info');
       } catch {
-        showToast('A detecção automática falhou. Preencha em Configurações.', 'error');
+        showToast('A detecção automática falhou. Preencha em ' + settingsPath('dirs') + '.', 'error');
       } finally {
         setIsDetecting(false);
       }
@@ -164,7 +166,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ isOpen, onFi
       onClose={() => finish(false)}
       bare
       closeOnBackdrop={false}
-      zIndexClass="z-10002"
+      zIndexClass={LAYER.onboarding}
       ariaLabel="Onboarding do Hub Manager"
       panelClassName="fixed inset-0 bg-background text-foreground overflow-hidden flex animate-welcome-overlay"
     >

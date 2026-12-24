@@ -1,9 +1,12 @@
 import React from 'react';
 import { Check, Layers, Search, Tag } from 'lucide-react';
 import type { ChangelogVersion } from '../../utils/changelogUtils';
+import { whatsNewVersionBadge } from '../../utils/whatsNewModalUtils';
 
 interface WhatsNewVersionDropdownProps {
   filteredVersions: ChangelogVersion[];
+  currentAppVersion?: string;
+  latestVersion?: string;
   selectedVersion: string;
   isAllVersions: boolean;
   dropdownSearch: string;
@@ -14,6 +17,8 @@ interface WhatsNewVersionDropdownProps {
 
 export const WhatsNewVersionDropdown: React.FC<WhatsNewVersionDropdownProps> = ({
   filteredVersions,
+  currentAppVersion,
+  latestVersion,
   selectedVersion,
   isAllVersions,
   dropdownSearch,
@@ -64,9 +69,9 @@ export const WhatsNewVersionDropdown: React.FC<WhatsNewVersionDropdownProps> = (
           Nenhuma versão encontrada
         </div>
       ) : (
-        filteredVersions.map((v, idx) => {
+        filteredVersions.map((v) => {
           const isSelected = selectedVersion === v.version;
-          const isLatest = idx === 0;
+          const badge = whatsNewVersionBadge(v.version, currentAppVersion, latestVersion);
 
           return (
             <button
@@ -97,15 +102,15 @@ export const WhatsNewVersionDropdown: React.FC<WhatsNewVersionDropdownProps> = (
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
-                {isLatest && (
+                {badge && (
                   <span
                     className={`px-1.5 py-0.2 rounded-md text-2xs font-bold ${
                       isSelected
-                        ? 'bg-white/20 text-white'
+                        ? 'bg-primary-foreground/20 text-primary-foreground'
                         : 'bg-success/10 text-success'
                     }`}
                   >
-                    Atual
+                    {badge}
                   </span>
                 )}
                 {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}

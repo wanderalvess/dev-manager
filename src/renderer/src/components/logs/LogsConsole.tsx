@@ -10,7 +10,6 @@ interface LogsConsoleProps {
   displayLines: LogDisplayLine[];
   activeOriginalIndex: number | null;
   activeErrorIndex: number;
-  hasSources: boolean;
   status: LogWatchStatus | null;
   filePath: string;
   hasNewLinesBelow: boolean;
@@ -25,7 +24,6 @@ interface LogsConsoleProps {
   onScroll: () => void;
   onScrollToBottom: () => void;
   onOpenAnalyzer: () => void;
-  onOpenManage: () => void;
   onJumpToLineInContext: (originalIndex: number) => void;
 }
 
@@ -36,10 +34,10 @@ export const LogsConsole: React.FC<LogsConsoleProps> = (props) => (
     {props.hasNewLinesBelow && (
       <button
         onClick={props.onScrollToBottom}
-        className="absolute bottom-4 right-6 z-20 px-3.5 py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-xl shadow-primary/30 flex items-center space-x-1.5 hover:scale-105 active:scale-95 transition-all animate-bounce"
+        className="absolute bottom-4 right-6 z-20 px-3.5 py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-xl shadow-primary/30 flex items-center space-x-1.5 hover:bg-primary/90 transition-colors cursor-pointer"
       >
         <ArrowDown className="w-3.5 h-3.5" />
-        <span>Novos logs recebidos</span>
+        <span>Ir para as linhas novas</span>
       </button>
     )}
 
@@ -80,13 +78,7 @@ export const LogsConsole: React.FC<LogsConsoleProps> = (props) => (
           ))}
         </div>
       ) : (
-        <LogsEmptyState
-          hasSources={props.hasSources}
-          status={props.status}
-          filePath={props.filePath}
-          hasActiveFilter={props.hasActiveFilter}
-          onOpenManage={props.onOpenManage}
-        />
+        <LogsEmptyState status={props.status} filePath={props.filePath} hasActiveFilter={props.hasActiveFilter} />
       )}
     </div>
   </>

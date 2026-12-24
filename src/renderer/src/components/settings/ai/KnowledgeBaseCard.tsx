@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { BookOpen, Brain, Eye, EyeOff, FolderOpen, Search, UploadCloud } from 'lucide-react';
 import type { AppSettings } from '../../../../../shared/types';
 import type { KnowledgeBaseSettings } from '../../../../../shared/knowledgeBaseTypes';
 import { formatEmbeddingsProgress, formatImportSummary, friendlyKbError, kbKeyPlaceholder, normalizeKbUrl } from '../../../utils/knowledgeBaseView';
 import { showToast } from '../../ToastHost';
 import { requestConfirm } from '../../ui/confirmService';
-import { SETTINGS_GHOST_BUTTON_CLASS, SETTINGS_INPUT_CLASS } from '../SettingsCard';
-import { KbChatEngineFields } from './KbChatEngineFields';
+import { Switch } from '../../ui/Switch';
+import { SETTINGS_BUTTON_CLASS, SETTINGS_GRID_2, SETTINGS_INPUT_CLASS, SettingsCard, SettingsField } from '../SettingsCard';
+import { SavedSecretBadge, SettingsSecretInput } from '../SettingsControls';
+import { SettingsPathField } from '../SettingsPathField';
+import { KbChatEngineSelect, KbCopilotFields } from './KbChatEngineFields';
 
 interface KnowledgeBaseCardProps {
   settings: AppSettings;
@@ -18,7 +20,6 @@ const EMPTY: KnowledgeBaseSettings = { enabled: false, baseUrl: '', apiKey: '', 
 /** Conexão com a Base de Conhecimento compartilhada (Agile Space) e importação do prompt-hub. */
 export const KnowledgeBaseCard: React.FC<KnowledgeBaseCardProps> = ({ settings, setSettings }) => {
   const kb = settings.knowledgeBase ?? EMPTY;
-  const [showKey, setShowKey] = useState(false);
   const [busy, setBusy] = useState<'test' | 'import' | 'embeddings' | null>(null);
   const [status, setStatus] = useState('');
 
@@ -78,84 +79,77 @@ export const KnowledgeBaseCard: React.FC<KnowledgeBaseCardProps> = ({ settings, 
   };
 
   return (
-    <div className="cockpit-panel rounded-xl p-5 space-y-4 border border-border bg-card" id="field-knowledge-base">
-      <div className="flex items-center gap-2">
-        <BookOpen size={16} className="text-primary" />
-        <h3 className="text-sm font-semibold text-foreground">Base de Conhecimento (Agile Space)</h3>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        Documentação das APIs Java, páginas do TDN, prompts e skills em um só lugar. O Hub consulta pelo chat e pelas
-        tools MCP <code>kb_*</code>. Salve as configurações antes de testar ou importar.
-      </p>
-
-      <label className="flex items-center gap-2 text-xs text-foreground">
-        <input type="checkbox" checked={kb.enabled} onChange={(e) => update({ enabled: e.target.checked })} />
-        Usar a Base de Conhecimento
-      </label>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <label className="space-y-1 text-xs text-muted-foreground">
-          URL do servidor
+    <SettingsCard
+      id="field-knowledge-base"
+      title="Base de Conhecimento (Agile Space)"
+      description={
+        <>
+          APIs Java, páginas do TDN, prompts e skills em um só lugar. O Hub consulta pelo chat e pelas ferramentas MCP{' '}
+          <code className="font-mono">kb_*</code>.
+        </>
+      }
+      actions={
+        <span className="flex items-center gap-2 text-[13px] text-foreground">
+          Usar a Base de Conhecimento
+          <Switch checked={kb.enabled} onChange={(enabled) => update({ enabled })} label="Usar a Base de Conhecimento" />
+        </span>
+      }
+    >
+      <div className={SETTINGS_GRID_2}>
+        <SettingsField label="Endereço do servidor" htmlFor="kb-url">
           <input
+            id="kb-url"
             className={SETTINGS_INPUT_CLASS}
             placeholder="https://servidor-do-agile-space"
             value={kb.baseUrl}
             onChange={(e) => update({ baseUrl: normalizeKbUrl(e.target.value) })}
           />
-        </label>
-        <label className="space-y-1 text-xs text-muted-foreground">
-          Chave de API
-          <div className="flex gap-2">
-            <input
-              className={SETTINGS_INPUT_CLASS}
-              type={showKey ? 'text' : 'password'}
-              autoComplete="off"
-              placeholder={kbKeyPlaceholder(Boolean(settings.hasKnowledgeBaseKey))}
-              value={kb.apiKey ?? ''}
-              onChange={(e) => update({ apiKey: e.target.value })}
-            />
-            <button type="button" className={SETTINGS_GHOST_BUTTON_CLASS} onClick={() => setShowKey((v) => !v)} aria-label="Mostrar ou ocultar a chave">
-              {showKey ? <EyeOff size={14} /> : <Eye size={14} />}
-            </button>
-          </div>
-        </label>
-      </div>
-
-      <label className="space-y-1 text-xs text-muted-foreground block">
-        Pasta do prompt-hub (clone local) para importar
-        <div className="flex gap-2">
-          <input
-            className={SETTINGS_INPUT_CLASS}
-            placeholder="Pasta onde o repositório prompt-hub foi clonado"
-            value={kb.sourcePath ?? ''}
-            onChange={(e) => update({ sourcePath: e.target.value })}
+        </SettingsField>
+        <SettingsField
+          label="Chave de API"
+          htmlFor="kb-key"
+          badge={<SavedSecretBadge saved={settings.hasKnowledgeBaseKey} />}
+        >
+          <SettingsSecretInput
+            id="kb-key"
+            value={kb.apiKey}
+            onChange={(apiKey) => update({ apiKey })}
+            saved={settings.hasKnowledgeBaseKey}
+            placeholder={kbKeyPlaceholder(false)}
           />
-          {typeof window.electronAPI?.selectDirectory === 'function' && (
-            <button type="button" className={SETTINGS_GHOST_BUTTON_CLASS} onClick={pickFolder} aria-label="Escolher pasta">
-              <FolderOpen size={14} />
-            </button>
-          )}
-        </div>
-      </label>
-
-      <KbChatEngineFields kb={kb} onChange={update} />
-
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={SETTINGS_GHOST_BUTTON_CLASS} disabled={busy !== null} onClick={() => run('test')}>
-          <Search size={14} /> Testar conexão
-        </button>
-        <button type="button" className={SETTINGS_GHOST_BUTTON_CLASS} disabled={busy !== null} onClick={() => run('import')}>
-          <UploadCloud size={14} /> Importar prompt-hub
-        </button>
-        <button type="button" className={SETTINGS_GHOST_BUTTON_CLASS} disabled={busy !== null} onClick={() => run('embeddings')}>
-          <Brain size={14} /> Gerar embeddings
-        </button>
-        {status && <span className="text-xs text-muted-foreground" role="status">{status}</span>}
+        </SettingsField>
+        <SettingsPathField
+          inputId="kb-source"
+          label="Pasta do prompt-hub"
+          value={kb.sourcePath}
+          onChange={(sourcePath) => update({ sourcePath })}
+          onBrowse={typeof window.electronAPI?.selectDirectory === 'function' ? () => void pickFolder() : undefined}
+          placeholder="Onde o repositório foi clonado"
+          hint="De onde saem os documentos importados para a base."
+        />
+        <KbChatEngineSelect kb={kb} onChange={update} />
       </div>
-      <p className="text-2xs text-muted-foreground">
-        A importação envia documentação de código e do TDN para o servidor configurado. Confirme que o destino está
-        autorizado para esse conteúdo antes de importar.
-      </p>
-    </div>
+
+      <KbCopilotFields kb={kb} onChange={update} />
+
+      <div className="border-t border-border pt-4 space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className={SETTINGS_BUTTON_CLASS} disabled={busy !== null} onClick={() => void run('test')}>
+            Testar conexão
+          </button>
+          <button type="button" className={SETTINGS_BUTTON_CLASS} disabled={busy !== null} onClick={() => void run('import')}>
+            Importar prompt-hub
+          </button>
+          <button type="button" className={SETTINGS_BUTTON_CLASS} disabled={busy !== null} onClick={() => void run('embeddings')}>
+            Gerar embeddings
+          </button>
+          {status && <span className="text-xs text-muted-foreground" role="status">{status}</span>}
+        </div>
+        <p className="max-w-3xl text-xs leading-relaxed text-muted-foreground">
+          Salve as alterações antes. A importação envia documentação de código e do TDN para o servidor acima: confirme que ele está
+          autorizado para esse conteúdo.
+        </p>
+      </div>
+    </SettingsCard>
   );
 };

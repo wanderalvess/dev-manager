@@ -3,8 +3,15 @@ import { SETTINGS_SEARCH_INDEX, type SettingsSearchEntry, type SettingsTab } fro
 
 const HIGHLIGHT_CLASSES = ['ring-2', 'ring-primary', 'ring-offset-2', 'ring-offset-background', 'rounded-xl'];
 
-/** Busca rápida dentro de Configurações: lista os campos que casam, troca para a aba e realça o campo escolhido. */
-export function useSettingsSearch(activeTab: SettingsTab, setActiveTab: (tab: SettingsTab) => void) {
+/**
+ * Busca rápida dentro de Configurações: lista os campos que casam, troca para a aba e realça o campo escolhido.
+ * Ajuste que mora em outra tela abre aquela tela.
+ */
+export function useSettingsSearch(
+  activeTab: SettingsTab,
+  setActiveTab: (tab: SettingsTab) => void,
+  onNavigate?: (page: string) => void
+) {
   const [query, setQuery] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedFieldId, setHighlightedFieldId] = useState<string | null>(null);
@@ -18,15 +25,18 @@ export function useSettingsSearch(activeTab: SettingsTab, setActiveTab: (tab: Se
   }, [query]);
 
   const selectResult = (entry: SettingsSearchEntry) => {
-    setActiveTab(entry.tab);
     setQuery('');
     setIsOpen(false);
+    if (entry.page) {
+      onNavigate?.(entry.page);
+      return;
+    }
+    setActiveTab(entry.tab);
     setHighlightedFieldId(entry.id);
     window.setTimeout(() => {
       const el = document.getElementById(entry.id);
-      // Campo dentro de um "Avançado" recolhido: abre a seção antes de rolar até ele
-      const details = el?.closest('details');
-      if (details) details.open = true;
+      // Campo dentro de blocos recolhidos: abre todos antes de rolar até ele
+      for (let block = el?.closest('details'); block; block = block.parentElement?.closest('details')) block.open = true;
       el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 50);
     window.setTimeout(() => setHighlightedFieldId(null), 2200);

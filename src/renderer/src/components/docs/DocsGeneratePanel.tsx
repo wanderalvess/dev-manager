@@ -1,16 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { AlertTriangle, FolderOpen, Loader2, Play } from 'lucide-react';
-import type { GitProjectInfo, LlmProviderConfig } from '../../../../shared/types';
-import type { KbCodeScan, KbGeneratedDoc, KbOpenWikiInfo, KbPublishCodeResult } from '../../../../shared/knowledgeBaseTypes';
-import { countByDocStatus, defaultSelection, describeStatusCounts, DOC_STATUS_LABEL, folderName } from '../../utils/codeDocsView';
-import { friendlyKbError } from '../../utils/knowledgeBaseView';
+import type { LlmProviderConfig } from '../../../../shared/types';
+import type { KbGeneratedDoc } from '../../../../shared/knowledgeBaseTypes';
+import { OTHER_PROJECT, type useCodeDocs } from '../../hooks/docs/useCodeDocs';
+import { countByDocStatus, describeStatusCounts, DOC_STATUS_LABEL, folderName } from '../../utils/codeDocsView';
+import { settingsPath } from '../../utils/settingsPath';
+import { SECTION_TITLE_CLASS } from '../ui/PageHeader';
 import { CodeDocsSkillsHint } from './CodeDocsSkillsHint';
 import { DocsReviewPane } from './DocsReviewPane';
 import { OpenWikiBanner } from './OpenWikiBanner';
 import type { DocsSection } from '../../utils/docsAreas';
-
-const errorText = (e: unknown): string => friendlyKbError(e instanceof Error ? e.message : String(e));
-const OTHER = '__other__';
 
 const STEPS = ['Escolher projeto', 'Ler ou mapear', 'Revisar', 'Publicar'];
 
@@ -26,136 +25,30 @@ const STATUS_TONE: Record<KbGeneratedDoc['status'], string> = {
  * (um rascunho por endpoint) ou importa uma pasta de Markdown pronto. Tudo passa pela revisão antes de publicar.
  */
 interface DocsGeneratePanelProps {
+  /** Mantido pela página, para o trabalho sobreviver à troca de área. */
+  codeDocs: ReturnType<typeof useCodeDocs>;
   onGo: (section: DocsSection) => void;
   onNavigateToSettings?: () => void;
   /** Provedor de IA ativo do Hub; sem ele, o painel sugere as skills do Claude para gerar a documentação. */
   activeLlmProvider?: LlmProviderConfig;
 }
 
-export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNavigateToSettings, activeLlmProvider }) => {
-  const [projects, setProjects] = useState<GitProjectInfo[]>([]);
-  const [choice, setChoice] = useState<string>('');
-  const [customPath, setCustomPath] = useState('');
-  const [module, setModule] = useState('');
-  const [scan, setScan] = useState<KbCodeScan | null>(null);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [previewId, setPreviewId] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'scan' | 'folder' | 'publish' | 'import' | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [published, setPublished] = useState<KbPublishCodeResult | null>(null);
-  const [imported, setImported] = useState<string | null>(null);
-  const [edited, setEdited] = useState<Record<string, string>>({});
-  const [editing, setEditing] = useState(false);
-  const [openWiki, setOpenWiki] = useState<KbOpenWikiInfo | null>(null);
-
-  useEffect(() => {
-    window.electronAPI.listProjects?.().then(setProjects).catch(() => setProjects([]));
-  }, []);
-
-  const projectPath = choice === OTHER ? customPath : choice;
-
-  // A esteira de CI gera a pasta openwiki/ na raiz do repositório; quando ela existe, é a fonte da documentação.
-  useEffect(() => {
-    setOpenWiki(null);
-    if (!projectPath) return;
-    let alive = true;
-    window.electronAPI.kbDetectOpenWiki?.(projectPath)
-      .then((info) => { if (alive) setOpenWiki(info); })
-      .catch(() => { if (alive) setOpenWiki(null); });
-    return () => { alive = false; };
-  }, [projectPath]);
+export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ codeDocs, onGo, onNavigateToSettings, activeLlmProvider }) => {
+  const {
+    projects, choice, setChoice, customPath, projectPath, module, setModule, openWiki, scan, selected, previewId, setPreviewId, edited, editing,
+    busy, error, published, imported, pickFolder, runScan, runFolder, runImportFolder, publish, importNow
+  } = codeDocs;
 
   const preview = scan?.docs.find((d) => d.id === previewId) ?? null;
   const counts = useMemo(() => countByDocStatus(scan?.docs ?? []), [scan]);
   const step = published ? 4 : scan ? 3 : (busy === 'scan' || busy === 'folder') ? 2 : projectPath ? 1 : 0;
 
-  const pickFolder = async () => {
-    const dir = await window.electronAPI.selectDirectory();
-    if (dir) {
-      setCustomPath(dir);
-      setChoice(OTHER);
-    }
-  };
-
-  const runScan = async () => {
-    setBusy('scan');
-    setError(null);
-    setPublished(null);
-    setImported(null);
-    setEdited({});
-    setEditing(false);
-    try {
-      const res = await window.electronAPI.kbScanCode(projectPath, module.trim() || undefined);
-      setScan(res);
-      setSelected(defaultSelection(res.docs));
-      setPreviewId(res.docs[0]?.id ?? null);
-    } catch (err) {
-      setScan(null);
-      setError(errorText(err));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const runImportFolder = async () => {
-    const dir = await window.electronAPI.selectDirectory();
-    if (dir) await runFolder(dir);
-  };
-
-  const runFolder = async (dir: string) => {
-    setBusy('folder');
-    setError(null);
-    setPublished(null);
-    setImported(null);
-    setEdited({});
-    setEditing(false);
-    try {
-      const res = await window.electronAPI.kbScanCodeFolder(dir, module.trim() || undefined);
-      setScan(res);
-      setSelected(defaultSelection(res.docs));
-      setPreviewId(res.docs[0]?.id ?? null);
-    } catch (err) {
-      setScan(null);
-      setError(errorText(err));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const publish = async () => {
-    if (!scan) return;
-    setBusy('publish');
-    setError(null);
-    try {
-      const overrides = Object.fromEntries(selected.filter((id) => id in edited).map((id) => [id, edited[id]]));
-      setPublished(await window.electronAPI.kbPublishCode(scan.scanId, selected, overrides));
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const importNow = async () => {
-    setBusy('import');
-    setError(null);
-    try {
-      const s = await window.electronAPI.kbImport();
-      setImported(`Importado: ${s.created} novo(s), ${s.updated} atualizado(s), ${s.unchanged} sem mudança${s.errors ? `, ${s.errors} com erro` : ''}.`);
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const toggle = (id: string) => setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   const field = 'h-9 rounded-lg border border-border bg-card px-3 text-xs text-foreground outline-none focus:border-primary';
 
   return (
     <div className="@container flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto pr-1">
       <div className="shrink-0">
-        <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground">Documentar a partir do código</h1>
+        <h2 className={SECTION_TITLE_CLASS}>Documentar a partir do código</h2>
         <p className="text-xs text-muted-foreground">
           Escolha um projeto. O Hub usa a documentação que já existe nele ou monta um rascunho por endpoint Java. Nada é publicado sem você revisar.
         </p>
@@ -183,10 +76,10 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
             {projects.map((p) => (
               <option key={p.path} value={p.path}>{p.name}</option>
             ))}
-            <option value={OTHER}>Outra pasta…</option>
+            <option value={OTHER_PROJECT}>Outra pasta…</option>
           </select>
         </label>
-        {choice === OTHER && (
+        {choice === OTHER_PROJECT && (
           <button type="button" onClick={() => void pickFolder()} title={customPath || undefined} aria-label={customPath ? `Pasta do projeto: ${customPath}` : 'Escolher pasta'} className="h-9 max-w-[360px] inline-flex items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground cursor-pointer">
             <FolderOpen className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{customPath ? folderName(customPath) : 'Escolher pasta'}</span>
           </button>
@@ -218,7 +111,7 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
           <span>
             {error}{' '}
             {/prompt-hub/i.test(error) && onNavigateToSettings && (
-              <button type="button" onClick={onNavigateToSettings} className="font-semibold underline cursor-pointer">Abrir Configurações → IA &amp; LLM</button>
+              <button type="button" onClick={onNavigateToSettings} className="font-semibold underline cursor-pointer">Abrir {settingsPath('ai')}</button>
             )}
           </span>
         </div>
@@ -246,13 +139,13 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
               {scan.truncated && ' · varredura cortada no limite de arquivos'}
             </div>
             <div className="flex items-center gap-3 text-2xs">
-              <button type="button" onClick={() => setSelected(scan.docs.map((d) => d.id))} className="font-semibold text-primary hover:underline cursor-pointer">Marcar todos</button>
-              <button type="button" onClick={() => setSelected([])} className="font-semibold text-primary hover:underline cursor-pointer">Desmarcar</button>
+              <button type="button" onClick={() => codeDocs.changeSelection(scan.docs.map((d) => d.id))} className="font-semibold text-primary hover:underline cursor-pointer">Marcar todos</button>
+              <button type="button" onClick={() => codeDocs.changeSelection([])} className="font-semibold text-primary hover:underline cursor-pointer">Desmarcar</button>
             </div>
             <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1">
               {scan.docs.map((d) => (
                 <div key={d.id} className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 ${previewId === d.id ? 'border-primary/60 bg-muted/40' : 'border-border bg-card'}`}>
-                  <input type="checkbox" aria-label={`Publicar ${d.title}`} checked={selected.includes(d.id)} onChange={() => toggle(d.id)} />
+                  <input type="checkbox" aria-label={`Publicar ${d.title}`} checked={selected.includes(d.id)} onChange={() => codeDocs.toggle(d.id)} />
                   <button type="button" onClick={() => setPreviewId(d.id)} className="min-w-0 flex-1 text-left cursor-pointer" aria-current={previewId === d.id ? 'true' : undefined}>
                     {d.url ? (
                       <>
@@ -276,10 +169,10 @@ export const DocsGeneratePanel: React.FC<DocsGeneratePanelProps> = ({ onGo, onNa
             scan={scan}
             preview={preview}
             edited={edited}
-            onEdit={(id, text) => setEdited((cur) => ({ ...cur, [id]: text }))}
-            onRestore={(id) => setEdited(({ [id]: _drop, ...rest }) => rest)}
+            onEdit={codeDocs.edit}
+            onRestore={codeDocs.restore}
             editing={editing}
-            onToggleEditing={() => setEditing((v) => !v)}
+            onToggleEditing={codeDocs.toggleEditing}
             selectedCount={selected.length}
             published={published}
             imported={imported}

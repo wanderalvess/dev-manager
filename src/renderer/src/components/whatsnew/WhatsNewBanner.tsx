@@ -59,7 +59,7 @@ export const WhatsNewBanner: React.FC<WhatsNewBannerProps> = ({
           className="px-2.5 py-1 rounded-lg bg-primary/10 hover:bg-primary/25 text-primary text-2xs font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer"
         >
           <Sparkles className="w-3 h-3" />
-          <span>Ver apenas a versão atual (v{latestVersion})</span>
+          <span>Ver só a mais recente (v{latestVersion})</span>
         </button>
       </div>
     );

@@ -143,7 +143,7 @@ export const RunStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack,
   if (cases.length === 0) {
     return (
       <>
-        <div className="flex-1 min-h-0 overflow-y-auto px-8 py-5 space-y-3">
+        <div className="flex-1 min-h-0 overflow-y-auto space-y-3">
           {missingNotice}
           <p className="rounded-[14px] border border-dashed border-border p-6 text-sm text-muted-foreground">
             Nenhum caso está pronto para executar. Volte à etapa Casos, marque os casos e inicie a execução.
@@ -156,7 +156,7 @@ export const RunStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack,
 
   return (
     <>
-      <div className="flex-1 min-h-0 flex flex-col px-8 py-5 gap-3">
+      <div className="flex-1 min-h-0 flex flex-col gap-3">
         {missingNotice}
         {ev.error && (
           <div role="alert" className="shrink-0 flex items-start gap-2 rounded-[10px] border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">

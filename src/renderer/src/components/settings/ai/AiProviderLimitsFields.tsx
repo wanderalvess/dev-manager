@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Gauge } from 'lucide-react';
 import type { LlmProviderConfig } from '../../../../../shared/types';
 import { AI_USAGE_LOCAL_NOTE, parseOptionalNumber } from '../../../utils/aiUsageViewUtils';
+import { SETTINGS_INPUT_CLASS, SettingsField } from '../SettingsCard';
 
 interface AiProviderLimitsFieldsProps {
   provider: Partial<LlmProviderConfig>;
@@ -11,10 +11,10 @@ interface AiProviderLimitsFieldsProps {
 type LimitKey = 'dailyTokenLimit' | 'monthlyTokenLimit' | 'priceInPerMillion' | 'priceOutPerMillion';
 
 const FIELDS: ReadonlyArray<{ key: LimitKey; label: string; placeholder: string; integer: boolean }> = [
-  { key: 'dailyTokenLimit', label: 'Teto diário (tokens)', placeholder: 'Vazio = sem teto', integer: true },
-  { key: 'monthlyTokenLimit', label: 'Teto mensal (tokens)', placeholder: 'Vazio = sem teto', integer: true },
-  { key: 'priceInPerMillion', label: 'Preço de entrada (por 1 mi de tokens)', placeholder: 'Opcional, p/ custo estimado', integer: false },
-  { key: 'priceOutPerMillion', label: 'Preço de saída (por 1 mi de tokens)', placeholder: 'Opcional, p/ custo estimado', integer: false }
+  { key: 'dailyTokenLimit', label: 'Tokens por dia', placeholder: 'Sem teto', integer: true },
+  { key: 'monthlyTokenLimit', label: 'Tokens por mês', placeholder: 'Sem teto', integer: true },
+  { key: 'priceInPerMillion', label: 'Preço por milhão, entrada', placeholder: 'Para estimar o custo', integer: false },
+  { key: 'priceOutPerMillion', label: 'Preço por milhão, saída', placeholder: 'Para estimar o custo', integer: false }
 ];
 
 /** Guarda o texto digitado e só converte para número a cada tecla; vazio limpa o campo. */
@@ -29,7 +29,6 @@ const NumberField: React.FC<{
   return (
     <input
       id={id}
-      type="text"
       inputMode="decimal"
       value={text}
       placeholder={placeholder}
@@ -37,24 +36,24 @@ const NumberField: React.FC<{
         setText(e.target.value);
         onCommit(parseOptionalNumber(e.target.value, integer));
       }}
-      className="w-full bg-card border border-input hover:border-primary/50 rounded-[10px] px-3 py-2.5 text-foreground font-mono text-sm focus:outline-hidden"
+      className={SETTINGS_INPUT_CLASS}
     />
   );
 };
 
 /** Teto de tokens por dia/mês e preço opcional por milhão de tokens (digitado pelo usuário; o Hub não traz tabela de preços). */
 export const AiProviderLimitsFields: React.FC<AiProviderLimitsFieldsProps> = ({ provider, onChange }) => (
-  <fieldset className="md:col-span-2 space-y-2 pt-2 border-t border-border/60">
-    <legend className="font-semibold text-foreground flex items-center gap-1.5">
-      <Gauge className="w-3.5 h-3.5 text-primary" /> Teto de uso
-    </legend>
-    <p className="text-2xs text-muted-foreground">
-      Ao chegar a 80% o Hub avisa; ao atingir o teto, as chamadas a este motor são bloqueadas. {AI_USAGE_LOCAL_NOTE}
+  <fieldset className="border-t border-border pt-4">
+    <legend className="sr-only">Teto de uso</legend>
+    <p className="text-[13px] font-semibold text-foreground" aria-hidden="true">
+      Teto de uso
     </p>
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+    <p className="mt-0.5 mb-3 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+      O Hub avisa aos 80% e bloqueia as chamadas a este motor ao chegar no teto. {AI_USAGE_LOCAL_NOTE}
+    </p>
+    <div className="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4 gap-x-5 gap-y-4">
       {FIELDS.map((f) => (
-        <div key={f.key} className="space-y-1">
-          <label htmlFor={`ai-limit-${f.key}`} className="font-semibold text-foreground">{f.label}</label>
+        <SettingsField key={f.key} label={f.label} htmlFor={`ai-limit-${f.key}`}>
           <NumberField
             id={`ai-limit-${f.key}`}
             value={provider[f.key]}
@@ -62,7 +61,7 @@ export const AiProviderLimitsFields: React.FC<AiProviderLimitsFieldsProps> = ({ 
             integer={f.integer}
             onCommit={(value) => onChange({ ...provider, [f.key]: value })}
           />
-        </div>
+        </SettingsField>
       ))}
     </div>
   </fieldset>

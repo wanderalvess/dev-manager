@@ -1,219 +1,146 @@
-import React from 'react';
-import {
-  Layers,
-  Play,
-  Square,
-  RotateCw,
-  Terminal,
-  RefreshCw
-} from 'lucide-react';
-import type { ComposeServiceStatus } from '../../../../../shared/types';
+import React, { useId } from 'react';
+import { AlertTriangle, FolderOpen, Layers, Play, Square, RotateCw, Terminal, RefreshCw } from 'lucide-react';
+import type { DockerComposeState } from '../../../hooks/containers/useDockerCompose';
+import { UI_BUTTON_CLASS } from '../../ui/LoadState';
 
-export interface DockerComposePanelProps {
-  composeFilePath: string;
-  setComposeFilePath: (path: string) => void;
-  composeProfile: string;
-  setComposeProfile: (profile: string) => void;
-  composeBuild: boolean;
-  setComposeBuild: (build: boolean) => void;
-  composeVolumes: boolean;
-  setComposeVolumes: (volumes: boolean) => void;
-  isComposeRunning: 'up' | 'down' | null;
-  isComposeRestarting: boolean;
-  isLoadingComposeStatus: boolean;
-  composeServices: ComposeServiceStatus[];
-  composeOutput: string;
-  recentComposeFiles: string[];
-  onSelectComposeFile: () => void;
-  onComposeUp: () => void;
-  onComposeDown: () => void;
-  onComposeRestart: () => void;
-  onComposeLogs: () => void;
-  onComposeStatus: () => void;
-  isComposeExpanded: boolean;
-  setIsComposeExpanded: React.Dispatch<React.SetStateAction<boolean>>;
-  composeOutputRef: React.RefObject<HTMLPreElement>;
-}
+const FIELD =
+  'h-9 bg-background border border-input/80 rounded-lg px-2.5 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring placeholder:text-muted-foreground/60';
+const LABEL = 'block text-xs font-medium text-muted-foreground mb-1';
+const CHECK = 'flex items-center gap-1.5 h-9 text-xs text-foreground cursor-pointer';
+const ACTION =
+  'flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+const PLAIN = 'bg-card hover:bg-muted text-foreground border border-border/80';
 
-export const DockerComposePanel: React.FC<DockerComposePanelProps> = ({
-  composeFilePath,
-  setComposeFilePath,
-  composeProfile,
-  setComposeProfile,
-  composeBuild,
-  setComposeBuild,
-  composeVolumes,
-  setComposeVolumes,
-  isComposeRunning,
-  isComposeRestarting,
-  isLoadingComposeStatus,
-  composeServices,
-  composeOutput,
-  recentComposeFiles,
-  onSelectComposeFile,
-  onComposeUp,
-  onComposeDown,
-  onComposeRestart,
-  onComposeLogs,
-  onComposeStatus,
-  isComposeExpanded,
-  setIsComposeExpanded,
-  composeOutputRef
-}) => {
-  return (
-    <div
-      className="mx-7 mt-3 p-3 bg-card border border-border rounded-[14px] shrink-0 space-y-2.5 shadow-xs"
-      data-tour="compose-panel"
+const spin = (on: boolean) => `w-3.5 h-3.5 ${on ? 'animate-spin' : ''}`;
+
+/** Compose de um arquivo escolhido: sem arquivo só pede a escolha; com arquivo mostra as ações e as opções. */
+export const DockerComposePanel: React.FC<{ compose: DockerComposeState }> = ({ compose: c }) => {
+  const id = useId();
+  const path = c.composeFilePath.trim();
+  const busy = c.isComposeRunning !== null || c.isComposeRestarting;
+
+  const recent = c.recentComposeFiles.length > 0 && (
+    <select
+      aria-label="Abrir um compose usado antes"
+      value=""
+      onChange={(e) => e.target.value && c.setComposeFilePath(e.target.value)}
+      className="h-8 max-w-[180px] bg-card text-foreground text-xs border border-border rounded-lg px-2 cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-ring"
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-          <Layers className="w-3.5 h-3.5 text-primary" />
-          <span>Docker Compose</span>
-          {composeServices.length > 0 && (
-            <span className="text-2xs font-mono px-2 py-0.2 rounded-full bg-muted border border-border/50 text-muted-foreground font-normal">
-              {composeServices.length} serviços
-            </span>
-          )}
-        </div>
+      <option value="">Usados antes…</option>
+      {c.recentComposeFiles.map((file) => (
+        <option key={file} value={file}>
+          {file.split(/[\\/]/).pop()} ({file})
+        </option>
+      ))}
+    </select>
+  );
 
-        <div className="flex items-center gap-2">
-          {recentComposeFiles.length > 0 && (
-            <div className="flex items-center gap-1.5 text-2xs text-muted-foreground">
-              <span className="hidden sm:inline">Recentes:</span>
-              <select
-                onChange={(e) => {
-                  if (e.target.value) setComposeFilePath(e.target.value);
-                }}
-                value=""
-                className="bg-muted/70 text-foreground text-2xs border border-border/70 rounded px-1.5 py-0.5 cursor-pointer focus:outline-hidden max-w-[140px] truncate"
-              >
-                <option value="">Selecionar recente...</option>
-                {recentComposeFiles.map((file, idx) => (
-                  <option key={idx} value={file}>
-                    {file.split(/[\\/]/).pop()} ({file})
-                  </option>
-                ))}
-              </select>
-            </div>
+  return (
+    <section aria-label="Docker Compose" className="p-3 bg-card border border-border rounded-xl shrink-0 space-y-2.5" data-tour="compose-panel">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+          <Layers className="w-4 h-4 text-primary" /> Docker Compose
+        </h2>
+        {path ? (
+          <span className="min-w-0 truncate font-mono text-xs text-muted-foreground" title={path}>
+            {path.split(/[\\/]/).pop()}
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">Escolha um arquivo para subir, parar e acompanhar os serviços dele.</span>
+        )}
+        <div className="ml-auto flex items-center gap-2">
+          {recent}
+          {path || c.isComposeExpanded ? (
+            <button
+              type="button"
+              onClick={() => c.setIsComposeExpanded((prev) => !prev)}
+              aria-expanded={c.isComposeExpanded}
+              className="text-xs text-primary hover:underline cursor-pointer font-medium"
+            >
+              {c.isComposeExpanded ? 'Fechar opções' : 'Arquivo e opções'}
+            </button>
+          ) : (
+            <button type="button" onClick={c.handleSelectComposeFile} className={UI_BUTTON_CLASS}>
+              <FolderOpen className="w-4 h-4" /> Escolher docker-compose.yml
+            </button>
           )}
-
-          <button
-            type="button"
-            onClick={() => setIsComposeExpanded((prev) => !prev)}
-            className="text-2xs text-primary hover:underline cursor-pointer flex items-center gap-1 font-semibold"
-          >
-            {isComposeExpanded ? 'Recolher Opções' : 'Configurar Compose'}
-          </button>
         </div>
       </div>
 
-      {isComposeExpanded && (
-        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border/50">
-          <input
-            type="text"
-            value={composeFilePath}
-            onChange={(e) => setComposeFilePath(e.target.value)}
-            placeholder="Caminho do docker-compose.yml"
-            className="flex-1 min-w-[220px] bg-background border border-input/80 rounded-[10px] px-2.5 py-2.5 text-sm font-mono text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring placeholder:text-muted-foreground/60"
-          />
-          <button
-            onClick={onSelectComposeFile}
-            className="px-2.5 py-1.5 bg-muted/80 hover:bg-muted text-foreground border border-border/80 rounded-lg text-xs font-semibold transition cursor-pointer active:scale-98"
-          >
-            Selecionar
-          </button>
-          <input
-            type="text"
-            value={composeProfile}
-            onChange={(e) => setComposeProfile(e.target.value)}
-            placeholder="Profile (opcional)"
-            className="w-32 bg-background border border-border/80 rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary shadow-2xs placeholder:text-muted-foreground/60"
-          />
-
-          <label className="flex items-center gap-1 text-2xs text-muted-foreground hover:text-foreground cursor-pointer select-none px-1">
+      {c.isComposeExpanded && (
+        <div className="flex flex-wrap items-end gap-3 pt-2.5 border-t border-border/50">
+          <div className="flex-1 min-w-[260px]">
+            <label htmlFor={`${id}-file`} className={LABEL}>
+              Arquivo docker-compose.yml
+            </label>
+            <div className="flex gap-2">
+              <input
+                id={`${id}-file`}
+                type="text"
+                value={c.composeFilePath}
+                onChange={(e) => c.setComposeFilePath(e.target.value)}
+                className={`${FIELD} flex-1 min-w-0 font-mono`}
+              />
+              <button type="button" onClick={c.handleSelectComposeFile} className={UI_BUTTON_CLASS}>
+                Procurar
+              </button>
+            </div>
+          </div>
+          <div>
+            <label htmlFor={`${id}-profile`} className={LABEL}>
+              Profile (opcional)
+            </label>
             <input
-              type="checkbox"
-              checked={composeBuild}
-              onChange={(e) => setComposeBuild(e.target.checked)}
-              className="rounded border-border text-primary focus:ring-primary cursor-pointer"
+              id={`${id}-profile`}
+              type="text"
+              value={c.composeProfile}
+              onChange={(e) => c.setComposeProfile(e.target.value)}
+              className={`${FIELD} w-40`}
             />
-            <span>--build</span>
+          </div>
+          <label className={CHECK} title="docker compose up --build">
+            <input type="checkbox" checked={c.composeBuild} onChange={(e) => c.setComposeBuild(e.target.checked)} className="cursor-pointer" />
+            Refazer as imagens ao subir
           </label>
-
-          <label className="flex items-center gap-1 text-2xs text-muted-foreground hover:text-foreground cursor-pointer select-none px-1">
-            <input
-              type="checkbox"
-              checked={composeVolumes}
-              onChange={(e) => setComposeVolumes(e.target.checked)}
-              className="rounded border-border text-primary focus:ring-primary cursor-pointer"
-            />
-            <span>-v (volumes)</span>
+          <label className={CHECK} title="docker compose down -v">
+            <input type="checkbox" checked={c.composeVolumes} onChange={(e) => c.setComposeVolumes(e.target.checked)} className="cursor-pointer" />
+            Apagar também os volumes (dados)
           </label>
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          onClick={onComposeUp}
-          disabled={!composeFilePath.trim() || isComposeRunning !== null}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-success/10 hover:bg-success/20 text-success rounded-lg text-xs font-bold transition disabled:opacity-50 cursor-pointer active:scale-98 shadow-2xs"
-        >
-          {isComposeRunning === 'up' ? (
-            <RotateCw className="w-3 h-3 animate-spin" />
-          ) : (
-            <Play className="w-3 h-3 fill-current" />
+      {path && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={c.handleComposeUp} disabled={busy} title="docker compose up" className={`${ACTION} bg-success/10 hover:bg-success/20 text-success`}>
+            {c.isComposeRunning === 'up' ? <RotateCw className={spin(true)} /> : <Play className="w-3.5 h-3.5 fill-current" />} Subir
+          </button>
+          <button type="button" onClick={c.handleComposeRestart} disabled={busy} title="docker compose restart" className={`${ACTION} ${PLAIN}`}>
+            <RotateCw className={spin(c.isComposeRestarting)} /> Reiniciar
+          </button>
+          <button type="button" onClick={c.handleComposeLogs} title="docker compose logs" className={`${ACTION} ${PLAIN}`}>
+            <Terminal className="w-3.5 h-3.5" /> Logs
+          </button>
+          <button type="button" onClick={c.handleComposeStatus} disabled={c.isLoadingComposeStatus} title="docker compose ps" className={`${ACTION} ${PLAIN}`}>
+            <RefreshCw className={spin(c.isLoadingComposeStatus)} /> Status
+          </button>
+          <button type="button" onClick={c.handleComposeDown} disabled={busy} title="docker compose down" className={`${ACTION} bg-danger/10 hover:bg-danger/20 text-danger`}>
+            {c.isComposeRunning === 'down' ? <RotateCw className={spin(true)} /> : <Square className="w-3.5 h-3.5 fill-current" />} Derrubar
+          </button>
+          {c.composeVolumes && (
+            <span className="flex items-center gap-1 text-xs font-medium text-danger">
+              <AlertTriangle className="w-3.5 h-3.5" /> Derrubar também apaga os dados dos volumes
+            </span>
           )}
-          Up
-        </button>
-        <button
-          onClick={onComposeDown}
-          disabled={!composeFilePath.trim() || isComposeRunning !== null}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-danger/10 hover:bg-danger/20 text-danger rounded-lg text-xs font-bold transition disabled:opacity-50 cursor-pointer active:scale-98 shadow-2xs"
-        >
-          {isComposeRunning === 'down' ? (
-            <RotateCw className="w-3 h-3 animate-spin" />
-          ) : (
-            <Square className="w-3 h-3 fill-current" />
-          )}
-          Down
-        </button>
-        <button
-          onClick={onComposeRestart}
-          disabled={!composeFilePath.trim() || isComposeRestarting}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 bg-warning/10 hover:bg-warning/20 text-warning rounded-lg text-xs font-semibold transition disabled:opacity-50 cursor-pointer active:scale-98 shadow-2xs"
-          title="Reiniciar serviços do Compose"
-        >
-          <RotateCw className={`w-3 h-3 ${isComposeRestarting ? 'animate-spin text-warning' : ''}`} />
-          Restart
-        </button>
-        <button
-          onClick={onComposeLogs}
-          disabled={!composeFilePath.trim()}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 bg-info/10 hover:bg-info/20 text-info rounded-lg text-xs font-semibold transition disabled:opacity-50 cursor-pointer active:scale-98 shadow-2xs"
-          title="Buscar últimos logs do Compose"
-        >
-          <Terminal className="w-3 h-3" />
-          Logs
-        </button>
-        <button
-          onClick={onComposeStatus}
-          disabled={!composeFilePath.trim() || isLoadingComposeStatus}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 bg-card hover:bg-muted text-foreground border border-border/80 rounded-lg text-xs font-semibold transition disabled:opacity-50 cursor-pointer active:scale-98 shadow-2xs"
-        >
-          <RefreshCw className={`w-3 h-3 ${isLoadingComposeStatus ? 'animate-spin text-primary' : ''}`} />
-          Status
-        </button>
-      </div>
+        </div>
+      )}
 
-      {composeServices.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 pt-1">
-          {composeServices.map((s) => (
+      {c.composeServices.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {c.composeServices.map((s) => (
             <span
               key={s.name}
               className={`text-2xs font-mono px-2 py-0.5 rounded-md border ${
-                s.state.toLowerCase().includes('running')
-                  ? 'bg-success/10 border-success/30 text-success'
-                  : 'bg-muted/80 border-border text-muted-foreground'
+                s.state.toLowerCase().includes('running') ? 'bg-success/10 border-success/30 text-success' : 'bg-muted/80 border-border text-muted-foreground'
               }`}
             >
               {s.name}: {s.state}
@@ -222,14 +149,14 @@ export const DockerComposePanel: React.FC<DockerComposePanelProps> = ({
         </div>
       )}
 
-      {composeOutput && (
+      {c.composeOutput && (
         <pre
-          ref={composeOutputRef}
-          className="max-h-32 overflow-auto bg-muted/60 dark:bg-muted/20 text-foreground text-2xs font-mono p-2.5 rounded-lg whitespace-pre-wrap border border-border/70 shadow-inner"
+          ref={c.composeOutputRef}
+          className="max-h-32 overflow-auto bg-muted/60 text-foreground text-2xs font-mono p-2.5 rounded-lg whitespace-pre-wrap border border-border/70"
         >
-          {composeOutput}
+          {c.composeOutput}
         </pre>
       )}
-    </div>
+    </section>
   );
 };

@@ -2,6 +2,18 @@ import type { ChangelogVersion } from './changelogUtils';
 
 export const WHATS_NEW_ALL_VERSIONS = 'all';
 
+const normalizeVersion = (version: string): string => version.trim().toLowerCase().replace(/^v/, '');
+
+/** Selo da versão: pela instalada e pela mais recente do histórico inteiro, nunca pela posição na lista filtrada. */
+export function whatsNewVersionBadge(
+  version: string,
+  installedVersion: string | undefined,
+  latestVersion: string | undefined
+): 'Instalada' | 'Mais recente' | null {
+  if (installedVersion && normalizeVersion(version) === normalizeVersion(installedVersion)) return 'Instalada';
+  return version === latestVersion ? 'Mais recente' : null;
+}
+
 export function resolveWhatsNewDefaultVersion(
   versions: ChangelogVersion[],
   initialVersion?: string,
@@ -9,9 +21,7 @@ export function resolveWhatsNewDefaultVersion(
 ): string {
   if (initialVersion) return initialVersion;
   if (currentAppVersion) {
-    const match = versions.find(
-      (v) => v.version.toLowerCase() === currentAppVersion.toLowerCase().replace(/^v/, '')
-    );
+    const match = versions.find((v) => normalizeVersion(v.version) === normalizeVersion(currentAppVersion));
     if (match) return match.version;
   }
   return versions[0]?.version || WHATS_NEW_ALL_VERSIONS;

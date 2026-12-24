@@ -1,4 +1,7 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { MarkdownBlocks } from '../components/markdown/MarkdownBlocks';
 import { parseMarkdownBlocks } from './markdownReaderParser';
 
 describe('parseMarkdownBlocks', () => {
@@ -47,6 +50,17 @@ describe('parseMarkdownBlocks', () => {
         { text: 'um', isTask: false, isOrdered: true }
       ]
     });
+  });
+
+  it('guarda o número em que a lista ordenada recomeça depois de um código', () => {
+    const lists = parseMarkdownBlocks('1. um\n2. dois\n```\nx\n```\n3. três\n4. quatro\n\n- solto').filter((b) => b.kind === 'list');
+    expect(lists.map((b) => b.start)).toEqual([1, 3, undefined]);
+  });
+
+  it('a lista desenhada segue o número do texto', () => {
+    const blocks = parseMarkdownBlocks('3. três\n- nota\n4. quatro');
+    const html = renderToStaticMarkup(createElement(MarkdownBlocks, { blocks, searchTerm: '', copiedCodeIndex: null, onCopyCode: () => {} }));
+    expect(html.match(/>(\d+)(?:<!-- -->)?\.</g)?.map((m) => m.replace(/\D/g, ''))).toEqual(['3', '4']);
   });
 
   it('reconhece divisória e parágrafo', () => {

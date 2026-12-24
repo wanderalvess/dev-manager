@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { buildSessionId, isValidSessionId, sanitizeLinks, type EvidenceLink, type EvidenceSession, type EvidenceSessionInput, type EvidenceSessionListItem } from '../../../shared/evidenceTypes';
+import { SPIKE_FILE } from '../../../shared/spikeDocument';
 import type { EvidenceServiceDeps } from './dependencies';
 import { runSessionCreationTransaction } from './sessionCreationTransaction';
 import { text } from './evidenceUtils';
@@ -112,7 +113,8 @@ export class EvidenceSessionStore {
             createdAt: s.createdAt,
             stepCount: s.steps.length,
             failed: s.steps.filter((x) => x.result === 'failed').length,
-            videoCount: s.videos.length
+            videoCount: s.videos.length,
+            ...(fs.existsSync(path.join(root, taskDir.name, sessionDir.name, SPIKE_FILE)) ? { hasSpike: true } : {})
           });
         } catch {
           // pasta que não é uma sessão: ignora

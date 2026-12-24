@@ -22,7 +22,7 @@ export const StepFooter: React.FC<{
   /** Há algo mais importante a fazer antes: o botão perde o destaque, mas continua disponível. */
   nextSecondary?: boolean;
 }> = ({ onBack, backLabel = 'Voltar', hint, extra, nextLabel, nextIcon, onNext, nextDisabled, nextSecondary }) => (
-  <footer className="shrink-0 px-8 py-3.5 border-t border-border bg-card flex items-center justify-between gap-4">
+  <footer className="shrink-0 pt-3 border-t border-border flex items-center justify-between gap-4">
     {onBack ? (
       <button type="button" className={`${BTN} border-transparent bg-transparent text-muted-foreground`} onClick={onBack}>
         <ArrowLeft className="w-4 h-4" /> {backLabel}

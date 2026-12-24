@@ -1,12 +1,13 @@
 import React from 'react';
-import { Folder, FolderOpen } from 'lucide-react';
 import type { AppSettings } from '../../../../../shared/types';
 import { useDirsTabFields } from '../../../hooks/settings/useDirsTabFields';
-import { DirsPathField } from '../dirs/DirsPathField';
-import { DirsRoutineExtensionsFields } from '../dirs/DirsRoutineExtensionsFields';
+import { getAppPage } from '../../../utils/appPages';
+import { RoutineExtensionsField, RoutineLaunchersFields } from '../dirs/DirsRoutineExtensionsFields';
 import { DirsWinthorStartPanel } from '../dirs/DirsWinthorStartPanel';
 import { DirsCcwPanel } from '../dirs/DirsCcwPanel';
-import { SettingsCard } from '../SettingsCard';
+import { AzureRoutinesCard } from '../routines/AzureRoutinesCard';
+import { SETTINGS_GRID_2, SettingsCard } from '../SettingsCard';
+import { SettingsPathField } from '../SettingsPathField';
 
 interface RoutinesTabProps {
   settings: AppSettings;
@@ -21,9 +22,10 @@ interface RoutinesTabProps {
   handleBrowseLauncherPath: (index: number) => Promise<void>;
   showWtaPassword: boolean;
   setShowWtaPassword: (show: boolean) => void;
+  onGoToAzure: () => void;
 }
 
-/** Tudo que alimenta o Catálogo de Rotinas: pasta dos binários, WinThor Start / WTA e Central de Controle (CCW). */
+/** Tudo que alimenta a tela Rotinas: pasta dos binários, WinThor Start / WTA, Central de Controle (CCW) e Azure. */
 export const RoutinesTab: React.FC<RoutinesTabProps> = ({
   settings,
   setSettings,
@@ -36,47 +38,47 @@ export const RoutinesTab: React.FC<RoutinesTabProps> = ({
   handleRemoveLauncherRow,
   handleBrowseLauncherPath,
   showWtaPassword,
-  setShowWtaPassword
+  setShowWtaPassword,
+  onGoToAzure
 }) => {
-  const { setField, setPathField } = useDirsTabFields({ settings, setSettings, validateSinglePath });
+  const { setField, setPathField } = useDirsTabFields({ setSettings, validateSinglePath });
 
   return (
     <div className="space-y-4">
-      <SettingsCard title="Rotinas" description="O Catálogo de Rotinas lista os arquivos desta pasta com as extensões abaixo.">
-        <div className="space-y-4 text-xs">
-            <DirsPathField
-              fieldId="field-appPath"
-              labelIcon={<Folder className="w-3.5 h-3.5 text-success" />}
-              labelText="Diretório Raiz das Rotinas / Binários (Prod):"
-              statusBadge={renderPathStatusBadge('appPath')}
-              inputValue={settings.appPath}
-              placeholder="Ex: C:\app ou C:\ERP"
-              onChange={(val) => setPathField('appPath', val)}
-              onBrowse={() => handleBrowseDirectory('appPath')}
-              browseIcon={<FolderOpen className="w-3.5 h-3.5 text-success" />}
-              browseTitle="Selecionar pasta das Rotinas"
-            />
-
-            <DirsRoutineExtensionsFields
-              settings={settings}
-              onExtensionsChange={(list) => setField('routineFileExtensions', list)}
-              launcherRows={launcherRows}
-              handleAddLauncherRow={handleAddLauncherRow}
-              handleUpdateLauncherRow={handleUpdateLauncherRow}
-              handleRemoveLauncherRow={handleRemoveLauncherRow}
-              handleBrowseLauncherPath={handleBrowseLauncherPath}
-            />
+      <SettingsCard title="Pasta das rotinas" description={`A tela ${getAppPage('routines').label} lista os arquivos desta pasta com as extensões abaixo.`}>
+        <div className={SETTINGS_GRID_2}>
+          <SettingsPathField
+            id="field-appPath"
+            inputId="routines-app-path"
+            label="Pasta dos executáveis"
+            status={renderPathStatusBadge('appPath')}
+            value={settings.appPath}
+            placeholder="Ex: C:\app ou C:\ERP"
+            onChange={(val) => setPathField('appPath', val)}
+            onBrowse={() => void handleBrowseDirectory('appPath')}
+          />
+          <RoutineExtensionsField settings={settings} onExtensionsChange={(list) => setField('routineFileExtensions', list)} />
         </div>
+        <RoutineLaunchersFields
+          launcherRows={launcherRows}
+          handleAddLauncherRow={handleAddLauncherRow}
+          handleUpdateLauncherRow={handleUpdateLauncherRow}
+          handleRemoveLauncherRow={handleRemoveLauncherRow}
+          handleBrowseLauncherPath={handleBrowseLauncherPath}
+        />
       </SettingsCard>
 
       <DirsWinthorStartPanel
         settings={settings}
+        setSettings={setSettings}
         setField={setField}
         showWtaPassword={showWtaPassword}
         setShowWtaPassword={setShowWtaPassword}
       />
 
       <DirsCcwPanel settings={settings} setField={setField} />
+
+      <AzureRoutinesCard settings={settings} setField={setField} handleBrowseDirectory={handleBrowseDirectory} onGoToAzure={onGoToAzure} />
     </div>
   );
 };

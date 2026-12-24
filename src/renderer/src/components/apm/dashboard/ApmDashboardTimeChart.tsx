@@ -2,6 +2,7 @@ import React from 'react';
 import { TrendingUp } from 'lucide-react';
 import { ApmTimeSeriesBucket } from '../../../../../shared/types';
 import { getBucketHeightPct } from '../../../utils/apmDashboardUtils';
+import { formatDuration, latencyTextClass } from '../../../utils/apmUiUtils';
 
 interface ApmDashboardTimeChartProps {
   timeSeries: ApmTimeSeriesBucket[];
@@ -24,9 +25,7 @@ export const ApmDashboardTimeChart: React.FC<ApmDashboardTimeChartProps> = ({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <TrendingUp className="w-4 h-4 text-primary" />
-          <h4 className="text-xs font-semibold text-foreground">
-            Volume & Latência nos Últimos 15 Minutos
-          </h4>
+          <h2 className="text-sm font-semibold text-foreground">Últimos 15 minutos</h2>
         </div>
         <div className="flex items-center gap-3 text-2xs text-muted-foreground font-mono">
           <span className="flex items-center gap-1.5">
@@ -39,7 +38,7 @@ export const ApmDashboardTimeChart: React.FC<ApmDashboardTimeChartProps> = ({
             <span className="w-2.5 h-2.5 rounded-xs bg-danger" /> Erro Servidor (5xx)
           </span>
           <span className="flex items-center gap-1.5 ml-2 border-l border-border pl-2">
-            <span className="w-3 h-0.5 bg-indigo-500 rounded-full" /> Curva p95
+            <span className="w-3 h-0.5 bg-primary rounded-full" /> Latência p95
           </span>
         </div>
       </div>
@@ -55,7 +54,7 @@ export const ApmDashboardTimeChart: React.FC<ApmDashboardTimeChartProps> = ({
           >
             <polyline
               fill="none"
-              stroke="rgb(99, 102, 241)"
+              stroke="var(--color-primary)"
               strokeWidth="1.8"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -85,16 +84,18 @@ export const ApmDashboardTimeChart: React.FC<ApmDashboardTimeChartProps> = ({
               >
                 {/* Tooltip flutuante ao passar o mouse */}
                 {isHovered && total > 0 && (
-                  <div className="absolute bottom-full mb-3 z-30 px-3 py-2 rounded-lg bg-neutral-900 text-neutral-100 text-2xs shadow-xl border border-neutral-800 whitespace-nowrap pointer-events-none">
-                    <div className="font-semibold font-mono text-emerald-400 mb-1 flex items-center justify-between gap-3">
-                      <span>Minuto {bucket.label}</span>
-                      <span className="text-neutral-400 text-2xs">{total} requisições</span>
+                  <div className="absolute top-0 z-30 px-3 py-2 rounded-lg bg-card text-foreground text-2xs shadow-lg border border-border whitespace-nowrap pointer-events-none">
+                    <div className="font-semibold mb-1 flex items-center justify-between gap-3">
+                      <span>{bucket.label}</span>
+                      <span className="text-muted-foreground">
+                        {total} {total === 1 ? 'requisição' : 'requisições'}
+                      </span>
                     </div>
-                    <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-2xs font-mono text-neutral-300">
-                      <span>🟢 Sucesso: {bucket.successCount}</span>
-                      <span>🔴 Erros 5xx: {bucket.serverErrorCount}</span>
-                      <span>🟡 Erros 4xx: {bucket.clientErrorCount}</span>
-                      <span className="text-indigo-300 font-bold">⏱️ p95: {bucket.p95DurationMs}ms</span>
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 tabular-nums">
+                      <span>Sucesso: {bucket.successCount}</span>
+                      <span>Erros 5xx: {bucket.serverErrorCount}</span>
+                      <span>Erros 4xx: {bucket.clientErrorCount}</span>
+                      <strong className={latencyTextClass(bucket.p95DurationMs)}>p95: {formatDuration(bucket.p95DurationMs)}</strong>
                     </div>
                   </div>
                 )}

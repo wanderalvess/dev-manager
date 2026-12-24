@@ -1,82 +1,44 @@
 import React from 'react';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
-import { ROUTINE801_DEFAULT_URL } from '../../utils/routine801ModalUtils';
+import { settingsPath } from '../../utils/settingsPath';
+import { FIELD_CLASS, PRIMARY_CLASS, SECONDARY_CLASS } from '../routines/areaUi';
 
 interface Routine801ConfigPanelProps {
-  serverUrlInput: string;
-  isTestingConnection: boolean;
-  connectionHealth: { ok: boolean; message: string } | null;
+  draftUrl: string;
+  /** WTA das Configurações, usado quando esta aba não tem endereço próprio. */
+  defaultUrl: string;
+  isTesting: boolean;
+  testResult: { ok: boolean; message: string } | null;
   onChangeUrl: (value: string) => void;
-  onTestConnection: () => void;
+  onTest: () => void;
   onSave: () => void;
+  onCancel: () => void;
 }
 
-export const Routine801ConfigPanel: React.FC<Routine801ConfigPanelProps> = ({
-  serverUrlInput,
-  isTestingConnection,
-  connectionHealth,
-  onChangeUrl,
-  onTestConnection,
-  onSave
-}) => (
-  <div className="px-5 py-3 border-b border-border bg-muted/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shrink-0 animate-in slide-in-from-top-2 duration-150">
-    <div className="flex flex-1 flex-col sm:flex-row sm:items-center gap-2">
-      <label htmlFor="routine801-url-input" className="text-muted-foreground font-medium whitespace-nowrap">
-        URL da Ferramenta Servidor (WTA):
-      </label>
-      <div className="flex flex-1 items-center gap-1.5 max-w-lg">
-        <input
-          id="routine801-url-input"
-          type="text"
-          value={serverUrlInput}
-          onChange={(e) => onChangeUrl(e.target.value)}
-          placeholder="http://localhost:8889"
-          className="flex-1 px-2.5 py-1.5 bg-background border border-input rounded-md text-foreground placeholder:text-muted-foreground font-mono text-xs focus:outline-hidden focus:ring-1 focus:ring-primary"
-        />
-        <button
-          type="button"
-          onClick={() => onChangeUrl(ROUTINE801_DEFAULT_URL)}
-          className="px-2 py-1 text-2xs font-mono rounded border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-          title="Usar localhost:8889"
-        >
-          localhost
-        </button>
-        <button
-          type="button"
-          onClick={() => onChangeUrl('http://127.0.0.1:8889')}
-          className="px-2 py-1 text-2xs font-mono rounded border border-border hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-          title="Usar 127.0.0.1:8889 (IPv4 direto)"
-        >
-          127.0.0.1
-        </button>
-      </div>
+/** Endereço do WTA só desta aba. Nada muda na lista nem no destino até salvar. */
+export const Routine801ConfigPanel: React.FC<Routine801ConfigPanelProps> = ({ draftUrl, defaultUrl, isTesting, testResult, onChangeUrl, onTest, onSave, onCancel }) => (
+  <form
+    className="px-3.5 py-3 border-b border-border bg-muted/30 space-y-2 text-[13px] shrink-0"
+    onSubmit={(e) => {
+      e.preventDefault();
+      onSave();
+    }}
+  >
+    <label htmlFor="routine801-url-input" className="block font-semibold text-foreground">Endereço do WTA desta aba</label>
+    <div className="flex flex-wrap items-center gap-2">
+      <input id="routine801-url-input" type="text" value={draftUrl} onChange={(e) => onChangeUrl(e.target.value)} placeholder={defaultUrl} className={`${FIELD_CLASS} flex-1 min-w-56 font-mono`} />
+      <button type="button" onClick={onTest} disabled={isTesting} className={SECONDARY_CLASS}>{isTesting ? 'Testando…' : 'Testar conexão'}</button>
+      <button type="button" onClick={onCancel} className={SECONDARY_CLASS}>Cancelar</button>
+      <button type="submit" className={PRIMARY_CLASS}>Salvar</button>
     </div>
-    <div className="flex items-center gap-2">
-      <button
-        onClick={onTestConnection}
-        disabled={isTestingConnection}
-        className="px-2.5 py-1.5 rounded-md border border-border bg-card hover:bg-muted text-foreground transition-colors disabled:opacity-50"
-      >
-        {isTestingConnection ? 'Testando...' : 'Testar Conexão'}
-      </button>
-      <button
-        onClick={onSave}
-        className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground font-medium transition-colors hover:opacity-90"
-      >
-        Salvar e Sincronizar
-      </button>
-    </div>
-    {connectionHealth && (
-      <div
-        className={`w-full text-xs px-2.5 py-1.5 rounded-md border flex items-center gap-1.5 ${
-          connectionHealth.ok
-            ? 'bg-success/10 text-success border-success/30'
-            : 'bg-danger/10 text-danger border-danger/30'
-        }`}
-      >
-        {connectionHealth.ok ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
-        <span>{connectionHealth.message}</span>
-      </div>
+    <p className="text-xs text-muted-foreground">
+      Vazio usa o WTA de {settingsPath('routines')}: <span className="font-mono">{defaultUrl}</span>
+    </p>
+    {testResult && (
+      <p role="status" className={`flex items-center gap-1.5 ${testResult.ok ? 'text-success' : 'text-danger'}`}>
+        {testResult.ok ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+        {testResult.message}
+      </p>
     )}
-  </div>
+  </form>
 );

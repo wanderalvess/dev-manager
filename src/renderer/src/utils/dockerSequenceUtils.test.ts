@@ -5,6 +5,7 @@ import {
   buildDefaultWinThorSequence,
   buildLogFileName,
   buildStartSlots,
+  buildStopOrder,
   findDefaultWinThorEnvironment,
   getSelectedContainerNames
 } from './dockerSequenceUtils';
@@ -26,6 +27,14 @@ describe('buildStartSlots', () => {
 
   it('retorna vazio sem containers', () => {
     expect(buildStartSlots(makeEnv({}))).toEqual([]);
+  });
+});
+
+describe('buildStopOrder', () => {
+  it('para na ordem inversa da subida, sem mexer no grupo salvo', () => {
+    const env = makeEnv({ containers: ['/oracle', { name: 'wta' }, 'wsh'] as any });
+    expect(buildStopOrder(env)).toEqual(['wsh', 'wta', 'oracle']);
+    expect(env.containers[0]).toBe('/oracle');
   });
 });
 

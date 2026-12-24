@@ -13,9 +13,11 @@ interface SpecFileActionsOptions {
   format: SpecFormat;
   setText: (text: string) => void;
   environment: SpecEnvironment;
+  /** Outro documento entrou no editor (não vale para o que é digitado nem para a conversão). */
+  onReplaced: () => void;
 }
 
-export function useSpecFileActions({ text, format, setText, environment }: SpecFileActionsOptions) {
+export function useSpecFileActions({ text, format, setText, environment, onReplaced }: SpecFileActionsOptions) {
   const replace = async (next: string) => {
     if (text.trim() && text !== EXAMPLE_SPEC && text !== next) {
       const confirmed = await requestConfirm({
@@ -26,6 +28,7 @@ export function useSpecFileActions({ text, format, setText, environment }: SpecF
       if (!confirmed) return false;
     }
     setText(next);
+    onReplaced();
     return true;
   };
 

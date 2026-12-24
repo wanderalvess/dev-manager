@@ -64,7 +64,7 @@ export const QaRunnerStepCard: React.FC<QaRunnerStepCardProps> = ({
             type="button"
             onClick={() => onShowSql(step.stepTitle, step.interpolatedQuery || step.query)}
             className="px-2 py-0.5 rounded text-2xs font-mono font-medium bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground transition-colors cursor-pointer flex items-center gap-1 border border-border"
-            title="Visualizar query SQL executada com binds preenchidos"
+            title="Ver a consulta executada, com as variáveis preenchidas"
           >
             <Code2 className="w-3 h-3" />
             <span>SQL</span>
@@ -73,7 +73,7 @@ export const QaRunnerStepCard: React.FC<QaRunnerStepCardProps> = ({
           {step.rows && step.rows.length > 0 && (
             <button
               type="button"
-              onClick={() => onShowRows(`${step.stepTitle} (Linhas Retornadas)`, step.rows || [])}
+              onClick={() => onShowRows(`Linhas retornadas: ${step.stepTitle}`, step.rows || [])}
               className="px-2 py-0.5 rounded text-2xs font-mono font-medium bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground transition-colors cursor-pointer flex items-center gap-1 border border-border"
               title="Visualizar registros retornados pelo banco"
             >

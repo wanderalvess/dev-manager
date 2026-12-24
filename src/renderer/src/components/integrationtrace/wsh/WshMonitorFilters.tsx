@@ -22,7 +22,6 @@ const PERIOD_OPTIONS: { hours: number; label: string }[] = [
 
 interface WshMonitorFiltersProps {
   routes: WshRoute[];
-  routesError: string | null;
   routeId?: number;
   text: string;
   status: WshStatusFilter;
@@ -37,7 +36,8 @@ interface WshMonitorFiltersProps {
   onStatusChange: (status: WshStatusFilter) => void;
   onLookbackChange: (hours: number) => void;
   onSearch: () => void;
-  onOpenSettings: () => void;
+  errorLogOpen: boolean;
+  onToggleErrorLog: () => void;
 }
 
 const LABEL_CLASS = 'flex items-center gap-2 text-xs font-bold text-foreground';
@@ -124,25 +124,29 @@ export const WshMonitorFilters: React.FC<WshMonitorFiltersProps> = (props) => (
         {props.loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
         <span>{props.loading ? 'Buscando...' : 'Buscar'}</span>
       </button>
+      <button
+        type="button"
+        aria-pressed={props.errorLogOpen}
+        onClick={props.onToggleErrorLog}
+        title="O que o WSH recusou e os lotes que pararam, pelos motivos que mais se repetem"
+        className={`h-9 px-3 rounded-[10px] border text-sm font-medium transition-colors cursor-pointer ${
+          props.errorLogOpen ? 'bg-primary/15 border-primary/40 text-primary' : 'bg-card border-border text-foreground hover:bg-muted'
+        }`}
+      >
+        Erros mais frequentes
+      </button>
       {props.resultCount !== undefined && (
         <span className="ml-auto text-xs text-muted-foreground" aria-live="polite">
-          {props.resultCount} item(ns)
+          {props.resultCount} {props.resultCount === 1 ? 'item' : 'itens'}
           {props.limit && props.resultCount >= props.limit ? ` · os ${props.limit} mais recentes, refine a busca` : ''}
         </span>
       )}
     </div>
 
-    {(props.error || props.routesError) && (
+    {props.error && (
       <div role="alert" className="text-xs text-danger flex items-start gap-1.5">
         <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-        <span>
-          {props.error ?? props.routesError}{' '}
-          {props.routesError && (
-            <button type="button" onClick={props.onOpenSettings} className="underline font-medium">
-              Abrir configurações
-            </button>
-          )}
-        </span>
+        <span>{props.error}</span>
       </div>
     )}
   </form>

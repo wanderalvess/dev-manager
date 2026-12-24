@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, Database, Zap } from 'lucide-react';
 import type { TraceSpanTreeNode } from '../../../../shared/types';
-import { categorizeSpan, type SpanTierCategory } from '../../utils/apmUiUtils';
+import { categorizeSpan, latencyBadgeClass, type SpanTierCategory } from '../../utils/apmUiUtils';
 
 interface WaterfallNodeProps {
   node: TraceSpanTreeNode;
@@ -53,6 +53,8 @@ export const ApmWaterfallNode: React.FC<WaterfallNodeProps> = ({ node, selectedS
           {hasChildren ? (
             <button
               type="button"
+              aria-label={isExpanded ? 'Recolher' : 'Expandir'}
+              aria-expanded={isExpanded}
               onClick={(e) => {
                 e.stopPropagation();
                 setIsExpanded(!isExpanded);
@@ -87,14 +89,12 @@ export const ApmWaterfallNode: React.FC<WaterfallNodeProps> = ({ node, selectedS
             {span.name}
           </span>
 
-          {/* Tag de Alerta para Consulta/Span Lento (>= 300ms) */}
           {tier.isSlow && (
             <span
-              className="px-1 py-0.2 rounded bg-warning/20 text-warning text-2xs font-bold flex items-center gap-0.5 shrink-0"
-              title={`Span com duração elevada: ${span.durationMs}ms`}
+              className={`px-1 py-0.2 rounded text-2xs font-bold flex items-center gap-0.5 shrink-0 ${latencyBadgeClass(span.durationMs)}`}
             >
-              <Zap className="w-3 h-3 text-warning" />
-              <span>Lenta</span>
+              <Zap className="w-3 h-3" aria-hidden="true" />
+              Lento
             </span>
           )}
         </div>

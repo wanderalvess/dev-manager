@@ -17,7 +17,7 @@ import {
 } from './karafConsoleWindow';
 
 // --- Karaf Embutido no Painel ---
-function startEmbeddedKarafWsl(ctx: KarafContext, settings: AppSettings, onLog: ChunkHandler): boolean {
+function startEmbeddedKarafWsl(ctx: KarafContext, settings: AppSettings, onLog: ChunkHandler, debugPort: number): boolean {
   const wslServer = resolveKarafWslServer(settings);
   if (!wslServer) {
     onLog(`[ERRO] Script de inicialização do Karaf no WSL não encontrado.\r\n`);
@@ -25,7 +25,6 @@ function startEmbeddedKarafWsl(ctx: KarafContext, settings: AppSettings, onLog: 
   }
   const { distro, linuxServerDir, scriptName } = wslServer;
   onLog(`[OK] Inicializando Karaf OSGi (WSL - ${distro}) em modo Debug (Console Embutido)...\r\n`);
-  const debugPort = settings.karafDebugPort || 5005;
   const bashCmd = `export JAVA_DEBUG_PORT=${debugPort} && cd "${linuxServerDir}" && ./${scriptName} debug`;
   try {
     ctx.embeddedKarafProcess = spawn('wsl.exe', ['-d', distro, '--', 'bash', '-c', bashCmd], {
@@ -49,16 +48,19 @@ function startEmbeddedKarafWsl(ctx: KarafContext, settings: AppSettings, onLog: 
   }
 }
 
-export function startEmbeddedKarafDebug(ctx: KarafContext, onLog: ChunkHandler): boolean {
+/** `customDebugPort`: porta pedida pela etapa do perfil; sem ela, vale a das Configurações. */
+export function startEmbeddedKarafDebug(ctx: KarafContext, onLog: ChunkHandler, customDebugPort?: number): boolean {
   if (ctx.embeddedKarafProcess) {
     onLog('[INFO] Karaf já está em execução no console integrado.\r\n');
     return true;
   }
 
   const settings = ctx.getSettings();
+  const configuredPort = settings.karafDebugPort || 5005;
+  const preferredPort = customDebugPort || configuredPort;
 
   if (isWslKaraf(settings)) {
-    return startEmbeddedKarafWsl(ctx, settings, onLog);
+    return startEmbeddedKarafWsl(ctx, settings, onLog, preferredPort);
   }
 
   const karafBin = path.join(settings.karafPath, 'bin');
@@ -79,7 +81,6 @@ export function startEmbeddedKarafDebug(ctx: KarafContext, onLog: ChunkHandler):
 
   try {
     const isWin = process.platform === 'win32';
-    const preferredPort = settings.karafDebugPort || 5005;
     const choice = pickFreeDebugPort(preferredPort);
     const debugPort = choice.port;
     if (debugPort !== preferredPort) {
@@ -92,7 +93,7 @@ export function startEmbeddedKarafDebug(ctx: KarafContext, onLog: ChunkHandler):
       onLog(`[AVISO] A porta de debug MUDOU: :${preferredPort} → :${debugPort} nesta sessão. Aponte o IntelliJ (Remote JVM Debug) para :${debugPort}.\r\n`);
     }
     ctx.embeddedDebugPort = debugPort !== preferredPort ? { port: debugPort, replaces: preferredPort } : null;
-    const childEnv = ctx.getResolvedJavaEnv(debugPort !== preferredPort ? debugPort : undefined);
+    const childEnv = ctx.getResolvedJavaEnv(debugPort !== configuredPort ? debugPort : undefined);
     const cmdExe = childEnv.ComSpec || process.env.ComSpec || process.env.COMSPEC || 'cmd.exe';
     // A pasta do próprio script: ele pode estar em bin/, na raiz ou num caminho customizado (karafScript)
     const scriptDir = path.dirname(exeFile);

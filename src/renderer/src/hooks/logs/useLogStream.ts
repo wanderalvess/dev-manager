@@ -1,8 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Dispatch, RefObject, MutableRefObject, SetStateAction } from 'react';
 import { RealtimeLogSource, LogWatchStatus, LogChunkEvent } from '../../../../shared/types';
-
-const MAX_BUFFERED_LINES = 5000;
+import { appendCapped, applyChunk, queueChunk } from '../../utils/logTailBuffer';
 
 interface UseLogStreamParams {
   activeSource: RealtimeLogSource;
@@ -30,112 +29,128 @@ export function useLogStream({
 }: UseLogStreamParams) {
   const [lines, setLines] = useState<string[]>([]);
   const [status, setStatus] = useState<LogWatchStatus | null>(null);
+  // Em pausa, o que chega espera aqui: a lista na tela não se mexe
+  const pendingRef = useRef<string[]>([]);
+  const [pendingCount, setPendingCount] = useState(0);
+  // Campos soltos: recarregar as configurações cria outro objeto e não pode reiniciar a leitura
+  const { id: sourceId, filePath, encoding = 'utf-8' } = activeSource;
 
-  const startWatchingActiveSource = useCallback(async () => {
-    if (!activeSource.filePath || !window.electronAPI?.startLogWatch) return;
-
-    setLines([]);
-    setHasNewLinesBelow(false);
-    setActiveErrorIndex(-1);
-
-    try {
-      const result = await window.electronAPI.startLogWatch(
-        activeSource.id,
-        activeSource.filePath,
-        initialLinesCount,
-        activeSource.encoding || 'utf-8'
-      );
-
-      setStatus(result.status);
-      setLines(result.initialLines || []);
-
-      setTimeout(() => {
-        if (scrollContainerRef.current) {
-          scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
-        }
-      }, 80);
-    } catch (err: any) {
-      console.error('[LogsPage] Falha ao iniciar watch do arquivo:', err);
-      setStatus({
-        sourceId: activeSource.id,
-        filePath: activeSource.filePath,
-        exists: false,
-        fileSizeBytes: 0,
-        watching: false,
-        error: err.message
-      });
-    }
-  }, [activeSource, initialLinesCount, scrollContainerRef, setHasNewLinesBelow, setActiveErrorIndex]);
+  const clearPending = useCallback(() => {
+    pendingRef.current = [];
+    setPendingCount(0);
+  }, []);
 
   useEffect(() => {
-    startWatchingActiveSource();
+    clearPending();
+    setLines([]);
+    setStatus(null);
+    setHasNewLinesBelow(false);
+    setActiveErrorIndex(-1);
+    if (!filePath || !window.electronAPI?.startLogWatch) return;
+
+    let cancelled = false;
+    window.electronAPI
+      .startLogWatch(sourceId, filePath, initialLinesCount, encoding)
+      .then((result) => {
+        if (cancelled) return;
+        setStatus(result.status);
+        setLines(result.initialLines || []);
+        setTimeout(() => {
+          if (scrollContainerRef.current) {
+            scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
+          }
+        }, 80);
+      })
+      .catch((err: any) => {
+        if (cancelled) return;
+        console.error('[LogsPage] Falha ao iniciar watch do arquivo:', err);
+        setStatus({
+          sourceId,
+          filePath,
+          exists: false,
+          fileSizeBytes: 0,
+          watching: false,
+          error: err?.message || 'Não foi possível abrir o arquivo'
+        });
+      });
 
     return () => {
-      if (window.electronAPI?.stopLogWatch && activeSource.filePath) {
-        window.electronAPI.stopLogWatch(activeSource.id);
-      }
+      cancelled = true;
+      window.electronAPI?.stopLogWatch?.(sourceId);
     };
-  }, [startWatchingActiveSource, activeSource.filePath, activeSource.id]);
+  }, [sourceId, filePath, encoding, initialLinesCount, clearPending, scrollContainerRef, setHasNewLinesBelow, setActiveErrorIndex]);
 
   // Checagem periódica do status do arquivo
   useEffect(() => {
-    if (!window.electronAPI?.checkLogFile || !activeSource.filePath || isActive === false) return;
+    if (!window.electronAPI?.checkLogFile || !filePath || isActive === false) return;
 
+    let cancelled = false;
     const interval = setInterval(async () => {
       try {
-        const currentStatus = await window.electronAPI.checkLogFile(activeSource.filePath, activeSource.id);
-        setStatus((prev) => {
-          if (!prev) return currentStatus;
-          if (
-            prev.exists !== currentStatus.exists ||
-            prev.fileSizeBytes !== currentStatus.fileSizeBytes ||
-            prev.lastModified !== currentStatus.lastModified
-          ) {
-            return currentStatus;
-          }
-          return prev;
-        });
+        const currentStatus = await window.electronAPI.checkLogFile(filePath, sourceId);
+        if (cancelled) return;
+        setStatus((prev) =>
+          prev &&
+          prev.exists === currentStatus.exists &&
+          prev.fileSizeBytes === currentStatus.fileSizeBytes &&
+          prev.lastModified === currentStatus.lastModified &&
+          prev.error === currentStatus.error
+            ? prev
+            : currentStatus
+        );
       } catch {
         // Silencioso
       }
     }, 3000);
 
-    return () => clearInterval(interval);
-  }, [activeSource, isActive]);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [sourceId, filePath, isActive]);
+
+  const scrollToEnd = useCallback(() => {
+    isAutoScrollingRef.current = true;
+    requestAnimationFrame(() => {
+      if (scrollContainerRef.current) {
+        scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
+      }
+    });
+  }, [isAutoScrollingRef, scrollContainerRef]);
 
   // Ouvir novos chunks de log emitidos pelo backend
   useEffect(() => {
     if (!window.electronAPI?.onLogChunk) return;
 
-    const unsubscribe = window.electronAPI.onLogChunk((chunkEvent: LogChunkEvent) => {
-      if (chunkEvent.sourceId !== activeSource.id) return;
+    const unsubscribe = window.electronAPI.onLogChunk((chunk: LogChunkEvent) => {
+      if (chunk.sourceId !== sourceId) return;
 
-      if (chunkEvent.truncatedOrRotated) {
-        setLines(['--- [ARQUIVO ROTACIONADO OU TRUNCADO] ---']);
+      if (isPaused) {
+        pendingRef.current = queueChunk(pendingRef.current, chunk);
+        setPendingCount(pendingRef.current.length);
         return;
       }
 
-      setLines((prev) => {
-        const next = [...prev, ...chunkEvent.lines];
-        return next.length > MAX_BUFFERED_LINES ? next.slice(next.length - MAX_BUFFERED_LINES) : next;
-      });
-
-      if (!isPaused && isAutoScroll) {
-        isAutoScrollingRef.current = true;
-        requestAnimationFrame(() => {
-          if (scrollContainerRef.current) {
-            scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
-          }
-        });
-      } else {
-        setHasNewLinesBelow(true);
-      }
+      setLines((prev) => applyChunk(prev, chunk));
+      if (chunk.truncatedOrRotated) return;
+      if (isAutoScroll) scrollToEnd();
+      else setHasNewLinesBelow(true);
     });
 
     return () => {
       unsubscribe();
     };
-  }, [activeSource.id, isPaused, isAutoScroll, scrollContainerRef, isAutoScrollingRef, setHasNewLinesBelow]);
+  }, [sourceId, isPaused, isAutoScroll, scrollToEnd, setHasNewLinesBelow]);
 
-  return { lines, setLines, status, setStatus };
+  // Ao retomar, a fila entra de uma vez, na ordem em que chegou
+  useEffect(() => {
+    if (isPaused || pendingRef.current.length === 0) return;
+    const pending = pendingRef.current;
+    clearPending();
+    setLines((prev) => appendCapped(prev, pending));
+    if (isAutoScroll) scrollToEnd();
+    else setHasNewLinesBelow(true);
+  }, [isPaused, isAutoScroll, clearPending, scrollToEnd, setHasNewLinesBelow]);
+
+  return { lines, setLines, status, setStatus, pendingCount };
 }

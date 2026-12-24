@@ -26,6 +26,7 @@ interface CcwRoutinePanelProps {
   onSelectTab?: (tab: CcwModalTab) => void;
   /** Algo em andamento cujo resultado se perderia ao sair daqui. */
   onBusyChange?: (busy: boolean) => void;
+  onNavigateToSettings?: () => void;
 }
 
 const NO_MODULES: string[] = [];
@@ -38,14 +39,15 @@ export const CcwRoutinePanel: React.FC<CcwRoutinePanelProps> = ({
   moduleOptions = NO_MODULES,
   onSuccess,
   onSelectTab,
-  onBusyChange
+  onBusyChange,
+  onNavigateToSettings
 }) => {
   const [result, setResult] = useState<RoutineDownloadResult | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const install = useCcwInstall({ onSuccess, setResult, setErrorMsg });
   const azure = useAzureRoutineInstall({ onSuccess, setResult, setErrorMsg });
-  const catalog = useCcwCatalog();
+  const catalog = useCcwCatalog(activeTab === 'catalog');
   const rollback = useCcwRollback({ initialRoutineName, onSuccess, setErrorMsg });
   const batch = useCcwBatch(onSuccess, moduleOptions);
 
@@ -98,6 +100,7 @@ export const CcwRoutinePanel: React.FC<CcwRoutinePanelProps> = ({
         isSubmitting={install.isSubmitting}
         onSubmit={install.handleDownload}
         canInstall={!!appPath}
+        onNavigateToSettings={onNavigateToSettings}
       />
     )}
 
@@ -146,6 +149,7 @@ export const CcwRoutinePanel: React.FC<CcwRoutinePanelProps> = ({
         isSubmitting={install.isSubmitting}
         onSubmit={install.handleInstallLocal}
         canInstall={!!appPath}
+        onNavigateToSettings={onNavigateToSettings}
       />
     )}
 
@@ -157,8 +161,9 @@ export const CcwRoutinePanel: React.FC<CcwRoutinePanelProps> = ({
         catalogSearch={catalog.catalogSearch}
         onCatalogSearchChange={catalog.setCatalogSearch}
         catalogMessage={catalog.catalogMessage}
-        catalogAuthCookie={catalog.catalogAuthCookie}
-        onCatalogAuthCookieChange={catalog.setCatalogAuthCookie}
+        loaded={catalog.loaded}
+        hasCookie={catalog.hasCookie}
+        onNavigateToSettings={onNavigateToSettings}
         onLoadCatalog={catalog.handleLoadCatalog}
         onPickRoutine={(rotina) => {
           setRoutineInput(rotina);
@@ -173,16 +178,13 @@ export const CcwRoutinePanel: React.FC<CcwRoutinePanelProps> = ({
         onRollbackRoutineChange={setRollbackRoutine}
         onSearch={() => fetchBackups(rollback.rollbackRoutine)}
         isLoadingBackups={rollback.isLoadingBackups}
+        searchedFor={rollback.searchedFor}
         rollbackSuccessMsg={rollback.rollbackSuccessMsg}
         backups={rollback.backups}
         restoringBackupPath={rollback.restoringBackupPath}
         deletingBackupPath={rollback.deletingBackupPath}
-        confirmingRestorePath={rollback.confirmingRestorePath}
-        confirmingDeletePath={rollback.confirmingDeletePath}
         onRestore={rollback.handleRestoreBackup}
         onDelete={rollback.handleDeleteBackup}
-        onCancelRestore={() => rollback.setConfirmingRestorePath(null)}
-        onCancelDelete={() => rollback.setConfirmingDeletePath(null)}
       />
     )}
 

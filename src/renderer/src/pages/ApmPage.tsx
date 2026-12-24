@@ -1,165 +1,180 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ApmDashboardView } from '../components/ApmDashboardView';
 import { ApmHeader } from '../components/apm/ApmHeader';
 import { ApmSetupModal } from '../components/apm/ApmSetupModal';
 import { ApmTraceDetails } from '../components/apm/ApmTraceDetails';
 import { ApmTraceFilters } from '../components/apm/ApmTraceFilters';
 import { ApmTraceList } from '../components/apm/ApmTraceList';
-import type { DetailTab } from '../components/apm/apmTypes';
+import { ApmDashboardStandby } from '../components/apm/dashboard/ApmDashboardStandby';
+import type { ApmViewMode, DetailTab } from '../components/apm/apmTypes';
+import { showToast } from '../components/ToastHost';
+import { LoadState } from '../components/ui/LoadState';
 import type { TraceSpan } from '../../../shared/types';
 import { DEFAULT_APM_OTLP_PORT } from '../../../shared/types';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
 import { usePageRefresh } from '../hooks/app/usePageRefresh';
 import { useApmReceiverSettings } from '../hooks/apm/useApmReceiverSettings';
 import { useApmTraceController } from '../hooks/apm/useApmTraceController';
+import { useApmTraceKeys } from '../hooks/apm/useApmTraceKeys';
+import { getAppPage } from '../utils/appPages';
 import {
   buildApmSetupSnippets,
   computeLatencySpectrum,
   computeTimeBudget,
-  detectSlowSummary,
   filterTraces,
-  findNextTraceId,
   type FilterPreset,
   type LatencyBracket,
   type SpanTierCategory,
   type TraceSortOrder
 } from '../utils/apmUiUtils';
 
+/** Linhas desenhadas na tabela; a contagem e os filtros valem para todos os traces em memória. */
+const MAX_TABLE_ROWS = 250;
+
 interface ApmPageProps {
   isActive?: boolean;
-  onNavigateToSettings?: () => void;
   onNavigateToDatabase?: () => void;
 }
 
 export const ApmPage: React.FC<ApmPageProps> = ({ isActive = true, onNavigateToDatabase }) => {
-  const [viewMode, setViewMode] = useState<'dashboard' | 'traces'>('dashboard');
+  const [viewMode, setViewMode] = useState<ApmViewMode>('dashboard');
   const [activePreset, setActivePreset] = useState<FilterPreset>('ALL');
   const [latencyBracket, setLatencyBracket] = useState<LatencyBracket>('ALL');
   const [selectedService, setSelectedService] = useState('ALL');
   const [searchText, setSearchText] = useState('');
   const [sortOrder, setSortOrder] = useState<TraceSortOrder>('time');
   const [detailTab, setDetailTab] = useState<DetailTab>('waterfall');
-  const [isModalExpanded, setIsModalExpanded] = useState(false);
+  const [isDetailExpanded, setIsDetailExpanded] = useState(false);
   const [waterfallTierFilter, setWaterfallTierFilter] = useState<SpanTierCategory | 'ALL'>('ALL');
-  const [isSlowPickerOpen, setIsSlowPickerOpen] = useState(false);
   const [isSetupModalOpen, setIsSetupModalOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const { copy: copyToClipboard, copiedKey: copyFeedback } = useCopyToClipboard(2000);
-  const limit = 250;
 
-  const controller = useApmTraceController({
-    isActive,
-    filters: { limit, selectedService, searchText, preset: activePreset, sortOrder }
-  });
+  const controller = useApmTraceController({ isActive, selectedService });
   usePageRefresh('apm', controller.refreshData);
   const settings = useApmReceiverSettings({ isActive, onRefresh: controller.refreshData });
   const {
-    overview, rawTraces, selectedTraceId, traceDetails, selectedSpanId, setSelectedSpanId,
-    isRecording, setIsRecording, openTrace, closeTrace, handleSelectTrace,
-    handleClear
+    overview, rawTraces, totalTraces, loadError, refreshData, selectedTraceId, traceDetails, selectedSpanId, openTrace, closeTrace
   } = controller;
-  const { handleApplyReceiverPort, handleApplyServiceName, handleToggleInstrumentation } = settings;
 
-  const displayedTraces = useMemo(() => filterTraces(rawTraces, {
-    searchText, preset: activePreset, latencyBracket, selectedService, sortOrder
-  }), [rawTraces, searchText, activePreset, latencyBracket, selectedService, sortOrder]);
-  const slowSummary = useMemo(() => detectSlowSummary(rawTraces), [rawTraces]);
-  const latencySpectrum = useMemo(() => computeLatencySpectrum(rawTraces), [rawTraces]);
+  // As contagens por faixa consideram os outros filtros, para bater com a lista que o clique abre
+  const tracesBeforeBand = useMemo(
+    () => filterTraces(rawTraces, { searchText, preset: activePreset, selectedService, sortOrder }),
+    [rawTraces, searchText, activePreset, selectedService, sortOrder]
+  );
+  const latencySpectrum = useMemo(() => computeLatencySpectrum(tracesBeforeBand), [tracesBeforeBand]);
+  const displayedTraces = useMemo(() => filterTraces(tracesBeforeBand, { latencyBracket }), [tracesBeforeBand, latencyBracket]);
+  const tableTraces = useMemo(() => displayedTraces.slice(0, MAX_TABLE_ROWS), [displayedTraces]);
+  const serviceOptions = useMemo(() => {
+    const services = new Set(rawTraces.map((trace) => trace.serviceName).filter(Boolean));
+    if (selectedService !== 'ALL') services.add(selectedService);
+    return Array.from(services).sort();
+  }, [rawTraces, selectedService]);
+
   const timeBudget = useMemo(() => computeTimeBudget(traceDetails), [traceDetails]);
   const activeSpan = useMemo<TraceSpan | null>(() => {
     if (!traceDetails?.spans) return null;
-    if (selectedSpanId) {
-      const found = traceDetails.spans.find((span) => span.spanId === selectedSpanId);
-      if (found) return found;
-    }
-    return traceDetails.rootTree[0]?.span || traceDetails.spans[0] || null;
+    const selected = traceDetails.spans.find((span) => span.spanId === selectedSpanId);
+    return selected || traceDetails.rootTree[0]?.span || traceDetails.spans[0] || null;
   }, [traceDetails, selectedSpanId]);
   const errorSpans = useMemo(() => {
-    if (!traceDetails?.spans) return [];
-    const withError = traceDetails.spans.filter((span) => span.statusCode === 'ERROR' || !!span.statusMessage || !!span.exception);
-    return [...withError].sort((left, right) => Number(!!right.exception) - Number(!!left.exception));
+    const withError = (traceDetails?.spans ?? []).filter(
+      (span) => span.statusCode === 'ERROR' || !!span.statusMessage || !!span.exception
+    );
+    return withError.sort((left, right) => Number(!!right.exception) - Number(!!left.exception));
   }, [traceDetails]);
   const hasSqlTab = !!traceDetails?.spans.some((span) => !!span.dbStatement);
   const hasErrorTab = !!traceDetails?.summary.hasError || errorSpans.length > 0;
   const visibleDetailTab: DetailTab =
     (detailTab === 'sql' && !hasSqlTab) || (detailTab === 'error' && !hasErrorTab) ? 'waterfall' : detailTab;
+
   const receiverPort = overview?.receiverStatus.port || DEFAULT_APM_OTLP_PORT;
   const setupSnippets = useMemo(() => buildApmSetupSnippets(receiverPort, settings.serviceName), [receiverPort, settings.serviceName]);
-  const maxListDuration = useMemo(() => {
-    if (displayedTraces.length === 0) return 100;
-    return Math.max(...displayedTraces.map((trace) => trace.durationMs), 10);
-  }, [displayedTraces]);
-  const serviceOptions = useMemo(() => {
-    const services = new Set<string>();
-    overview?.services.forEach((service) => services.add(service.serviceName));
-    rawTraces.forEach((trace) => { if (trace.serviceName) services.add(trace.serviceName); });
-    return Array.from(services);
-  }, [overview, rawTraces]);
-
   const openSetupModal = useCallback(() => setIsSetupModalOpen(true), []);
 
-  const handleKeyDown = useCallback((event: KeyboardEvent) => {
-    const isInputActive =
-      document.activeElement === searchInputRef.current ||
-      document.activeElement?.tagName === 'INPUT' ||
-      document.activeElement?.tagName === 'TEXTAREA';
-    if (event.key === '/' && !isInputActive) {
-      event.preventDefault();
-      searchInputRef.current?.focus();
-      return;
-    }
-    if (event.key === 'Escape') {
-      if (selectedTraceId) closeTrace();
-      else if (isSetupModalOpen) setIsSetupModalOpen(false);
-      return;
-    }
-    if (!isInputActive && displayedTraces.length > 0) {
-      if (event.key === 'ArrowDown' || event.key === 'j') {
-        event.preventDefault();
-        const nextId = findNextTraceId(displayedTraces, selectedTraceId, 'next');
-        if (nextId && nextId !== selectedTraceId) openTrace(nextId);
-      } else if (event.key === 'ArrowUp' || event.key === 'k') {
-        event.preventDefault();
-        const previousId = findNextTraceId(displayedTraces, selectedTraceId, 'prev');
-        if (previousId && previousId !== selectedTraceId) openTrace(previousId);
-      }
-    }
-  }, [selectedTraceId, isSetupModalOpen, displayedTraces, openTrace, closeTrace]);
+  useApmTraceKeys({
+    enabled: isActive && viewMode === 'traces',
+    searchInputRef,
+    traces: tableTraces,
+    selectedTraceId,
+    openTrace,
+    closeTrace
+  });
 
-  useEffect(() => {
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleKeyDown]);
-
-  const resetFilters = () => {
+  /** O serviço fica: ele vale para as duas visões e está à vista no cabeçalho. */
+  const clearListFilters = () => {
     setSearchText('');
     setActivePreset('ALL');
     setLatencyBracket('ALL');
-    setSelectedService('ALL');
   };
 
+  const openInDatabase = async (statement: string) => {
+    if (!(await copyToClipboard(statement, statement))) return;
+    showToast(`SQL copiado. Cole em ${getAppPage('database')?.label}.`, 'success');
+    onNavigateToDatabase?.();
+  };
+  const onOpenInDatabase = onNavigateToDatabase ? (statement: string) => void openInDatabase(statement) : undefined;
+
   return (
-    <div className="h-full w-full flex flex-col bg-background text-foreground select-none overflow-hidden font-sans">
-      <h1 className="sr-only">APM &amp; Traces</h1>
+    <div className="h-full w-full flex flex-col gap-3 px-4 py-3 md:px-5 md:py-4">
       <ApmHeader
         overview={overview}
         receiverPort={receiverPort}
-        traceCount={rawTraces.length}
+        totalTraces={totalTraces}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
-        isRecording={isRecording}
-        onToggleRecording={() => setIsRecording(!isRecording)}
-        onClear={handleClear}
+        selectedService={selectedService}
+        onServiceChange={setSelectedService}
+        serviceOptions={serviceOptions}
+        isUpdating={controller.isUpdating}
+        onToggleUpdating={() => controller.setIsUpdating((previous) => !previous)}
+        onClear={() => void controller.clearTraces()}
         onOpenSetup={openSetupModal}
       />
-      {viewMode === 'dashboard' ? (
+
+      {overview && loadError && (
+        <div role="alert" className="shrink-0 px-3 py-2 rounded-lg bg-danger/10 text-danger text-xs flex items-center justify-between gap-3">
+          <span className="min-w-0 break-words">Não foi possível atualizar; os dados abaixo são os últimos lidos. {loadError}</span>
+          <button type="button" onClick={() => void refreshData()} className="shrink-0 font-semibold underline cursor-pointer">
+            Tentar de novo
+          </button>
+        </div>
+      )}
+
+      {!overview ? (
+        <LoadState
+          loading={!loadError}
+          error={loadError}
+          errorTitle="Não foi possível carregar os traces"
+          onRetry={() => void refreshData()}
+          className="flex-1"
+        />
+      ) : totalTraces === 0 ? (
+        <ApmDashboardStandby
+          receiver={overview.receiverStatus}
+          setupSnippets={setupSnippets}
+          instrumentationEnabled={settings.instrumentationEnabled}
+          isSavingInstrumentation={settings.isSavingInstrumentation}
+          onEnableInstrumentation={() => void settings.handleToggleInstrumentation(true)}
+          copyToClipboard={copyToClipboard}
+          copyFeedback={copyFeedback}
+          onOpenSetup={openSetupModal}
+        />
+      ) : viewMode === 'dashboard' ? (
         <ApmDashboardView
           overview={overview}
-          onFilterByEndpoint={(route) => { setSearchText(route); setViewMode('traces'); }}
-          onFilterBySlowQuery={(queryOrTable) => { setSearchText(queryOrTable); setActivePreset('SLOW_QUERIES'); setViewMode('traces'); }}
-          onSelectTrace={(traceId) => { openTrace(traceId); setViewMode('traces'); }}
-          onNavigateToDatabase={onNavigateToDatabase}
-          onOpenSetup={openSetupModal}
+          onShowAllServices={() => setSelectedService('ALL')}
+          onFilterByEndpoint={(route) => {
+            clearListFilters();
+            setSearchText(route);
+            setViewMode('traces');
+          }}
+          onSelectTrace={(traceId) => {
+            clearListFilters();
+            openTrace(traceId);
+            setViewMode('traces');
+          }}
+          onOpenInDatabase={onOpenInDatabase}
         />
       ) : (
         <>
@@ -173,28 +188,28 @@ export const ApmPage: React.FC<ApmPageProps> = ({ isActive = true, onNavigateToD
             setLatencyBracket={setLatencyBracket}
             sortOrder={sortOrder}
             setSortOrder={setSortOrder}
-            selectedService={selectedService}
-            setSelectedService={setSelectedService}
-            serviceOptions={serviceOptions}
-            rawTraceCount={rawTraces.length}
-            slowSummary={slowSummary}
+            resultCount={displayedTraces.length}
+            totalCount={totalTraces}
+            droppedSpans={overview.receiverStatus.droppedSpans ?? 0}
             latencySpectrum={latencySpectrum}
-            isSlowPickerOpen={isSlowPickerOpen}
-            setIsSlowPickerOpen={setIsSlowPickerOpen}
           />
-          <main className="flex-1 flex overflow-hidden relative">
+          <div className="flex-1 min-h-0 flex rounded-xl border border-border bg-card overflow-hidden">
             <ApmTraceList
-              displayedTraces={displayedTraces}
-              rawTraces={rawTraces}
+              traces={tableTraces}
+              hiddenCount={displayedTraces.length - tableTraces.length}
               selectedTraceId={selectedTraceId}
-              maxListDuration={maxListDuration}
-              setupSnippets={setupSnippets}
-              onSelectTrace={handleSelectTrace}
-              onOpenSetup={openSetupModal}
-              onResetFilters={resetFilters}
+              onSelectTrace={controller.selectTrace}
+              onResetFilters={() => {
+                clearListFilters();
+                setSelectedService('ALL');
+              }}
             />
             {selectedTraceId && (
               <ApmTraceDetails
+                traceId={selectedTraceId}
+                state={controller.detailsState}
+                error={controller.detailsError}
+                onRetry={() => void controller.loadTraceDetails(selectedTraceId)}
                 details={traceDetails}
                 activeSpan={activeSpan}
                 errorSpans={errorSpans}
@@ -203,32 +218,33 @@ export const ApmPage: React.FC<ApmPageProps> = ({ isActive = true, onNavigateToD
                 hasErrorTab={hasErrorTab}
                 visibleTab={visibleDetailTab}
                 setDetailTab={setDetailTab}
-                isExpanded={isModalExpanded}
-                setIsExpanded={setIsModalExpanded}
+                isExpanded={isDetailExpanded}
+                setIsExpanded={setIsDetailExpanded}
                 onClose={closeTrace}
                 copyToClipboard={copyToClipboard}
                 copyFeedback={copyFeedback}
                 selectedSpanId={selectedSpanId}
-                onSelectSpan={setSelectedSpanId}
+                onSelectSpan={controller.setSelectedSpanId}
                 waterfallTierFilter={waterfallTierFilter}
                 setWaterfallTierFilter={setWaterfallTierFilter}
-                onNavigateToDatabase={onNavigateToDatabase}
+                onOpenInDatabase={onOpenInDatabase}
               />
             )}
-          </main>
+          </div>
         </>
       )}
+
       <ApmSetupModal
         isOpen={isSetupModalOpen}
         overview={overview}
         receiverPort={receiverPort}
         instrumentationEnabled={settings.instrumentationEnabled}
         isSavingInstrumentation={settings.isSavingInstrumentation}
-        onToggleInstrumentation={handleToggleInstrumentation}
-        onApplyReceiverPort={handleApplyReceiverPort}
+        onToggleInstrumentation={settings.handleToggleInstrumentation}
+        onApplyReceiverPort={settings.handleApplyReceiverPort}
         isChangingPort={settings.isChangingPort}
         serviceName={settings.serviceName}
-        onApplyServiceName={handleApplyServiceName}
+        onApplyServiceName={settings.handleApplyServiceName}
         isSavingServiceName={settings.isSavingServiceName}
         setupSnippets={setupSnippets}
         copyToClipboard={copyToClipboard}

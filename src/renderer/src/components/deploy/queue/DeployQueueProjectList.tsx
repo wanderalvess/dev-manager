@@ -66,8 +66,9 @@ export const DeployQueueProjectList: React.FC<DeployQueueProjectListProps> = ({
           </li>
         );
       })}
-      {visibleProjects.length === 0 && (
-        <li className="text-xs text-muted-foreground italic px-2 py-4 text-center">Nenhum projeto encontrado.</li>
+      {/* Sem projeto nenhum (lendo, erro ou pasta vazia), quem explica é o modal. */}
+      {projects.length > 0 && visibleProjects.length === 0 && (
+        <li className="text-xs text-muted-foreground px-2 py-4 text-center">Nenhum projeto com essa busca.</li>
       )}
     </ul>
   </div>

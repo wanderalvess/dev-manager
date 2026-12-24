@@ -1,13 +1,33 @@
-import type { DependencyChainNode, DeployProfile, DeployStep } from '../../../shared/types';
+import type { DependencyChainNode, DeployProfile, DeployStep, PomInfo } from '../../../shared/types';
+
+export interface ChainKarafCommands {
+  repoCommand: string;
+  installCommand: string;
+}
+
+/**
+ * Comandos do Karaf para o projeto lido, ou `null` quando o pom não diz tudo: um `${revision}` ou um groupId em falta
+ * geraria um comando que só falharia no fim da cadeia.
+ */
+export function resolveKarafCommands(pom: PomInfo | null | undefined): ChainKarafCommands | null {
+  const repoCommand = pom?.suggestedRepoCommand?.trim();
+  const installCommand = pom?.suggestedInstallCommand?.trim();
+  if (!repoCommand || !installCommand) return null;
+  const hasProperty = (repoCommand + installCommand).includes('${');
+  const hasEmptyCoordinate = /mvn:(\/|\S*\/\/)/.test(repoCommand);
+  if (hasProperty || hasEmptyCoordinate) return null;
+  return { repoCommand, installCommand };
+}
 
 /**
  * Converte os nós de uma cadeia de dependências em uma sequência executável de DeploySteps
- * e cria um DeployProfile correspondente.
+ * e cria um DeployProfile correspondente. Com `karafCommands`, a última camada também é instalada no Karaf.
  */
 export function buildProfileFromDependencyChain(
   chainName: string,
   nodes: DependencyChainNode[],
-  createPomBackups: boolean = true
+  createPomBackups: boolean = true,
+  karafCommands: ChainKarafCommands | null = null
 ): DeployProfile {
   const steps: DeployStep[] = [];
   const profileId = `deploy-profile-chain-${Date.now()}`;
@@ -41,15 +61,26 @@ export function buildProfileFromDependencyChain(
       skipTests: currentNode.skipTests ?? true
     });
 
-    // Se for o último nó e foi marcado para deploy no Karaf
-    if (isLast && currentNode.deployToKaraf) {
-      steps.push({
-        id: `step-karaf-deploy-${currentNode.id}`,
-        name: `Deploy Karaf Feature: ${currentNode.projectName}`,
-        type: 'karaf-command',
-        enabled: true,
-        command: `feature:install -r -u ${currentNode.projectName.replace('-service', '')}/1.0.0-SNAPSHOT`
-      });
+    // Só a última camada vai para o Karaf, seja qual for o projeto que esteja nela
+    if (isLast && karafCommands) {
+      steps.push(
+        {
+          id: `step-karaf-repo-${currentNode.id}`,
+          name: `Registrar repositório no Karaf: ${currentNode.projectName}`,
+          type: 'karaf-command',
+          enabled: true,
+          projectPath: currentNode.projectPath,
+          command: karafCommands.repoCommand
+        },
+        {
+          id: `step-karaf-deploy-${currentNode.id}`,
+          name: `Instalar no Karaf: ${currentNode.projectName}`,
+          type: 'karaf-command',
+          enabled: true,
+          projectPath: currentNode.projectPath,
+          command: karafCommands.installCommand
+        }
+      );
     }
   }
 

@@ -106,7 +106,9 @@ export default defineConfig({
   },
   test: {
     // Cópias de trabalho de outras sessões (.claude/worktrees) têm os próprios testes e não fazem parte desta suíte
-    exclude: [...configDefaults.exclude, '.claude/**']
+    exclude: [...configDefaults.exclude, '.claude/**'],
+    // Nenhum teste pode ler ou gravar o config.json real da máquina
+    setupFiles: ['./src/testDataDir.ts']
   },
   server: {
     port: 5173,

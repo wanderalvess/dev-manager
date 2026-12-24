@@ -15,7 +15,7 @@ const BASE_OPTIONS: AuthOption[] = [
 /** O login do PDVSync (RAC) só faz sentido na camada CH. */
 const RAC_OPTION: AuthOption = { value: 'rac-password', label: 'Login do PDVSync (RAC)' };
 
-/** Na camada WinThor, o padrão é reaproveitar o login já salvo em Diretórios & IDE → WinThor Start. */
+/** Na camada WinThor, o padrão é reaproveitar o login já salvo na seção WinThor & CCW. */
 const HUB_WINTHOR_OPTION: AuthOption = { value: 'hub-winthor', label: 'Login do WinThor das Configurações' };
 
 export function authOptionsFor(layer: IntegrationLayerId): AuthOption[] {

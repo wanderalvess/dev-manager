@@ -20,7 +20,7 @@ export function registerIntegrationTools(server: McpServer, { integrationTraceSe
     {
       title: 'Pré-voo da integração ponta a ponta',
       description:
-        'Confere cada camada da cadeia WinThor → WSH (Winthor Smart Hub) → CH (Commerce Hub) → PDV, com o que estiver configurado em Configurações → Integração ponta a ponta: serviço Windows, processo, porta, health HTTP, login do WinThor, conexão Oracle/Postgres e arquivo de log. Devolve o status de cada camada (ok, warning, failed, not-configured), cada verificação com detalhe e duração, e um resumo dizendo se o ambiente está pronto para testar. Use antes de rodar um fluxo para saber qual camada está fora do ar.'
+        'Confere cada camada da cadeia WinThor → WSH (Winthor Smart Hub) → CH (Commerce Hub) → PDV, com o que estiver configurado em Configurações → Integração: serviço Windows, processo, porta, health HTTP, login do WinThor, conexão Oracle/Postgres e arquivo de log. Devolve o status de cada camada (ok, warning, failed, not-configured), cada verificação com detalhe e duração, e um resumo dizendo se o ambiente está pronto para testar. Use antes de rodar um fluxo para saber qual camada está fora do ar.'
     },
     async () => {
       try {
@@ -37,9 +37,9 @@ export function registerIntegrationTools(server: McpServer, { integrationTraceSe
     {
       title: 'Rastrear um lote da integração',
       description:
-        'Rastreia um lote já executado ao longo da cadeia WinThor → WSH → CH → PDV, sem disparar nada. Prova o que consegue com as fontes disponíveis: o lote e o status por loja na API do PDVSync (login RAC configurado na camada CH), a chegada no PDV por consulta SQL somente leitura (esperando até o tempo configurado no fluxo), o dado na retaguarda Oracle, a chamada da API do WinThor no APM e as linhas dos logs do WSH e do CH que citam o lote. Vale para fluxos de saída (produto, preço, estoque...); a venda é de entrada e não usa lote. Os oito passos voltam como ok, failed ou unknown; unknown significa sem evidência, nunca sucesso. Informa em qual passo quebrou (brokenAt), guarda o resultado no histórico e devolve o relatório em Markdown pronto para o Jira. O fluxo informado precisa estar cadastrado e ativo em Configurações → Integração ponta a ponta.',
+        'Rastreia um lote já executado ao longo da cadeia WinThor → WSH → CH → PDV, sem disparar nada. Prova o que consegue com as fontes disponíveis: o lote e o status por loja na API do PDVSync (login RAC configurado na camada CH), a chegada no PDV por consulta SQL somente leitura (esperando até o tempo configurado no fluxo), o dado na retaguarda Oracle, a chamada da API do WinThor no APM e as linhas dos logs do WSH e do CH que citam o lote. Vale para fluxos de saída (produto, preço, estoque...); a venda é de entrada e não usa lote. Os oito passos voltam como ok, failed ou unknown; unknown significa sem evidência, nunca sucesso. Informa em qual passo quebrou (brokenAt), guarda o resultado no histórico e devolve o relatório em Markdown pronto para o Jira. O fluxo informado precisa estar cadastrado e ativo em Configurações → Integração.',
       inputSchema: {
-        flowId: z.string().describe('Id do fluxo cadastrado em Configurações → Integração ponta a ponta (ex.: "produto")'),
+        flowId: z.string().describe('Id do fluxo cadastrado em Configurações → Integração (ex.: "produto")'),
         batchNumber: z.string().describe('Número do lote devolvido pelo CH (letras, números, ponto, hífen, barra ou sublinhado)'),
         lookbackMinutes: z.number().int().positive().optional().describe('Janela para trás, em minutos, usada em :inicio e na busca no APM (padrão 120, máximo 10080)'),
         branchId: z.string().optional().describe('Código da filial (idRetaguardaLoja) para ver o status só dessa loja no PDVSync; sem ele vêm todas')

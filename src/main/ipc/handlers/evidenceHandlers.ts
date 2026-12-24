@@ -28,6 +28,7 @@ import { sanitizeReplayOptions } from '../../../shared/evidenceReplayOptions';
 import { InputReplayer, computeClickMarker, isClickOnOwnApp, startClickWatcher, type RawClick, type RawClickMonitor } from '../../services/evidence/inputAutomation';
 import { safeSend } from '../../utils/ipcSend';
 import type { IpcContext } from '../ipcContext';
+import { registerSpikeHandlers } from './spikeHandlers';
 import { registerIssueRunHandlers } from './issueRunHandlers';
 import { registerZephyrSuggestHandler } from './zephyrCasesHandlers';
 
@@ -114,6 +115,7 @@ export function registerEvidenceHandlers(ctx: IpcContext): void {
   // O fluxo "Testar pela issue" cria e publica evidências: usa a mesma instância do serviço.
   registerIssueRunHandlers(ctx, service);
   registerZephyrSuggestHandler(ctx, service);
+  registerSpikeHandlers(service);
 
   let activeSessionId: string | null = null;
   let activeSourceId: string | undefined;

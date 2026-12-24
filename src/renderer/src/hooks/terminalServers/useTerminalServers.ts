@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { TerminalServer, TerminalServerSaveResult, TerminalServersState } from '../../../../shared/types';
 import { showToast } from '../../components/ToastHost';
+import { ipcErrorText } from '../../utils/ipcErrorText';
 import { withNativeDialog } from '../../utils/nativeDialog';
 
 const EMPTY: TerminalServersState = { groups: [], servers: [] };
@@ -9,15 +10,24 @@ const EMPTY: TerminalServersState = { groups: [], servers: [] };
 export function useTerminalServers() {
   const [state, setState] = useState<TerminalServersState>(EMPTY);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [connectingId, setConnectingId] = useState<string | null>(null);
 
-  useEffect(() => {
-    window.electronAPI
-      .getTerminalServers()
-      .then(setState)
-      .catch(() => showToast('Não consegui carregar os servidores.', 'error'))
-      .finally(() => setLoading(false));
+  const reload = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      setState(await window.electronAPI.getTerminalServers());
+    } catch (err) {
+      setLoadError(ipcErrorText(err));
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
 
   /** Aplica a lista nova devolvida pelo serviço; em erro, avisa e deixa a lista como estava. */
   const apply = useCallback((res: TerminalServerSaveResult): boolean => {
@@ -25,7 +35,10 @@ export function useTerminalServers() {
       showToast(res.error || 'Não foi possível salvar.', 'error');
       return false;
     }
-    if (res.state) setState(res.state);
+    if (res.state) {
+      setState(res.state);
+      setLoadError(null);
+    }
     return true;
   }, []);
 
@@ -62,5 +75,5 @@ export function useTerminalServers() {
     else if (!('canceled' in res && res.canceled)) showToast(res.error || 'Não consegui exportar.', 'error');
   };
 
-  return { ...state, loading, connectingId, applyResult: apply, importFile, exportFile, saveServer, deleteServer, saveGroup, deleteGroup, connect };
+  return { ...state, loading, loadError, reload, connectingId, applyResult: apply, importFile, exportFile, saveServer, deleteServer, saveGroup, deleteGroup, connect };
 }

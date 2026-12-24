@@ -7,11 +7,14 @@ import { useHelpPageSearch } from '../hooks/help/useHelpPageSearch';
 import { useHelpSearch } from '../hooks/help/useHelpSearch';
 import { useHelpAboutDiagnostic } from '../hooks/help/useHelpAboutDiagnostic';
 import { helpPageFaqCategories, helpPageFaqCategoryCounts, helpPageFilterFaqs } from '../utils/helpPageUtils';
+import type { HelpRequest } from '../utils/helpRequest';
 import type { HelpSearchEntry } from '../utils/helpSearch';
 import { MarkdownReader } from '../components/MarkdownReader';
 import { WhatsNewModal } from '../components/WhatsNewModal';
-import { getFaqList, getKeyboardShortcuts } from '../components/help/helpData';
+import { getFaqList } from '../components/help/helpData';
 import type { HelpCategory } from '../components/help/helpSections';
+import { getKeyboardShortcuts } from '../components/help/keyboardShortcuts';
+import { PageHeader } from '../components/ui/PageHeader';
 import { HelpSectionNav } from '../components/help/page/HelpSectionNav';
 import { HelpSectionHeader } from '../components/help/page/HelpSectionHeader';
 import { HelpSearchBar } from '../components/help/page/HelpSearchBar';
@@ -25,8 +28,8 @@ import { BUNDLED_APP_VERSION } from '../utils/bundledVersion';
 
 interface HelpPageProps {
   onNavigate?: (tab: string) => void;
-  /** Termo de busca vindo de um hint contextual de outra tela (ex: "?" ao lado das portas monitoradas) */
-  initialSearch?: string;
+  /** Assunto ou seção pedidos por outra tela (ex: "?" ao lado das portas monitoradas) */
+  request?: HelpRequest | null;
   /** Reabre o tour guiado de boas-vindas (spotlight nos itens do Header) */
   onRestartTour?: () => void;
   /**
@@ -40,12 +43,11 @@ interface HelpPageProps {
 }
 
 /**
- * Orquestra a Central de Ajuda no mesmo desenho das Configurações: menu lateral com busca à esquerda e a seção ativa à
- * direita. O conteúdo de cada seção mora em `components/help/tabs`; as perguntas, em `components/help/helpData`.
+ * Orquestra a Ajuda: busca no cabeçalho, menu das seções à esquerda e a seção ativa à direita. O conteúdo de cada seção mora em `components/help/tabs`; as perguntas, em `components/help/helpData`.
  */
 export const HelpPage: React.FC<HelpPageProps> = ({
   onNavigate,
-  initialSearch,
+  request,
   onRestartTour,
   onResetPageTours,
   settingsVersion
@@ -59,8 +61,9 @@ export const HelpPage: React.FC<HelpPageProps> = ({
     setFaqCategoryFilter,
     expandedFaqs,
     toggleFaq,
-    openFaq
-  } = useHelpPageSearch(initialSearch);
+    openFaq,
+    openModule
+  } = useHelpPageSearch(request);
   const { appInfo, updateStatus, settings, needsSetup, handleCheckForUpdates } = useHelpPageData(settingsVersion);
   const {
     isChangelogOpen,
@@ -112,9 +115,10 @@ export const HelpPage: React.FC<HelpPageProps> = ({
   );
   const keyboardShortcuts = useMemo(() => getKeyboardShortcuts(debugPort), [debugPort]);
 
-  // Resultado da busca do menu: pergunta abre no lugar; módulo e atalho levam à sua seção
+  // Resultado da busca: a pergunta e o cartão da tela abrem no lugar; o atalho leva à sua seção
   const handleSearchSelect = (entry: HelpSearchEntry) => {
     if (entry.faqId) openFaq(entry.faqId);
+    else if (entry.moduleId) openModule(entry.moduleId);
     else setActiveCategory(entry.category);
   };
   const search = useHelpSearch({ faqList, shortcuts: keyboardShortcuts, onSelect: handleSearchSelect });
@@ -131,14 +135,10 @@ export const HelpPage: React.FC<HelpPageProps> = ({
   }, [activeCategory]);
 
   return (
-    <div className="h-full w-full flex flex-col md:flex-row gap-4 md:gap-6 px-4 py-3 md:px-5 md:py-4 overflow-hidden">
-      <HelpSectionNav
-        activeCategory={activeCategory}
-        onSelect={setActiveCategory}
-        badges={badges}
-        onRestartTour={onRestartTour}
-        onResetPageTours={onResetPageTours}
-        search={
+    <div className="h-full w-full flex flex-col gap-3 px-4 py-3 md:px-5 md:py-4 overflow-hidden">
+      <PageHeader
+        page="help"
+        tabs={
           <HelpSearchBar
             query={search.query}
             onQueryChange={search.setQuery}
@@ -148,6 +148,15 @@ export const HelpPage: React.FC<HelpPageProps> = ({
             onSelectResult={search.selectResult}
           />
         }
+      />
+
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row gap-4 md:gap-6">
+      <HelpSectionNav
+        activeCategory={activeCategory}
+        onSelect={setActiveCategory}
+        badges={badges}
+        onRestartTour={onRestartTour}
+        onResetPageTours={onResetPageTours}
       />
 
       <div ref={contentRef} className="flex-1 min-w-0 min-h-0 overflow-y-auto pr-1 -mr-1">
@@ -166,6 +175,7 @@ export const HelpPage: React.FC<HelpPageProps> = ({
               faqList={faqList}
               onNavigate={onNavigate}
               onOpenFaq={openFaq}
+              onOpenModule={openModule}
               setActiveCategory={setActiveCategory}
               handleOpenLink={handleOpenLink}
               copyToClipboard={copyToClipboard}
@@ -224,6 +234,7 @@ export const HelpPage: React.FC<HelpPageProps> = ({
             />
           )}
         </div>
+      </div>
       </div>
 
       {isChangelogOpen && (

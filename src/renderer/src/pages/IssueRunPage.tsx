@@ -30,7 +30,7 @@ interface IssueRunPageProps {
 
 /** Fluxo guiado Issue → Versão → Casos → Execução → Envio. Fica montada ao trocar de aba, então guarda o fluxo aberto. */
 export const IssueRunPage: React.FC<IssueRunPageProps> = ({ isActive = true, onOpenAzureSettings, onOpenTokenSettings, onGenerateTdnDoc, settingsVersion }) => {
-  const { run, setRun, list, busy, error, setError, create, open, remove, leave, next, back } = useIssueRun(isActive);
+  const { run, setRun, list, listError, refreshList, busy, error, setError, create, open, remove, leave, next, back } = useIssueRun(isActive);
 
   const changeRun = (updated: IssueRun) => {
     setError(null);
@@ -39,10 +39,10 @@ export const IssueRunPage: React.FC<IssueRunPageProps> = ({ isActive = true, onO
   const Step = run ? STEPS[run.stage] : null;
 
   return (
-    <div className="h-full min-h-0 flex flex-col bg-background">
+    <div className="h-full w-full min-h-0 flex flex-col gap-3 px-4 py-3 md:px-5 md:py-4 bg-background">
       <IssueRunHeader run={run} onLeave={leave} />
       {error && (
-        <div role="alert" className="shrink-0 mx-8 mb-3 px-4 py-2.5 rounded-xl border border-danger/40 bg-danger/10 text-sm text-danger flex items-start gap-2">
+        <div role="alert" className="shrink-0 px-4 py-2.5 rounded-xl border border-danger/40 bg-danger/10 text-sm text-danger flex items-start gap-2">
           <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />
           <span className="whitespace-pre-wrap break-words">{error}</span>
         </div>
@@ -63,7 +63,7 @@ export const IssueRunPage: React.FC<IssueRunPageProps> = ({ isActive = true, onO
           />
         </>
       ) : (
-        <IssueStart list={list} busy={busy} onCreate={create} onOpen={open} onDelete={remove} />
+        <IssueStart list={list} listError={listError} onReloadList={refreshList} busy={busy} onCreate={create} onOpen={open} onDelete={remove} />
       )}
     </div>
   );

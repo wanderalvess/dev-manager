@@ -37,41 +37,77 @@ export function coercePortFieldValue(field: string, value: unknown): unknown {
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
+/** Serviço ou processo: sem nome não há o que gravar; sem nome amigável, vale o próprio nome. */
+function namedRows<T extends { name: string; displayName: string }>(rows: T[]): T[] {
+  return rows.filter((row) => row.name.trim()).map((row) => (row.displayName.trim() ? row : { ...row, displayName: row.name }));
+}
+
+/**
+ * Tira do que vai ser salvo as linhas que ficaram sem nome (ou sem porta) depois de "Adicionar". Só mexe nas listas
+ * editadas em relação a `saved`.
+ */
+export function dropUnnamedRows(draft: AppSettings, saved: AppSettings): AppSettings {
+  const edited = (key: 'trackedServices' | 'trackedProcesses' | 'monitoredPorts') =>
+    JSON.stringify(draft[key]) !== JSON.stringify(saved[key]);
+  return {
+    ...draft,
+    ...(draft.trackedServices && edited('trackedServices') && { trackedServices: namedRows(draft.trackedServices) }),
+    ...(draft.trackedProcesses && edited('trackedProcesses') && { trackedProcesses: namedRows(draft.trackedProcesses) }),
+    ...(draft.monitoredPorts &&
+      edited('monitoredPorts') && {
+        monitoredPorts: draft.monitoredPorts
+          .filter((row) => row.port > 0)
+          .map((row) => (row.label.trim() ? row : { ...row, label: `Porta ${row.port}` }))
+      })
+  };
+}
+
 export interface SetupChecklistItemStatus {
   id: 'dirs' | 'karaf-path' | 'ide' | 'karaf-creds' | 'database';
   label: string;
   done: boolean;
 }
 
+type SetupChecklistSettings = Partial<
+  Pick<
+    AppSettings,
+    'karafUser' | 'karafPass' | 'hasKarafPass' | 'databaseConnections' | 'karafEnvironment' | 'karafDockerContainer' | 'activeEnvironment'
+  >
+>;
+
 /** Deriva o status (feito/pendente) de cada item do checklist de configuração inicial. */
 export function computeSetupChecklistStatus(
-  settings: Partial<Pick<AppSettings, 'karafUser' | 'karafPass' | 'hasKarafPass' | 'databaseConnections'>>,
+  settings: SetupChecklistSettings,
   pathStatuses: Record<string, PathStatusInfo>
 ): SetupChecklistItemStatus[] {
+  // Karaf em container não tem pasta no disco: o que identifica a instalação é o container ou o ambiente ativo
+  const inDocker = settings.karafEnvironment === 'docker';
   return [
     {
       id: 'dirs',
-      label: 'Diretório de Repositórios',
+      label: 'Pasta dos projetos',
       done: Boolean(pathStatuses.projectsPath?.exists)
     },
     {
       id: 'karaf-path',
-      label: 'Diretório do Karaf',
-      done: Boolean(pathStatuses.karafPath?.exists)
+      label: inDocker ? 'Container do Karaf' : 'Pasta do Karaf',
+      done: inDocker
+        ? Boolean(settings.karafDockerContainer?.trim() || settings.activeEnvironment?.trim())
+        : Boolean(pathStatuses.karafPath?.exists)
     },
     {
       id: 'ide',
-      label: 'IDE detectada (IntelliJ)',
+      label: 'Editor de código',
       done: Boolean(pathStatuses.intellijPath?.exists)
     },
     {
       id: 'karaf-creds',
-      label: 'Credenciais do Karaf',
+      label: 'Usuário e senha do Karaf',
       done: Boolean(settings.karafUser?.trim() && (settings.karafPass?.trim() || settings.hasKarafPass))
     },
     {
       id: 'database',
-      label: 'Conexão de Banco de Dados',
+      label: 'Conexão de banco',
       done: Boolean(settings.databaseConnections && settings.databaseConnections.length > 0)
     }
   ];
@@ -116,14 +152,4 @@ export function upsertById<T extends { id: string }>(list: T[] | undefined, item
   const updated = [...existing];
   updated[index] = item;
   return updated;
-}
-
-/** Remove o item e, se ele era o ativo, passa o "ativo" para o primeiro que sobrou. */
-export function removeById<T extends { id: string }>(
-  list: T[] | undefined,
-  id: string,
-  activeId: string | undefined
-): { list: T[]; activeId: string | undefined } {
-  const updated = (list || []).filter((entry) => entry.id !== id);
-  return { list: updated, activeId: activeId === id ? updated[0]?.id : activeId };
 }

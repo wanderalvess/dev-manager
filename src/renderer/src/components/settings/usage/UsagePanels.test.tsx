@@ -77,13 +77,18 @@ describe('UsageControlsPanel', () => {
     expect(html).toContain('O que é contado');
     expect(html).toContain('O que nunca é contado');
     expect(html).toContain('SQL, nomes de banco, schema ou tabela');
-    expect(html).toContain('Nada sai daqui');
+  });
+
+  it('não promete que nada sai do PC (o envio à equipe pode ser ligado) e marca "aplica na hora" só em apagar', () => {
+    const html = render();
+    expect(html).not.toContain('Nada sai');
+    expect(html.match(/aplica na hora/g)).toHaveLength(1);
+    expect(html.indexOf('aplica na hora')).toBeGreaterThan(html.indexOf('Identificação'));
   });
 
   it('interruptor reflete o estado; o identificador aparece cortado e o completo só no tooltip', () => {
     const on = render({ enabled: true });
     expect(on).toContain('aria-checked="true"');
-    expect(on).toContain('Contagem ligada.');
     expect(on).toContain('>7f3c2a10<'); // texto visível: só os 8 primeiros caracteres
     expect(on).toContain('title="7f3c2a10-5b1e-4c7a-9d2e-0a1b2c3d4e5f"'); // completo apenas ao passar o mouse
 

@@ -15,6 +15,9 @@ import { DocsGeneratePanel } from '../components/docs/DocsGeneratePanel';
 import { DocsTdnPanel } from '../components/docs/DocsTdnPanel';
 import { DocsModelHelpModal } from '../components/docs/modals/DocsModelHelpModal';
 import { DocsSyncModal } from '../components/docs/modals/DocsSyncModal';
+import { UI_BUTTON_CLASS } from '../components/ui/LoadState';
+import { PageHeader } from '../components/ui/PageHeader';
+import { useCodeDocs } from '../hooks/docs/useCodeDocs';
 import { useKbChat, type ChatScope } from '../hooks/docs/useKbChat';
 import { useTdnDoc, type TdnDocRequest } from '../hooks/docs/useTdnDoc';
 import { usePageRefresh } from '../hooks/app/usePageRefresh';
@@ -42,6 +45,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
   const chat = useKbChat();
   // Fica na página para o rascunho editado não se perder ao trocar de área
   const tdn = useTdnDoc(tdnRequest);
+  const codeDocs = useCodeDocs();
   const [askPrefill, setAskPrefill] = useState<{ id: number; text: string; scope: ChatScope } | null>(null);
 
   const index = useDocsIndex();
@@ -78,12 +82,24 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
   // Sem índice, a primeira indexação (que baixa o modelo) continua sendo um pedido explícito. Não espera
   // terminar: pode demorar, e o botão do topo ficaria preso; a própria tela mostra o andamento.
   usePageRefresh('docs', () => {
-    if (hasIndex) void index.handleReindex();
+    if (hasIndex) void reindex();
     else return Promise.all([loadStatus(), loadDocSettings()]);
   });
+  /** Atualiza os documentos; o aviso de fontes alteradas só some se a atualização terminar bem. */
+  const reindex = async () => {
+    const changed = settings.takeSourcesChanged();
+    const updated = await index.handleReindex();
+    if (!updated && changed) settings.markSourcesChanged();
+    return updated;
+  };
   // Com documentos já prontos, a pasta nova entra na hora. Na primeira vez, preparar é um clique à parte: pode baixar o modelo.
   const addFolder = async () => {
-    if ((await settings.handleAddFolder()) && hasIndex) await index.handleReindex();
+    if ((await settings.handleAddFolder()) && hasIndex) await reindex();
+  };
+  // Em Gerenciar fontes dá para mudar várias coisas: os documentos se atualizam uma vez só, ao fechar.
+  const closeDocSettings = () => {
+    setShowDocSettingsModal(false);
+    if (settings.sourcesChanged && hasIndex && !index.isIndexing) void reindex();
   };
   const openModelHelp = () => setShowModelHelp(true);
 
@@ -117,39 +133,49 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
       indexError={index.indexError}
       settings={settings}
       activeLlmProvider={activeLlmProvider}
-      onReindex={index.handleReindex}
+      onReindex={() => void reindex()}
       onAddFolder={() => void addFolder()}
       onOpenSettings={() => setShowDocSettingsModal(true)}
       onOpenSync={() => sync.setShowSyncModal(true)}
       onOpenModelHelp={openModelHelp}
-      onOpenTour={tour.open}
       onOpenAiSettings={openAiSettings}
     />
   );
 
   return (
-    <div className="h-full flex flex-col md:flex-row gap-4 px-4 py-3 md:px-5 md:py-4 overflow-hidden">
-      <DocsSidebar section={section} onOpenArea={openArea} status={status} isIndexing={index.isIndexing} />
-      <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-3">
-        <DocsAreaTabs section={section} onChange={goTo} />
-        {section === 'library' && (
-          <DocsDocumentsView index={index} settings={settings} search={search} onAddFolder={() => void addFolder()} onOpenSettings={() => goTo('sources')} onAsk={askFromSearch} onAskAbout={askAboutDoc} />
-        )}
-        {section === 'ask' && (
-          <KbChatPanel
-            chat={chat}
-            prefill={askPrefill}
-            mineSources={status?.sourceLabels ?? []}
-            onOpenDocuments={() => goTo('library')}
-            onOpenLocal={search.handleOpenPreview}
-            onNavigateToSettings={openAiSettings}
-          />
-        )}
-        {/* A chave refaz a carga quando as configurações são salvas (ex.: base recém-conectada). */}
-        {isCompareSection(section) && <DocsCompareView key={settingsVersion ?? 0} section={section} onGo={goTo} onNavigateToSettings={openAiSettings} />}
-        {section === 'generate' && <DocsGeneratePanel activeLlmProvider={activeLlmProvider} onGo={goTo} onNavigateToSettings={openAiSettings} />}
-        {section === 'tdn' && <DocsTdnPanel tdn={tdn} onOpenSettings={onNavigateToSettings} />}
-        {section === 'sources' && sourcesView}
+    <div className="h-full w-full flex flex-col gap-3 px-4 py-3 md:px-5 md:py-4">
+      <PageHeader page="docs" onOpenTour={tour.open} />
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row gap-4">
+        <DocsSidebar section={section} onOpenArea={openArea} status={status} isIndexing={index.isIndexing} />
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col gap-3">
+          {settings.sourcesChanged && hasIndex && !showDocSettingsModal && (
+            <div role="status" className="shrink-0 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-2 text-xs text-foreground">
+              <span>{index.isIndexing ? 'Fontes alteradas: espere a atualização em andamento terminar e atualize de novo.' : 'Fontes alteradas: atualize os documentos.'}</span>
+              <button type="button" onClick={() => void reindex()} disabled={index.isIndexing} className={UI_BUTTON_CLASS}>
+                Atualizar documentos
+              </button>
+            </div>
+          )}
+          <DocsAreaTabs section={section} onChange={goTo} />
+          {section === 'library' && (
+            <DocsDocumentsView index={{ ...index, handleReindex: reindex }} settings={settings} search={search} onAddFolder={() => void addFolder()} onOpenSettings={() => goTo('sources')} onAsk={askFromSearch} onAskAbout={askAboutDoc} />
+          )}
+          {section === 'ask' && (
+            <KbChatPanel
+              chat={chat}
+              prefill={askPrefill}
+              mineSources={status?.sourceLabels ?? []}
+              onOpenDocuments={() => goTo('library')}
+              onOpenLocal={search.handleOpenPreview}
+              onNavigateToSettings={openAiSettings}
+            />
+          )}
+          {/* A chave refaz a carga quando as configurações são salvas (ex.: base recém-conectada). */}
+          {isCompareSection(section) && <DocsCompareView key={settingsVersion ?? 0} section={section} onGo={goTo} onNavigateToSettings={openAiSettings} />}
+          {section === 'generate' && <DocsGeneratePanel codeDocs={codeDocs} activeLlmProvider={activeLlmProvider} onGo={goTo} onNavigateToSettings={openAiSettings} />}
+          {section === 'tdn' && <DocsTdnPanel tdn={tdn} onOpenSettings={onNavigateToSettings} />}
+          {section === 'sources' && sourcesView}
+        </div>
       </div>
 
       {/* Modal de Leitura / Prévia Estilizada Markdown */}
@@ -185,19 +211,14 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
         />
       )}
 
-      {/* Modal de Configurações de Documentação & LLM */}
       <DocSettingsModal
         isOpen={showDocSettingsModal}
-        onClose={() => setShowDocSettingsModal(false)}
-        status={status}
-        onOpenModelHelp={openModelHelp}
+        onClose={closeDocSettings}
         docFolders={settings.docFolders}
         indexProjectsDocs={settings.indexProjectsDocs}
-        autoReindexOnChange={settings.autoReindexOnChange}
         isAddingFolder={settings.isAddingFolder}
         onToggleIndexProjects={settings.handleToggleIndexProjects}
-        onToggleAutoReindex={settings.handleToggleAutoReindex}
-        onAddFolder={addFolder}
+        onAddFolder={settings.handleAddFolder}
         onRemoveFolder={settings.handleRemoveFolder}
         confluenceSources={settings.confluenceSources}
         onSaveConfluenceSource={settings.handleSaveConfluenceSource}
@@ -209,16 +230,6 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigateToSettings, settin
         onDeleteJiraSource={settings.handleDeleteJiraSource}
         onToggleJiraEnabled={settings.handleToggleJiraEnabled}
         onTestJiraConnection={settings.handleTestJiraConnection}
-        llmProviders={settings.llmProviders}
-        activeLlmProviderId={settings.activeLlmProviderId}
-        onOpenAiSettings={
-          onNavigateToSettings
-            ? () => {
-                setShowDocSettingsModal(false);
-                onNavigateToSettings('ai');
-              }
-            : undefined
-        }
       />
 
       <OnboardingTour

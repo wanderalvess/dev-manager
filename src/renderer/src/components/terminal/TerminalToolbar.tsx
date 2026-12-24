@@ -76,7 +76,7 @@ export const TerminalToolbar: React.FC<{
         <Trash2 className="w-3.5 h-3.5" />
       </button>
       {onToggleMaximize && (
-        <button type="button" onClick={onToggleMaximize} className="p-1 rounded text-slate-400 hover:text-white cursor-pointer">
+        <button type="button" onClick={onToggleMaximize} title={isMaximized ? 'Restaurar tamanho' : 'Maximizar'} aria-label={isMaximized ? 'Restaurar tamanho do terminal' : 'Maximizar o terminal'} className="p-1 rounded text-slate-400 hover:text-white cursor-pointer">
           {isMaximized ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
         </button>
       )}

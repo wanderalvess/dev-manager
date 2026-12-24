@@ -1,6 +1,6 @@
 # Documentação das Ferramentas MCP (Model Context Protocol)
 
-O Hub Manager expõe **199 ferramentas (tools)** através de seu servidor MCP embutido. Estas ferramentas permitem que assistentes de Inteligência Artificial (como o próprio Antigravity ou outras IAs conectadas via MCP) leiam contextos, executem automações e gerenciem o ambiente local de desenvolvimento no Windows.
+O Hub Manager expõe **205 ferramentas (tools)** através de seu servidor MCP embutido. Estas ferramentas permitem que assistentes de Inteligência Artificial (como o próprio Antigravity ou outras IAs conectadas via MCP) leiam contextos, executem automações e gerenciem o ambiente local de desenvolvimento no Windows.
 
 Abaixo, as ferramentas estão categorizadas por domínio, para ajudar você a entender o que a IA pode fazer e como você pode pedir (exemplos de prompts).
 
@@ -134,7 +134,7 @@ Consulta a base central com a documentação das APIs Java (mapeadas do código)
 ## 7. Banco de Dados (Oracle, Postgres, MySQL)
 As ferramentas MCP podem se conectar a bancos configurados localmente e investigar performance de queries.
 
-*   **`db_list_connections` / `db_test_connection`**: Lista conexões seguras e as testa.
+*   **`db_list_connections` / `db_test_connection`**: Lista conexões seguras e as testa. `queryTimeoutSeconds` é o limite de cada consulta daquela conexão (de 10 a 1800, padrão 60), também aceito na config inline.
 *   **`db_list_tables` / `db_get_table_columns`**: Inspeciona a estrutura dos bancos de dados.
 *   **`db_execute_query`**: Executa SELECTs de modo seguro no banco e retorna resultados tabulares, com suporte a parâmetros e variáveis de bind e substituição (`:VAR`, `&VAR`, `&&VAR`, `@VAR`, `${VAR}`).
 *   **`db_explain_plan` / `db_analyze_explain_plan`**: Roda Planos de Execução do banco e usa Inteligência Artificial Heurística para avisar sobre lentidão (ex: Full Table Scans, falta de índices, ou ordenações custosas).
@@ -314,11 +314,11 @@ Executa suítes completas de testes automatizados unitários, de integração, E
 ---
 
 ## 15. TAUT & Automação Cypress (QA Hub)
-Integração com o projeto de testes automatizados Cypress (**TAUT**), localizado pela pasta configurada em Configurações > Qualidade & QA ou detectada automaticamente (`taut*`, `cypress-tests`, `cypress`, `e2e-tests`). Permite que assistentes de IA disparem suítes de teste Cypress por tags (@cypress/grep), auditem a cobertura do Zephyr Scale (`COVERAGE.md`), listem specs por módulo, sincronizem credenciais de banco e processem arquivos CSV para intake de automação com IA.
+Integração com o projeto de testes automatizados Cypress (**TAUT**), localizado pela pasta configurada em Configurações › Qualidade & QA ou detectada automaticamente (`taut*`, `cypress-tests`, `cypress`, `e2e-tests`). Permite que assistentes de IA disparem suítes de teste Cypress por tags (@cypress/grep), auditem a cobertura do Zephyr Scale (`COVERAGE.md`), listem specs por módulo, sincronizem credenciais de banco e processem arquivos CSV para intake de automação com IA.
 
 *   **`taut_get_status`**: Inspeciona a integridade da pasta do projeto TAUT, validando versão do Cypress, configuração do `cypress.config.ts` e variáveis do `.env` (Oracle e WTA).
 *   **`taut_run_tests`**: Executa testes Cypress no TAUT com filtros flexíveis de tags (`tags: "critico,winthor-pedido-venda,-develop"`), specs (`spec: "cypress/e2e/api/Pedido/**/*"`) e modo de API (`v39` ou `legacy`), coletando extrato da execução e métricas de aprovação/falhas.
-*   **`taut_get_coverage`**: Analisa a paridade entre os cenários desenhados nos CSVs da pasta `/Insumo/` (chaves `ABC-T123`, ou só as do prefixo configurado em Configurações > Qualidade & QA) e os testes implementados em `cypress/e2e/`, reportando percentual de cobertura e lista de testes pendentes. Sem CSV na pasta `Insumo/`, o percentual não é calculado (`baselineMissing`).
+*   **`taut_get_coverage`**: Analisa a paridade entre os cenários desenhados nos CSVs da pasta `/Insumo/` (chaves `ABC-T123`, ou só as do prefixo configurado em Configurações › Qualidade & QA) e os testes implementados em `cypress/e2e/`, reportando percentual de cobertura e lista de testes pendentes. Sem CSV na pasta `Insumo/`, o percentual não é calculado (`baselineMissing`).
 *   **`taut_list_specs`**: Varre todos os arquivos `.cy.ts` do projeto TAUT, retornando quantidade de testes, tags de módulo e chaves do Zephyr associadas a cada spec.
 *   **`taut_sync_env`**: Gera ou atualiza o arquivo `.env` do projeto TAUT utilizando a conexão Oracle ativa no Hub Manager (`ORACLE_USER`, `ORACLE_PASSWORD`, `ORACLE_CONNECT_STRING`) e parâmetros do WTA. As credenciais da API (`CYPRESS_API_USUARIO`/`CYPRESS_API_SENHA`) só são gravadas quando o login do WTA está configurado.
 *   **`taut_process_csv_intake`**: Atua como o Orquestrador de Intake (Subagente 0) do TAUT: lê um arquivo CSV do Zephyr, valida a chave do cenário, o endpoint, a coluna Serviço e a existência de cenários de contrato e negativo, e gera o bloco estruturado e plano de implementação das 4 camadas.
@@ -368,7 +368,7 @@ Compila projetos Delphi (10.x, 11, 12) pela mesma cadeia da IDE, sem abrir o RAD
 
 ## 17.1. Rastreio de Integração ponta a ponta (WinThor → WSH → CH → PDV)
 
-Ajuda a saber, na máquina local, em qual ponta da cadeia de integração está o problema. Usa o que foi preenchido em **Configurações → Integração ponta a ponta**; o que ficar em branco é ignorado. As tools começam com `integration_...`. A decisão completa está em `docs/decisions/0003-rastreio-de-integracao-ponta-a-ponta.md`.
+Ajuda a saber, na máquina local, em qual ponta da cadeia de integração está o problema. Usa o que foi preenchido em **Configurações → Integração**; o que ficar em branco é ignorado. As tools começam com `integration_...`. A decisão completa está em `docs/decisions/0003-rastreio-de-integracao-ponta-a-ponta.md`.
 
 *   **`integration_check_readiness`**: Pré-voo das quatro camadas (WinThor, WSH, CH e PDV). Para cada uma confere serviço Windows, processo, porta, health HTTP, login do WinThor, conexão Oracle/Postgres e arquivo de log, devolvendo status (`ok`, `warning`, `failed`, `not-configured`), detalhe e duração de cada verificação, mais um resumo que diz se o ambiente está pronto para testar. Só lê: o único efeito é emitir um token de login do WinThor, que não aparece no resultado.
     > "Antes de eu testar o fluxo de venda, confira se WinThor, WSH, CH e PDV estão no ar e me diga qual camada está fora."
@@ -407,7 +407,7 @@ O servidor MCP roda via stdio com o mesmo poder do Cockpit na sua máquina, ent�
 
 *   **Anotações de risco**: toda tool declara `readOnlyHint` e `destructiveHint`. Consultas (`*_get_*`, `*_list_*`, `db_explain_plan`...) são leitura; ações que apagam dados, executam comando livre ou mudam configuração (`db_execute_query`, `db_restore_backup`, `db_run_backup`, `db_run_restore_drill`, `db_save_backup_config`, `profile_run`, `env_launch_app`, `karaf_exec_command`, `docker_remove_container`, `delphi_build`, `delphi_run_pipeline`, `settings_save`, `logs_clear_file`...) são marcadas como destrutivas, para o cliente (Claude Code, Copilot...) pedir a sua aprovação.
 *   **Modo somente leitura**: defina `HUB_MCP_MODE=readonly` no ambiente do servidor MCP e só as tools de leitura (108 das 199) são registradas. As demais nem aparecem para o cliente. No Claude Code: `claude mcp add dev-manager --scope user -e HUB_MCP_MODE=readonly -- cmd /c C:\DevManager\mcp\dev-manager-mcp.cmd`. Nos arquivos JSON, use o campo `env`.
-*   **Contagem por risco**: das 199 tools, 108 são de leitura, 57 de escrita e 34 destrutivas. Os números ficam em `src/shared/mcpCatalog.ts`, e um teste falha se divergirem das tools registradas.
+*   **Contagem por risco**: das 205 tools, 110 são de leitura, 61 de escrita e 34 destrutivas. Os números ficam em `src/shared/mcpCatalog.ts`, e um teste falha se divergirem das tools registradas.
 *   **Produção protegida**: `db_execute_query` recusa qualquer comando que não seja de leitura (`SELECT`, `EXPLAIN`, `SHOW`, `DESCRIBE`) em conexão marcada como **produção** no Database Studio, inclusive quando a conexão é informada inline e aponta para o mesmo destino de uma conexão de produção salva.
 *   **Conexão somente leitura**: em conexão marcada como **Somente leitura** (campo `readOnly`, também aceito na config inline), as tools de banco só executam consultas (`SELECT`, `WITH`, `EXPLAIN`, `SHOW`, `DESCRIBE`). A trava vale mesmo se a config inline vier sem a flag, quando aponta para o mesmo destino de uma conexão somente leitura salva.
 *   **Auditoria dos comandos no banco**: o que as tools executam no banco (consultas, comandos, commit/rollback, restauração) fica registrado em `<pasta de config>/audit/db-AAAA-MM.jsonl`, com a origem `mcp`, igual ao que é feito pela tela.
@@ -435,12 +435,28 @@ Consulta a contagem **local** de uso do Hub Manager nesta máquina: quantas veze
 
 ---
 
+## Documento de Spike
+
+Monta o rascunho do documento de **Evidências → Spikes**. O MCP não gera PDF nem publica: a pessoa revisa na tela, gera o PDF e publica no Jira de lá.
+
+*   **`spike_list`** e **`spike_get`** (só leitura): listam os Spikes e devolvem um deles, com os passos de evidência (id e número), a pasta e as pendências.
+*   **`spike_create`**: cria pela issue (título, descrição e horas vêm do Jira) ou por título. `evidenceSessionId` usa uma evidência que já existe.
+*   **`spike_update`**: altera só os campos enviados. As seções de texto são mescladas; as listas (dúvidas, decisões, achados, riscos, próximos passos) são trocadas inteiras. Recusa tudo se um achado apontar para dúvida, evidência ou anexo que não existe.
+*   **`spike_add_evidence`**: acrescenta um passo com uma chamada de API, uma consulta ou uma anotação.
+*   **`spike_generate_html`**: gera a prévia em HTML. Com pendências, sai marcada como rascunho.
+
+**Exemplo de como pedir à IA:**
+> "Monte o documento do Spike PROJETO-123. As auditorias estão na pasta docs do projeto."
+
+---
+
 ## Roteiros para o assistente (prompts MCP e skills)
 
-O servidor expõe dois **prompts MCP**, que o cliente mostra como comando (no Claude Code: `/mcp__hub-manager__evidencia_dev`). Com eles, o usuário informa só o básico e o assistente lê o resto do código e do Jira.
+O servidor expõe três **prompts MCP**, que o cliente mostra como comando (no Claude Code: `/mcp__hub-manager__evidencia_dev`). Com eles, o usuário informa só o básico e o assistente lê o resto do código e do Jira.
 
 *   **`evidencia_dev`** (`issueKey`, `projectPath`, `observacoes`, todos opcionais): lê o diff ou o commit e a issue, pergunta só o que falta numa rodada, faz o deploy ou confere o bundle, roda os cenários pela Validação de API e salva a evidência única com a tabela-resumo. Termina com o texto pronto para colar na issue, sem publicar.
 *   **`planejar_teste_jira`** (`issueKey` obrigatório, `projectPath`): lê a issue e o código e devolve contexto, cenários, pré-requisitos, SELECTs, o roteiro de tools e as perguntas em aberto. Não executa nada.
+*   **`documento_spike`** (`issueKey`, `projectPath`, `observacoes`, todos opcionais): lê a issue e o material do estudo, diz o que ficou respondido e o que falta, registra as evidências e monta o rascunho do documento. Não publica.
 *   **`help_get_how_to`** (só leitura): responde "como posso gerar evidência?" ou "como planejo o teste de uma issue?" (`topico`: `gerar_evidencia`, padrão, ou `planejar_teste`). Confere agora, nesta máquina, cada pré-requisito (Karaf rodando, JDK do build, perfil de deploy, conexão de banco, token do Jira, cenários salvos) como `ok`, `falta` ou `opcional`, com como resolver, e devolve o passo a passo e exemplos de pedido.
 *   **`workflow_get_guide`** (só leitura): devolve o mesmo texto dos prompts, para clientes que não listam prompts MCP.
 *   **`jira_get_issue`** (só leitura): resumo, tipo, status, descrição, campos customizados com texto (critérios de aceite), issue pai, subtarefas, vínculos e os últimos comentários de uma issue. Usa o token do Jira de Configurações.

@@ -377,7 +377,7 @@ export class Routine801Service {
         if (res.ok && !text.trim() && (!hasToken || (hasLogin && !fresh))) {
           // 200 sem corpo e sem sessão válida: o WTA não executou nada
           const reason = this.lastAuthError ? ` (${this.lastAuthError})` : '';
-          const err = `O WTA respondeu 200 sem corpo e o Hub não tem sessão válida no WTA${reason}: nada foi instalado. Confira o usuário e a senha do WTA em Configurações → Rotinas WinThor.`;
+          const err = `O WTA respondeu 200 sem corpo e o Hub não tem sessão válida no WTA${reason}: nada foi instalado. Confira o usuário e a senha do WTA em Configurações › WinThor & CCW.`;
           onChunk(`[ERRO] ${err}\r\n`);
           return { success: false, output: err, installedCount: 0, failedCount: effectiveFeatures.length };
         }

@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { UserCog } from 'lucide-react';
 import type { UserRole } from '../../../../shared/userRole';
 import { AppLogo } from '../AppLogo';
+import { settingsPath } from '../../utils/settingsPath';
+import { LAYER } from '../ui/layers';
 import { Modal } from '../ui/Modal';
 import { RoleOptions } from '../settings/role/RoleOptions';
 
@@ -22,7 +24,7 @@ export const RolePromptModal: React.FC<RolePromptModalProps> = ({ isOpen, onSele
       onClose={() => undefined}
       dismissible={false}
       bare
-      zIndexClass="z-10001"
+      zIndexClass={LAYER.invite}
       ariaLabel="Qual é o seu papel?"
       panelClassName="bg-card text-card-foreground border border-border/80 rounded-xl shadow-lg max-w-md w-full max-h-[calc(100vh-2rem)] overflow-y-auto p-5 sm:p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200"
     >
@@ -34,7 +36,7 @@ export const RolePromptModal: React.FC<RolePromptModalProps> = ({ isOpen, onSele
         </div>
       </div>
       <p className="text-xs text-muted-foreground leading-relaxed">
-        Isso só muda o que fica em destaque e no topo do menu. Nenhum módulo é bloqueado, e dá para trocar depois em Configurações → Aparência.
+        Isso só muda o que fica em destaque e no topo do menu. Nenhum módulo é bloqueado, e dá para trocar depois em {settingsPath('appearance')}.
       </p>
       <RoleOptions name="onboarding-user-role" value={role} onChange={setRole} />
       <button

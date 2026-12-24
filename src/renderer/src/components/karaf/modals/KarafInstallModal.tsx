@@ -38,7 +38,7 @@ export const KarafInstallModal: React.FC<KarafInstallModalProps> = ({
     // Sucesso fecha o modal: a saída completa já ficou no console do dock.
     onSuccess: async () => {
       await onSuccess();
-      showToast('Bundle instalado com sucesso.', 'success');
+      showToast(updatingTargetBundle ? 'Versão do bundle atualizada.' : 'Bundle instalado.', 'success');
       onClose();
     }
   });
@@ -75,6 +75,7 @@ export const KarafInstallModal: React.FC<KarafInstallModalProps> = ({
         />
 
         <KarafInstallOptionsBar
+          isUpdate={!!updatingTargetBundle}
           startImmediately={state.installStartImmediately}
           isChecking={state.isCheckingInstallDeps}
           canCheck={!!state.computedLocation}
@@ -82,10 +83,13 @@ export const KarafInstallModal: React.FC<KarafInstallModalProps> = ({
           onCheck={state.handleCheckInstallImpact}
         />
 
+        {state.installDepError && (
+          <p role="alert" className="text-xs text-danger whitespace-pre-wrap break-words">{state.installDepError}</p>
+        )}
         {state.installDepCheck && <KarafInstallDepReport check={state.installDepCheck} />}
 
         {state.installLog && (
-          <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl font-mono text-2xs text-slate-200 overflow-x-auto whitespace-pre-wrap max-h-48 overflow-y-auto selection:bg-slate-800">
+          <div className="p-3 bg-background border border-border rounded-xl font-mono text-2xs text-foreground overflow-x-auto whitespace-pre-wrap max-h-48 overflow-y-auto">
             {state.installLog}
           </div>
         )}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, DownloadCloud } from 'lucide-react';
+import { settingsPath } from '../../utils/settingsPath';
 
 interface CcwModalHeaderProps {
   appPath: string;
@@ -24,7 +25,7 @@ export const CcwModalHeader: React.FC<CcwModalHeaderProps> = ({ appPath, onClose
           {appPath ? (
             <span className="text-foreground font-semibold font-mono">{appPath}</span>
           ) : (
-            <span className="text-warning font-semibold">pasta das rotinas não configurada (Configurações → Diretórios)</span>
+            <span className="text-warning font-semibold">pasta das rotinas não configurada ({settingsPath('routines')})</span>
           )}
         </p>
       </div>

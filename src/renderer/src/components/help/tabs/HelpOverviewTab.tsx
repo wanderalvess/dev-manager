@@ -20,6 +20,7 @@ interface HelpOverviewTabProps {
   faqList: FaqItem[];
   onNavigate?: (tab: string) => void;
   onOpenFaq: (id: string) => void;
+  onOpenModule: (pageId: string) => void;
   setActiveCategory: (cat: HelpCategory) => void;
   handleOpenLink: (url: string) => void;
   copyToClipboard: (text: string, key?: string) => void;
@@ -37,6 +38,7 @@ export const HelpOverviewTab: React.FC<HelpOverviewTabProps> = ({
   faqList,
   onNavigate,
   onOpenFaq,
+  onOpenModule,
   setActiveCategory,
   handleOpenLink,
   copyToClipboard,
@@ -50,16 +52,15 @@ export const HelpOverviewTab: React.FC<HelpOverviewTabProps> = ({
       debugPort={debugPort}
       needsSetup={needsSetup}
       onNavigate={onNavigate}
-      setActiveCategory={setActiveCategory}
     />
-    <HelpOverviewWorkflow debugPort={debugPort} onNavigate={onNavigate} />
-    <HelpOverviewRoles onNavigate={onNavigate} />
     <HelpOverviewCommonProblems
       faqList={faqList}
       onOpenFaq={onOpenFaq}
       onSeeAll={() => setActiveCategory('faq')}
     />
-    <HelpOverviewModules onNavigate={onNavigate} />
+    <HelpOverviewModules onOpenModule={onOpenModule} />
+    <HelpOverviewWorkflow onNavigate={onNavigate} />
+    <HelpOverviewRoles onNavigate={onNavigate} />
     <HelpOverviewServices
       webPort={webPort}
       portalWebUrl={portalWebUrl}

@@ -1,10 +1,23 @@
 import { useState, useCallback } from 'react';
 import type { DockerContainerInfo } from '../../../../shared/types';
 import { getSelectedContainerNames } from '../../utils/dockerSequenceUtils';
-import { toggleSelectVisible } from '../../utils/containerListFilters';
+import { cleanContainerName, toggleSelectVisible } from '../../utils/containerListFilters';
+import { requestConfirm } from '../../components/ui/confirmService';
 import type { DockerDataState } from './useDockerData';
 import type { ContainerErrorsState } from './useContainerErrors';
 import type { SequenceProgressState } from './useContainerSequenceProgress';
+
+const confirmBatch = (verb: 'Parar' | 'Reiniciar', names: string[]) =>
+  requestConfirm({
+    title: names.length === 1 ? `${verb} o container "${names[0]}"?` : `${verb} ${names.length} containers?`,
+    message:
+      verb === 'Parar'
+        ? 'Quem estiver usando perde a conexão até eles subirem de novo.'
+        : 'Quem estiver usando perde a conexão enquanto eles reiniciam.',
+    details: names.length > 1 ? names.join(', ') : undefined,
+    confirmLabel: verb,
+    tone: 'warning'
+  });
 
 /** Seleção múltipla e ações em lote (start/stop em sequência, restart serial). */
 export function useContainerBatch(
@@ -74,7 +87,7 @@ export function useContainerBatch(
 
   const handleBatchStop = async () => {
     const names = getSelectedContainerNames(containers, selectedContainerIds);
-    if (names.length === 0) return;
+    if (names.length === 0 || !(await confirmBatch('Parar', names))) return;
 
     setIsExecutingBatch(true);
     setBatchActionType('stop');
@@ -104,16 +117,22 @@ export function useContainerBatch(
   const handleBatchRestart = async () => {
     const targetContainers = containers.filter((c) => selectedContainerIds.has(c.id));
     if (targetContainers.length === 0) return;
+    if (!(await confirmBatch('Reiniciar', targetContainers.map(cleanContainerName)))) return;
 
     setIsExecutingBatch(true);
     setBatchActionType('restart');
+    // Um que falha não impede os outros: no fim a pessoa vê quais ficaram para trás e por quê
+    const failures: string[] = [];
     try {
       for (const c of targetContainers) {
-        await window.electronAPI?.restartDockerContainer(c.id);
+        try {
+          if (!(await window.electronAPI.restartDockerContainer(c.id))) failures.push(cleanContainerName(c));
+        } catch (err: any) {
+          failures.push(`${cleanContainerName(c)}: ${err?.message || err}`);
+        }
       }
+      if (failures.length > 0) handleShowError('Alguns containers não reiniciaram', failures.join('\n'));
       await loadDockerData();
-    } catch (err: any) {
-      handleShowError('Erro ao reiniciar containers selecionados', err);
     } finally {
       setIsExecutingBatch(false);
       setBatchActionType(null);

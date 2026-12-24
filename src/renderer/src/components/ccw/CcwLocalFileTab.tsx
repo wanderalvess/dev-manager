@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { FileUp, FolderOpen, ShieldCheck, Loader2 } from 'lucide-react';
+import { CcwDestination } from './CcwDestination';
 
 interface CcwLocalFileTabProps {
   appPath: string;
@@ -15,6 +16,7 @@ interface CcwLocalFileTabProps {
   onSubmit: (e: React.FormEvent) => void;
   /** Sem a pasta das rotinas configurada não há onde instalar. */
   canInstall: boolean;
+  onNavigateToSettings?: () => void;
 }
 
 export const CcwLocalFileTab: React.FC<CcwLocalFileTabProps> = ({
@@ -29,18 +31,20 @@ export const CcwLocalFileTab: React.FC<CcwLocalFileTabProps> = ({
   onLocalBackupChange,
   isSubmitting,
   onSubmit,
-  canInstall
+  canInstall,
+  onNavigateToSettings
 }) => {
   // O detalhe da rotina e a janela podem estar abertos juntos: o id fixo ligaria o rótulo ao campo do outro
   const uid = useId();
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <div className="space-y-2">
-        <label className="text-xs font-bold text-foreground">
-          Arquivo Baixado (.EXE ou .ZIP) <span className="text-primary">*</span>
+        <label htmlFor={`${uid}-file`} className="text-xs font-bold text-foreground">
+          Arquivo baixado (.exe ou .zip) <span className="text-primary">*</span>
         </label>
         <div className="flex items-center gap-2">
           <input
+            id={`${uid}-file`}
             type="text"
             required
             readOnly
@@ -57,19 +61,17 @@ export const CcwLocalFileTab: React.FC<CcwLocalFileTabProps> = ({
             <span>Procurar...</span>
           </button>
         </div>
-        <p className="text-2xs text-muted-foreground">
-          Se você já baixou o arquivo manualmente pelo navegador (ex: na pasta Downloads), selecione-o aqui para que o Hub Manager extraia e instale na pasta certa.
-        </p>
       </div>
 
       <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-foreground">
-            Nome da Rotina / Identificador
+          <label htmlFor={`${uid}-routine`} className="text-xs font-bold text-foreground">
+            Rotina
           </label>
           <input
+            id={`${uid}-routine`}
             type="text"
-            placeholder="Ex: PCSIS132 (auto-detectado se vazio)"
+            placeholder="Vazio usa o nome do arquivo"
             value={localRoutineName}
             onChange={(e) => onLocalRoutineNameChange(e.target.value)}
             className="w-full bg-card border border-input rounded-[10px] px-3.5 py-2.5 text-sm text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring font-mono"
@@ -77,12 +79,13 @@ export const CcwLocalFileTab: React.FC<CcwLocalFileTabProps> = ({
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-foreground">
-            Pasta de Módulo (Opcional)
+          <label htmlFor={`${uid}-module`} className="text-xs font-bold text-foreground">
+            Pasta do módulo (opcional)
           </label>
           <input
+            id={`${uid}-module`}
             type="text"
-            placeholder="Auto-detectar (ex: MOD-001)"
+            placeholder="Vazio usa a pasta atual ou a do código"
             value={localTargetModule}
             onChange={(e) => onLocalTargetModuleChange(e.target.value)}
             className="w-full bg-card border border-input rounded-[10px] px-3.5 py-2.5 text-sm text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring font-mono"
@@ -105,9 +108,7 @@ export const CcwLocalFileTab: React.FC<CcwLocalFileTabProps> = ({
       </div>
 
       <div className="pt-3 border-t border-border/80 flex flex-wrap items-center justify-between gap-3">
-        <span className="min-w-0 break-all text-2xs text-muted-foreground font-mono">
-          {appPath ? `Destino: ${appPath}` : 'Configure a pasta das rotinas em Configurações → Diretórios para instalar.'}
-        </span>
+        <CcwDestination appPath={appPath} onNavigateToSettings={onNavigateToSettings} />
         <button
           type="submit"
           disabled={isSubmitting || !localFilePath.trim() || !canInstall}
@@ -121,7 +122,7 @@ export const CcwLocalFileTab: React.FC<CcwLocalFileTabProps> = ({
           ) : (
             <>
               <FileUp className="w-4 h-4" />
-              <span>Instalar no Prod</span>
+              <span>Instalar</span>
             </>
           )}
         </button>

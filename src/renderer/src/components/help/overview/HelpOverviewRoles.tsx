@@ -9,7 +9,7 @@ interface HelpOverviewRolesProps {
 
 export const HelpOverviewRoles: React.FC<HelpOverviewRolesProps> = ({ onNavigate }) => (
   <div className="cockpit-panel rounded-[14px] p-5 border border-border shadow-xs space-y-3.5">
-    <HelpOverviewSectionHeader icon={Users} title="Comece pelo seu papel" subtitle="Onde cada pessoa costuma começar" />
+    <HelpOverviewSectionHeader icon={Users} title="Comece pelo seu papel" />
 
     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
       {HELP_OVERVIEW_ROLES.map((role) => (

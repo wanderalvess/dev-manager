@@ -4,6 +4,7 @@ import { useOnboardingTourNavigation } from '../../hooks/onboarding/useOnboardin
 import { useOnboardingTourTooltipSize } from '../../hooks/onboarding/useOnboardingTourTooltipSize';
 import { useOnboardingTourSpotlight } from '../../hooks/onboarding/useOnboardingTourSpotlight';
 import { computeTourTooltipStyle } from '../../utils/onboardingTourUtils';
+import { LAYER } from '../ui/layers';
 import { TourSpotlight } from './tour/TourSpotlight';
 import { TourTooltip } from './tour/TourTooltip';
 
@@ -26,7 +27,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ steps, isOpen, o
   if (!step) return null;
 
   return (
-    <div className="fixed inset-0 z-9999" role="dialog" aria-modal="true">
+    <div data-tour-overlay className={`fixed inset-0 ${LAYER.tour}`} role="dialog" aria-modal="true">
       {/* Overlay escuro + spotlight */}
       <TourSpotlight rect={rect} />
 

@@ -1,26 +1,30 @@
 import React from 'react';
+import type { MonitoredPortConfig } from '../../../../../shared/types';
 import { QUICK_PORT_PRESETS } from '../../../utils/portsTabUtils';
+import { SETTINGS_BUTTON_CLASS } from '../SettingsCard';
 
 interface PortsQuickPresetsProps {
+  ports: MonitoredPortConfig[];
   onAddPort: (port?: number, label?: string) => void;
 }
 
-export const PortsQuickPresets: React.FC<PortsQuickPresetsProps> = ({ onAddPort }) => (
-  <div className="bg-card border border-border rounded-xl p-3 space-y-2 shadow-xs">
-    <span className="text-xs font-semibold text-muted-foreground block">
-      Atalhos Rápidos de Adição:
-    </span>
-    <div className="flex flex-wrap gap-1.5 text-2xs font-mono">
-      {QUICK_PORT_PRESETS.map((preset) => (
-        <button
-          key={preset.port}
-          type="button"
-          onClick={() => onAddPort(preset.port, preset.label)}
-          className={`px-2.5 py-1 rounded bg-card hover:bg-muted text-foreground border border-border ${preset.hoverBorderClass} transition-colors shadow-xs`}
-        >
-          {preset.buttonLabel}
-        </button>
-      ))}
+/** Portas comuns que ainda não estão na lista, para adicionar com um clique. */
+export const PortsQuickPresets: React.FC<PortsQuickPresetsProps> = ({ ports, onAddPort }) => {
+  const missing = QUICK_PORT_PRESETS.filter((preset) => !ports.some((p) => p.port === preset.port));
+  if (missing.length === 0) return null;
+  return (
+    <div className="space-y-2">
+      <p id="ports-presets-label" className="text-xs text-muted-foreground">
+        Adicionar uma porta comum:
+      </p>
+      <div role="group" aria-labelledby="ports-presets-label" className="flex flex-wrap gap-2">
+        {missing.map((preset) => (
+          <button key={preset.port} type="button" onClick={() => onAddPort(preset.port, preset.label)} className={SETTINGS_BUTTON_CLASS}>
+            <span className="font-mono">{preset.port}</span>
+            <span className="font-normal text-muted-foreground">{preset.buttonLabel}</span>
+          </button>
+        ))}
+      </div>
     </div>
-  </div>
-);
+  );
+};

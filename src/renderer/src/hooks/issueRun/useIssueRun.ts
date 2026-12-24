@@ -9,7 +9,9 @@ import { errorText } from '../../utils/issueRunView';
 export function useIssueRun(isActive: boolean) {
   const api = window.electronAPI;
   const [run, setRun] = useState<IssueRun | null>(null);
-  const [list, setList] = useState<IssueRunListItem[]>([]);
+  /** `null` até a primeira leitura. */
+  const [list, setList] = useState<IssueRunListItem[] | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -18,10 +20,11 @@ export function useIssueRun(isActive: boolean) {
   const refreshList = useCallback(async () => {
     try {
       setList(await api.issueRunList());
+      setListError(null);
     } catch (err) {
-      fail(err);
+      setListError(errorText(err));
     }
-  }, [api, fail]);
+  }, [api]);
 
   // A página fica montada ao trocar de aba: recarrega a lista ao voltar para ela, se não há fluxo aberto.
   useEffect(() => {
@@ -82,5 +85,5 @@ export function useIssueRun(isActive: boolean) {
   const next = useCallback(() => goTo(nextIssueRunStage), [goTo]);
   const back = useCallback(() => goTo(previousIssueRunStage), [goTo]);
 
-  return { run, setRun, list, busy, error, setError, create, open, remove, leave, next, back, refreshList };
+  return { run, setRun, list, listError, busy, error, setError, create, open, remove, leave, next, back, refreshList };
 }

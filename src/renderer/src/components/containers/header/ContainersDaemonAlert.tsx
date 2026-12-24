@@ -21,7 +21,7 @@ export const ContainersDaemonAlert: React.FC<ContainersDaemonAlertProps> = ({
   onOpenWslTerminal,
   onRefreshData
 }) => (
-  <div className="p-3.5 mx-7 mt-1 bg-warning/10 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[13px] text-foreground">
+  <div className="shrink-0 p-3.5 bg-warning/10 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[13px] text-foreground">
     <div className="flex items-start sm:items-center space-x-2.5">
       <AlertCircle className="w-4 h-4 text-warning shrink-0 mt-0.5 sm:mt-0" />
       <div className="leading-snug">

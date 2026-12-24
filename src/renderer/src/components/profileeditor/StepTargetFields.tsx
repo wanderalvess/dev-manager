@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import type { AutomationStep } from '../../../../shared/types';
 
 interface StepTargetFieldsProps {
@@ -6,75 +6,89 @@ interface StepTargetFieldsProps {
   onUpdate: (fields: Partial<AutomationStep>) => void;
 }
 
-/** Campos de kill-port, serviço Windows, finalizar processo e navegador. */
-export const StepTargetFields: React.FC<StepTargetFieldsProps> = ({ step, onUpdate }) => (
-  <>
-    {step.type === 'kill-port' && (
+const LABEL = 'block text-xs font-semibold text-muted-foreground mb-1';
+const HINT = 'text-2xs text-muted-foreground mt-1';
+const INPUT =
+  'w-full bg-input/50 border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary';
+
+/** Campo do alvo de cada tipo: porta a liberar, serviço do Windows, processo ou endereço do navegador. */
+export const StepTargetFields: React.FC<StepTargetFieldsProps> = ({ step, onUpdate }) => {
+  const id = useId();
+
+  if (step.type === 'kill-port') {
+    return (
       <div>
-        <label className="block text-xs font-semibold text-muted-foreground mb-1">
-          Porta a Liberar (Kill Process)
+        <label htmlFor={id} className={LABEL}>
+          Porta a liberar
         </label>
         <input
+          id={id}
           type="number"
           value={step.port || ''}
-          onChange={(e) =>
-            onUpdate({ port: e.target.value ? parseInt(e.target.value, 10) : undefined })
-          }
+          onChange={(e) => onUpdate({ port: e.target.value ? parseInt(e.target.value, 10) : undefined })}
           placeholder="Ex: 8080, 3000..."
-          className="w-full bg-input/50 border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+          className={INPUT}
         />
+        <p className={HINT}>Encerra o processo que estiver usando essa porta.</p>
       </div>
-    )}
+    );
+  }
 
-    {(step.type === 'service-start' || step.type === 'service-stop') && (
+  if (step.type === 'service-start' || step.type === 'service-stop') {
+    return (
       <div>
-        <label className="block text-xs font-semibold text-muted-foreground mb-1">
-          Nome Exato do Serviço do Windows
+        <label htmlFor={id} className={LABEL}>
+          Nome do serviço do Windows
         </label>
         <input
+          id={id}
           type="text"
           value={step.targetName || ''}
           onChange={(e) => onUpdate({ targetName: e.target.value })}
-          placeholder="Ex: CoreService.API, AppServer, Spooler... (se vazio, usa o Nome da Etapa)"
-          className="w-full bg-input/50 border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary font-mono"
+          placeholder="Ex: CoreService.API, AppServer, Spooler... (se vazio, usa o nome da etapa)"
+          className={`${INPUT} font-mono`}
         />
-        <p className="text-2xs text-muted-foreground mt-1">
-          Identificador do serviço registrado no Windows (como visto em services.msc ou net start).
-        </p>
+        <p className={HINT}>O nome exato que aparece em services.msc, não o nome de exibição.</p>
       </div>
-    )}
+    );
+  }
 
-    {step.type === 'kill-process' && (
+  if (step.type === 'kill-process') {
+    return (
       <div>
-        <label className="block text-xs font-semibold text-muted-foreground mb-1">
-          Nome do Processo / Executável (.exe)
+        <label htmlFor={id} className={LABEL}>
+          Nome do executável (.exe)
         </label>
         <input
+          id={id}
           type="text"
           value={step.targetName || ''}
           onChange={(e) => onUpdate({ targetName: e.target.value })}
-          placeholder="Ex: pdvsyncclientservicocontrole.exe, node.exe... (se vazio, usa o Nome da Etapa)"
-          className="w-full bg-input/50 border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary font-mono"
+          placeholder="Ex: pdvsyncclientservicocontrole.exe, node.exe... (se vazio, usa o nome da etapa)"
+          className={`${INPUT} font-mono`}
         />
-        <p className="text-2xs text-muted-foreground mt-1">
-          Nome do processo que será encerrado via taskkill /F /IM.
-        </p>
+        <p className={HINT}>Encerra à força todos os processos com esse nome.</p>
       </div>
-    )}
+    );
+  }
 
-    {step.type === 'browser' && (
+  if (step.type === 'browser') {
+    return (
       <div>
-        <label className="block text-xs font-semibold text-muted-foreground mb-1">
-          URL para Abrir
+        <label htmlFor={id} className={LABEL}>
+          Endereço para abrir
         </label>
         <input
+          id={id}
           type="text"
           value={step.browserUrl || ''}
           onChange={(e) => onUpdate({ browserUrl: e.target.value })}
           placeholder="Ex: http://localhost:3000 ou http://localhost:8889/web"
-          className="w-full bg-input/50 border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+          className={INPUT}
         />
       </div>
-    )}
-  </>
-);
+    );
+  }
+
+  return null;
+};
