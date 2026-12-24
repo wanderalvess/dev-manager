@@ -55,6 +55,7 @@ import { registerAuthLockoutTools } from './tools/authLockoutTools';
 import { registerApiScenarioTools } from './tools/apiScenarioTools';
 import { registerScenarioHistoryTools } from './tools/scenarioHistoryTools';
 import { registerScenarioEvidenceTools } from './tools/scenarioEvidenceTools';
+import { registerSpikeTools } from './tools/spikeTools';
 import { registerJiraTools } from './tools/jiraTools';
 import { registerHowToTools } from './tools/howToTools';
 import { registerWorkflowPrompts } from './prompts/workflowPrompts';
@@ -2639,6 +2640,7 @@ const evidenceService = new EvidenceService({
 });
 const scenarioEvidenceService = new ScenarioEvidenceService(configService, scenarioHistoryService, evidenceService);
 registerScenarioEvidenceTools(server, { scenarioEvidenceService, ok, fail });
+registerSpikeTools(server, { evidenceService, ok, fail });
 registerJiraTools(server, { evidenceService, ok, fail });
 registerWorkflowPrompts(server);
 registerHowToTools(server, {
