@@ -63,7 +63,7 @@ mostra o último e diz que é o último, porque ele pode não ser o que travou.
 | Modo Web/Docker e MCP | Disponível na Web; sem tool MCP |
 | Segurança | Só leitura. O comando de encerrar é montado com números vindos do banco e nunca é executado pelo Hub |
 | Sistemas externos em que grava | Nenhum |
-| Métrica de uso e Central de Ajuda | Consulta contada; card, pergunta frequente e tour atualizados |
+| Métrica de uso e Central de Ajuda | Sem métrica, porque a aba se atualiza sozinha; card, pergunta frequente e tour atualizados |
 
 ## Entregas
 
