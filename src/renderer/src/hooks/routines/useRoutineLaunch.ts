@@ -15,21 +15,22 @@ export function useRoutineLaunch(setKarafStatus: Dispatch<SetStateAction<KarafWt
         console.log(`[RoutinesPage] Chamando launchRoutine para: ${routine.fullPath} (forceDirect: ${forceDirect})`);
         const result = await window.electronAPI.launchRoutine(routine.fullPath, forceDirect);
         console.log(`[RoutinesPage] Resultado da abertura:`, result);
-        if (!result.success) {
-          setLaunchFeedback({
-            id: routine.id,
-            routine,
-            success: false,
-            message: result.message || 'Não foi possível iniciar a rotina.',
-            karafOffline: result.karafOffline,
-            authFailed: result.authFailed,
-            winthorStartOffline: result.winthorStartOffline,
-            error: result.error
-          });
-          if (result.karafOffline) {
-            setKarafStatus((prev) => buildKarafOfflineStatus(prev, result.message));
-          }
-        } else if (!result.fallbackDirect) {
+        setLaunchFeedback({
+          id: routine.id,
+          routine,
+          success: result.success,
+          message: result.message || (result.success ? '' : 'Não foi possível iniciar a rotina.'),
+          karafOffline: result.karafOffline,
+          authFailed: result.authFailed,
+          winthorStartOffline: result.winthorStartOffline,
+          fallbackDirect: result.fallbackDirect,
+          outcome: result.outcome,
+          elapsedMs: result.elapsedMs,
+          error: result.error
+        });
+        if (result.karafOffline) {
+          setKarafStatus((prev) => buildKarafOfflineStatus(prev, result.message));
+        } else if (result.success && !result.fallbackDirect) {
           // Em caso de sucesso pelo WinThor Start, sabemos que o Karaf está online
           setKarafStatus((prev) => (prev ? { ...prev, online: true } : null));
         }
@@ -44,7 +45,7 @@ export function useRoutineLaunch(setKarafStatus: Dispatch<SetStateAction<KarafWt
         message: err?.message || 'Erro inesperado ao iniciar a rotina.'
       });
     } finally {
-      setTimeout(() => setRunningId(null), 1500);
+      setRunningId(null);
     }
     return false;
   };

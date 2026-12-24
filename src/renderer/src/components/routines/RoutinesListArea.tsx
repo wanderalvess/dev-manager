@@ -6,6 +6,7 @@ import type { RoutinesFolderState } from '../../hooks/routines/useMappedPrograms
 import { showToast } from '../ToastHost';
 import { EmptyState, LoadState } from '../ui/LoadState';
 import { AREA_GRID, FIELD_CLASS, LIST_HEAD_CLASS, Note, PANEL_CLASS, PRIMARY_CLASS, rowClass, SECONDARY_CLASS, Segmented, TOOLBAR_CLASS } from './areaUi';
+import type { LaunchAction, TrailInput } from '../../utils/launchTrail';
 import { RoutineDetail } from './RoutineDetail';
 
 interface RoutinesListAreaProps {
@@ -15,6 +16,8 @@ interface RoutinesListAreaProps {
   isLoading: boolean;
   loadError: string | null;
   runningId: string | null;
+  launchOf: (routine: RoutineItem) => Omit<TrailInput, 'fileName'>;
+  onLaunchAction: (action: Exclude<LaunchAction, 'version'>, routine: RoutineItem) => void;
   onRefresh: () => void;
   onToggleFavorite: (id: string) => void;
   onLaunch: (routine: RoutineItem) => void;
@@ -32,7 +35,7 @@ const EMPTY_FOLDER = {
 };
 
 /** Rotinas da pasta configurada: abrir, favoritar e, no detalhe, atualizar ou voltar uma versão. */
-export const RoutinesListArea: React.FC<RoutinesListAreaProps> = ({ routines, appPath, folderState, isLoading, loadError, runningId, onRefresh, onToggleFavorite, onLaunch, onInspect, onOpenCcwModal, onNavigateToSettings }) => {
+export const RoutinesListArea: React.FC<RoutinesListAreaProps> = ({ routines, appPath, folderState, isLoading, loadError, runningId, launchOf, onLaunchAction, onRefresh, onToggleFavorite, onLaunch, onInspect, onOpenCcwModal, onNavigateToSettings }) => {
   const [search, setSearch] = useState('');
   const [module, setModule] = useState('TODOS');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
@@ -149,7 +152,7 @@ export const RoutinesListArea: React.FC<RoutinesListAreaProps> = ({ routines, ap
                 <span className="hidden @3xl:block truncate text-xs text-muted-foreground">{r.module}</span>
                 <span className="truncate font-mono text-xs text-foreground">{r.fileVersion ?? <span className="font-sans text-muted-foreground">sem versão</span>}</span>
                 <span className="hidden @3xl:block text-xs text-muted-foreground">{isAzureRoutineName(r.name) ? 'CCW, Azure' : 'CCW'}</span>
-                <button type="button" data-tour="executar-rotina" onClick={() => onLaunch(r)} disabled={runningId === r.id} className={`${SECONDARY_CLASS} h-8 px-0 @3xl:px-2.5`} aria-label={`Abrir ${r.name}`} title={`Abrir ${r.name}`}>
+                <button type="button" data-tour="executar-rotina" onClick={() => { select(r); onLaunch(r); }} disabled={runningId === r.id || detailBusy} className={`${SECONDARY_CLASS} h-8 px-0 @3xl:px-2.5`} aria-label={`Abrir ${r.name}`} title={`Abrir ${r.name}`}>
                   {runningId === r.id ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
                   <span className="hidden @3xl:inline">{runningId === r.id ? 'Abrindo' : 'Abrir'}</span>
                 </button>
@@ -165,7 +168,8 @@ export const RoutinesListArea: React.FC<RoutinesListAreaProps> = ({ routines, ap
               key={selected.fullPath}
               routine={selected}
               appPath={appPath}
-              running={runningId === selected.id}
+              launch={launchOf(selected)}
+              onLaunchAction={onLaunchAction}
               onLaunch={onLaunch}
               onInspect={onInspect}
               onChanged={onRefresh}

@@ -1,4 +1,3 @@
-import http from 'http';
 import { encodeWtaPassword } from './authLockout/wtaPassword';
 import fs from 'fs';
 import path from 'path';
@@ -23,6 +22,7 @@ import {
   AzureRoutineInstallRequest
 } from '../../shared/types';
 import { RoutineDependenciesService } from './routines/RoutineDependenciesService';
+import { isWinthorStartRunning, openViaWinthorStart } from './routines/winthorStartClient';
 import { parseRoutineDep } from '../../shared/routineRequirements';
 import { findRoutineDep } from '../utils/routineDepFile';
 import { AzureRoutineService } from './routines/AzureRoutineService';
@@ -200,6 +200,13 @@ export class RoutinesService {
    * Checa se o Apache Karaf / WTA está online e respondendo na porta configurada (padrão 8889).
    */
   public async checkKarafWtaStatus(): Promise<KarafWtaStatusResult> {
+    const { winthorStartEnabled = true, winthorStartPort } = this.configService.getSettings();
+    // Juntos: quem abre a rotina precisa dos dois, e um lento não pode somar a espera do outro
+    const [wta, running] = await Promise.all([this.checkWta(), winthorStartEnabled ? isWinthorStartRunning(winthorStartPort || 9195) : undefined]);
+    return running === undefined ? wta : { ...wta, winthorStart: { running, port: winthorStartPort || 9195 } };
+  }
+
+  private async checkWta(): Promise<KarafWtaStatusResult> {
     const settings = this.configService.getSettings();
     const wtaUrl = (settings.wtaUrl || 'http://localhost:8889').trim();
 
@@ -350,86 +357,10 @@ export class RoutinesService {
         console.log(`[RoutinesService] Utilizando payload de sessão pré-configurado para a rotina ${routineCode}.`);
       }
 
-      // 2. Disparar Winthor Start via DataSnap REST
-      console.log(`[RoutinesService] Enviando POST para Winthor Start: http://localhost:${port}/datasnap/rest/TServicos/AbrirRotina/${routineCode}`);
-      console.log(`[RoutinesService] Payload:`, JSON.stringify(payload));
-
-      return await new Promise<RoutineLaunchResult>((resolve) => {
-        const postData = JSON.stringify(payload);
-        const req = http.request(
-          {
-            hostname: 'localhost',
-            port,
-            path: `/datasnap/rest/TServicos/AbrirRotina/${routineCode}`,
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json; charset=UTF-8',
-              'Content-Length': Buffer.byteLength(postData),
-              Accept: 'application/json',
-              Origin: wtaUrl
-            },
-            timeout: 8000
-          },
-          (res) => {
-            let resBody = '';
-            res.on('data', (c) => { resBody += c; });
-            res.on('end', () => {
-              console.log(`[RoutinesService] Winthor Start respondeu: ${res.statusCode} ${res.statusMessage} - Body: ${resBody}`);
-              if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
-                try {
-                  const bodyJson = JSON.parse(resBody);
-                  if (bodyJson && bodyJson.status === 'ERRO') {
-                    const errMsg = bodyJson.msg || 'Erro funcional retornado pelo WinThor Start';
-                    console.warn(`[RoutinesService] Winthor Start retornou erro funcional: ${errMsg}`);
-                    resolve({
-                      success: false,
-                      error: 'WINTHOR_START_ERROR',
-                      message: `O WinThor Start recusou a inicialização da rotina ${routineCode}: ${errMsg}`
-                    });
-                    return;
-                  }
-                } catch {
-                  // Se não for JSON, considera sucesso pelo status HTTP
-                }
-                resolve({
-                  success: true,
-                  message: `Rotina ${routineCode} iniciada com sucesso via WinThor Start.`
-                });
-              } else {
-                resolve({
-                  success: false,
-                  error: 'WINTHOR_START_HTTP_ERROR',
-                  message: `WinThor Start retornou HTTP ${res.statusCode} ao tentar abrir a rotina ${routineCode}.`
-                });
-              }
-            });
-          }
-        );
-
-        req.on('error', (err) => {
-          console.warn(`[RoutinesService] Erro de conexão com Winthor Start: ${err.message}`);
-          resolve({
-            success: false,
-            winthorStartOffline: true,
-            error: 'WINTHOR_START_OFFLINE',
-            message: `O serviço WinThor Start não está em execução na porta ${port} (${err.message}).`
-          });
-        });
-
-        req.on('timeout', () => {
-          console.warn(`[RoutinesService] Timeout ao aguardar resposta do Winthor Start.`);
-          req.destroy();
-          resolve({
-            success: false,
-            winthorStartOffline: false,
-            error: 'WINTHOR_START_TIMEOUT',
-            message: `Tempo limite esgotado ao aguardar resposta do serviço WinThor Start na porta ${port}.`
-          });
-        });
-
-        req.write(postData);
-        req.end();
-      });
+      // 2. Pedir a abertura e acompanhar o log dele. O payload leva token e senha do banco: não vai para log nenhum
+      const result = await openViaWinthorStart({ routineCode, port, payload, origin: wtaUrl });
+      console.log(`[RoutinesService] WinThor Start, rotina ${routineCode}: ${result.outcome?.kind ?? result.error ?? 'pedido enviado'}`);
+      return result;
     } catch (err: any) {
       console.warn(`[RoutinesService] Falha ao acionar Winthor Start para rotina ${routineCode}:`, err);
       return {
@@ -572,6 +503,7 @@ export class RoutinesService {
         launchProcessSafely(launcher, [normalizedPath], path.dirname(launcher));
         return {
           success: true,
+          fallbackDirect: true,
           message: `Rotina iniciada através do launcher configurado: ${path.basename(launcher)}`
         };
       }
@@ -579,6 +511,7 @@ export class RoutinesService {
       // Se Winthor Start estiver habilitado (padrão true), tenta abrir via DataSnap REST autenticado
       const winthorStartEnabled = settings.winthorStartEnabled ?? true;
       const routineCode = extractRoutineCode(normalizedPath);
+      let winthorStartOffline: boolean | undefined;
       if (shouldUseWinthorStart(winthorStartEnabled, routineCode) && !forceDirect) {
         const wsResult = await this.launchViaWinthorStart(routineCode!);
         if (wsResult.success) {
@@ -591,8 +524,8 @@ export class RoutinesService {
           return wsResult;
         }
 
-        // Se o WinThor Start retornou erro funcional (ex: permissão do usuário negada):
-        if (wsResult.error === 'WINTHOR_START_ERROR') {
+        // Se o WinThor Start retornou erro funcional (ex: permissão do usuário negada) ou registrou no log que não abriu:
+        if (wsResult.error === 'WINTHOR_START_ERROR' || wsResult.outcome) {
           return wsResult;
         }
 
@@ -602,6 +535,7 @@ export class RoutinesService {
         }
 
         // Se o WinThor Start estiver offline (serviço não rodando localmente):
+        winthorStartOffline = wsResult.winthorStartOffline;
         console.info(`[RoutinesService] Winthor Start indisponível para rotina ${routineCode}. Executando fallback para execução direta.`);
       }
 
@@ -613,6 +547,7 @@ export class RoutinesService {
           return {
             success: false,
             error: 'PACKAGE_NEEDS_WINTHOR_START',
+            winthorStartOffline,
             message: `${path.basename(normalizedPath)} é o pacote da rotina: só o menu do WinThor o descompacta e abre, e não há .EXE ao lado para abrir direto. Deixe o WinThor Start ativo (Configurações) e o WTA e o serviço WinThor Start respondendo para abrir pelo Hub.`
           };
         }

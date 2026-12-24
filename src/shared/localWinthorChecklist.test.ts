@@ -37,6 +37,15 @@ describe('buildLocalChecklist', () => {
     expect(item(s, 'tnsnames')?.state).toBe('info');
   });
 
+  it('WinThor desktop: sem leitura é informação; faltando, incompleto e pronto são respostas diferentes', () => {
+    const ready = { menu: true, lib: true, ini: true, oracleClient: 'found' as const, startRunning: true, activatedAt: '2026-12-24' };
+    const desktop = (over: Partial<typeof ready> | undefined) => buildLocalChecklist(full(), over && { ...ready, ...over }).find((g) => g.id === 'desktop')!.items;
+    expect(desktop(undefined).map((i) => i.state)).toEqual(['info']);
+    expect(desktop({}).map((i) => i.state)).toEqual(['ok', 'ok', 'ok']);
+    expect(desktop({ menu: false, lib: false, ini: false })).toMatchObject([{ state: 'warn', title: 'WinThor não está em C:\\Winthor' }]);
+    expect(desktop({ lib: false })[0]).toMatchObject({ title: 'WinThor incompleto', detail: expect.stringContaining('Prod\\Lib') });
+  });
+
   it('avisa do WTA respondendo fora do serviço', () => {
     const s = full();
     s.wta.service = { name: 'WinThor', state: 'STOPPED' };

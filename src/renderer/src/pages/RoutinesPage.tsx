@@ -7,7 +7,9 @@ import { OnboardingTour } from '../components/onboarding/OnboardingTour';
 import { usePageTour } from '../components/onboarding/usePageTour';
 import { ROUTINES_TOUR_STEPS, ROUTINES_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/routinesTour';
 import { Modal } from '../components/ui/Modal';
+import type { RoutineItem } from '../../../shared/types';
 import { showNotice } from '../components/ui/confirmService';
+import { winthorStartInstallerUrl, type LaunchAction, type TrailInput } from '../utils/launchTrail';
 import { shouldShowKarafWarningBanner } from '../utils/routineLaunchUiUtils';
 import { buildModuleOptions, type CcwInitialTab } from '../utils/routinesPageUtils';
 import { initialRoutinesArea, onRoutinesAreaRequested, rememberRoutinesArea, type RoutinesArea } from '../utils/routinesDeepLink';
@@ -82,6 +84,26 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({ onNavigateToSettings
     if (message) await showNotice({ title: routine.name, message });
   };
 
+  const launchOf = (routine: RoutineItem): Omit<TrailInput, 'fileName'> => ({
+    karaf: karafStatus,
+    startEnabled: winthorStartActive,
+    phase: requirements.checkingId === routine.id ? 'checking' : runningId === routine.id ? 'launching' : 'idle',
+    feedback: launchFeedback?.id === routine.id ? launchFeedback : null
+  });
+
+  const runLaunchAction = (action: Exclude<LaunchAction, 'version'>, routine: RoutineItem) => {
+    if (action === 'retry') void requirements.open(routine);
+    else if (action === 'direct') void handleLaunchRoutine(routine, true);
+    else if (action === 'objects') openArea('objects');
+    else if (action === 'env') onNavigateToEnv?.();
+    else if (action === 'settings') onNavigateToSettings?.();
+    else if (action === 'download-start') void window.electronAPI?.openExternal?.(winthorStartInstallerUrl(karafStatus?.wtaUrl));
+    else {
+      setLaunchFeedback(null);
+      void checkKaraf();
+    }
+  };
+
   const panelProps = (id: RoutinesArea) => ({
     role: 'tabpanel',
     id: areaPanelId(id),
@@ -122,7 +144,8 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({ onNavigateToSettings
         <KarafWarningBanner karafStatus={karafStatus} isCheckingKaraf={isCheckingKaraf} onNavigateToEnv={onNavigateToEnv} onCheckKaraf={checkKaraf} />
       )}
 
-      {launchFeedback && (
+      {/* Em Rotinas, o detalhe já mostra onde a abertura parou */}
+      {area !== 'routines' && launchFeedback && !launchFeedback.success && (
         <LaunchFeedbackBanner
           feedback={launchFeedback}
           onNavigateToEnv={onNavigateToEnv}
@@ -140,6 +163,8 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({ onNavigateToSettings
           isLoading={isLoading}
           loadError={loadError}
           runningId={runningId ?? requirements.checkingId}
+          launchOf={launchOf}
+          onLaunchAction={runLaunchAction}
           onRefresh={() => void refresh()}
           onToggleFavorite={handleToggleFavorite}
           onLaunch={(routine) => void requirements.open(routine)}

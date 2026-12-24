@@ -37,6 +37,7 @@ import { createIssueRunApi } from './webBridge/issueRun';
 import { createQaMcpApi } from './webBridge/qaMcp';
 import { createTerminalApi } from './webBridge/terminal';
 import { createWshUpdateApi } from './webBridge/wshUpdate';
+import { createLocalDesktopApi } from './webBridge/localDesktop';
 import { createLocalWtaApi } from './webBridge/localWta';
 import { createLocalExtrasApi } from './webBridge/localExtras';
 import { createTestCompleteApi } from './webBridge/testComplete';
@@ -95,6 +96,7 @@ export function initApiBridge() {
     ...createTerminalApi(deps),
     ...createWshUpdateApi(),
     ...createLocalWtaApi(),
+    ...createLocalDesktopApi(),
     ...createLocalExtrasApi(),
     ...createTestCompleteApi(),
     ...createRemoteControlApi()

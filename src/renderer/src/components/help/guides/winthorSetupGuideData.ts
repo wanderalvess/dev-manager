@@ -40,12 +40,12 @@ export const SETUP_SECTIONS: SetupSection[] = [
   {
     id: 'oracle',
     label: 'Oracle e WinThor',
-    title: 'Oracle 11g e WinThor: por chamado',
+    title: 'Oracle 11g por chamado e ativação do WinThor',
     blocks: [
       {
         kind: 'ol',
         items: [
-          'Abra chamado em atendimento-totvs.atlassian.net e informe Oracle 11g 32 bits. O SLA é de 1 a 2 dias. A instalação do WinThor segue o mesmo caminho.',
+          'Abra chamado em atendimento-totvs.atlassian.net e informe Oracle 11g 32 bits. O SLA é de 1 a 2 dias. A ativação do WinThor segue o mesmo caminho; a pasta dele o Hub copia (seção "WinThor pelo Hub").',
           'A instalação precisa de um backup modelo para importar. O exemplo é o ambiente MATCON: conecte por Área Remota (MSTSC) no host goisrvaplhom019 e gere o backup com DBeaver ou PL/SQL.',
           'Sem acesso ao servidor: peça no mesmo portal, para a área de segurança e acessos.'
         ]
@@ -98,6 +98,26 @@ export const SETUP_SECTIONS: SetupSection[] = [
       {
         kind: 'note',
         text: 'O serviço do WSH pode aparecer em execução e estar parado em "Banco de dados indisponível" no log. Nesse caso, resolva o banco primeiro.'
+      }
+    ]
+  },
+  {
+    id: 'winthor-hub',
+    label: 'WinThor pelo Hub',
+    title: 'Instalar o WinThor pelo Hub (Windows)',
+    blocks: [
+      { kind: 'p', text: 'O time compartilha a pasta do WinThor pronta, e a infraestrutura só ativa. O Hub copia a pasta e confere o que falta. O destino é sempre C:\\Winthor, porque o menu tem esse caminho fixo.' },
+      {
+        kind: 'ol',
+        items: [
+          'Em Ambiente WinThor, abra o Assistente do ambiente local e vá até "Instalar o WinThor".',
+          'Escolha a pasta compartilhada (pode ser da rede) ou um zip dela. Ela precisa ter Prod\\PCINF000.EXE e Prod\\Lib.',
+          'Escolha o que copiar: só o menu e as bibliotecas, ou também as rotinas do pacote. Sem as rotinas, baixe depois as que usar na tela Rotinas.',
+          'Confira o Winthor.ini, que diz em qual banco o menu entra. O Hub não consegue criar esse arquivo: use o do pacote ou o de um colega.',
+          'Clique em "Copiar para C:\\Winthor". Nada é apagado, e o que for trocado ganha uma cópia .bak.',
+          'Resolva o que ainda aparecer pendente: Oracle Client de 32 bits e WinThor Start.',
+          'Copie o texto do chamado e peça a ativação à infraestrutura. Quando avisarem, marque "Já foi ativado".'
+        ]
       }
     ]
   },
