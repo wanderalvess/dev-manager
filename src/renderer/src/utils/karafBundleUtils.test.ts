@@ -230,7 +230,7 @@ describe('getKarafStatusInfo', () => {
 
   it('retorna metadados para status STARTING', () => {
     const info = getKarafStatusInfo('STARTING');
-    expect(info.label).toBe('Karaf Inicializando...');
+    expect(info.label).toBe('Iniciando o Karaf…');
     expect(info.badgeClass).toContain('text-warning');
   });
 

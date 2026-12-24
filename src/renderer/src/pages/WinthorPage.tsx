@@ -121,7 +121,7 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
   };
 
   return (
-    <div className="flex flex-col h-full w-full bg-background overflow-hidden select-none">
+    <div className="h-full w-full flex flex-col gap-3 px-4 py-3 md:px-5 md:py-4">
       <WinthorHeader
         daemonStatus={showsEnv(view, 'docker') ? data.daemonStatus : null}
         isLoading={local.loading || data.isLoading}
@@ -131,18 +131,18 @@ export const WinthorPage: React.FC<WinthorPageProps> = ({ isActive }) => {
         wslIpFeedback={wsl.wslIpFeedback}
       />
 
-      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pb-8">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden space-y-4 p-px pb-4">
         <WinthorEnvChoice view={view} onChange={setView} summaries={summaries} onOpenManual={(kind) => setManual({ kind })} />
 
         {[localActions.progress, sequence.sequenceProgress].map(
           (progress, i) =>
             progress.running && (
-              <ContainersSequenceBanner key={i} currentName={progress.currentName} index={progress.index} total={progress.total} waitingSeconds={progress.waitingSeconds} message={progress.message} />
+              <ContainersSequenceBanner key={i} progress={progress} />
             )
         )}
 
         {view && (
-          <div className={`mx-7 mt-5 grid grid-cols-1 gap-6 items-start ${view === 'both' ? 'xl:grid-cols-2' : ''}`}>
+          <div className={`grid grid-cols-1 gap-6 items-start ${view === 'both' ? 'xl:grid-cols-2' : ''}`}>
             {showsEnv(view, 'local') && (
               <LocalEnvPanel
                 local={local}

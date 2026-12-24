@@ -48,6 +48,28 @@ function makeManager(handles: { oracle?: any; pg?: any; mysql?: any }) {
 }
 
 describe('sessão Oracle: modo manual', () => {
+  it('a aba do editor abre sem limite de tempo: quem para a consulta é o botão Cancelar', async () => {
+    const h = oracleHandle();
+    (h.conn as any).callTimeout = 60_000;
+    const { manager } = makeManager({ oracle: h });
+    await manager.open(cfg('oracle'));
+    expect((h.conn as any).callTimeout).toBe(0);
+  });
+
+  it('no PostgreSQL e no MySQL a aba também não tem limite, mesmo com um limite na conexão', async () => {
+    const pg = pgClient();
+    const mysql = { query: vi.fn().mockResolvedValue([[], []]), end: vi.fn().mockResolvedValue(undefined), threadId: 7 };
+    const { manager } = makeManager({ pg, mysql });
+    const p = await manager.open({ ...cfg('postgres'), queryTimeoutSeconds: 30 });
+    expect(pg.query.mock.calls[0][0]).toBe('SET statement_timeout = 0');
+    await manager.execute(p.sessionId, 'SELECT 1');
+    expect(pg.query.mock.lastCall![0]).toMatch(/^SELECT 1/);
+
+    const m = await manager.open({ ...cfg('mysql'), queryTimeoutSeconds: 30 });
+    await manager.execute(m.sessionId, 'SELECT 1');
+    expect(mysql.query.mock.lastCall![0]).toMatchObject({ timeout: 0 });
+  });
+
   it('DML fica pendente (sem auto-commit) e commit zera o contador', async () => {
     const h = oracleHandle();
     const { manager } = makeManager({ oracle: h });

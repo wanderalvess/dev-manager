@@ -1,64 +1,75 @@
 import React from 'react';
-import { useTheme } from '../../../context/ThemeContext';
+import { useTheme, type ThemeVariant } from '../../../context/ThemeContext';
 import { ONBOARDING_THEMES } from '../../onboarding/onboardingContent';
-import { SECTION_TITLE_CLASS } from '../../ui/PageHeader';
 import { AppliesNowTag } from '../AppliesNowTag';
+import { SettingsCard } from '../SettingsCard';
+import { SettingsSegmented } from '../SettingsControls';
+
+const MODES = [
+  { id: 'dark', label: 'Escuro' },
+  { id: 'light', label: 'Claro' }
+] as const;
+
+const token = (name: string) => `hsl(var(--${name}))`;
+
+/**
+ * Miniatura do Hub no tema, no modo escolhido. As cores vêm das variáveis do próprio tema (as classes do `index.css`
+ * valem para este bloco); as utilitárias `bg-*` não servem aqui, porque o Tailwind resolve `--color-*` na raiz.
+ */
+const ThemePreview: React.FC<{ mode: 'dark' | 'light'; variant: ThemeVariant }> = ({ mode, variant }) => (
+  <span
+    aria-hidden="true"
+    className={`${mode} theme-${variant} flex h-20 w-full overflow-hidden rounded-md border`}
+    style={{ background: token('background'), borderColor: token('border') }}
+  >
+    <span className="flex w-1/4 flex-col gap-1.5 border-r p-2" style={{ borderColor: token('border') }}>
+      <span className="h-1.5 rounded-sm" style={{ background: token('primary') }} />
+      <span className="h-1.5 w-4/5 rounded-sm opacity-40" style={{ background: token('muted-foreground') }} />
+      <span className="h-1.5 w-3/5 rounded-sm opacity-40" style={{ background: token('muted-foreground') }} />
+    </span>
+    <span className="flex flex-1 flex-col gap-1.5 p-2">
+      <span className="h-1.5 w-1/2 rounded-sm" style={{ background: token('foreground') }} />
+      <span className="flex flex-1 flex-col justify-between rounded-sm border p-1.5" style={{ background: token('card'), borderColor: token('border') }}>
+        <span className="h-1 w-4/5 rounded-sm opacity-50" style={{ background: token('muted-foreground') }} />
+        <span className="h-2 w-2/5 self-end rounded-sm" style={{ background: token('primary') }} />
+      </span>
+    </span>
+  </span>
+);
 
 /** O mesmo seletor do botão de tema no cabeçalho e da etapa Tema do onboarding; grava na hora. */
 export const ThemeSettingsCard: React.FC = () => {
   const { mode, setMode, variant, setVariant } = useTheme();
   return (
-    <section id="field-theme" aria-labelledby="settings-theme" className="rounded-xl border border-border bg-card p-5 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 id="settings-theme" className={SECTION_TITLE_CLASS}>
-            Tema
-          </h3>
-          <p className="text-xs text-muted-foreground">O mesmo do botão de tema no cabeçalho e da etapa Tema da configuração inicial.</p>
-        </div>
-        <div className="flex items-center gap-3">
+    <SettingsCard
+      id="field-theme"
+      title="Tema"
+      actions={
+        <>
           <AppliesNowTag />
-          <div role="radiogroup" aria-label="Claro ou escuro" className="inline-flex rounded-lg border border-border bg-background p-1 gap-1">
-            {(['dark', 'light'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={mode === m}
-                onClick={() => setMode(m)}
-                className={`h-8 px-3 rounded-md text-sm font-medium cursor-pointer ${
-                  mode === m ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {m === 'dark' ? 'Escuro' : 'Claro'}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div role="radiogroup" aria-label="Variante do tema" className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
+          <SettingsSegmented label="Claro ou escuro" options={MODES} value={mode} onChange={setMode} />
+        </>
+      }
+    >
+      <div role="group" aria-label="Variante do tema" className="grid grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-6 gap-3">
         {ONBOARDING_THEMES.map((t) => {
           const on = variant === t.id;
           return (
             <button
               key={t.id}
               type="button"
-              role="radio"
-              aria-checked={on}
+              aria-pressed={on}
               onClick={() => setVariant(t.id)}
-              className={`rounded-xl border p-2.5 text-left text-sm font-medium flex flex-col gap-2 cursor-pointer transition-colors ${
-                on ? 'border-primary bg-muted text-foreground' : 'border-border text-muted-foreground hover:text-foreground hover:bg-muted/60'
+              className={`flex flex-col gap-1.5 rounded-lg border p-1.5 text-left text-[13px] transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
+                on ? 'border-primary bg-accent font-semibold text-accent-foreground' : 'border-border font-medium text-foreground hover:bg-muted'
               }`}
             >
-              <span aria-hidden="true" className="h-10 rounded-lg flex items-end gap-1.5 p-2" style={{ background: t.bg, boxShadow: `inset 0 0 0 1px ${t.card}` }}>
-                <span className="h-2 w-2/5 rounded" style={{ background: t.accent }} />
-                <span className="h-2 w-1/4 rounded" style={{ background: t.card }} />
-              </span>
-              {t.label}
+              <ThemePreview mode={mode} variant={t.id} />
+              <span className="px-1">{t.label}</span>
             </button>
           );
         })}
       </div>
-    </section>
+    </SettingsCard>
   );
 };

@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { ListOrdered, RefreshCw, X } from 'lucide-react';
 import type { DeployProfile } from '../../../../../shared/types';
 import { Modal } from '../../ui/Modal';
+import { requestConfirm } from '../../ui/confirmService';
+import { settingsPath } from '../../../utils/settingsPath';
 import { useDeployQueueBuilder } from '../../../hooks/deploy/useDeployQueueBuilder';
 import type { QueueApplyMode } from '../../../utils/deployQueueBuilderUtils';
 import { DeployQueueProjectList } from '../queue/DeployQueueProjectList';
@@ -31,6 +33,15 @@ export const DeployQueueBuilderModal: React.FC<DeployQueueBuilderModalProps> = (
 
   const handleApply = async () => {
     if (!activeProfile) return;
+    if (mode === 'replace' && activeProfile.steps.length > 0) {
+      const confirmed = await requestConfirm({
+        title: 'Substituir as etapas do perfil?',
+        message: `As ${activeProfile.steps.length} etapas atuais de "${activeProfile.name}" são apagadas e a fila entra no lugar.`,
+        confirmLabel: 'Substituir',
+        tone: 'warning'
+      });
+      if (!confirmed) return;
+    }
     setIsApplying(true);
     try {
       await onApply(builder.applyTo(activeProfile, mode));
@@ -70,7 +81,7 @@ export const DeployQueueBuilderModal: React.FC<DeployQueueBuilderModalProps> = (
       {builder.loadError && <div className="px-4 pt-3 text-xs text-destructive">Falha ao ler os projetos: {builder.loadError}</div>}
       {!builder.isLoading && !builder.loadError && builder.projects.length === 0 && (
         <div className="px-4 pt-3 text-xs text-muted-foreground">
-          Nenhum projeto Maven (pasta com pom.xml) encontrado em "Pasta de projetos" nas Configurações.
+          Nenhum projeto Maven (pasta com pom.xml) na sua pasta de projetos. Confira o caminho em {settingsPath('dirs')}.
         </div>
       )}
 

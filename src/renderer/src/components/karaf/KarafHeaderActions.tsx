@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { EscapeToClose } from '../ui/EscapeToClose';
 import {
+  AppWindow,
   RotateCw,
   Square,
   Play,
@@ -18,140 +19,85 @@ import { KarafContainerStatus } from '../../utils/karafBundleUtils';
 
 export interface KarafHeaderActionsProps {
   karafStatus: KarafContainerStatus;
+  /** Porta de debug configurada; `null` enquanto não foi lida. */
+  debugPort: number | null;
   snapshotsCount: number;
   isLoading: boolean;
   isStartingKaraf: boolean;
   isStoppingKaraf: boolean;
-  onLaunchKarafDebug: () => void;
-  onStartEmbeddedKaraf: () => void;
+  onStartKaraf: () => void;
+  onStartKarafInWindow: () => void;
   onStopKaraf: () => void;
   onExportBundles: (format: 'json' | 'csv') => void;
   onOpenLog: () => void;
   onOpenSnapshots: () => void;
   onOpenFeatures: () => void;
   onOpenDeployHistory: () => void;
-  onOpenCatalog801: () => void;
   onOpenInstall: () => void;
   onRefresh: () => void;
 }
 
+const BUTTON_CLASS =
+  'h-[30px] px-3 py-1.5 rounded-md font-medium text-xs flex items-center space-x-1.5 transition-colors bg-card hover:bg-muted border border-border text-foreground cursor-pointer shadow-2xs disabled:opacity-50';
+
 export const KarafHeaderActions: React.FC<KarafHeaderActionsProps> = ({
   karafStatus,
+  debugPort,
   snapshotsCount,
   isLoading,
   isStartingKaraf,
   isStoppingKaraf,
-  onLaunchKarafDebug,
-  onStartEmbeddedKaraf,
+  onStartKaraf,
+  onStartKarafInWindow,
   onStopKaraf,
   onExportBundles,
   onOpenLog,
   onOpenSnapshots,
   onOpenFeatures,
   onOpenDeployHistory,
-  onOpenCatalog801,
   onOpenInstall,
   onRefresh
 }) => {
-  const [isKarafStartMenuOpen, setIsKarafStartMenuOpen] = useState(false);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  // As duas formas sobem com debug; muda só onde a saída aparece.
+  const debugHint = debugPort ? `, com debug na porta ${debugPort}` : ', com debug';
 
   return (
     <div className="flex items-center flex-wrap gap-1.5 ml-auto">
-      {/* Controle de Inicialização / Parada do Karaf */}
       {karafStatus === 'ONLINE' ? (
         <button
           type="button"
           onClick={onStopKaraf}
           disabled={isStoppingKaraf}
           className="h-[30px] px-3 py-1.5 rounded-md font-medium text-xs flex items-center space-x-1.5 transition-colors bg-card hover:bg-danger/10 border border-border hover:border-danger/30 text-danger cursor-pointer shadow-2xs disabled:opacity-50"
-          title="Encerrar a execução do container Apache Karaf" aria-label="Encerrar a execução do container Apache Karaf"
         >
-          {isStoppingKaraf ? (
-            <>
-              <RotateCw className="w-3.5 h-3.5 animate-spin text-danger" />
-              <span>Parando...</span>
-            </>
-          ) : (
-            <>
-              <Square className="w-3.5 h-3.5 fill-current text-danger" />
-              <span className="hidden sm:inline">Parar Karaf</span>
-            </>
-          )}
+          {isStoppingKaraf ? <RotateCw className="w-3.5 h-3.5 animate-spin" /> : <Square className="w-3.5 h-3.5 fill-current" />}
+          <span>{isStoppingKaraf ? 'Parando…' : 'Parar Karaf'}</span>
         </button>
       ) : (
-        <div className="relative">
-          <div className="inline-flex rounded-md shadow-2xs overflow-hidden border border-success">
+        <>
+          <button
+            type="button"
+            onClick={onStartKaraf}
+            disabled={isStartingKaraf}
+            className="h-[30px] px-3 py-1.5 rounded-md font-semibold text-xs flex items-center space-x-1.5 transition-colors bg-success hover:bg-success/90 text-background cursor-pointer shadow-2xs disabled:opacity-50"
+            title={`Inicia no console do Hub${debugHint}`}
+          >
+            {isStartingKaraf ? <RotateCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+            <span>{isStartingKaraf ? 'Iniciando…' : 'Iniciar Karaf'}</span>
+          </button>
+          {!isStartingKaraf && (
             <button
               type="button"
-              onClick={onLaunchKarafDebug}
-              disabled={isStartingKaraf}
-              className="h-[30px] px-3 py-1.5 font-semibold text-xs flex items-center space-x-1.5 transition-colors bg-success hover:bg-success/90 text-background cursor-pointer disabled:opacity-50"
-              title="Iniciar o Apache Karaf em modo Debug com JDWP (:5005) em terminal" aria-label="Iniciar o Apache Karaf em modo Debug com JDWP (:5005) em terminal"
+              onClick={onStartKarafInWindow}
+              className={BUTTON_CLASS}
+              title={`Inicia numa janela de terminal separada${debugHint}`}
             >
-              {isStartingKaraf ? (
-                <>
-                  <RotateCw className="w-3.5 h-3.5 animate-spin text-white" />
-                  <span>Iniciando Karaf...</span>
-                </>
-              ) : (
-                <>
-                  <Play className="w-3.5 h-3.5 fill-current text-white" />
-                  <span>Subir Karaf (Debug)</span>
-                </>
-              )}
+              <AppWindow className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>Iniciar em outra janela</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setIsKarafStartMenuOpen((prev) => !prev)}
-              disabled={isStartingKaraf}
-              className="h-[30px] px-1.5 py-1.5 bg-success hover:bg-success/90 text-background border-l border-success cursor-pointer disabled:opacity-50"
-              title="Mais opções de inicialização do Karaf" aria-label="Mais opções de inicialização do Karaf"
-            >
-              <ChevronDown className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {isKarafStartMenuOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-30"
-                onClick={() => setIsKarafStartMenuOpen(false)}
-              />
-              <EscapeToClose onEscape={() => setIsKarafStartMenuOpen(false)} />
-              <div className="absolute right-0 mt-1 w-60 bg-card border border-border rounded-lg shadow-xl z-40 py-1 text-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsKarafStartMenuOpen(false);
-                    onLaunchKarafDebug();
-                  }}
-                  className="w-full text-left px-3 py-2 text-foreground hover:bg-muted flex items-start gap-2 cursor-pointer"
-                >
-                  <Play className="w-3.5 h-3.5 text-success mt-0.5 shrink-0 fill-current" />
-                  <div>
-                    <div className="font-semibold text-xs">Subir em Modo Debug</div>
-                    <div className="text-2xs text-muted-foreground">karaf.bat debug com porta JDWP (:5005)</div>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsKarafStartMenuOpen(false);
-                    onStartEmbeddedKaraf();
-                  }}
-                  className="w-full text-left px-3 py-2 text-foreground hover:bg-muted flex items-start gap-2 cursor-pointer"
-                >
-                  <Terminal className="w-3.5 h-3.5 text-muted-foreground mt-0.5 shrink-0" />
-                  <div>
-                    <div className="font-semibold text-xs">Iniciar Console Embutido</div>
-                    <div className="text-2xs text-muted-foreground">Executa o Karaf no console interno do app</div>
-                  </div>
-                </button>
-              </div>
-            </>
           )}
-        </div>
+        </>
       )}
 
       {/* Exportar Inventário */}
@@ -159,8 +105,8 @@ export const KarafHeaderActions: React.FC<KarafHeaderActionsProps> = ({
         <button
           type="button"
           onClick={() => setIsExportMenuOpen((prev) => !prev)}
-          className="h-[30px] px-3 py-1.5 rounded-md font-medium text-xs flex items-center space-x-1.5 transition-colors bg-card hover:bg-muted border border-border text-foreground cursor-pointer shadow-2xs"
-          title="Exportar inventário de bundles OSGi filtrados"
+          className={BUTTON_CLASS}
+          title="Exportar os bundles que o filtro mostra"
         >
           <Download className="w-3.5 h-3.5 text-muted-foreground" />
           <span className="hidden sm:inline">Exportar</span>
@@ -201,12 +147,7 @@ export const KarafHeaderActions: React.FC<KarafHeaderActionsProps> = ({
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={onOpenLog}
-        className="h-[30px] px-3 py-1.5 rounded-md font-medium text-xs flex items-center space-x-1.5 transition-colors bg-card hover:bg-muted border border-border text-foreground cursor-pointer shadow-2xs"
-        title="Ver log interno do Karaf (log:display)"
-      >
+      <button type="button" onClick={onOpenLog} className={BUTTON_CLASS} title="Ver o log interno do Karaf (log:display)">
         <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
         <span className="hidden sm:inline">Log do Karaf</span>
       </button>
@@ -214,11 +155,11 @@ export const KarafHeaderActions: React.FC<KarafHeaderActionsProps> = ({
       <button
         type="button"
         onClick={onOpenSnapshots}
-        className="h-[30px] px-3 py-1.5 rounded-md font-medium text-xs flex items-center space-x-1.5 transition-colors bg-card hover:bg-muted border border-border text-foreground cursor-pointer shadow-2xs"
-        title="Comparar estado atual de bundles com snapshot salvo"
+        className={BUTTON_CLASS}
+        title="Salvar a lista atual de bundles e comparar com uma salva antes"
       >
         <Camera className="w-3.5 h-3.5 text-muted-foreground" />
-        <span className="hidden sm:inline">Snapshots / Diff</span>
+        <span className="hidden sm:inline">Snapshots</span>
         {snapshotsCount > 0 && (
           <span className="bg-muted text-foreground text-2xs px-1.5 py-0.2 rounded font-mono font-semibold border border-border/60">
             {snapshotsCount}
@@ -226,44 +167,23 @@ export const KarafHeaderActions: React.FC<KarafHeaderActionsProps> = ({
         )}
       </button>
 
-      <button
-        type="button"
-        onClick={onOpenFeatures}
-        className="h-[30px] px-3 py-1.5 rounded-md font-medium text-xs flex items-center space-x-1.5 transition-colors bg-card hover:bg-muted border border-border text-foreground cursor-pointer shadow-2xs"
-        title="Gerenciar Features instaladas do Karaf (feature:list -i, feature:uninstall -r, feature:install)"
-      >
+      <button type="button" onClick={onOpenFeatures} className={BUTTON_CLASS} title="Instalar e desinstalar features do Karaf">
         <Layers className="w-3.5 h-3.5 text-muted-foreground" />
-        <span className="hidden sm:inline">Features Karaf</span>
+        <span className="hidden sm:inline">Features</span>
       </button>
 
-      <button
-        type="button"
-        onClick={onOpenDeployHistory}
-        className="h-[30px] px-3 py-1.5 rounded-md font-medium text-xs flex items-center space-x-1.5 transition-colors bg-card hover:bg-muted border border-border text-foreground cursor-pointer shadow-2xs"
-        title="Ver histórico de deploys/builds Karaf já executados"
-      >
+      <button type="button" onClick={onOpenDeployHistory} className={BUTTON_CLASS} title="Ver os deploys já feitos no Karaf">
         <History className="w-3.5 h-3.5 text-muted-foreground" />
         <span className="hidden sm:inline">Histórico</span>
       </button>
 
       <button
         type="button"
-        onClick={onOpenCatalog801}
-        className="h-[30px] px-3 py-1.5 rounded-md font-medium text-xs flex items-center space-x-1.5 transition-colors bg-card hover:bg-muted border border-primary/30 text-foreground cursor-pointer shadow-2xs"
-        title="Ir para Rotinas → Serviços (801)"
-      >
-        <Download className="w-3.5 h-3.5 text-primary" />
-        <span>Serviços (801)</span>
-      </button>
-
-      <button
-        type="button"
         onClick={onOpenInstall}
         className="h-[30px] px-3.5 py-1.5 rounded-md font-semibold text-xs flex items-center space-x-1.5 transition-colors bg-primary text-primary-foreground hover:bg-primary/90 shadow-2xs cursor-pointer"
-        title="Instalar novo bundle ou outra versão"
       >
         <UploadCloud className="w-3.5 h-3.5" />
-        <span>Instalar Bundle</span>
+        <span>Instalar bundle</span>
       </button>
 
       <button

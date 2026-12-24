@@ -28,6 +28,8 @@ import { EvidenceZephyrService } from './evidence/zephyrService';
 import { EvidenceBugService } from './evidence/bugService';
 import type { EvidenceBugContext, EvidenceBugInput, EvidenceBugResult } from '../../shared/evidenceBug';
 
+import { SpikeService } from './evidence/spikeService';
+
 export type { EvidenceServiceDeps } from './evidence/dependencies';
 
 export class EvidenceService {
@@ -39,6 +41,8 @@ export class EvidenceService {
   private readonly zephyr: EvidenceZephyrService;
   private readonly jira: EvidenceJiraService;
   private readonly bugs: EvidenceBugService;
+  /** Documento de Spike: vive ao lado da sessão, em `spike.json`. */
+  readonly spike: SpikeService;
 
   constructor(private readonly deps: EvidenceServiceDeps) {
     this.sessions = new EvidenceSessionStore(this.deps);
@@ -49,6 +53,10 @@ export class EvidenceService {
     this.zephyr = new EvidenceZephyrService(this.sessions, this.deps);
     this.jira = new EvidenceJiraService(this.sessions, this.reports, this.deps);
     this.bugs = new EvidenceBugService(this.sessions, this.deps);
+    this.spike = new SpikeService(this.sessions, this.deps, {
+      lookupIssue: (key) => this.jira.lookupIssue(key),
+      attachAndComment: (key, opts) => this.jira.attachAndComment(key, opts)
+    });
   }
 
   bugContext(parentKey: string, typeId?: string): Promise<EvidenceBugContext> { return this.bugs.context(parentKey, typeId); }

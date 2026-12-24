@@ -18,11 +18,16 @@ describe('buildSectionSummaries', () => {
 
   it('conta módulos ligados e itens das listas', () => {
     const s = buildSectionSummaries(
-      { disabledModules: ['apm', 'docs'], trackedServices: [{} as never], trackedProcesses: [] },
+      { disabledModules: ['apm', 'docs'], trackedServices: [{} as never], trackedProcesses: [], monitoredPorts: [{}, {}] as never },
       19
     );
     expect(s.appearance).toBe('17/19 módulos');
-    expect(s.debug).toBe('1 serviço · 0 processos');
+    expect(s.debug).toBe('1 serviço · 2 portas vigiadas');
+    expect(s.ports).toBeUndefined();
+  });
+
+  it('Karaf em container não mostra a pasta do Windows', () => {
+    expect(buildSectionSummaries({ karafEnvironment: 'docker', karafPath: 'C:\\karaf' }, 1).karaf).toBe('em container');
   });
 
   it('deixa vazio o que não está configurado', () => {

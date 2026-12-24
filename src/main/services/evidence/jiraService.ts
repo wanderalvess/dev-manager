@@ -203,12 +203,15 @@ export class EvidenceJiraService {
     const baseUrl = source.baseUrl.trim().replace(/\/+$/, '');
     if (!isSafeUrl(baseUrl)) return { success: false, error: 'URL do Jira inválida.' };
     try {
-      const res = await this.deps.fetchImpl(`${baseUrl}/rest/api/2/issue/${issueKey}?fields=summary,status,assignee,description,subtasks`, {
+      const res = await this.deps.fetchImpl(`${baseUrl}/rest/api/2/issue/${issueKey}?fields=summary,status,assignee,description,subtasks,timetracking`, {
         headers: { Authorization: buildJiraAuthorization(source.authToken), Accept: 'application/json' }
       });
       if (res.status === 404) return { success: false, error: `Issue ${issueKey} não encontrada.` };
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as { fields?: { summary?: string; status?: { name?: string }; assignee?: { displayName?: string } } };
+      const data = (await res.json()) as {
+        fields?: { summary?: string; status?: { name?: string }; assignee?: { displayName?: string }; timetracking?: { originalEstimateSeconds?: number; timeSpentSeconds?: number } };
+      };
+      const hours = (seconds: number | undefined): number | undefined => (typeof seconds === 'number' && seconds >= 0 ? Math.round((seconds / 3600) * 100) / 100 : undefined);
       const brief = parseIssueBrief(baseUrl, data);
       return {
         description: brief.description,
@@ -218,7 +221,9 @@ export class EvidenceJiraService {
         summary: data.fields?.summary,
         status: data.fields?.status?.name,
         assignee: data.fields?.assignee?.displayName,
-        url: `${baseUrl}/browse/${issueKey}`
+        url: `${baseUrl}/browse/${issueKey}`,
+        hoursPlanned: hours(data.fields?.timetracking?.originalEstimateSeconds),
+        hoursSpent: hours(data.fields?.timetracking?.timeSpentSeconds)
       };
     } catch (err) {
       return { success: false, error: describeJiraError(err) };

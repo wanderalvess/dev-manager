@@ -121,7 +121,7 @@ export const GUIDE_PROBLEMS: GuideProblem[] = [
   {
     symptom: 'Catálogo da 801 volta 403',
     cause: 'Falta login no WTA, ou a senha está errada',
-    fix: 'Preencher Usuário WTA e Senha em Configurações → Rotinas WinThor; o erro mostra a resposta do WTA.'
+    fix: 'Preencher Usuário do WTA e Senha do WTA em Configurações › WinThor & CCW; o erro mostra a resposta do WTA.'
   },
   {
     symptom: 'Login do WTA recusado logo depois de subir',

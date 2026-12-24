@@ -7,6 +7,7 @@ import {
   getP95BarWidthPct,
   getSparklineHeightPct
 } from '../../../utils/apmDashboardUtils';
+import { latencyBadgeClass, latencyTextClass } from '../../../utils/apmUiUtils';
 
 interface ApmDashboardMetricCardsProps {
   overview: ObservabilityOverview;
@@ -70,31 +71,15 @@ export const ApmDashboardMetricCards: React.FC<ApmDashboardMetricCardsProps> = (
             Latência (p95)
           </span>
           <span
-            className={`text-2xs font-mono px-1.5 py-0.5 rounded border ${
-              overview.p95LatencyMs < 200
-                ? 'bg-success/10 text-success border-success/20'
-                : overview.p95LatencyMs < 800
-                ? 'bg-warning/10 text-warning border-warning/20'
-                : 'bg-danger/10 text-danger border-danger/20'
-            }`}
+            className={`text-2xs font-mono px-1.5 py-0.5 rounded ${latencyBadgeClass(overview.avgLatencyMs)}`}
           >
-            méd: {overview.avgLatencyMs}ms
+            média {overview.avgLatencyMs} ms
           </span>
         </div>
 
         <div className="mt-2">
           <div className="text-2xl font-bold font-mono tracking-tight text-foreground flex items-baseline gap-1.5">
-            <span
-              className={
-                overview.p95LatencyMs > 1000
-                  ? 'text-danger'
-                  : overview.p95LatencyMs > 400
-                  ? 'text-warning'
-                  : 'text-foreground'
-              }
-            >
-              {overview.p95LatencyMs}
-            </span>
+            <span className={latencyTextClass(overview.p95LatencyMs)}>{overview.p95LatencyMs}</span>
             <span className="text-xs font-normal font-sans text-muted-foreground">ms</span>
           </div>
 
@@ -158,8 +143,8 @@ export const ApmDashboardMetricCards: React.FC<ApmDashboardMetricCardsProps> = (
 
           <p className="text-2xs text-muted-foreground mt-1.5 font-mono">
             {overview.errorRate > 0
-              ? 'Erros HTTP 5xx ou exceções Java capturadas'
-              : 'Nenhuma exceção não tratada no Karaf'}
+              ? 'HTTP 5xx ou exceção Java'
+              : 'Nenhuma falha registrada'}
           </p>
         </div>
       </div>
@@ -170,9 +155,6 @@ export const ApmDashboardMetricCards: React.FC<ApmDashboardMetricCardsProps> = (
           <span className="text-xs font-semibold flex items-center gap-1.5 text-foreground/80">
             <Database className="w-3.5 h-3.5 text-warning" />
             Tempo em Banco (Oracle)
-          </span>
-          <span className="text-2xs font-mono px-1.5 py-0.5 rounded bg-warning/10 text-warning font-bold">
-            Listener SQL
           </span>
         </div>
 

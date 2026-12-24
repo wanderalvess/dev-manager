@@ -76,6 +76,7 @@ export const HttpKeyValueEditor: React.FC<HttpKeyValueEditorProps> = ({
                 onClick={() => onChange(items.filter((i) => i.id !== item.id))}
                 className="p-1.5 text-muted-foreground hover:text-danger hover:bg-muted rounded-md transition-colors"
                 title="Remover"
+                aria-label={`Remover ${item.key || itemLabel}`}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

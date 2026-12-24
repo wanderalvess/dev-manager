@@ -9,6 +9,7 @@ import {
   buildJiraEvidenceClipboardText,
   generateMarkdownEvidence
 } from '../../../utils/qaRegressionRendererUtils';
+import { errorText } from '../../../utils/issueRunView';
 import { computeInitialExpandedSteps, toggleStepId } from '../../../utils/qaRunnerUtils';
 
 interface RunnerExecutionInputs {
@@ -40,11 +41,11 @@ export function useQaRunnerExecution({
 
   const handleRunSuite = async () => {
     if (!selectedTemplate) {
-      showToast('Selecione um cenário de teste para executar.', 'info');
+      showToast('Escolha um template.', 'info');
       return;
     }
     if (!selectedConnectionId) {
-      showToast('Selecione uma conexão Oracle para executar as queries.', 'info');
+      showToast('Escolha uma conexão Oracle.', 'info');
       return;
     }
 
@@ -65,17 +66,17 @@ export function useQaRunnerExecution({
         setExpandedSteps(computeInitialExpandedSteps(result));
 
         if (result.success) {
-          showToast(`Suite concluída! Todas as ${result.totalAssertions} asserções passaram.`, 'success');
+          showToast(`Validação aprovada: ${result.totalAssertions} verificações.`, 'success');
         } else {
           const detail =
             result.totalAssertions === 0
-              ? 'a suíte não tem asserções.'
-              : `${result.failedAssertions} falharam e ${result.warningAssertions || 0} não puderam ser verificadas.`;
-          showToast(`Validação sem sucesso: ${detail}`, 'error');
+              ? 'o template não tem verificações.'
+              : `${result.failedAssertions} reprovadas e ${result.warningAssertions || 0} em alerta.`;
+          showToast(`Validação não aprovada: ${detail}`, 'error');
         }
       }
-    } catch (err: any) {
-      showToast(`Falha ao executar validação regressiva: ${err.message}`, 'error');
+    } catch (err) {
+      showToast(`Não foi possível executar a validação: ${errorText(err)}`, 'error');
     } finally {
       setIsRunning(false);
     }
@@ -95,21 +96,19 @@ export function useQaRunnerExecution({
     setExpandedSteps(new Set());
   };
 
-  const handleCopyMarkdownReport = () => {
+  const handleCopyMarkdownReport = async () => {
     if (!executionResult) return;
     const md = generateMarkdownEvidence(executionResult, {
       issueKey: issueKey.trim() || undefined,
       includeSql: true
     });
-    copy(md, 'markdown-report');
-    showToast('Evidência formatada em Markdown copiada com sucesso!', 'success');
+    if (await copy(md, 'markdown-report')) showToast('Relatório em Markdown copiado.', 'success');
   };
 
-  const handleCopyJiraMarkup = () => {
+  const handleCopyJiraMarkup = async () => {
     if (!executionResult) return;
     const markup = buildJiraEvidenceClipboardText(executionResult, issueKey.trim() || undefined);
-    copy(markup, 'jira-markup');
-    showToast('Tabela formatada para Jira copiada para a área de transferência!', 'success');
+    if (await copy(markup, 'jira-markup')) showToast('Tabela para o Jira copiada.', 'success');
   };
 
   const filteredSteps = useMemo(() => {

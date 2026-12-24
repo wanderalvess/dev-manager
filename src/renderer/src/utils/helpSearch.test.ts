@@ -6,7 +6,7 @@ const index = buildHelpSearchIndex({
     { id: 'port-in-use', question: 'Porta em uso ao subir o servidor', category: 'Ambiente & Rede', tags: ['netstat', 'tcp'] },
     { id: 'karaf-client-bat', question: 'O client.bat não foi localizado', category: 'Karaf OSGi', tags: ['configurações', 'deploy'] }
   ],
-  modules: [{ title: 'Ambiente Dev', description: 'Serviços Windows e liberação de portas.' }],
+  modules: [{ id: 'env', title: 'Ambiente Dev', description: 'Serviços Windows e liberação de portas.', keywords: ['gestor de ambiente'] }],
   shortcuts: [{ key: 'Alt + 4', desc: 'Acessar "Deploy"' }]
 });
 
@@ -27,7 +27,11 @@ describe('helpSearch', () => {
   it('coloca acerto no título antes do acerto só em tags ou resumo', () => {
     const results = searchHelp(index, 'porta');
     expect(results[0].id).toBe('faq:port-in-use');
-    expect(results[1].id).toBe('module:Ambiente Dev');
+    expect(results[1].id).toBe('module:env');
+  });
+
+  it('acha o módulo pelo nome antigo e diz qual cartão abrir', () => {
+    expect(searchHelp(index, 'gestor de ambiente').map((r) => r.moduleId)).toEqual(['env']);
   });
 
   it('manda cada tipo para a seção certa', () => {

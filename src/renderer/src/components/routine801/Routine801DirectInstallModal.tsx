@@ -1,185 +1,136 @@
-import React from 'react';
-import { X, Plus } from 'lucide-react';
+import React, { useId } from 'react';
+import type { Routine801Via } from '../../hooks/routine801/useRoutine801Install';
 import type { Routine801DirectType } from '../../utils/routine801ModalUtils';
+import { FIELD_CLASS, PRIMARY_CLASS, SECONDARY_CLASS, Segmented } from '../routines/areaUi';
 import { Modal } from '../ui/Modal';
+
+type DirectAction = 'install' | 'repo_add_only';
 
 interface Routine801DirectInstallModalProps {
   nome: string;
   versao: string;
   tipo: Routine801DirectType;
-  action: 'install' | 'repo_add_only';
+  action: DirectAction;
+  /** Por onde a instalação vai; registrar o repositório só existe pelo console do Karaf. */
+  via: Routine801Via;
+  serverUrl: string;
+  /** WTA fixado por outra tela: o Karaf das Configurações pode ser de outro ambiente. */
+  apiOnly: boolean;
   onChangeNome: (value: string) => void;
   onChangeVersao: (value: string) => void;
   onChangeTipo: (value: Routine801DirectType) => void;
-  onChangeAction: (value: 'install' | 'repo_add_only') => void;
+  onChangeAction: (value: DirectAction) => void;
   onCancel: () => void;
   onExecute: () => void;
 }
 
-const actionButtonClass = (active: boolean) =>
-  `p-2.5 rounded border text-left transition-all cursor-pointer ${
-    active
-      ? 'border-primary bg-primary/10 text-primary font-medium'
-      : 'border-border bg-card text-muted-foreground hover:bg-muted'
-  }`;
+const COMMON_FEATURES = [
+  'winthor-atualizacao-dados',
+  'winthor-ferramenta-servidor',
+  'winthor-autocadastro-cliente-fidelidade',
+  'winthor-central-notificacao',
+  'winthor-expedicao-painel-operacao',
+  'winthor-fin-1531',
+  'winthor-fin-805'
+];
 
+/** Serviço ou versão que a 801 não lista. Fica aberto atrás da confirmação: cancelar volta ao que foi digitado. */
 export const Routine801DirectInstallModal: React.FC<Routine801DirectInstallModalProps> = ({
   nome,
   versao,
   tipo,
   action,
+  via,
+  serverUrl,
+  apiOnly,
   onChangeNome,
   onChangeVersao,
   onChangeTipo,
   onChangeAction,
   onCancel,
   onExecute
-}) => (
-  <Modal
-    open
-    onClose={onCancel}
-    bare
-    zIndexClass="z-60"
-    panelClassName="bg-card text-card-foreground border border-border rounded-lg shadow-lg w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-150"
-    closeOnBackdrop={false}
-    closeOnEscape={false}
-    ariaLabel="Instalação Direta de Pacote (Versão Específica)"
-  >
-    <div className="flex items-center justify-between px-5 py-3 border-b border-border bg-muted/20">
-      <div className="flex items-center gap-2">
-        <div className="p-1 rounded bg-primary/10 text-primary">
-          <Plus className="w-4 h-4" />
-        </div>
-        <h3 className="text-sm font-semibold">Instalação Direta de Pacote (Versão Específica)</h3>
-      </div>
-      <button
-        type="button"
-        onClick={onCancel}
-        className="p-1 text-muted-foreground hover:text-foreground rounded hover:bg-muted cursor-pointer"
+}) => {
+  const uid = useId();
+  const installing = action === 'install';
+  const usesKaraf = !installing || via === 'karaf_cli';
+  const canRun = Boolean(nome.trim() && versao.trim());
+
+  return (
+    <Modal
+      open
+      onClose={onCancel}
+      size="lg"
+      closeOnBackdrop={false}
+      closeOnEscape={false}
+      title="Versão fora da lista"
+      footer={
+        <>
+          <button type="button" onClick={onCancel} className={SECONDARY_CLASS}>Cancelar</button>
+          <button type="submit" form={`${uid}-form`} disabled={!canRun} className={PRIMARY_CLASS}>{installing ? 'Instalar' : 'Registrar'}</button>
+        </>
+      }
+    >
+      <form
+        id={`${uid}-form`}
+        className="space-y-4 text-[13px]"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (canRun) onExecute();
+        }}
       >
-        <X className="w-4 h-4" />
-      </button>
-    </div>
-
-    <div className="p-5 space-y-4 text-xs">
-      <p className="text-muted-foreground leading-relaxed">
-        Adicione e instale qualquer pacote ou versão específica no Apache Karaf local (ex: serviços da release <code className="text-primary font-mono font-bold">1.38.*</code>, <code className="text-primary font-mono font-bold">1.39.*</code> ou <code className="text-primary font-mono font-bold">0.39.*</code>), com resolução automática de repositório Maven.
-      </p>
-
-      {/* Nome da Feature */}
-      <div className="space-y-1.5">
-        <label className="font-medium text-foreground block">
-          Nome da Feature OSGi:
-        </label>
-        <input
-          type="text"
-          value={nome}
-          onChange={(e) => onChangeNome(e.target.value)}
-          placeholder="ex: winthor-atualizacao-dados"
-          className="w-full px-3 py-1.5 bg-background border border-input rounded font-mono text-xs focus:outline-hidden focus:ring-1 focus:ring-primary"
-          list="common-winthor-features"
-        />
-        <datalist id="common-winthor-features">
-          <option value="winthor-atualizacao-dados" />
-          <option value="winthor-ferramenta-servidor" />
-          <option value="winthor-autocadastro-cliente-fidelidade" />
-          <option value="winthor-central-notificacao" />
-          <option value="winthor-expedicao-painel-operacao" />
-          <option value="winthor-fin-1531" />
-          <option value="winthor-fin-805" />
-        </datalist>
-      </div>
-
-      {/* Versão e Tipo */}
-      <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <label className="font-medium text-foreground block">
-            Versão Específica:
-          </label>
+          <label htmlFor={`${uid}-nome`} className="block font-semibold">Nome do serviço</label>
           <input
+            id={`${uid}-nome`}
             type="text"
-            value={versao}
-            onChange={(e) => onChangeVersao(e.target.value)}
-            placeholder="ex: 1.38.0.2 ou 1.39.1.6"
-            className="w-full px-3 py-1.5 bg-background border border-input rounded font-mono text-xs focus:outline-hidden focus:ring-1 focus:ring-primary"
+            value={nome}
+            onChange={(e) => onChangeNome(e.target.value)}
+            placeholder="winthor-atualizacao-dados"
+            list={`${uid}-features`}
+            data-autofocus
+            className={`${FIELD_CLASS} w-full font-mono`}
           />
+          <datalist id={`${uid}-features`}>
+            {COMMON_FEATURES.map((f) => <option key={f} value={f} />)}
+          </datalist>
         </div>
 
-        <div className="space-y-1.5">
-          <label className="font-medium text-foreground block">
-            Tipo de Projeto:
-          </label>
-          <select
-            value={tipo}
-            onChange={(e) => onChangeTipo(e.target.value as Routine801DirectType)}
-            className="w-full px-3 py-1.5 bg-background border border-input rounded text-xs focus:outline-hidden focus:ring-1 focus:ring-primary"
-          >
-            <option value="SERVICO">SERVIÇO (br.com.pcsist.winthor.servico)</option>
-            <option value="ROTINA">ROTINA (br.com.pcsist.winthor.rotina)</option>
-          </select>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <label htmlFor={`${uid}-versao`} className="block font-semibold">Versão</label>
+            <input id={`${uid}-versao`} type="text" value={versao} onChange={(e) => onChangeVersao(e.target.value)} placeholder="1.38.0.2" className={`${FIELD_CLASS} w-full font-mono`} />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor={`${uid}-tipo`} className="block font-semibold">Tipo</label>
+            <select id={`${uid}-tipo`} value={tipo} onChange={(e) => onChangeTipo(e.target.value as Routine801DirectType)} className={`${FIELD_CLASS} w-full`}>
+              <option value="SERVICO">Serviço</option>
+              <option value="ROTINA">Rotina</option>
+            </select>
+          </div>
         </div>
-      </div>
 
-      {/* Ação */}
-      <div className="space-y-1.5">
-        <label className="font-medium text-foreground block">
-          Ação a Executar:
-        </label>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => onChangeAction('install')}
-            className={actionButtonClass(action === 'install')}
-          >
-            <div className="font-semibold text-foreground">Registrar e Instalar</div>
-            <div className="text-2xs text-muted-foreground mt-0.5">
-              Executa repo-add e feature:install -r -u
-            </div>
-          </button>
+        {!apiOnly && (
+          <Segmented<DirectAction>
+            label="O que fazer"
+            value={action}
+            options={[
+              { id: 'install', label: 'Instalar' },
+              { id: 'repo_add_only', label: 'Só registrar o repositório' }
+            ]}
+            onChange={onChangeAction}
+          />
+        )}
 
-          <button
-            type="button"
-            onClick={() => onChangeAction('repo_add_only')}
-            className={actionButtonClass(action === 'repo_add_only')}
-          >
-            <div className="font-semibold text-foreground">Apenas Registrar Repo</div>
-            <div className="text-2xs text-muted-foreground mt-0.5">
-              Executa apenas feature:repo-add
-            </div>
-          </button>
-        </div>
-      </div>
-
-      {/* Preview dos comandos gerados */}
-      <div className="p-2.5 rounded border border-border bg-muted/30 font-mono text-2xs space-y-1">
-        <div className="text-muted-foreground text-xs">Preview dos Comandos Karaf:</div>
-        <div className="text-primary truncate">
-          $ feature:repo-add mvn:br.com.pcsist.winthor.{tipo === 'ROTINA' ? 'rotina' : 'servico'}/{nome.trim()}-features/{versao.trim()}/xml/features
-        </div>
-        {action === 'install' && (
-          <div className="text-primary truncate">
-            $ feature:install -r -u {nome.trim()}/{versao.trim()}
+        <p>
+          Destino: {usesKaraf ? <strong>Karaf das Configurações, pelo console</strong> : <><strong className="font-mono">{serverUrl}</strong>, pela API do WTA</>}
+        </p>
+        {usesKaraf && (
+          <div className="rounded-[10px] bg-muted px-3 py-2 font-mono text-xs space-y-1 break-all select-text">
+            <div>feature:repo-add mvn:br.com.pcsist.winthor.{tipo === 'ROTINA' ? 'rotina' : 'servico'}/{nome.trim()}-features/{versao.trim()}/xml/features</div>
+            {installing && <div>feature:install -r -u {nome.trim()}/{versao.trim()}</div>}
           </div>
         )}
-      </div>
-    </div>
-
-    <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border bg-muted/20">
-      <button
-        type="button"
-        onClick={onCancel}
-        className="px-3 py-1.5 rounded border border-border hover:bg-muted text-foreground transition-colors cursor-pointer"
-      >
-        Cancelar
-      </button>
-      <button
-        type="button"
-        onClick={onExecute}
-        disabled={!nome.trim() || !versao.trim()}
-        className="px-4 py-1.5 rounded bg-primary text-primary-foreground font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer"
-      >
-        Executar no Karaf
-      </button>
-    </div>
-  </Modal>
-);
+      </form>
+    </Modal>
+  );
+};

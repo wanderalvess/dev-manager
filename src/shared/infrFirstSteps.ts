@@ -184,7 +184,7 @@ function stepWtaSetup(p: InfrFirstStepsProbe): InfrFirstStep {
   return {
     id: 'wtaSetup', title: 'Configuração inicial do WTA', status: 'waiting',
     detail: w.login?.needsCredentials
-      ? 'O WTA responde. Conclua o instalador e salve o usuário do WTA em Configurações → Rotinas WinThor para o Hub conferir o login.'
+      ? 'O WTA responde. Conclua o instalador e salve o usuário do WTA em Configurações › WinThor & CCW para o Hub conferir o login.'
       : 'O WTA responde, mas o login não entra: conclua o instalador do WTA (uma vez por WTA novo).'
   };
 }

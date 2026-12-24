@@ -42,9 +42,10 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
         <WhatsNewHeaderControls
           dropdownRef={state.dropdownRef}
           filteredVersions={state.filteredVersions}
+          currentAppVersion={currentAppVersion}
+          latestVersion={state.latestVersion}
           selectedVersion={state.selectedVersion}
           isAllVersions={state.isAllVersions}
-          isLatestVersion={state.isLatestVersion}
           isDropdownOpen={state.isDropdownOpen}
           dropdownSearch={state.dropdownSearch}
           hasOlderVersion={state.hasOlderVersion}
@@ -76,7 +77,6 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
           parsedVersions={state.parsedVersions}
           isAllVersions={state.isAllVersions}
           isLatestVersion={state.isLatestVersion}
-          latestVersion={state.latestVersion}
           onSelectVersion={state.setSelectedVersion}
         />
       }

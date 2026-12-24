@@ -1,4 +1,5 @@
 import type { DatabaseConnectionConfig } from '../../../shared/types';
+import { queryTimeoutSeconds } from '../../../shared/dbQueryTimeout';
 import { DEFAULT_PORTS } from './dbPageTypes';
 
 /** Rascunho de uma conexão nova (modal de conexão, na tela Banco de Dados e em Configurações). */
@@ -31,6 +32,7 @@ export function connectionForTest(draft: Partial<DatabaseConnectionConfig>): Dat
     oracleClientPath: draft.oracleClientPath,
     oracleThickMode: draft.oracleThickMode,
     ssl: draft.ssl,
+    queryTimeoutSeconds: draft.queryTimeoutSeconds,
     isProduction: draft.isProduction,
     readOnly: draft.readOnly
   };
@@ -55,6 +57,7 @@ export function connectionToSave(draft: Partial<DatabaseConnectionConfig>): Data
     oracleClientPath: draft.oracleClientPath?.trim() || undefined,
     oracleThickMode: draft.oracleThickMode,
     ssl: draft.ssl,
+    queryTimeoutSeconds: draft.queryTimeoutSeconds ? queryTimeoutSeconds(draft) : undefined,
     isDefault: draft.isDefault || false,
     isProduction: draft.isProduction || false,
     readOnly: draft.readOnly || false

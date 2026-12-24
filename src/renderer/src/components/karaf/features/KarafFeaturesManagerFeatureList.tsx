@@ -54,13 +54,13 @@ export const KarafFeaturesManagerFeatureList: React.FC<KarafFeaturesManagerFeatu
                     </span>
                   )}
                   <span
-                    className={`text-2xs font-mono font-bold px-1.5 py-0.2 rounded uppercase ${
+                    className={`text-2xs font-mono font-bold px-1.5 py-0.2 rounded ${
                       isInstalled
                         ? 'bg-success/10 text-success'
                         : 'text-muted-foreground/80 border border-border/40'
                     }`}
                   >
-                    {isInstalled ? 'INSTALADA' : 'DISPONÍVEL'}
+                    {isInstalled ? 'Instalada' : 'Disponível'}
                   </span>
                 </div>
 
@@ -90,7 +90,7 @@ export const KarafFeaturesManagerFeatureList: React.FC<KarafFeaturesManagerFeatu
                 ) : (
                   <Download className="w-3 h-3" />
                 )}
-                <span>{isBusy ? 'PROCESSANDO...' : isInstalled ? 'DESINSTALAR' : 'INSTALAR'}</span>
+                <span>{isBusy ? 'Aguarde…' : isInstalled ? 'Desinstalar' : 'Instalar'}</span>
               </button>
             </div>
           </div>

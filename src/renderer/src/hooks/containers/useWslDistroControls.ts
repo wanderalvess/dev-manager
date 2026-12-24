@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useCopyToClipboard } from '../useCopyToClipboard';
+import { requestConfirm } from '../../components/ui/confirmService';
 import type { DockerDataState } from './useDockerData';
 import type { ContainerErrorsState } from './useContainerErrors';
 
@@ -14,7 +15,8 @@ export function useWslDistroControls(data: DockerDataState, errors: ContainerErr
   const [isStartingDaemon, setIsStartingDaemon] = useState<boolean>(false);
   const { copy: copyWslIp, copiedKey: wslIpFeedback } = useCopyToClipboard();
 
-  const handleSelectDistro = async (newDistro: string) => {
+  /** Devolve se a troca deu certo: quem ia agir nos containers da outra distro para aqui quando não deu. */
+  const handleSelectDistro = async (newDistro: string): Promise<boolean> => {
     setIsSwitchingDistro(true);
     setSelectedDistro(newDistro);
     try {
@@ -23,8 +25,12 @@ export function useWslDistroControls(data: DockerDataState, errors: ContainerErr
         setDaemonStatus(res);
       }
       await loadDockerData();
+      return true;
     } catch (err: any) {
-      setErrorMessage(`Falha ao alterar contexto WSL: ${err?.message || err}`);
+      // O Hub continua na distro de antes: o seletor não pode mostrar a nova.
+      setSelectedDistro(selectedDistro);
+      setErrorMessage(`Não foi possível trocar de distro: ${err?.message || err}`);
+      return false;
     } finally {
       setIsSwitchingDistro(false);
     }
@@ -70,12 +76,24 @@ export function useWslDistroControls(data: DockerDataState, errors: ContainerErr
   const handleTerminateDistro = async (distro?: string) => {
     const targetDistro = distro || selectedDistro || daemonStatus?.wslDistro;
     if (!targetDistro || !window.electronAPI?.terminateWslDistro) return;
+    const confirmed = await requestConfirm({
+      title: `Desligar a distro ${targetDistro}?`,
+      message: 'Todos os containers e terminais abertos nela param. Nada é apagado: a distro liga de novo quando for usada.',
+      confirmLabel: 'Desligar distro',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
     setIsTerminatingDistro(true);
     try {
-      await window.electronAPI.terminateWslDistro(targetDistro);
+      if (!(await window.electronAPI.terminateWslDistro(targetDistro))) {
+        handleShowError(
+          `A distro ${targetDistro} não desligou`,
+          `O Windows recusou o comando. Tente num terminal: wsl --terminate ${targetDistro}`
+        );
+      }
       await loadDockerData();
     } catch (err: any) {
-      handleShowError('Falha ao terminar distro WSL', err);
+      handleShowError(`Não foi possível desligar a distro ${targetDistro}`, err);
     } finally {
       setIsTerminatingDistro(false);
     }

@@ -1,14 +1,16 @@
 import React from 'react';
 import { History, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import type { ChangelogVersion } from '../../utils/changelogUtils';
+import { whatsNewVersionBadge } from '../../utils/whatsNewModalUtils';
 import { WhatsNewVersionDropdown } from './WhatsNewVersionDropdown';
 
 interface WhatsNewHeaderControlsProps {
   dropdownRef: React.RefObject<HTMLDivElement>;
   filteredVersions: ChangelogVersion[];
+  currentAppVersion?: string;
+  latestVersion?: string;
   selectedVersion: string;
   isAllVersions: boolean;
-  isLatestVersion: boolean;
   isDropdownOpen: boolean;
   dropdownSearch: string;
   hasOlderVersion: boolean;
@@ -24,9 +26,10 @@ interface WhatsNewHeaderControlsProps {
 export const WhatsNewHeaderControls: React.FC<WhatsNewHeaderControlsProps> = ({
   dropdownRef,
   filteredVersions,
+  currentAppVersion,
+  latestVersion,
   selectedVersion,
   isAllVersions,
-  isLatestVersion,
   isDropdownOpen,
   dropdownSearch,
   hasOlderVersion,
@@ -65,9 +68,9 @@ export const WhatsNewHeaderControls: React.FC<WhatsNewHeaderControlsProps> = ({
       <span className="font-mono">
         {isAllVersions ? 'Todas as Versões' : `v${selectedVersion}`}
       </span>
-      {isLatestVersion && (
+      {whatsNewVersionBadge(selectedVersion, currentAppVersion, latestVersion) && (
         <span className="px-1.5 py-0.2 rounded-md bg-success/10 text-success text-2xs font-sans font-bold">
-          Atual
+          {whatsNewVersionBadge(selectedVersion, currentAppVersion, latestVersion)}
         </span>
       )}
       <ChevronDown
@@ -91,6 +94,8 @@ export const WhatsNewHeaderControls: React.FC<WhatsNewHeaderControlsProps> = ({
     {isDropdownOpen && (
       <WhatsNewVersionDropdown
         filteredVersions={filteredVersions}
+        currentAppVersion={currentAppVersion}
+        latestVersion={latestVersion}
         selectedVersion={selectedVersion}
         isAllVersions={isAllVersions}
         dropdownSearch={dropdownSearch}

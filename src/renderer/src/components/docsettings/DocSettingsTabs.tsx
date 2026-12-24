@@ -1,56 +1,46 @@
 import React from 'react';
-import { FolderOpen, Globe, Sparkles } from 'lucide-react';
-import type { LlmProviderConfig } from '../../../../shared/types';
+import { FolderOpen, Globe } from 'lucide-react';
 
-export type DocSettingsTab = 'folders' | 'sources' | 'llm';
+export type DocSettingsTab = 'folders' | 'sources';
 
 interface DocSettingsTabsProps {
   activeTab: DocSettingsTab;
   onChange: (tab: DocSettingsTab) => void;
   foldersCount: number;
   sourcesCount: number;
-  activeProvider?: LlmProviderConfig;
 }
 
 const BASE_TAB = 'px-3.5 py-2 text-xs font-bold rounded-t-xl transition-all flex items-center gap-2 border-b-2 cursor-pointer';
 const COUNT_BADGE = 'text-2xs font-mono px-1.5 py-0.2 rounded-full bg-muted text-muted-foreground font-semibold';
 
-const tabClass = (active: boolean, activeBorder: string) =>
-  `${BASE_TAB} ${
-    active
-      ? `${activeBorder} text-foreground bg-card shadow-2xs`
-      : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-card/40'
-  }`;
-
-export const DocSettingsTabs: React.FC<DocSettingsTabsProps> = ({
-  activeTab,
-  onChange,
-  foldersCount,
-  sourcesCount,
-  activeProvider
-}) => (
-  <div className="flex border-b border-border bg-muted/20 px-5 pt-2.5 gap-2 shrink-0 overflow-x-auto">
-    <button type="button" onClick={() => onChange('folders')} className={tabClass(activeTab === 'folders', 'border-warning')}>
-      <FolderOpen className={`w-3.5 h-3.5 ${activeTab === 'folders' ? 'text-warning' : 'text-muted-foreground'}`} />
-      <span>Pastas Locais & Git</span>
-      <span className={COUNT_BADGE}>{foldersCount}</span>
-    </button>
-
-    <button type="button" onClick={() => onChange('sources')} className={tabClass(activeTab === 'sources', 'border-info')}>
-      <Globe className={`w-3.5 h-3.5 ${activeTab === 'sources' ? 'text-info' : 'text-muted-foreground'}`} />
-      <span>Confluence & Jira</span>
-      <span className={COUNT_BADGE}>{sourcesCount}</span>
-    </button>
-
-    <button type="button" onClick={() => onChange('llm')} className={tabClass(activeTab === 'llm', 'border-primary')}>
-      <Sparkles className={`w-3.5 h-3.5 ${activeTab === 'llm' ? 'text-primary' : 'text-muted-foreground'}`} />
-      <span>Assistente IA / LLM</span>
-      {activeProvider && activeProvider.enabled && (
-        <span className="flex items-center gap-1 text-2xs font-mono px-1.5 py-0.2 rounded-full bg-success/10 text-success font-bold">
-          <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-          <span>{activeProvider.model}</span>
-        </span>
-      )}
-    </button>
-  </div>
-);
+export const DocSettingsTabs: React.FC<DocSettingsTabsProps> = ({ activeTab, onChange, foldersCount, sourcesCount }) => {
+  const tabs = [
+    { id: 'folders', label: 'Pastas e Git', icon: FolderOpen, count: foldersCount },
+    { id: 'sources', label: 'Confluence e Jira', icon: Globe, count: sourcesCount }
+  ] as const;
+  return (
+    <div role="tablist" className="flex border-b border-border bg-muted/20 px-5 pt-2.5 gap-2 shrink-0 overflow-x-auto">
+      {tabs.map(({ id, label, icon: Icon, count }) => {
+        const active = activeTab === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(id)}
+            className={`${BASE_TAB} ${
+              active
+                ? 'border-primary text-foreground bg-card shadow-2xs'
+                : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-card/40'
+            }`}
+          >
+            <Icon className={`w-3.5 h-3.5 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
+            <span>{label}</span>
+            <span className={COUNT_BADGE}>{count}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};

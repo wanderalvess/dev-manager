@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import type { BatchRoutineItemProgress, BatchRoutineDownloadResult } from '../../../../shared/types';
 import { DEFAULT_CCW_WINTHOR_VERSION } from '../../../../shared/ccwRoutineCommon';
 import { parseBatchCodes, upsertBatchProgress } from '../../utils/ccwModalUtils';
 
-/** Estado, listener de progresso e ação da aba "Atualização em Lote". */
+/** Estado, listener de progresso e ação da aba "Atualizar várias". */
 export function useCcwBatch(onSuccess: () => void, moduleOptions: string[] = []) {
   const [batchTargetType, setBatchTargetType] = useState<'favorites' | 'module' | 'custom'>('favorites');
   // Começa na primeira pasta de módulo que existe no catálogo
@@ -66,12 +66,6 @@ export function useCcwBatch(onSuccess: () => void, moduleOptions: string[] = [])
     return () => unsubscribe();
   }, []);
 
-  const resetBatchFeedback = useCallback(() => {
-    setBatchSummary(null);
-    setBatchError(null);
-    setBatchProgressList([]);
-  }, []);
-
   return {
     batchTargetType,
     setBatchTargetType,
@@ -87,7 +81,6 @@ export function useCcwBatch(onSuccess: () => void, moduleOptions: string[] = [])
     batchProgressList,
     batchSummary,
     batchError,
-    handleStartBatchDownload,
-    resetBatchFeedback
+    handleStartBatchDownload
   };
 }

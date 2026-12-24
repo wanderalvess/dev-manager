@@ -4,6 +4,7 @@ import { DatabaseConnectionConfig, DatabaseType, OracleTnsEntry } from '../../..
 import { OracleTnsSelector } from './OracleTnsSelector';
 import { OracleThickClientSection } from './OracleThickClientSection';
 import { ConnectionCredentialsSection } from './ConnectionCredentialsSection';
+import { ConnectionTimeoutField } from './ConnectionTimeoutField';
 import { ConnectionTestFeedback } from './ConnectionTestFeedback';
 import { ConnectionModalFooter } from './ConnectionModalFooter';
 import { Modal } from '../ui/Modal';
@@ -202,6 +203,11 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
           <ConnectionCredentialsSection
             editingConn={editingConn}
             setEditingConn={setEditingConn}
+          />
+
+          <ConnectionTimeoutField
+            value={editingConn.queryTimeoutSeconds}
+            onChange={(queryTimeoutSeconds) => setEditingConn({ ...editingConn, queryTimeoutSeconds })}
           />
 
           {/* SSL (PostgreSQL e MySQL) e ambiente de produção */}

@@ -119,6 +119,24 @@ export function describeCriteria(criteria: ContainerListCriteria): string {
   return parts.join(', ');
 }
 
+/** Lista sem nenhum container: o que dizer conforme o runtime escolhido e se o Docker dele responde. */
+export function describeNoContainers(distro: string, dockerRunning: boolean): { title: string; description: string } {
+  if (!dockerRunning) {
+    return {
+      title: distro ? `O Docker da distro ${distro} está parado` : 'O Docker do Windows está parado',
+      description: distro
+        ? 'Inicie o Docker no aviso do topo da tela para ver os containers dela.'
+        : 'Abra o Docker Desktop e recarregue, ou escolha uma distro do WSL em Runtime.'
+    };
+  }
+  return {
+    title: distro ? `Nenhum container na distro ${distro}` : 'Nenhum container no Docker do Windows',
+    description: distro
+      ? 'Suba um docker-compose no painel acima ou escolha outro runtime.'
+      : 'Suba um docker-compose no painel acima. Se os seus containers ficam no WSL, escolha a distro em Runtime.'
+  };
+}
+
 export interface ContainerListCounts {
   status: Record<ContainerStatusFilter, number>;
   kind: Record<ContainerKindFilter, number>;
@@ -225,7 +243,7 @@ export function groupByEnvironment(containers: DockerContainerInfo[]): Container
 
 /**
  * Grupo sintético de um ambiente INFR para reaproveitar subir/parar dos grupos: banco, WTA e WSH,
- * nessa ordem. Para parar, usar `names` invertido (WSH antes do banco).
+ * nessa ordem. Quem para inverte (buildStopOrder): WSH antes do banco.
  */
 export function autoEnvironmentGroup(env: string, containers: DockerContainerInfo[]): { id: string; name: string; containers: string[] } {
   const names = containers
@@ -243,7 +261,7 @@ export function autoEnvironmentGroup(env: string, containers: DockerContainerInf
  * "Selecionar todos" age só nos visíveis: se todos os visíveis já estão marcados, desmarca só eles;
  * senão, marca os visíveis. Seleções escondidas pelo filtro ficam como estão.
  */
-export function toggleSelectVisible(selected: ReadonlySet<string>, visible: DockerContainerInfo[]): Set<string> {
+export function toggleSelectVisible(selected: ReadonlySet<string>, visible: readonly { id: string }[]): Set<string> {
   const next = new Set(selected);
   if (visible.length === 0) return next;
   const allVisibleSelected = visible.every((c) => selected.has(c.id));
@@ -255,7 +273,7 @@ export function toggleSelectVisible(selected: ReadonlySet<string>, visible: Dock
 }
 
 /** Quantos selecionados o filtro atual esconde. */
-export function countHiddenSelected(selected: ReadonlySet<string>, visible: DockerContainerInfo[]): number {
+export function countHiddenSelected(selected: ReadonlySet<string>, visible: readonly { id: string }[]): number {
   const ids = new Set(visible.map((c) => c.id));
   let n = 0;
   for (const id of selected) if (!ids.has(id)) n++;

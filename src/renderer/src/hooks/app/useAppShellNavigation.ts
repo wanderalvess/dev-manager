@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { TOUR_STORAGE_KEY } from '../../components/onboarding/tourSteps';
 import { WELCOME_STORAGE_KEY } from '../../components/onboarding/welcomeSteps';
+import type { HelpCategory } from '../../components/help/helpSections';
 import { LAST_TAB_STORAGE_KEY, resolveInitialTab } from '../../utils/appShellNavigation';
+import { createHelpRequest, type HelpRequest } from '../../utils/helpRequest';
 
 const getInitialTab = (): string => {
   try {
@@ -13,11 +15,11 @@ const getInitialTab = (): string => {
   }
 };
 
-// Aba ativa, abas já visitadas (montagem preguiçosa), busca da Ajuda e Quick Launcher.
+// Aba ativa, abas já visitadas (montagem preguiçosa), pedido à Ajuda e Quick Launcher.
 export function useAppShellNavigation() {
   const [activeTab, setActiveTab] = useState<string>(getInitialTab);
   const [visitedTabs, setVisitedTabs] = useState<Set<string>>(() => new Set([getInitialTab()]));
-  const [helpSearch, setHelpSearch] = useState<string>('');
+  const [helpRequest, setHelpRequest] = useState<HelpRequest | null>(null);
   const [isQuickLauncherOpen, setIsQuickLauncherOpen] = useState<boolean>(false);
 
   useEffect(() => {
@@ -34,8 +36,9 @@ export function useAppShellNavigation() {
     }
   }, [activeTab]);
 
-  const navigateToHelp = useCallback((search?: string) => {
-    setHelpSearch(search || '');
+  const navigateToHelp = useCallback((search?: string, category?: HelpCategory) => {
+    const request = createHelpRequest(search, category);
+    if (request) setHelpRequest(request);
     setActiveTab('help');
   }, []);
 
@@ -43,7 +46,7 @@ export function useAppShellNavigation() {
     activeTab,
     setActiveTab,
     visitedTabs,
-    helpSearch,
+    helpRequest,
     navigateToHelp,
     isQuickLauncherOpen,
     setIsQuickLauncherOpen

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link2, Loader2, Search, Unlink, Upload } from 'lucide-react';
 import type { KbSearchResponse } from '../../../../shared/knowledgeBaseTypes';
 import type { KbLinksState } from '../../hooks/docs/useKbLinks';
+import { settingsPath } from '../../utils/settingsPath';
 import { DIVERGENCE_STATUS_LABEL, formatSimilarity } from '../../utils/kbDivergenceView';
 import { buildLinkRows, countLinkRows, filterLinkRows, suggestTdnQuery, tdnName, type LinkRow, type LinksFilter } from '../../utils/kbLinksView';
 
@@ -58,7 +59,7 @@ const Detail: React.FC<{
   const titleOf = (id: string): string => row.pairs.find((p) => p.tdn.externalId === id)?.tdn.title ?? tdnName(id);
 
   return (
-    <article className="rounded-[14px] border border-border bg-card p-4 space-y-4" aria-label={`Vínculos de ${row.title}`}>
+    <article className="rounded-[14px] border border-border bg-card p-4 space-y-4" aria-label={`Páginas ligadas a ${row.title}`}>
       <header>
         <div className="text-2xs font-bold uppercase tracking-wider text-muted-foreground">Código</div>
         <h2 className="text-sm font-bold text-foreground">{row.title}</h2>
@@ -156,7 +157,7 @@ export const DocsLinksPanel: React.FC<{ links: KbLinksState; onNavigateToSetting
           {links.mapError}{' '}
           {onNavigateToSettings && (
             <button type="button" onClick={onNavigateToSettings} className="font-semibold underline cursor-pointer">
-              Abrir Configurações → IA &amp; LLM
+              Abrir {settingsPath('ai')}
             </button>
           )}
         </div>

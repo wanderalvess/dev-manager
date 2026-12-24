@@ -62,18 +62,18 @@ export const DeployStepEditor: React.FC<DeployStepEditorProps> = ({
             <span>Configurar Etapa #{stepIndex! + 1}:</span>
             <span className="text-primary">{step.name}</span>
           </h3>
-          <p className="text-xs text-muted-foreground">
-            Ajuste o tipo de ação e os parâmetros desta etapa do deploy
-          </p>
         </div>
-        <label className="flex items-center gap-2 cursor-pointer text-xs">
+        <label className="flex items-start gap-2 cursor-pointer text-xs">
           <input
             type="checkbox"
             checked={step.enabled !== false}
             onChange={(e) => onUpdate({ enabled: e.target.checked })}
-            className="rounded border-border text-primary focus:ring-primary"
+            className="rounded border-border text-primary focus:ring-primary mt-0.5"
           />
-          <span className="text-foreground font-medium">Habilitado</span>
+          <span>
+            <span className="text-foreground font-medium block">Incluir na execução do perfil</span>
+            <span className="text-2xs text-muted-foreground block">Desmarcada, só roda pelo botão Executar dela.</span>
+          </span>
         </label>
       </div>
 

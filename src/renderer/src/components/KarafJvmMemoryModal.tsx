@@ -1,7 +1,6 @@
 import React from 'react';
 import { Activity } from 'lucide-react';
 import { useJvmMemoryTelemetry } from '../hooks/jvmmemory/useJvmMemoryTelemetry';
-import { useEscapeKey } from '../hooks/jvmmemory/useEscapeKey';
 import { JvmHeapChart } from './jvmmemory/JvmHeapChart';
 import { JvmMemoryAlerts } from './jvmmemory/JvmMemoryAlerts';
 import { JvmMemoryHeader } from './jvmmemory/JvmMemoryHeader';
@@ -17,8 +16,6 @@ interface KarafJvmMemoryModalProps {
 export const KarafJvmMemoryModal: React.FC<KarafJvmMemoryModalProps> = ({ isOpen, onClose }) => {
   const telemetry = useJvmMemoryTelemetry(isOpen);
   const { metrics, history } = telemetry;
-
-  useEscapeKey(isOpen, onClose);
 
   if (!isOpen) return null;
 

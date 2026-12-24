@@ -12,18 +12,18 @@ Desenvolvido em **Electron + React + TypeScript + Tailwind CSS**, o **Hub Manage
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                   HUB MANAGER                                                    │
 ├─────────────┬──────────────┬─────────────┬─────────────────┬──────────────┬────────────┬──────────┬────────┬─────────┤
-│ ⚡ Ambiente │ 🗄️ Database  │ 🐳 Docker   │ 📦 Karaf Deploy │ 🔀 Git/Azure │ 📑 Rotinas │ 📚 Docs  │⚙ Config│ ❓ Ajuda│
+│ ⚡ Ambiente │ 🗄️ Banco     │ 🐳 Docker   │ 📦 Karaf Deploy │ 🔀 Git       │ 📑 Rotinas │ 📚 Docs  │⚙ Config│ ❓ Ajuda│
 ├─────────────┴──────────────┴─────────────┴─────────────────┴──────────────┴────────────┴──────────┴────────┴─────────┤
 │ • Pipeline 1-Clique (Stop Srv -> Kill -> Launch IDE -> Servidor Debug)                                           │
-│ • Database Studio Multi-Vendor (Oracle, Postgres, MySQL): Inspetor, Snippets, Statement Tracer com Binds         │
-│ • Painel Docker:  CPU/RAM em Tempo Real (docker stats), Terminal Interativo (docker exec) e Inspeção de Logs    │
-│ • Karaf OSGi Deployer: Snapshots/Diff, Diagnóstico Causal OSGi, Memória JVM (JMX) e Features/Repos Maven         │
-│ • Hub Git & Azure DevOps: Sincronização, Visualizador de Diff de Arquivos e Criação de Branch por Tarefa         │
-│ • Catálogo de Rotinas (.EXE/.PC): Download CCW, Histórico & Rollback (.bak), Versão PE Header e Lote             │
-│ • APM & Traces (OpenTelemetry): Waterfall com Régua Semântica (HTTP/Java/JDBC) e Detecção de Top Lentos         │
-│ • Logs em Tempo Real: Tail contínuo com Log Analyzer e Destaque de Exceções WinThor (ORA, NPE, OSGi, OOM)       │
-│ • RAG & IA Local: Busca semântica (FastEmbed), Conectores Confluence/Jira, Assistente IA (BYOK) e DocSync         │
-│ • Quick Launcher Spotlight (Ctrl+K) e Navegação Global por Teclado (Alt+0 .. Alt+9)                              │
+│ • Banco de Dados (Oracle, Postgres, MySQL): Inspetor, Snippets, Statement Tracer com Binds e Backups             │
+│ • Containers: CPU/RAM em Tempo Real (docker stats), Terminal Interativo (docker exec) e Inspeção de Logs         │
+│ • Deploy e Karaf: Snapshots/Diff, Diagnóstico Causal OSGi, Memória JVM (JMX) e Features/Repos Maven              │
+│ • Git: Sincronização, Visualizador de Diff de Arquivos, PRs do Azure DevOps e Criação de Branch por Tarefa       │
+│ • Rotinas (.EXE/.PC): Download CCW, Histórico & Rollback (.bak), Versão PE Header e Lote                         │
+│ • APM (OpenTelemetry): Cascata com o tempo dividido em HTTP/Java/JDBC e consultas mais lentas                    │
+│ • Logs: Tail contínuo com Log Analyzer e Destaque de Exceções WinThor (ORA, NPE, OSGi, OOM)                      │
+│ • Documentação: Busca por assunto (FastEmbed), Conectores Confluence/Jira, Assistente IA (BYOK) e DocSync        │
+│ • Busca rápida (Ctrl+K) e Navegação Global por Teclado (Alt+0 .. Alt+9)                                          │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -45,7 +45,7 @@ Desenvolvido em **Electron + React + TypeScript + Tailwind CSS**, o **Hub Manage
 
 ---
 
-### 2. 🗄️ Database Studio Multi-Vendor & Central de Backup
+### 2. 🗄️ Banco de Dados e Backups
 * **Suporte a Múltiplos Bancos de Dados:**
   * Conexão e execução direta para **Oracle Database** (`oracledb`), **PostgreSQL** (`pg`) e **MySQL** (`mysql2`).
   * Conexões salvas localmente com teste instantâneo de conectividade e status visual.
@@ -65,8 +65,8 @@ Desenvolvido em **Electron + React + TypeScript + Tailwind CSS**, o **Hub Manage
   * **Eliminação de `log:set trace root` no Karaf**: Depure queries Delphi e serviços Java/OSGi direto no banco sem poluir o `karaf.log`, degradar a JVM ou depender de softwares externos (`OraTracer.exe`).
   * **Inspetor Dedicado (`StatementInspector`)**: Tabela de binds com botões *"Copiar SQL"* e *"Usar no Editor"*, transferindo a query já interpolada direto para a aba de execução SQL.
 
-#### 🛡️ Central de Backup & Restauração Integrada (5 Abas de Controle)
-O Hub Manager conta com uma central avançada de backup, na tela própria **Backups de Banco** (menu *Dados*; o botão **Backup** do Studio SQL abre lá, já na conexão ativa):
+#### 🛡️ Backup e Restauração (5 Abas de Controle)
+O backup fica na tela própria **Backups** (menu *Dados*; o botão **Backup** da tela Banco de Dados abre lá, já na conexão ativa):
 1. **Executar Backup:**
    * Seleção de banco/schema, escolha da pasta de destino com seletor nativo e alternância entre **Modo Padrão** e **Comando Personalizado**.
    * Console de terminal integrado com streaming de log ao vivo da saída da ferramenta CLI (`expdp`, `exp`, `pg_dump`, `mysqldump`).
@@ -125,7 +125,7 @@ Ao personalizar comandos de backup, utilize os seguintes marcadores dinâmicos q
   mysqldump -h {host} -P {port} -u {user} -p{password} --single-transaction --quick {database} > "{filePath}"
   ```
 
-#### 🧪 Prática Recomendada: Restore Drill em Banco Scratch / Teste
+#### 🧪 Prática Recomendada: Teste de Restauração em Banco Separado
 Antes de descartar cópias antigas ou aplicar rotinas de produção, utilize a função de **Restauração** em um banco de teste temporário (*scratch database*). Isso garante a validação da integridade física e lógica do arquivo de dump sem nenhum risco de sobrescrita acidental no ambiente principal.
 
 #### 🔒 Segurança Operacional
@@ -136,7 +136,7 @@ Antes de descartar cópias antigas ou aplicar rotinas de produção, utilize a f
 ---
 
 ### 3. 📦 Gerenciador de Containers (Docker & Podman)
-> A stack WinThor (topologia Oracle XE → WTA → WSH, **Subir WinThor**, snapshots do WSL e Assistente INFR) fica na tela própria **WinThor & WSL** (menu *Infra*); a tela **Containers** cuida da lista, dos grupos, do lote e do Compose.
+> A stack WinThor (topologia Oracle XE → WTA → WSH, **Subir WinThor**, snapshots do WSL e Assistente INFR) fica na tela própria **Ambiente WinThor** (menu *Infraestrutura*); a tela **Containers** cuida da lista, dos grupos, do lote e do Compose.
 * **Compatibilidade Corporativa Multimotor (Docker & Podman):**
   * Auto-detecção inteligente do motor disponível (`docker` ou `podman`), permitindo operação completa em redes corporativas com restrições ao Docker Desktop.
 * **Métricas de Recursos em Tempo Real:**
@@ -148,8 +148,8 @@ Antes de descartar cópias antigas ou aplicar rotinas de produção, utilize a f
 
 ---
 
-### 4. 📦 Deployer OSGi Apache Karaf & Gerenciador de Bundles
-> O deploy (perfis, etapas e fila de build) fica na tela **Deploy**; o gerenciamento do servidor (bundles, features, catálogo 801, memória da JVM e diagnósticos rápidos) fica na tela **Karaf & OSGi** (menu *Infra*).
+### 4. 📦 Deploy e Karaf
+> O deploy (perfis, etapas e fila de build) fica na tela **Deploy**; o gerenciamento do servidor (bundles, features, catálogo 801, memória da JVM e diagnósticos rápidos) fica na tela **Karaf** (menu *Infraestrutura*).
 
 * **Auto-Detecção Inteligente via `pom.xml` e `deploy-local.bat`:**
   * Lê automaticamente `groupId`, `artifactId`, `version` e módulos ao selecionar qualquer projeto Git.
@@ -170,7 +170,7 @@ Antes de descartar cópias antigas ou aplicar rotinas de produção, utilize a f
 
 ---
 
-### 5. 🔀 Git & Azure DevOps Hub
+### 5. 🔀 Git
 * **Varredura Automática de Repositórios:**
   * Localização automática de todos os projetos clonados na pasta de repositórios.
   * Detecção instantânea da branch atual ativa e contador de arquivos modificados (*uncommitted changes*).
@@ -190,7 +190,7 @@ Antes de descartar cópias antigas ou aplicar rotinas de produção, utilize a f
 
 ---
 
-### 6. 📑 Catálogo & Lançador de Rotinas
+### 6. 📑 Rotinas
 * **Varredura Completa do Diretório Configurado:**
   * Reconhece executáveis (`.EXE`) e rotinas compiladas (`.PC`) organizadas por módulos funcionais.
 * **Integração com a Central de Controle WinThor (CCW):**
@@ -212,10 +212,10 @@ Antes de descartar cópias antigas ou aplicar rotinas de produção, utilize a f
 
 ---
 
-### 7. 📚 Central de Documentação, RAG & Assistente IA Integrado
-O **Módulo de Documentações** do Hub Manager transforma a base documental técnica dispersa do projeto em uma **central de conhecimento viva, pesquisável e acionável por Inteligência Artificial**. Ele funciona simultaneamente como catálogo centralizado para consulta rápida do desenvolvedor e como **motor de RAG (Retrieval-Augmented Generation)** tanto para o Assistente IA embutido quanto para agentes externos via servidor MCP.
+### 7. 📚 Documentação
+A tela **Documentação** do Hub Manager transforma a base documental técnica dispersa do projeto em uma **central de conhecimento viva, pesquisável e acionável por Inteligência Artificial**. Ela funciona simultaneamente como catálogo centralizado para consulta rápida do desenvolvedor e como **motor de RAG (Retrieval-Augmented Generation)** tanto para o Assistente IA embutido quanto para agentes externos via servidor MCP.
 
-#### 🧠 1. Motor de Busca Semântica Local com Embeddings Neurais (FastEmbed)
+#### 🧠 1. Busca por Assunto, na Própria Máquina (FastEmbed)
 * **Por que Vetorizar? (Busca Semântica vs. Ctrl+F tradicional):**
   * **Busca Textual Tradicional (Ctrl+F):** Exige exatidão literal de palavras. Se você buscar por *"saldo de mercadorias"* e o documento registrar *"estoque disponível"*, a busca textual comum não encontra nada.
   * **Busca Semântica com Embeddings:** O modelo neural local **FastEmbed** (`sentence-transformers/all-MiniLM-L6-v2`) converte cada trecho de texto em um vetor matemático de 384 dimensões que codifica seu significado contextual.
@@ -318,7 +318,7 @@ Permite exportar a base de conhecimento local já processada para backends exter
   * Modal explicativo com link direto e instruções detalhadas para download manual do arquivo `sentence-transformers-all-MiniLM-L6-v2.tar.gz` e extração no diretório `%APPDATA%\dev-manager\models\fast-all-MiniLM-L6-v2`, contornando bloqueios de proxy corporativo ou firewalls restritivos.
 
 #### 🎓 8. Tour Guiado Integrado (Onboarding)
-* Guia passo a passo interativo acessível pelo ícone de varinha mágica ✨ no topo da página.
+* Guia passo a passo interativo acessível pelo ícone de bússola no topo da página.
 * Apresenta aos novos desenvolvedores as principais áreas da interface:
   1. Barra de status e indicadores do modelo neural;
   2. Botão de configurações centrais (pastas, Jira, Confluence, LLMs);
@@ -346,7 +346,7 @@ Para desenvolvedores que utilizam assistentes de codificação como **Claude Cod
 
 ---
 
-### 9. ❓ Central de Ajuda, FAQ e Diagnóstico
+### 9. ❓ Ajuda
 * **Diagnóstico do Sistema (Health Check):**
   * Verificação de saúde de binários essenciais (Node.js, Git, Java, Docker, Karaf client).
 * **Base de Conhecimento e FAQ Integrado:**
@@ -392,17 +392,16 @@ Para gerar só a pasta avulsa, sem empacotar o app: `npm run build:mcp`.
 
 ---
 
-### 11. 📈 APM & Traces (OpenTelemetry)
+### 11. 📈 APM (OpenTelemetry)
 * **Receptor OTLP/HTTP Embutido (porta 4318, configurável):**
   * Recebe traces em JSON ou Protobuf (com gzip/deflate) de qualquer aplicação instrumentada com OpenTelemetry.
-  * No Karaf iniciado pelo Hub, basta colocar o `opentelemetry-javaagent.jar` em `<karaf>/bin`: o agente é anexado automaticamente, exportando via `http/protobuf` para `127.0.0.1` na porta configurada.
-  * A porta pode ser trocada em **APM & Traces → Como Conectar** — útil quando outro coletor (OTel Collector, Jaeger, SigNoz) já ocupa a 4318. Se a nova porta falhar, o receptor continua na atual.
-* **Dashboard & Top Lentos:**
-  * Vazão (RPM), latências p50/p95/p99, taxa de erros, % do tempo gasto em banco, volume e latência dos últimos 15 minutos, endpoints mais acessados e ranking de queries lentas com atalho para o DB Studio.
-  * Popover dedicado "Top Lentos" e presets rápidos (`🐢 Lentos`, `🗄️ Queries Lentas`, `🌐 Endpoints Lentos`) com alternância de ordenação por latência decrescente (`Mais Lentos`).
-* **Traces Explorer & Waterfall Semântico (Time Budget):**
-  * Filtros por serviço, erros, lentidão, SQL e faixa de latência; visualização em cascata (Waterfall) com régua de tempo visual dividindo proporcionalmente o tempo entre **Requisição HTTP**, **Processamento Java** e **Queries JDBC no banco**.
-  * Chips interativos por camada com opacidade dinâmica, destaque automático do gargalo principal e tags de lentidão (`⚡ Lenta`) em spans que ultrapassam limites aceitáveis.
+  * No Karaf iniciado pelo Hub, coloque o `opentelemetry-javaagent.jar` em `<karaf>/bin` e ligue a opção em **APM → Como conectar** (desligada por padrão): o agente passa a ser anexado a cada start, exportando via `http/protobuf` para `127.0.0.1` na porta configurada.
+  * A porta pode ser trocada na mesma janela — útil quando outro coletor (OTel Collector, Jaeger, SigNoz) já ocupa a 4318. Se a nova porta falhar, o receptor continua na atual.
+* **Visão geral:**
+  * Requisições por minuto, duração p50/p95/p99, taxa de erros, tempo gasto em banco, volume dos últimos 15 minutos, endpoints mais acessados ou mais lentos e consultas SQL mais lentas, com atalho para o Banco de Dados.
+* **Traces:**
+  * Busca e filtros por serviço, erros, banco e faixa de duração, com a opção **Mais lentos primeiro**.
+  * Cascata de cada requisição com o tempo dividido entre **HTTP**, **Java** e **JDBC**; clicar numa camada destaca só ela. A partir de 400 ms a etapa é marcada como lenta.
 * **Buffer em Memória:**
   * Até 5.000 traces (100 mil spans, 2 mil por trace), descartando os menos recentes — nada é gravado em disco.
 * **Integração com Assistentes de IA:**
@@ -410,7 +409,7 @@ Para gerar só a pasta avulsa, sem empacotar o app: `npm run build:mcp`.
 
 ---
 
-### 12. 📜 Logs em Tempo Real & Log Analyzer WinThor
+### 12. 📜 Logs
 * **Monitoramento Contínuo (tail -f):**
   * Acompanhamento em tempo real de arquivos de log do Apache Karaf (`karaf.log`) e serviços Windows com rolagem automática, controle de pausa e limpeza de arquivo em 1 clique.
 * **Log Analyzer & Destaque de Exceções Críticas:**
@@ -442,8 +441,8 @@ O Hub Manager vai medir quantas pessoas usam o app (Dev e QA) e quanto tempo cad
   Os dois levam o mesmo relatório (schema versionado em [docs/usage-report-schema.md](docs/usage-report-schema.md)), ficam desligados até serem configurados em **Configurações → Uso & privacidade → Enviar métricas à equipe** e têm o botão **Ver o que será enviado**.
 * **Onde ver:**
   * equipe: página do Hub Manager no Portal Tech V&D (admin);
-  * individual: **Configurações → Meu uso**, com o resumo de uso e o **Meu impacto**.
-* **Papel (Dev, QA ou ambos):** perguntado uma única vez e trocável em **Configurações → Aparência → Seu papel**. Só destaca e reordena os módulos no menu (QA sobe o grupo Qualidade; Dev destaca Ambiente, Karaf, Banco e Git); ninguém perde acesso a nada. O papel também entra no resumo de uso, para separar Dev e QA.
+  * individual: **Configurações → Uso & privacidade**, com o resumo de uso e o **Meu impacto**.
+* **Papel (Dev, QA ou ambos):** perguntado uma única vez e trocável em **Configurações → Navegação & aparência → Seu papel**. Só destaca e reordena os módulos no menu (QA sobe o grupo Qualidade; Dev destaca Ambiente, Karaf, Banco e Git); ninguém perde acesso a nada. O papel também entra no resumo de uso, para separar Dev e QA.
 * **Suporte e feedback:** item no fim do menu lateral (e no Ctrl+K). Envia erro, dúvida, sugestão ou feedback com nota ao Google Chat de quem mantém o Hub. O nome vem sugerido do Git da máquina; no feedback ele só vai se a pessoa se identificar, e só vira depoimento com autorização. Uma cópia do feedback fica na máquina, para ler e apagar, e pode ir também a um webhook do time (**Configurações → Uso & privacidade → Feedback**). O pedido leve aparece só na tela de início, depois de bastante uso e no máximo uma vez a cada 14 dias.
 * **Canal dos chamados:** a variável `SUPPORT_CHAT_WEBHOOK_URL`, no build do app ou no servidor web. Sem ela, só o feedback local fica disponível.
 * **Tempo economizado:** *usos com sucesso × o tempo que você levava à mão − o tempo real no app*. Falhas não contam e o resultado nunca é negativo. Você informa os minutos de cada automação; enquanto isso vale um tempo padrão, tratado como **estimativa**. A tela separa a economia **confirmada** da **estimada** e exporta CSV.
@@ -473,9 +472,9 @@ A pasta de cada release traz o instalador, a versão portátil, o servidor MCP p
 
 | Item | Para que serve | Quando precisa | Download |
 | :--- | :--- | :--- | :--- |
-| **Modelo de embeddings do RAG** (`all-MiniLM-L6-v2`) | Busca semântica em **Documentação Semântica** | O app baixa sozinho na primeira indexação. Baixe à mão só se a rede bloquear (proxy corporativo). Sem ele, a busca funciona em modo textual. | [sentence-transformers-all-MiniLM-L6-v2.tar.gz](https://storage.googleapis.com/qdrant-fastembed/sentence-transformers-all-MiniLM-L6-v2.tar.gz) |
+| **Modelo de embeddings do RAG** (`all-MiniLM-L6-v2`) | Busca por sentido em **Documentação** | O app baixa sozinho na primeira indexação. Baixe à mão só se a rede bloquear (proxy corporativo). Sem ele, a busca funciona em modo textual. | [sentence-transformers-all-MiniLM-L6-v2.tar.gz](https://storage.googleapis.com/qdrant-fastembed/sentence-transformers-all-MiniLM-L6-v2.tar.gz) |
 | **Oracle Instant Client 64-bit** (Basic + Tools) | Oracle 11g ou anterior (Modo Thick) e backup/restore com `expdp`/`impdp`/`exp`/`imp` | Só nesses casos. Oracle 12c+ conecta em Thin Mode, sem nada instalado. | [Oracle Instant Client for Windows x64](https://www.oracle.com/database/technologies/instant-client/winx64-64-downloads.html) + [Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) |
-| **LLM para o Assistente IA** | Chat com IA e respostas sobre a documentação indexada | Chave de API própria (OpenAI, Gemini, Anthropic, OpenRouter, Groq, DeepSeek) ou modelo local | [Ollama](https://ollama.com/download) (`ollama pull llama3.2`) — configure em **Configurações → IA & LLM (BYOK)** |
+| **LLM para o Assistente IA** | Chat com IA e respostas sobre a documentação indexada | Chave de API própria (OpenAI, Gemini, Anthropic, OpenRouter, Groq, DeepSeek) ou modelo local | [Ollama](https://ollama.com/download) (`ollama pull llama3.2`) — configure em **Configurações → IA & LLM** |
 
 **Instalação manual dos extras:** coloque o `.tar.gz` do modelo e/ou os `.zip` do Instant Client na pasta do release e rode `instalar-extras.cmd`. Ele extrai o modelo em `%APPDATA%\dev-manager\models` (resultado: `models\fast-all-MiniLM-L6-v2\model.onnx`) e o Instant Client em `C:\oracle`. Depois, informe a pasta do Instant Client em **Banco de Dados → conexão Oracle → Modo Thick / Suporte a Oracle 11g (Instant Client)** e, para backup, o caminho do `expdp.exe`/`impdp.exe` em **Configurações → Banco & Backup**.
 
@@ -483,9 +482,9 @@ A pasta de cada release traz o instalador, a versão portátil, o servidor MCP p
 
 1. **Download:** pegue o `Hub Manager Setup <versão>.exe` na pasta do release mais recente e execute (Windows 10 ou 11, 64-bit; a versão portátil também serve).
 2. **Pré-requisitos, só conforme o uso:** o app abre sem nada instalado. Oracle 12c+ conecta direto; Oracle 11g ou anterior pede o Instant Client (tabela acima). O TAUT precisa do projeto de testes na máquina e os Test Runners, das ferramentas de cada suíte.
-3. **Primeira abertura:** escolha **QA** na pergunta do papel (dá para trocar em **Configurações → Aparência → Seu papel**). O papel só destaca e sobe os módulos de Qualidade no menu; nada é bloqueado.
-4. **Primeira configuração:** cadastre a conexão Oracle da homologação (Validador Regressivo) e, em **Configurações → Qualidade**, o projeto TAUT. A checklist de Configurações mostra o que falta.
-5. O ✨ no topo de Regressivo, Runners e TAUT reabre o tour de cada tela.
+3. **Primeira abertura:** escolha **QA** na pergunta do papel (dá para trocar em **Configurações → Navegação & aparência → Seu papel**). O papel só destaca e sobe os módulos de Qualidade no menu; nada é bloqueado.
+4. **Primeira configuração:** cadastre a conexão Oracle da homologação (Validador Regressivo) e, em **Configurações → Qualidade & QA**, o projeto TAUT. A checklist de Configurações mostra o que falta.
+5. A bússola no topo de Validador Regressivo, Test Runners e TAUT reabre o tour de cada tela.
 
 **Servidor MCP sem o repositório:** veja [Uso a partir do release](#uso-a-partir-do-release-sem-o-repositório) na seção do Servidor MCP.
 
@@ -653,22 +652,23 @@ O mesmo conjunto de services alimenta o IPC do Electron, a API REST e o servidor
 
 | Atalho | Ação |
 | :--- | :--- |
-| `Ctrl + K` / `Cmd + K` | Abre o **Quick Launcher (Spotlight)** com busca unificada e ações rápidas |
+| `Ctrl + K` / `Cmd + K` | Abre a **busca rápida**: telas, rotinas, repositórios e ações |
 | `` Ctrl + ` `` | Abre/fecha o **Console do Karaf** no rodapé (qualquer tela) |
-| `Alt + 1` | Navega para a aba **Ambiente Dev** |
-| `Alt + 2` | Navega para a aba **Database Studio** |
-| `Alt + 3` | Navega para a aba **Containers** |
-| `Alt + 4` | Navega para a aba **Deployer Karaf OSGi** |
-| `Alt + 5` | Navega para a aba **Git & Azure DevOps** |
-| `Alt + 6` | Navega para a aba **Catálogo de Rotinas** |
-| `Alt + 7` | Navega para a aba **Documentação & RAG** |
-| `Alt + 8` | Navega para a aba **Logs em Tempo Real** |
-| `Alt + 9` | Navega para a aba **API Studio** |
-| `Alt + 0` | Navega para a aba **APM & Traces** |
-| `Alt + Q` | Navega para a aba **Central de Qualidade (QA Studio)** |
-| `Alt + H` | Navega para a **Central de Ajuda** |
+| `Alt + I` | Abre o **Início** |
+| `Alt + 1` | Abre **Ambiente Dev** |
+| `Alt + 2` | Abre **Banco de Dados** |
+| `Alt + 3` | Abre **Containers** |
+| `Alt + 4` | Abre **Deploy** |
+| `Alt + 5` | Abre **Git** |
+| `Alt + 6` | Abre **Rotinas** |
+| `Alt + 7` | Abre **Documentação** |
+| `Alt + 8` | Abre **Logs** |
+| `Alt + 9` | Abre **API Studio** |
+| `Alt + 0` | Abre **APM** |
+| `Alt + Q` | Abre **Homologação** |
+| `Alt + H` | Abre a **Ajuda** |
 
-**Ajuda** e **Configurações** contam com botões dedicados de acesso rápido no canto direito do cabeçalho (ou via `Ctrl + K`).
+**Início**, **Configurações** e **Ajuda** ficam no menu lateral. Em janela estreita (menos de 1024 px), passam para o topo.
 
 ---
 

@@ -1,7 +1,8 @@
 import { Grid, GitBranch } from 'lucide-react';
-import type { GitProjectInfo, RoutineItem } from '../../../shared/types';
+import type { GitProjectInfo, RoutineItem, RoutineLaunchResult } from '../../../shared/types';
 import { isModuleEnabled } from '../../../shared/appModules';
-import { fuzzyMatchBest } from './fuzzyMatch';
+import { fuzzyMatch, fuzzyMatchBest } from './fuzzyMatch';
+import { requestGitRepo } from './gitDeepLink';
 import {
   buildQuickLauncherActions,
   type QuickLauncherActionHandlers,
@@ -13,27 +14,51 @@ export interface BuildQuickLauncherItemsParams extends QuickLauncherActionHandle
   routines: RoutineItem[];
   projects: GitProjectInfo[];
   /** Injetado para manter esta função livre de acesso direto a window/IPC. */
-  launchRoutine: (fullPath: string) => Promise<void>;
+  launchRoutine: (fullPath: string) => Promise<RoutineLaunchResult | undefined>;
+  /** Mostra por que a rotina não abriu; sem isso a busca fecharia em silêncio. */
+  onLaunchError: (message: string) => void;
 }
 
-/** Aplica fuzzy match (título + subtítulo) e retorna o item enriquecido, ou null se não casar. */
+/** Um termo de busca pesa um pouco menos que o mesmo casamento no nome da tela. */
+const KEYWORD_PENALTY = 50;
+
+/** Nos termos de busca só vale trecho seguido: letras soltas em tantos termos trariam telas sem relação. */
+const keywordScore = (query: string, keywords: string[] = []): number =>
+  Math.max(0, ...keywords.filter((k) => k.toLowerCase().includes(query)).map((k) => fuzzyMatch(query, k).score - KEYWORD_PENALTY));
+
+/** Aplica fuzzy match (título + subtítulo, mais os termos de busca) e retorna o item enriquecido, ou null se não casar. */
 export function applyQuickLauncherMatch(
   query: string,
   item: QuickLauncherItem
 ): QuickLauncherItem | null {
   if (!query) return item;
   const best = fuzzyMatchBest(query, [item.title, item.subtitle ?? '']);
-  if (best.fieldIndex === -1) return null;
+  const score = Math.max(best.score, keywordScore(query, item.keywords));
+  if (score <= 0) return null;
   return {
     ...item,
-    score: best.score,
-    titleMatchIndices: best.fieldIndex === 0 ? best.matchedIndices : undefined
+    score,
+    titleMatchIndices: best.fieldIndex === 0 && best.score === score ? best.matchedIndices : undefined
   };
+}
+
+/** Abre a rotina e avisa a falha, venha ela como resposta (o caso comum) ou como exceção. */
+async function launchAndReport(
+  routine: RoutineItem,
+  { launchRoutine, onLaunchError }: Pick<BuildQuickLauncherItemsParams, 'launchRoutine' | 'onLaunchError'>
+): Promise<void> {
+  const fail = (reason?: string) => onLaunchError(`A rotina ${routine.id} não abriu. ${reason || 'Tente pela tela Rotinas.'}`);
+  try {
+    const result = await launchRoutine(routine.fullPath);
+    if (result && !result.success) fail(result.message);
+  } catch (err) {
+    fail(err instanceof Error ? err.message : undefined);
+  }
 }
 
 /** Monta, filtra e ordena (ações → rotinas → repositórios; por score quando há busca). */
 export function buildQuickLauncherItems(params: BuildQuickLauncherItemsParams): QuickLauncherItem[] {
-  const { search, routines, projects, onNavigate, onClose, launchRoutine, disabledModules } = params;
+  const { search, routines, projects, onNavigate, onClose, disabledModules } = params;
   const q = search.trim().toLowerCase();
   const items: QuickLauncherItem[] = [];
   const push = (item: QuickLauncherItem) => {
@@ -56,7 +81,7 @@ export function buildQuickLauncherItems(params: BuildQuickLauncherItemsParams): 
       icon: Grid,
       isFavorite: r.isFavorite,
       onSelect: async () => {
-        await launchRoutine(r.fullPath);
+        await launchAndReport(r, params);
         onClose();
       }
     })
@@ -64,13 +89,14 @@ export function buildQuickLauncherItems(params: BuildQuickLauncherItemsParams): 
 
   visibleProjects.forEach((p) =>
     push({
-      id: `repo-${p.name}`,
+      id: `repo-${p.path}`,
       category: 'repo',
-      title: `Projeto ${p.name}`,
-      subtitle: `Branch: ${p.currentBranch} ${p.uncommittedCount ? `(${p.uncommittedCount} mods)` : ''}`,
+      title: `Repositório ${p.name}`,
+      subtitle: `Branch: ${p.currentBranch}${p.uncommittedCount ? ` (${p.uncommittedCount} ${p.uncommittedCount === 1 ? 'alteração' : 'alterações'})` : ''}`,
       badge: 'Git',
       icon: GitBranch,
       onSelect: () => {
+        requestGitRepo(p.path);
         onNavigate('git');
         onClose();
       }

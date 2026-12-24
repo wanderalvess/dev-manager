@@ -1,4 +1,3 @@
-import { buildJiraAuthorization, resolveJiraSources } from '../../shared/integrationCredentials';
 import fs from 'fs';
 import path from 'path';
 import {
@@ -8,6 +7,7 @@ import {
   GitDiffResult,
   GitCommandResult,
   GitTaskItem,
+  GitTaskSearchResult,
   GitBranchPublishStatus,
   CreateTaskBranchOptions
 } from '../../shared/types';
@@ -15,7 +15,7 @@ import { ConfigService } from './ConfigService';
 import { KarafService } from './KarafService';
 import { execFileAsync, isSafeLocalPath, isSafePath } from '../utils/security';
 import { killProcessTree } from '../utils/process';
-import { httpRequest } from '../utils/httpRequest';
+import { searchGitTasks } from './gitTaskSearch';
 import { publishCurrentBranch, readBranchPublishStatus } from './gitBranchPublish';
 import { resolveStartPoint } from './gitBranchStart';
 import { collectUnpushedCounts } from './gitUnpushedCounts';
@@ -557,21 +557,29 @@ export class GitAzureService {
   }
 
   /**
-   * Retorna a lista detalhada de arquivos modificados, novos ou removidos no repositório.
+   * Arquivos modificados, novos ou removidos do repositório. Lança se o git falhar: a tela não pode
+   * mostrar "nada pendente" quando não conseguiu ler.
    */
+  public async readStatusDetails(projectPath: string): Promise<GitFileStatus[]> {
+    if (!this.isUsableProjectPath(projectPath)) {
+      throw new Error('A pasta do repositório não foi encontrada.');
+    }
+    let stdout: string;
+    try {
+      ({ stdout } = await execFileAsync('git', ['--no-optional-locks', 'status', '--porcelain', '-z', '-u'], { cwd: projectPath }));
+    } catch (err: any) {
+      if (err?.code === 'ENOENT') throw new Error('O git não foi encontrado neste computador.');
+      throw new Error(gitErrorOutput(err, 'O git não respondeu.'));
+    }
+    const fileStatuses = stdout ? parseStatusPorcelainZ(stdout) : [];
+    this.uncommittedCache.set(projectPath, fileStatuses.length);
+    return fileStatuses;
+  }
+
+  /** Contrato de REST e MCP: falha vira lista vazia. */
   public async getStatusDetails(projectPath: string): Promise<GitFileStatus[]> {
     try {
-      if (!this.isUsableProjectPath(projectPath)) {
-        return [];
-      }
-      const { stdout } = await execFileAsync('git', ['--no-optional-locks', 'status', '--porcelain', '-z', '-u'], {
-        cwd: projectPath
-      });
-      if (!stdout) return [];
-
-      const fileStatuses = parseStatusPorcelainZ(stdout);
-      this.uncommittedCache.set(projectPath, fileStatuses.length);
-      return fileStatuses;
+      return await this.readStatusDetails(projectPath);
     } catch {
       return [];
     }
@@ -725,163 +733,20 @@ export class GitAzureService {
   }
 
   /**
-   * Consulta tarefas e work items disponíveis no Jira e no Azure DevOps.
+   * Tarefas do Jira e do Azure DevOps. REST e MCP leem só a lista; a tela usa searchTasks para dizer o que falhou.
    */
   public async fetchTasks(projectPath?: string, query?: string): Promise<GitTaskItem[]> {
-    const tasks: GitTaskItem[] = [];
-    const settings = this.configService.getSettings();
-    const cleanQuery = query ? query.trim() : '';
+    return (await this.searchTasks(projectPath, query)).tasks;
+  }
 
-    // 1. Jira Sources configurados
-    const jiraSources = resolveJiraSources(settings);
-    if (jiraSources.length > 0) {
-      for (const js of jiraSources) {
-        if (js.enabled === false || !js.baseUrl || !js.authToken) continue;
-        try {
-          const base = js.baseUrl.replace(/\/+$/, '');
-          let jql = '';
-          if (cleanQuery) {
-            if (/^[A-Za-z0-9]+-\d+$/i.test(cleanQuery)) {
-              jql = `issueKey = "${cleanQuery}" OR summary ~ "${cleanQuery}"`;
-            } else {
-              jql = `summary ~ "${cleanQuery}" OR text ~ "${cleanQuery}"`;
-            }
-          } else {
-            jql = js.jql && js.jql.trim()
-              ? js.jql.trim()
-              : js.projectKey
-              ? `project = ${js.projectKey} AND resolution is EMPTY ORDER BY updated DESC`
-              : 'resolution is EMPTY ORDER BY updated DESC';
-          }
-
-          const url = `${base}/rest/api/2/search?jql=${encodeURIComponent(jql)}&maxResults=25&fields=id,key,summary,status,issuetype`;
-          const res = await httpRequest(url, {
-            method: 'GET',
-            headers: {
-              Accept: 'application/json',
-              Authorization: buildJiraAuthorization(js.authToken)
-            },
-            timeout: 10000
-          });
-
-          if (res.ok) {
-            const body = JSON.parse(await res.text());
-            const issues = Array.isArray(body?.issues) ? body.issues : [];
-            for (const issue of issues) {
-              tasks.push({
-                id: issue.key || String(issue.id),
-                title: issue.fields?.summary || '',
-                provider: 'jira',
-                type: issue.fields?.issuetype?.name || 'Task',
-                status: issue.fields?.status?.name || '',
-                url: `${base}/browse/${issue.key}`
-              });
-            }
-          }
-        } catch (err) {
-          console.warn('[GitAzureService] Falha ao consultar tarefas do Jira:', err);
-        }
-      }
-    }
-
-    // 2. Azure DevOps Work Items
-    let azureOrg = '';
-    let azureProject = '';
+  public async searchTasks(projectPath?: string, query?: string): Promise<GitTaskSearchResult> {
+    let azureTarget: { org: string; project: string } | null = null;
     if (projectPath && this.isUsableProjectPath(projectPath)) {
-      const projInfo = await this.getProjectInfo(projectPath, false);
-      if (projInfo?.isAzure && projInfo.azureOrg && projInfo.azureProject) {
-        azureOrg = projInfo.azureOrg;
-        azureProject = projInfo.azureProject;
+      const info = await this.getProjectInfo(projectPath, false);
+      if (info?.isAzure && info.azureOrg && info.azureProject) {
+        azureTarget = { org: info.azureOrg, project: info.azureProject };
       }
     }
-
-    if (azureOrg && azureProject && settings.azureDevOpsToken) {
-      try {
-        const token = settings.azureDevOpsToken;
-        const basicAuth = `Basic ${Buffer.from(`:${token}`).toString('base64')}`;
-
-        if (/^\d+$/.test(cleanQuery)) {
-          const directUrl = `https://dev.azure.com/${encodeURIComponent(azureOrg)}/${encodeURIComponent(azureProject)}/_apis/wit/workitems/${cleanQuery}?api-version=6.0`;
-          const directRes = await httpRequest(directUrl, {
-            method: 'GET',
-            headers: {
-              Accept: 'application/json',
-              Authorization: basicAuth
-            },
-            timeout: 10000
-          });
-          if (directRes.ok) {
-            const item = JSON.parse(await directRes.text());
-            if (item && item.id) {
-              tasks.push({
-                id: String(item.id),
-                title: item.fields?.['System.Title'] || '',
-                provider: 'azure',
-                type: item.fields?.['System.WorkItemType'] || 'Work Item',
-                status: item.fields?.['System.State'] || '',
-                url: `https://dev.azure.com/${azureOrg}/${azureProject}/_workitems/edit/${item.id}`
-              });
-            }
-          }
-        } else {
-          let wiqlQuery = `Select [System.Id] From WorkItems Where [System.TeamProject] = @project and [System.State] <> 'Closed' and [System.State] <> 'Cut'`;
-          if (cleanQuery) {
-            const escaped = cleanQuery.replace(/'/g, "''");
-            wiqlQuery += ` and [System.Title] Contains '${escaped}'`;
-          }
-          wiqlQuery += ` order by [System.ChangedDate] desc`;
-
-          const wiqlUrl = `https://dev.azure.com/${encodeURIComponent(azureOrg)}/${encodeURIComponent(azureProject)}/_apis/wit/wiql?api-version=6.0&$top=25`;
-          const wiqlRes = await httpRequest(wiqlUrl, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Accept: 'application/json',
-              Authorization: basicAuth
-            },
-            body: JSON.stringify({ query: wiqlQuery }),
-            timeout: 10000
-          });
-
-          if (wiqlRes.ok) {
-            const wiqlData = JSON.parse(await wiqlRes.text());
-            const workItems = Array.isArray(wiqlData?.workItems) ? wiqlData.workItems : [];
-            const ids = workItems.map((w: any) => w.id).filter(Boolean);
-
-            if (ids.length > 0) {
-              const idsParam = ids.slice(0, 25).join(',');
-              const detailsUrl = `https://dev.azure.com/${encodeURIComponent(azureOrg)}/${encodeURIComponent(azureProject)}/_apis/wit/workitems?ids=${idsParam}&$fields=System.Id,System.Title,System.WorkItemType,System.State&api-version=6.0`;
-              const detailsRes = await httpRequest(detailsUrl, {
-                method: 'GET',
-                headers: {
-                  Accept: 'application/json',
-                  Authorization: basicAuth
-                },
-                timeout: 10000
-              });
-
-              if (detailsRes.ok) {
-                const detailsData = JSON.parse(await detailsRes.text());
-                const items = Array.isArray(detailsData?.value) ? detailsData.value : [];
-                for (const item of items) {
-                  tasks.push({
-                    id: String(item.id),
-                    title: item.fields?.['System.Title'] || '',
-                    provider: 'azure',
-                    type: item.fields?.['System.WorkItemType'] || 'Work Item',
-                    status: item.fields?.['System.State'] || '',
-                    url: `https://dev.azure.com/${azureOrg}/${azureProject}/_workitems/edit/${item.id}`
-                  });
-                }
-              }
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('[GitAzureService] Falha ao consultar tarefas do Azure DevOps:', err);
-      }
-    }
-
-    return tasks;
+    return searchGitTasks(this.configService.getSettings(), azureTarget, query);
   }
 }

@@ -3,7 +3,6 @@ import { estimateAuthLockoutMinutes } from '../../../../../shared/authLockoutCat
 import type { AuthLockoutCheckResult, AuthLockoutLogEntry, AuthLockoutRunResult } from '../../../../../shared/authLockoutTypes';
 import { showToast } from '../../../components/ToastHost';
 import { requestConfirm } from '../../../components/ui/confirmService';
-import { copyText } from '../../useCopyToClipboard';
 import { notifyScenarioHistoryChanged } from '../../../utils/downloadText';
 import {
   AUTH_LOCKOUT_FORM_STORAGE_KEY,
@@ -116,11 +115,5 @@ export function useAuthLockoutRun() {
     showToast('Interrompendo depois da requisição atual...', 'info');
   }, []);
 
-  const copyReport = useCallback(async () => {
-    if (!result?.markdown) return;
-    if (await copyText(result.markdown)) showToast('Relatório copiado (Markdown para o Jira).');
-    else showToast('Não foi possível copiar o relatório.', 'error');
-  }, [result]);
-
-  return { form, update, running, checks, activity, result, error, blocker, estimatedMinutes, run, abort, copyReport };
+  return { form, update, running, checks, activity, result, error, blocker, estimatedMinutes, run, abort };
 }

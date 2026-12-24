@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, FolderOpen, Maximize2, MessageSquare, X } from 'lucide-react';
 import { MarkdownBlocks } from '../markdown/MarkdownBlocks';
 import { parseMarkdownBlocks } from '../../utils/markdownReaderParser';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { describeDocContent, isLocalDoc } from '../../utils/docsPageUtils';
 import { getDocFileDisplayMeta } from '../../utils/docsFileMeta';
 
@@ -21,7 +22,7 @@ interface DocsReaderPaneProps {
 export const DocsReaderPane: React.FC<DocsReaderPaneProps> = ({ filePath, title, onClose, onOpenInEditor, onOpenInFolder, onExpand, onAsk }) => {
   const [content, setContent] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [copiedCodeIndex, setCopiedCodeIndex] = useState<number | null>(null);
+  const { copy, copiedKey } = useCopyToClipboard();
   const { fileName } = getDocFileDisplayMeta(title);
 
   useEffect(() => {
@@ -69,12 +70,8 @@ export const DocsReaderPane: React.FC<DocsReaderPaneProps> = ({ filePath, title,
           <MarkdownBlocks
             blocks={blocks}
             searchTerm=""
-            copiedCodeIndex={copiedCodeIndex}
-            onCopyCode={(code, index) => {
-              void navigator.clipboard.writeText(code);
-              setCopiedCodeIndex(index);
-              setTimeout(() => setCopiedCodeIndex(null), 2000);
-            }}
+            copiedCodeIndex={copiedKey === null ? null : Number(copiedKey)}
+            onCopyCode={(code, index) => void copy(code, String(index))}
           />
         )}
       </div>

@@ -695,6 +695,16 @@ export class BackupService {
     }
   }
 
+  /** Como `listBackups`, mas pasta inexistente ou inacessível é erro: a tela não pode dizer "nenhum backup" nesse caso. */
+  public async listBackupsOrFail(destinationFolder: string): Promise<BackupFileInfo[]> {
+    if (!isSafeLocalPath(destinationFolder) || !fs.existsSync(destinationFolder)) {
+      throw new Error(
+        `A pasta "${destinationFolder}" não existe neste computador ou não está acessível agora. Se ela fica no servidor do banco, os arquivos não aparecem aqui.`
+      );
+    }
+    return this.listBackups(destinationFolder);
+  }
+
   /**
    * Lista os arquivos de backup (.sql / .dump / .dmp) já existentes em uma pasta, mais recentes primeiro.
    * Com `connection`, só os gerados por backups dessa conexão (a pasta pode ser compartilhada).
@@ -1400,7 +1410,7 @@ export class BackupService {
       const help: BackupHelp = {
         steps: [
           `Instale o cliente Oracle com o Data Pump: Instant Client Basic + Tools, ou o Oracle Client completo.`,
-          `Se ele já está instalado, informe nas configurações de backup o caminho completo do ${path.basename(binary)}.exe, ou ponha a pasta bin dele no PATH e reinicie o Dev Manager.`
+          `Se ele já está instalado, informe nas configurações de backup o caminho completo do ${path.basename(binary)}.exe, ou ponha a pasta bin dele no PATH e reinicie o Hub.`
         ]
       };
       return { success: false, message: `${binary} não encontrado.`, help };
@@ -1461,7 +1471,7 @@ export class BackupService {
       const help: BackupHelp = {
         steps: [
           'Instale o cliente PostgreSQL da mesma versão do servidor ou mais nova (o instalador oficial traz pg_dump, psql e pg_restore; dá para instalar só as Command Line Tools).',
-          `Se ele já está instalado, informe nas configurações de backup o caminho completo do ${tool}.exe (ex.: C:\\Program Files\\PostgreSQL\\16\\bin\\${tool}.exe), ou ponha a pasta bin no PATH e reinicie o Dev Manager.`
+          `Se ele já está instalado, informe nas configurações de backup o caminho completo do ${tool}.exe (ex.: C:\\Program Files\\PostgreSQL\\16\\bin\\${tool}.exe), ou ponha a pasta bin no PATH e reinicie o Hub.`
         ]
       };
       return { success: false, message: `${binary} não encontrado.`, help };

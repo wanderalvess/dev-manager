@@ -1,6 +1,7 @@
 import type {
   GitProjectInfo,
   GitTaskItem,
+  GitTaskSearchResult,
   CreateTaskBranchOptions,
   GitCommitInfo,
   GitFileStatus,
@@ -76,12 +77,14 @@ export function createGitApi({ apiFetch }: BridgeDeps) {
       });
     },
 
-    fetchTasks: async (projectPath?: string, query?: string): Promise<GitTaskItem[]> => {
+    fetchTasks: async (projectPath?: string, query?: string): Promise<GitTaskSearchResult> => {
       const params = new URLSearchParams();
       if (projectPath) params.set('path', projectPath);
       if (query) params.set('query', query);
       const queryStr = params.toString() ? `?${params.toString()}` : '';
-      return apiFetch(`/api/git/tasks${queryStr}`);
+      // A rota REST só devolve a lista: na versão web os avisos por fonte não chegam
+      const tasks = await apiFetch<GitTaskItem[]>(`/api/git/tasks${queryStr}`);
+      return { tasks: tasks || [], warnings: [] };
     },
 
     commitAndPush: async (projectPath: string, message: string): Promise<GitCommandResult> => {

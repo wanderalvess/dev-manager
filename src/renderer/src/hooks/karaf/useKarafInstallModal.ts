@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { showToast } from '../../components/ToastHost';
 import type {
   BundleDependencyCheckResult,
@@ -37,6 +37,7 @@ export function useKarafInstallModal({
   const [targetVersion, setTargetVersion] = useState('');
   const [installStartImmediately, setInstallStartImmediately] = useState(true);
   const [installDepCheck, setInstallDepCheck] = useState<BundleDependencyCheckResult | null>(null);
+  const [installDepError, setInstallDepError] = useState<string | null>(null);
   const [isCheckingInstallDeps, setIsCheckingInstallDeps] = useState(false);
   const [isInstalling, setIsInstalling] = useState(false);
   const [installLog, setInstallLog] = useState<string | null>(null);
@@ -47,11 +48,17 @@ export function useKarafInstallModal({
     setTargetVersion(version);
   };
 
+  // Só ao abrir: a lista de projetos se atualiza sozinha com o modal aberto e apagaria o que já foi digitado.
+  const wasOpenRef = useRef(false);
   useEffect(() => {
-    if (!isOpen) return;
+    const justOpened = isOpen && !wasOpenRef.current;
+    wasOpenRef.current = isOpen;
+    if (!justOpened) return;
 
     setInstallDepCheck(null);
+    setInstallDepError(null);
     setInstallLog(null);
+    setSelectedProjectPath('');
 
     if (updatingTargetBundle) {
       setInstallSourceType('mvn');
@@ -60,15 +67,22 @@ export function useKarafInstallModal({
     } else if (initialCoords) {
       setInstallSourceType('mvn');
       setMvnCoordinate(initialCoords);
-      if (initialVersion) setTargetVersion(initialVersion);
+      setTargetVersion(initialVersion);
     } else {
       setInstallSourceType('project');
-      if (projects.length > 0) {
-        setSelectedProjectPath(projects[0].path);
-        updateFromSelectedProject(projects[0]);
-      }
+      setMvnCoordinate('');
+      setTargetVersion('');
     }
-  }, [isOpen, updatingTargetBundle, initialCoords, initialVersion, projects]);
+  }, [isOpen, updatingTargetBundle, initialCoords, initialVersion]);
+
+  // Sugere o primeiro projeto, inclusive quando a lista só chega depois de o modal abrir.
+  const needsProject =
+    isOpen && installSourceType === 'project' && !selectedProjectPath && !updatingTargetBundle && !initialCoords;
+  useEffect(() => {
+    if (!needsProject || projects.length === 0) return;
+    setSelectedProjectPath(projects[0].path);
+    updateFromSelectedProject(projects[0]);
+  }, [needsProject, projects]);
 
   const handleSelectProject = (path: string) => {
     setSelectedProjectPath(path);
@@ -104,6 +118,7 @@ export function useKarafInstallModal({
     }
     setIsCheckingInstallDeps(true);
     setInstallDepCheck(null);
+    setInstallDepError(null);
     try {
       if (window.electronAPI?.checkKarafInstallDeps) {
         const check = await window.electronAPI.checkKarafInstallDeps({
@@ -113,7 +128,7 @@ export function useKarafInstallModal({
         setInstallDepCheck(check);
       }
     } catch (err: any) {
-      console.error('Erro na checagem de instalação:', err);
+      setInstallDepError(`Não foi possível verificar as dependências: ${err?.message || err}`);
     } finally {
       setIsCheckingInstallDeps(false);
     }
@@ -179,6 +194,7 @@ export function useKarafInstallModal({
     installStartImmediately,
     setInstallStartImmediately,
     installDepCheck,
+    installDepError,
     isCheckingInstallDeps,
     isInstalling,
     installLog,

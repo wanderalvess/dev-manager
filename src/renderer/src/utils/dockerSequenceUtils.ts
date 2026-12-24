@@ -1,4 +1,5 @@
 import type { ContainerEnvironment, DockerContainerInfo } from '../../../shared/types';
+import { getGroupContainerNames } from './dockerContainerUtils';
 
 export interface StartSequenceSlot {
   name: string;
@@ -18,6 +19,9 @@ export function buildStartSlots(env: ContainerEnvironment): StartSequenceSlot[] 
   }
   return slots;
 }
+
+/** Ordem de parada de um grupo: o último a subir é o primeiro a parar, para o banco sair por último. */
+export const buildStopOrder = (env: ContainerEnvironment): string[] => getGroupContainerNames(env).reverse();
 
 /** Grupo padrão usado pelo atalho "Iniciar WinThor": primeiro cujo nome contém winthor ou dev. */
 export function findDefaultWinThorEnvironment(environments: ContainerEnvironment[]): ContainerEnvironment | undefined {

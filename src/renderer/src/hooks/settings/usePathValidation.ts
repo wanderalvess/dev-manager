@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { AppSettings, PathStatusInfo } from '../../../../shared/types';
-import { pickDetectedPaths } from '../../utils/environmentPageUtils';
+import { mergeDetectedPaths, pickDetectedPaths } from '../../utils/environmentPageUtils';
 import type { SetSettings } from './settingsHookTypes';
 
 const PATH_FIELDS: (keyof AppSettings)[] = ['projectsPath', 'karafPath', 'jdkPath', 'appPath', 'intellijPath', 'tautProjectPath'];
@@ -76,11 +76,12 @@ export function usePathValidation(settings: AppSettings, setSettings: SetSetting
     if (!detect) return;
     setIsDetecting(true);
     try {
-      const picked = pickDetectedPaths(settings, await detect());
-      const updated = { ...settings, ...picked };
-      setSettings(updated);
+      const detected = await detect();
+      const picked = pickDetectedPaths(settings, detected);
+      // A detecção demora: parte do rascunho de agora, para não desfazer o que foi digitado enquanto ela rodava
+      setSettings((prev) => mergeDetectedPaths(prev, detected));
       setLastDetection({ filled: Object.keys(picked) });
-      await validateAllPaths(updated);
+      await validateAllPaths({ ...settings, ...picked });
     } catch (err) {
       setLastDetection({ filled: [], error: err instanceof Error ? err.message : String(err) });
     } finally {

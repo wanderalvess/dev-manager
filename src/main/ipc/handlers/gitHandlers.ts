@@ -38,7 +38,7 @@ export function registerGitHandlers(ctx: IpcContext): void {
   });
 
   ipcMain.handle('git:fetch-tasks', async (_, projectPath?: string, query?: string) => {
-    return await gitAzureService.fetchTasks(projectPath, query);
+    return await gitAzureService.searchTasks(projectPath, query);
   });
 
   ipcMain.handle('git:commit-and-push', async (_, projectPath: string, message: string) => {
@@ -58,7 +58,7 @@ export function registerGitHandlers(ctx: IpcContext): void {
   });
 
   ipcMain.handle('git:get-status-details', async (_, projectPath: string) => {
-    return await gitAzureService.getStatusDetails(projectPath);
+    return await gitAzureService.readStatusDetails(projectPath);
   });
 
   ipcMain.handle('git:get-diff', async (_, projectPath: string, targetFile?: string) => {

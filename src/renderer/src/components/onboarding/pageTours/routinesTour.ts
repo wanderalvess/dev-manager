@@ -5,7 +5,7 @@ export const ROUTINES_TOUR_STORAGE_KEY = 'devManager:tour:routines';
 export const ROUTINES_TOUR_STEPS: TourStep[] = [
   {
     target: 'catalogo-rotinas',
-    title: 'Catálogo de Rotinas',
+    title: 'Rotinas',
     desc: 'As rotinas da sua pasta, os objetos de banco e os serviços do WTA ficam nesta tela.'
   },
   {

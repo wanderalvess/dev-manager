@@ -42,12 +42,12 @@ describe('getMissingRequiredPaths', () => {
 
   it('aponta os dois diretórios quando nenhum está configurado', () => {
     const missing = getMissingRequiredPaths({} as AppSettings);
-    expect(missing).toEqual(['Diretório de Repositórios Git', 'IDE / Editor de Código']);
+    expect(missing).toEqual(['Pasta dos projetos', 'Editor de código']);
   });
 
   it('não aponta um diretório já configurado', () => {
     const missing = getMissingRequiredPaths({ projectsPath: 'C:/repos' } as AppSettings);
-    expect(missing).toEqual(['IDE / Editor de Código']);
+    expect(missing).toEqual(['Editor de código']);
   });
 
   it('retorna array vazio quando tudo está configurado', () => {

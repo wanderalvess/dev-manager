@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import type { LocalWinthorStatus } from '../../../../shared/localWinthorEnv';
 import { requestConfirm, showNotice } from '../../components/ui/confirmService';
 import { showToast } from '../../components/ToastHost';
+import { getAppPage } from '../../utils/appPages';
 import { LOCAL_ROLE_LABEL, localRolePlan, localStartPlan, localStepDone, localStopPlan, type LocalPlan, type LocalRole, type LocalStep } from '../../utils/localWinthorActions';
 import type { SequenceProgress } from './useContainerSequenceProgress';
 import type { LocalWinthorState } from './useLocalWinthor';
@@ -87,7 +88,7 @@ export function useLocalWinthorActions(local: LocalWinthorState) {
               title: `${step.label} não ${action === 'start' ? 'subiu' : 'parou'} a tempo`,
               message:
                 step.wait === 'wta-login'
-                  ? 'O login do WTA não respondeu em 10 minutos, então o WSH não foi ligado. Se é a primeira vez, conclua a configuração inicial (Assistente do ambiente → Abrir a configuração). Se já foi feita, o WTA pode ter travado: reinicie-o e veja o log na tela Karaf & OSGi.'
+                  ? `O login do WTA não respondeu em 10 minutos, então o WSH não foi ligado. Se é a primeira vez, conclua a configuração inicial (Assistente do ambiente › Abrir a configuração). Se já foi feita, o WTA pode ter travado: reinicie-o e veja o log na tela ${getAppPage('karaf').label}.`
                   : `O serviço não mudou de estado em ${Math.round(stepLimit(step, action) / 1000)} segundos. Confira no services.msc. Os passos seguintes não foram feitos.`,
               tone: 'warning'
             });

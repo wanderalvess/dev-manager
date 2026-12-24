@@ -140,14 +140,14 @@ export const LogLine: React.FC<LogLineProps> = ({
         isStackTrace ? 'pl-8 border-l-2 border-slate-700/50' : ''
       }`}
     >
-      {/* Numero real da linha no arquivo */}
+      {/* Posição entre as linhas carregadas; o arquivo pode ter outras antes delas */}
       <span
         className={`w-12 shrink-0 select-none text-right pr-3 font-mono text-2xs transition-colors ${
           isActiveSearchMatch
             ? 'text-amber-400 font-bold'
             : 'text-slate-600 group-hover:text-slate-400'
         }`}
-        title={`Linha ${originalIndex + 1} no arquivo`}
+        title="Posição na tela"
       >
         {originalIndex + 1}
       </span>

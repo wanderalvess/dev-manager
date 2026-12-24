@@ -9,7 +9,7 @@ type GuideId = 'infr-docker' | 'scenarios' | 'zephyr' | 'winthor-setup';
 
 const GUIDES: { id: GuideId; label: string; icon: React.ElementType }[] = [
   { id: 'infr-docker', label: 'Ambientes WinThor no Docker', icon: Container },
-  { id: 'scenarios', label: 'Validação de Cenários', icon: ListChecks },
+  { id: 'scenarios', label: 'Cenários', icon: ListChecks },
   { id: 'zephyr', label: 'Casos e ciclos no Zephyr', icon: Plug },
   { id: 'winthor-setup', label: 'Montagem do ambiente WinThor', icon: Wrench }
 ];

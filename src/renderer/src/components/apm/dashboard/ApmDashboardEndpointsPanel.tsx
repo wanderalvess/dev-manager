@@ -1,122 +1,88 @@
 import React from 'react';
 import { ArrowRight, Server } from 'lucide-react';
 import { EndpointMetricsSummary } from '../../../../../shared/types';
-import { getMethodBadgeClass } from '../../../utils/apmUiUtils';
+import { formatDuration, getMethodBadgeClass, latencyTextClass } from '../../../utils/apmUiUtils';
 import type { EndpointSortMode } from '../../../utils/apmDashboardUtils';
+import { IconButton } from '../../ui/IconButton';
 
 interface ApmDashboardEndpointsPanelProps {
   endpoints: EndpointMetricsSummary[];
   sortMode: EndpointSortMode;
   onSortModeChange: (mode: EndpointSortMode) => void;
-  onFilterByEndpoint?: (route: string) => void;
+  onFilterByEndpoint: (route: string) => void;
 }
 
-/** Top Endpoints Mais Acessados / Lentos. */
+const SORT_MODES: { mode: EndpointSortMode; label: string }[] = [
+  { mode: 'volume', label: 'Mais chamados' },
+  { mode: 'slow', label: 'Mais lentos' }
+];
+
 export const ApmDashboardEndpointsPanel: React.FC<ApmDashboardEndpointsPanelProps> = ({
   endpoints,
   sortMode,
   onSortModeChange,
   onFilterByEndpoint
-}) => {
-  return (
-    <div className="p-4 rounded-xl bg-card border border-border shadow-2xs flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Server className="w-4 h-4 text-info" />
-          <h4 className="text-xs font-semibold text-foreground">
-            Endpoints {sortMode === 'slow' ? 'Mais Lentos (p95)' : 'Mais Solicitados'}
-          </h4>
-        </div>
-
-        {/* Alternador de Ordenação: Volume vs Lentidão */}
-        <div className="flex items-center p-0.5 rounded bg-muted/60 border border-border text-2xs font-medium">
+}) => (
+  <div className="p-4 rounded-xl bg-card border border-border shadow-2xs flex flex-col gap-3 min-w-0">
+    <div className="flex items-center justify-between gap-2">
+      <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+        <Server className="w-4 h-4 text-info" aria-hidden="true" />
+        Endpoints
+      </h2>
+      <div role="group" aria-label="Ordem dos endpoints" className="flex items-center p-0.5 rounded-lg bg-muted border border-border text-xs">
+        {SORT_MODES.map(({ mode, label }) => (
           <button
+            key={mode}
             type="button"
-            onClick={() => onSortModeChange('volume')}
-            className={`px-2 py-0.5 rounded transition cursor-pointer ${
-              sortMode === 'volume'
-                ? 'bg-card text-foreground font-semibold shadow-2xs'
-                : 'text-muted-foreground hover:text-foreground'
+            aria-pressed={sortMode === mode}
+            onClick={() => onSortModeChange(mode)}
+            className={`px-2 py-0.5 rounded-md transition-colors cursor-pointer ${
+              sortMode === mode ? 'bg-card text-foreground font-semibold shadow-2xs' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            Volume
+            {label}
           </button>
-          <button
-            type="button"
-            onClick={() => onSortModeChange('slow')}
-            className={`px-2 py-0.5 rounded transition cursor-pointer flex items-center gap-1 ${
-              sortMode === 'slow'
-                ? 'bg-card text-warning font-bold shadow-2xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <span>Mais Lentos</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-warning" />
-          </button>
-        </div>
+        ))}
       </div>
-
-      {endpoints.length === 0 ? (
-        <p className="text-xs text-muted-foreground py-4 text-center">Nenhum endpoint registrado ainda.</p>
-      ) : (
-        <div className="divide-y divide-border/60 overflow-hidden">
-          {endpoints.slice(0, 5).map((ep, i) => (
-            <div
-              key={`${ep.serviceName}-${ep.method}-${ep.route}-${i}`}
-              className="py-2.5 flex items-center justify-between gap-3 group hover:bg-muted/50 -mx-2 px-2 rounded-lg transition-colors"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className={`text-2xs font-mono px-1.5 py-0.5 rounded font-bold shrink-0 ${getMethodBadgeClass(
-                    ep.method
-                  )}`}
-                >
-                  {ep.method || 'HTTP'}
-                </span>
-                <span className="font-mono text-xs text-foreground truncate" title={ep.route}>
-                  {ep.route}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-3 shrink-0">
-                <div className="text-right font-mono text-xs">
-                  <div className="font-semibold text-foreground">{ep.requestCount} reqs</div>
-                  <div className="text-2xs text-muted-foreground">
-                    p95:{' '}
-                    <span
-                      className={`font-bold ${
-                        ep.p95DurationMs >= 1000
-                          ? 'text-danger'
-                          : ep.p95DurationMs >= 400
-                          ? 'text-warning'
-                          : 'text-primary'
-                      }`}
-                    >
-                      {ep.p95DurationMs}ms
-                    </span>
-                    {ep.errorRate > 0 && (
-                      <span className="text-danger ml-1.5 font-bold">
-                        {ep.errorRate}% err
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {onFilterByEndpoint && (
-                  <button
-                    type="button"
-                    onClick={() => onFilterByEndpoint(ep.route)}
-                    title="Filtrar traces deste endpoint no Traces Explorer" aria-label="Filtrar traces deste endpoint no Traces Explorer"
-                    className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                  >
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
-  );
-};
+
+    {endpoints.length === 0 ? (
+      <p className="text-xs text-muted-foreground py-4 text-center">Nenhum endpoint registrado ainda.</p>
+    ) : (
+      <div className="divide-y divide-border">
+        {endpoints.slice(0, 5).map((endpoint, i) => (
+          <div
+            key={`${endpoint.serviceName}-${endpoint.method}-${endpoint.route}-${i}`}
+            className="py-2.5 flex items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <span className={`text-2xs font-mono px-1.5 py-0.5 rounded font-bold shrink-0 ${getMethodBadgeClass(endpoint.method)}`}>
+                {endpoint.method || 'HTTP'}
+              </span>
+              <span className="font-mono text-xs text-foreground truncate" title={endpoint.route}>
+                {endpoint.route}
+              </span>
+            </div>
+            <div className="flex items-center gap-3 shrink-0 text-xs tabular-nums">
+              <div className="text-right">
+                <div className="font-semibold text-foreground">
+                  {endpoint.requestCount} {endpoint.requestCount === 1 ? 'chamada' : 'chamadas'}
+                </div>
+                <div className="text-2xs text-muted-foreground" title="95% das chamadas foram mais rápidas que isto">
+                  p95 <strong className={latencyTextClass(endpoint.p95DurationMs)}>{formatDuration(endpoint.p95DurationMs)}</strong>
+                  {endpoint.errorRate > 0 && <strong className="text-danger ml-1.5">{endpoint.errorRate}% com erro</strong>}
+                </div>
+              </div>
+              <IconButton
+                size="sm"
+                label={`Ver traces de ${endpoint.route}`}
+                icon={<ArrowRight className="w-3.5 h-3.5" />}
+                onClick={() => onFilterByEndpoint(endpoint.route)}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+);

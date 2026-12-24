@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronRight, Loader2, Lock, Square } from 'lucide-react';
 import type { AuthLockoutForm } from '../../../utils/authLockoutView';
+import { settingsPath } from '../../../utils/settingsPath';
 import { AuthLockoutCheckPicker } from './AuthLockoutCheckPicker';
 import { FIELD_CLASS, SectionTitle, TextField } from './lockoutFormFields';
 
@@ -35,7 +36,7 @@ export const AuthLockoutConfigForm: React.FC<AuthLockoutConfigFormProps> = ({ fo
       </div>
 
       <SectionTitle>Ambiente</SectionTitle>
-      <TextField id="lk-base" label="URL do WTA" value={form.baseUrl} onChange={text('baseUrl')} mono placeholder="http://localhost:8889" hint="Padrão: a URL do WTA de Configurações." />
+      <TextField id="lk-base" label="URL do WTA" value={form.baseUrl} onChange={text('baseUrl')} mono placeholder="http://localhost:8889" hint={`Padrão: a URL do WTA em ${settingsPath('routines')}.`} />
       <TextField id="lk-logs" label="API de logs" value={form.logsUrl} onChange={text('logsUrl')} mono placeholder="http://localhost:81/winthor/ferramenta/servidor/v1/logs" />
       <TextField id="lk-file" label="Arquivo de log (winthor.log)" value={form.logFilePath} onChange={text('logFilePath')} mono hint="Padrão: <pasta do Karaf>/data/log/winthor.log. Só o que for escrito durante o teste é lido." />
 
@@ -61,7 +62,7 @@ export const AuthLockoutConfigForm: React.FC<AuthLockoutConfigFormProps> = ({ fo
           <option value="plain">Texto puro</option>
         </select>
         <p className="text-2xs text-muted-foreground">
-          Digite a senha normal: o Dev Manager envia o MD5 (senha 1 → C4CA4238…). Também aceita o hash já pronto.
+          Digite a senha normal: o Hub envia o MD5 (senha 1 → C4CA4238…). Também aceita o hash já pronto.
         </p>
       </div>
 

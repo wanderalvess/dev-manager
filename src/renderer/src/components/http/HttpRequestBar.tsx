@@ -14,7 +14,7 @@ interface HttpRequestBarProps {
   setUrl: (url: string) => void;
   onSend: () => void;
   onSave?: () => void;
-  onOpenCurlModal?: (mode: 'export' | 'import') => void;
+  onOpenCurlModal?: () => void;
   isLoading: boolean;
   /** Linha abaixo da URL (endereço resolvido e variáveis sem valor). */
   children?: React.ReactNode;
@@ -67,8 +67,8 @@ export const HttpRequestBar: React.FC<HttpRequestBarProps> = ({
         {onOpenCurlModal && (
           <button
             type="button"
-            onClick={() => onOpenCurlModal('export')}
-            title="Copiar ou importar como comando cURL"
+            onClick={onOpenCurlModal}
+            title="Copiar a requisição como cURL ou importar um cURL"
             className={SECONDARY_BUTTON}
           >
             <Terminal className="w-3.5 h-3.5 text-muted-foreground" />

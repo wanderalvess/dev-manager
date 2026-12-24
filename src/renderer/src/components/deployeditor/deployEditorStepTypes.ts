@@ -27,6 +27,10 @@ export interface StepFieldsProps {
   onSelectDirectory: (field: 'projectPath' | 'cwd' | 'dockerContextPath') => void;
 }
 
+/** Nome do tipo como aparece no editor; um tipo que esta versão não conhece mostra o valor salvo. */
+export const getStepTypeLabel = (type: DeployStepType): string =>
+  STEP_TYPE_OPTIONS.find((opt) => opt.type === type)?.label ?? type;
+
 export const STEP_TYPE_OPTIONS: StepTypeOption[] = [
   {
     type: 'maven-build',

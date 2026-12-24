@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { buildElicitationContent, type McpElicitationAnswer, type McpElicitationField, type McpElicitationRequest, type McpElicitationValue } from '../../../../shared/mcpElicitation';
 import { showToast } from '../ToastHost';
+import { LAYER } from '../ui/layers';
 import { Modal } from '../ui/Modal';
 import { BTN_PRIMARY, BTN_SECONDARY, INPUT, LABEL } from '../qaZephyr/styles';
 
@@ -36,6 +37,7 @@ const ElicitationDialog: React.FC<{ request: McpElicitationRequest; onAnswer: (a
       open
       onClose={() => onAnswer({ action: 'cancel' })}
       size="lg"
+      zIndexClass={LAYER.confirm}
       closeOnEscape={false}
       closeOnBackdrop={false}
       icon={<ShieldCheck className="w-5 h-5 text-primary" />}

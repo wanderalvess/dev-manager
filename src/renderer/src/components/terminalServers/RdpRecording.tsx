@@ -34,8 +34,8 @@ export const RdpRecordButtons: React.FC<{ rec: Recording; canStart: boolean; opt
         {rec.starting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Video className="w-4 h-4" />}
       </button>
     )}
-    <button type="button" className={`${iconButton} flex items-center gap-1.5 text-xs font-medium ${optionsOpen ? 'bg-muted text-foreground' : ''}`} disabled={rec.recording} aria-expanded={optionsOpen} onClick={onToggleOptions} title="Opções da gravação: o que gravar, onde salvar e qualidade">
-      <Settings2 className="w-4 h-4" aria-hidden /> Onde salvar
+    <button type="button" className={`${iconButton} flex items-center gap-1.5 text-xs font-medium ${optionsOpen ? 'bg-muted text-foreground' : ''}`} disabled={rec.recording} aria-expanded={optionsOpen} onClick={onToggleOptions} title="O que gravar, onde salvar e a qualidade">
+      <Settings2 className="w-4 h-4" aria-hidden /> Opções de gravação
     </button>
   </>
 );

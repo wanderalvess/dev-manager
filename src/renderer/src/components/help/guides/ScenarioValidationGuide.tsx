@@ -35,7 +35,7 @@ const c = (text: string) => <code className={GUIDE_CODE}>{text}</code>;
 export const ScenarioValidationGuide: React.FC = () => (
   <article className="space-y-3">
     <header className="space-y-2">
-      <h1 className="text-xl font-bold text-foreground">Validação de Cenários: manual de uso</h1>
+      <h1 className="text-xl font-bold text-foreground">Cenários: manual de uso</h1>
       <p className={GUIDE_P}>
         Testes de comportamento do WinThor em homologação, com evidência pronta para o Jira. Cada aba é um cenário: o{' '}
         <strong>Bloqueio de Login</strong> confere as regras de bloqueio do login do WTA, e a <strong>Validação de API</strong> chama uma API e confronta
@@ -46,7 +46,7 @@ export const ScenarioValidationGuide: React.FC = () => (
 
     <h2 id={id('pagina')} className={GUIDE_H2}>Em uma página</h2>
     <ol className={GUIDE_OL}>
-      <li>Abra <strong>Qualidade → Validação de Cenários</strong> (ou Ctrl+K e digite "cenários").</li>
+      <li>Abra <strong>Cenários</strong>, no grupo Qualidade do menu.</li>
       <li>Escolha a aba do cenário. O botão <strong>Histórico</strong>, no fim da barra de abas, vale para os dois.</li>
       <li>Preencha o formulário da esquerda e rode. O resultado aparece regra a regra, com o passo a passo embaixo.</li>
       <li>Leve para o Jira com <strong>Copiar relatório (Jira)</strong> ou <strong>Baixar .md</strong>. Senhas e tokens já saem mascarados.</li>

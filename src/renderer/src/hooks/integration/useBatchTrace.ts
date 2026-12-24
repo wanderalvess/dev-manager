@@ -8,11 +8,15 @@ import {
 import { validateBatchRequest } from '../../../../shared/integrationBatchRequest';
 import { requestConfirm } from '../../components/ui/confirmService';
 import { showToast } from '../../components/ToastHost';
+import { copyText } from '../../utils/clipboard';
 
 /** Rastreio parcial de um lote: formulário, execução, resultado atual e histórico em arquivo. */
 export function useBatchTrace(settingsVersion?: number) {
   const [flows, setFlows] = useState<IntegrationFlowDefinition[]>([]);
+  const [flowsLoaded, setFlowsLoaded] = useState(false);
+  const [flowsError, setFlowsError] = useState<string | null>(null);
   const [history, setHistory] = useState<IntegrationTraceListItem[]>([]);
+  const [historyError, setHistoryError] = useState<string | null>(null);
   const [current, setCurrent] = useState<IntegrationTraceResult | null>(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,28 +28,29 @@ export function useBatchTrace(settingsVersion?: number) {
   const reloadHistory = useCallback(async () => {
     try {
       setHistory((await window.electronAPI?.integrationListTraces?.()) ?? []);
-    } catch {
-      setHistory([]);
+      setHistoryError(null);
+    } catch (err) {
+      setHistoryError((err as Error)?.message || 'Sem resposta do Hub.');
+    }
+  }, []);
+
+  const reloadFlows = useCallback(async () => {
+    try {
+      const list = (await window.electronAPI?.integrationListFlows?.()) ?? [];
+      setFlows(list);
+      // Mantém a escolha enquanto o fluxo existir; senão cai no primeiro
+      setFlowId((previous) => (list.some((flow) => flow.id === previous) ? previous : (list[0]?.id ?? '')));
+      setFlowsError(null);
+      setFlowsLoaded(true);
+    } catch (err) {
+      setFlowsError((err as Error)?.message || 'Sem resposta do Hub.');
     }
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    Promise.resolve(window.electronAPI?.integrationListFlows?.() ?? [])
-      .then((list) => {
-        if (cancelled) return;
-        setFlows(list);
-        // Mantém a escolha enquanto o fluxo existir; senão cai no primeiro
-        setFlowId((previous) => (list.some((flow) => flow.id === previous) ? previous : (list[0]?.id ?? '')));
-      })
-      .catch(() => {
-        if (!cancelled) setFlows([]);
-      });
+    void reloadFlows();
     void reloadHistory();
-    return () => {
-      cancelled = true;
-    };
-  }, [settingsVersion, reloadHistory]);
+  }, [settingsVersion, reloadFlows, reloadHistory]);
 
   const run = useCallback(async () => {
     const validation = validateBatchRequest({ flowId, batchNumber, lookbackMinutes, branchId });
@@ -87,30 +92,31 @@ export function useBatchTrace(settingsVersion?: number) {
   }, [reloadHistory]);
 
   const remove = useCallback(async (id: string) => {
+    const batch = history.find((item) => item.id === id)?.batchNumber;
     const confirmed = await requestConfirm({
-      title: 'Apagar rastreio?',
-      message: 'O rastreio sai do histórico desta máquina. Essa ação não pode ser desfeita.',
-      confirmLabel: 'Apagar',
+      title: batch ? `Apagar o rastreio do lote ${batch}?` : 'Apagar o rastreio?',
+      message: 'Ele sai do histórico desta máquina e não dá para recuperar. O lote no PDVSync não muda.',
+      confirmLabel: 'Apagar rastreio',
       tone: 'danger'
     });
     if (!confirmed) return;
-    await window.electronAPI?.integrationDeleteTrace?.(id);
-    setCurrent((trace) => (trace?.id === id ? null : trace));
+    try {
+      await window.electronAPI?.integrationDeleteTrace?.(id);
+      setCurrent((trace) => (trace?.id === id ? null : trace));
+    } catch (err) {
+      showToast(`Não foi possível apagar o rastreio: ${(err as Error)?.message || err}`, 'error');
+    }
     void reloadHistory();
-  }, [reloadHistory]);
+  }, [history, reloadHistory]);
 
   const copyReport = useCallback(async () => {
     if (!current) return;
-    try {
-      await navigator.clipboard.writeText(current.evidenceMarkdown);
-      showToast('Relatório copiado para colar no Jira.', 'success');
-    } catch {
-      showToast('Não foi possível copiar o relatório.', 'error');
-    }
+    if (await copyText(current.evidenceMarkdown)) showToast('Relatório copiado para colar no Jira.', 'success');
+    else showToast('Não foi possível copiar o relatório.', 'error');
   }, [current]);
 
   return {
-    flows, history, current, running, error,
+    flows, flowsLoaded, flowsError, reloadFlows, history, historyError, current, running, error,
     form: { flowId, batchNumber, lookbackMinutes, branchId, setFlowId, setBatchNumber, setLookbackMinutes, setBranchId },
     run, open, remove, copyReport,
     // Usados pelo modo ao vivo: a reconsulta troca o rastreio atual e o resumo dele no histórico

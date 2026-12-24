@@ -1,4 +1,5 @@
 import type { DatabaseConnectionConfig } from '../../../shared/types';
+import { describeSeconds, queryTimeoutSeconds } from '../../../shared/dbQueryTimeout';
 import { getListeningPid } from '../../utils/network';
 
 /**
@@ -44,6 +45,26 @@ export async function formatErrorMessage(err: any, config: DatabaseConnectionCon
   }
   if (msg.includes('ECONNREFUSED')) {
     return `Conexão recusada no servidor ${type.toUpperCase()}. Verifique se o banco de dados está ativo e a porta correta.`;
+  }
+  if (/NJS-123|DPI-1067|statement timeout|Query (read|inactivity) timeout/i.test(msg)) {
+    return [
+      `A consulta passou do limite de ${describeSeconds(queryTimeoutSeconds(config))} desta conexão e foi interrompida.`,
+      'Como resolver:',
+      '1. Se a rede ou a VPN caiu, reconecte e tente de novo: o Hub abre outra conexão.',
+      '2. Se a consulta é demorada mesmo, restrinja com um filtro ou aumente o Tempo limite no cadastro da conexão.',
+      '3. Para rodar sem limite, use a aba do editor SQL, que tem o botão Cancelar.'
+    ].join('\n');
+  }
+  if (err?.code === 'PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED') {
+    return [
+      'O MySQL só aceita a senha deste usuário por uma conexão com SSL, e esta está sem. É o padrão a partir do MySQL 8.',
+      'Como resolver:',
+      '1. Edite a conexão, marque "Usar SSL/TLS na conexão" e teste de novo.',
+      '2. Se o erro passar a dizer que o servidor não aceita SSL, peça a quem administra o banco para ligar o SSL nele.'
+    ].join('\n');
+  }
+  if (/NJS-500|DPI-1080|ORA-03113|ORA-03114|ORA-03135|Connection lost|Connection terminated|terminating connection|in closed state|encountered a connection error/.test(msg)) {
+    return `A conexão com o banco caiu. Confira a rede ou a VPN e tente de novo: o Hub abre outra conexão.\nMensagem do banco: ${msg}`;
   }
   if (msg.includes('ETIMEDOUT') || msg.includes('timeout')) {
     return `Tempo limite esgotado ao tentar conectar ao servidor ${type.toUpperCase()}. Verifique o firewall e o endereço de host.`;

@@ -15,7 +15,7 @@ export const KarafDetailsModal: React.FC<KarafDetailsModalProps> = ({
   target,
   onClose
 }) => {
-  const { bundleDetails, isLoadingDetails, detailsTab, setDetailsTab } = useKarafDetailsModal(target);
+  const { bundleDetails, isLoadingDetails, loadError, retry, detailsTab, setDetailsTab } = useKarafDetailsModal(target);
 
   if (!target) return null;
 
@@ -57,6 +57,8 @@ export const KarafDetailsModal: React.FC<KarafDetailsModalProps> = ({
         target={target}
         bundleDetails={bundleDetails}
         isLoadingDetails={isLoadingDetails}
+        loadError={loadError}
+        onRetry={retry}
         detailsTab={detailsTab}
       />
 

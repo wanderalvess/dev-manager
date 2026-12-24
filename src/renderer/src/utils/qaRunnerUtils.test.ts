@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildDefaultVariables,
-  pickDefaultConnectionId,
+  onlyOracleConnections,
+  resolveConnectionId,
   computeInitialExpandedSteps,
   toggleStepId,
   getAssertionBadgeLabel,
@@ -24,9 +25,13 @@ describe('qaRunnerUtils', () => {
   });
 
   it('prefere conexão Oracle, depois a primeira disponível', () => {
-    expect(pickDefaultConnectionId([{ id: 'o' }], [{ id: 'p' }, { id: 'o' }])).toBe('o');
-    expect(pickDefaultConnectionId([], [{ id: 'p' }])).toBe('p');
-    expect(pickDefaultConnectionId([], [])).toBeNull();
+    const oracle = onlyOracleConnections([{ id: 'p', type: 'postgres' }, { id: 'o', type: 'oracle' }, { id: 'o2', type: 'oracle' }] as any);
+    expect(oracle.map((c) => c.id)).toEqual(['o', 'o2']);
+    expect(onlyOracleConnections(undefined)).toEqual([]);
+    expect(resolveConnectionId(oracle, '')).toBe('o');
+    expect(resolveConnectionId(oracle, 'o2')).toBe('o2');
+    expect(resolveConnectionId(oracle, 'p')).toBe('o');
+    expect(resolveConnectionId([], 'p')).toBe('');
   });
 
   it('expande apenas falhas, ou todos quando não há falhas', () => {
@@ -57,9 +62,9 @@ describe('qaRunnerUtils', () => {
   });
 
   it('mapeia status de asserção', () => {
-    expect(getAssertionBadgeLabel('passed')).toBe('OK');
-    expect(getAssertionBadgeLabel('failed')).toBe('DIVERG');
-    expect(getAssertionBadgeLabel('warning')).toBe('ALERTA');
+    expect(getAssertionBadgeLabel('passed')).toBe('Aprovado');
+    expect(getAssertionBadgeLabel('failed')).toBe('Reprovado');
+    expect(getAssertionBadgeLabel('warning')).toBe('Alerta');
     expect(getAssertionRowClass('failed')).toContain('danger');
   });
 });
