@@ -10,6 +10,7 @@ import {
 } from '../../../shared/types';
 import type { DbCompareRequest } from '../../../shared/databaseCompareTypes';
 import type { DbCodeSearchRequest, DbObjectRef } from '../../../shared/databaseCodeTypes';
+import type { DbImportBatch } from '../../../shared/databaseImportTypes';
 import type { IpcContext } from '../ipcContext';
 
 /** Banco de dados (Oracle, MySQL, Postgres) e backups. Canais: backup:*, db:* */
@@ -82,6 +83,7 @@ export function registerDatabaseHandlers(ctx: IpcContext): void {
     return await databaseService.executeInSession(sessionId, sql, maxRows, binds);
   });
 
+  ipcMain.handle('db:session-insert-rows', async (_, sessionId: string, batch: DbImportBatch) => databaseService.insertRowsInSession(sessionId, batch));
   ipcMain.handle('db:session-commit', async (_, sessionId: string) => databaseService.commitSession(sessionId));
   ipcMain.handle('db:session-rollback', async (_, sessionId: string) => databaseService.rollbackSession(sessionId));
   ipcMain.handle('db:session-set-autocommit', async (_, sessionId: string, autoCommit: boolean) =>

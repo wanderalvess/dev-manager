@@ -1169,6 +1169,7 @@ const sessionRoute = (handler: (body: any) => Promise<unknown>) => async (req: e
 };
 app.post('/api/db/session/open', sessionRoute(({ config, autoCommit }) => databaseService.openSession(config, autoCommit ?? true)));
 app.post('/api/db/session/execute', sessionRoute(({ sessionId, sql, maxRows, binds }) => databaseService.executeInSession(sessionId, sql, maxRows, binds)));
+app.post('/api/db/session/insert-rows', sessionRoute(({ sessionId, batch }) => databaseService.insertRowsInSession(sessionId, batch)));
 app.post('/api/db/session/commit', sessionRoute(({ sessionId }) => databaseService.commitSession(sessionId)));
 app.post('/api/db/session/rollback', sessionRoute(({ sessionId }) => databaseService.rollbackSession(sessionId)));
 app.post('/api/db/session/autocommit', sessionRoute(({ sessionId, autoCommit }) => databaseService.setSessionAutoCommit(sessionId, autoCommit)));

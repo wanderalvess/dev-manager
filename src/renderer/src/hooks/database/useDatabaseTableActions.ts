@@ -43,6 +43,7 @@ interface UseDatabaseTableActionsParams {
   openSpec: (name: string, type: DbObjectType, tab?: 'ddl') => void;
   openCompare: (table: string) => void;
   openCode: (target: CodeTarget) => void;
+  openImport: (table: string, columns?: TableColumnInfo[]) => void;
 }
 
 export type DatabaseTableActions = ReturnType<typeof useDatabaseTableActions>['actions'];
@@ -57,7 +58,8 @@ export function useDatabaseTableActions({
   setTableColumns,
   openSpec,
   openCompare,
-  openCode
+  openCode,
+  openImport
 }: UseDatabaseTableActionsParams) {
   const [request, setRequest] = useState<WorkspaceRequest | null>(null);
   const nextId = useRef(1);
@@ -135,6 +137,7 @@ export function useDatabaseTableActions({
     },
     describe: (name: string, type: DbObjectType) => openSpec(name, type),
     compare: openCompare,
+    importFile: (table: string) => openImport(table, tableColumns[table]),
     openCode,
     findInCode: (name: string) => openCode({ tab: 'search', text: name })
   };

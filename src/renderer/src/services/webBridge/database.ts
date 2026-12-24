@@ -26,6 +26,7 @@ import type {
   BackupWebhookConfig
 } from '../../../../shared/types';
 import type { DbCompareRequest, DbCompareResult } from '../../../../shared/databaseCompareTypes';
+import type { DbImportBatch, DbImportBatchResult } from '../../../../shared/databaseImportTypes';
 import type { DbLocksResult } from '../../../../shared/databaseLockTypes';
 import type { DbCodeSearchRequest, DbCodeSearchResult, DbInvalidObjectsResult, DbObjectRef, DbRecompileResult } from '../../../../shared/databaseCodeTypes';
 import type { ElectronAPI } from '../../../../preload/index';
@@ -104,6 +105,10 @@ export function createDatabaseApi({ apiFetch, wsManager }: BridgeDeps) {
 
     executeDbSession: async (sessionId: string, sql: string, maxRows?: number, binds?: Record<string, any>): Promise<DbSessionQueryResult> => {
       return apiFetch('/api/db/session/execute', { method: 'POST', body: JSON.stringify({ sessionId, sql, maxRows, binds }) });
+    },
+
+    insertDbSessionRows: async (sessionId: string, batch: DbImportBatch): Promise<DbImportBatchResult> => {
+      return apiFetch('/api/db/session/insert-rows', { method: 'POST', body: JSON.stringify({ sessionId, batch }) });
     },
 
     commitDbSession: async (sessionId: string): Promise<DbSessionState> => {

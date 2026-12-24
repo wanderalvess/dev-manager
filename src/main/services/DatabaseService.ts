@@ -45,6 +45,8 @@ import type { DbCompareRequest, DbCompareResult } from '../../shared/databaseCom
 import { listInvalidObjects, recompileObject, searchCode } from './database/databaseCode';
 import { listLocks } from './database/databaseLocks';
 import type { DbLocksResult } from '../../shared/databaseLockTypes';
+import { importAuditSql } from './database/databaseImport';
+import type { DbImportBatch, DbImportBatchResult } from '../../shared/databaseImportTypes';
 import type { DbCodeSearchRequest, DbCodeSearchResult, DbInvalidObjectsResult, DbObjectRef, DbRecompileResult } from '../../shared/databaseCodeTypes';
 import * as schemaInfo from './database/databaseSchemaInfo';
 import { DbAuditLog, type DbAuditAction, type DbAuditOrigin } from './database/dbAuditLog';
@@ -240,6 +242,18 @@ export class DatabaseService {
     const config = this.sessions.configOf(sessionId);
     const result = await this.sessions.execute(sessionId, sql, maxRows, binds);
     if (config) this.auditResult(config, 'session', result, sql, binds);
+    return result;
+  }
+
+  /** Lote de uma importação de planilha, na transação aberta da sessão. A auditoria guarda o comando, não os valores. */
+  public async insertRowsInSession(sessionId: string, batch: DbImportBatch): Promise<DbImportBatchResult> {
+    const config = this.sessions.configOf(sessionId);
+    const started = Date.now();
+    const result = await this.sessions.insertRows(sessionId, batch);
+    if (config) {
+      const error = result.error ?? result.rowErrors[0]?.message;
+      this.auditResult(config, 'session', { success: result.success, columns: [], rows: [], rowCount: 0, affectedRows: result.inserted, executionTimeMs: Date.now() - started, isQuery: false, error }, importAuditSql(batch, config.type));
+    }
     return result;
   }
 

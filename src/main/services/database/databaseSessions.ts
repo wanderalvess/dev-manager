@@ -2,10 +2,12 @@ import { randomUUID } from 'crypto';
 import type { DatabaseConnectionConfig, DbSessionState, QueryResult } from '../../../shared/types';
 import { classifySqlStatement, normalizeSqlForExecution } from '../../../shared/sqlStatementUtils';
 import { readOnlyRefusal } from '../../../shared/connectionGuard';
+import type { DbImportBatch, DbImportBatchResult } from '../../../shared/databaseImportTypes';
 import type { DatabaseContext } from './databaseContext';
 import { runOracleStatement, setOracleCallTimeout } from './databaseOracle';
 import { runPostgresStatement } from './databasePostgres';
 import { runMysqlStatement } from './databaseMysql';
+import { insertBatch } from './databaseImport';
 
 const MAX_SESSIONS = 8;
 const IDLE_CLOSE_MS = 30 * 60 * 1000;
@@ -222,6 +224,34 @@ export class DatabaseSessionManager {
         }
       }
       return { ...fail(await this.ctx.formatErrorMessage(err, s.config)), session: { ...this.stateOf(s), running: false } };
+    } finally {
+      s.running = false;
+      s.lastUsed = Date.now();
+    }
+  }
+
+  /** Grava um lote de linhas na transação da sessão, que precisa estar no modo manual: quem chama confirma ou desfaz. */
+  async insertRows(sessionId: string, batch: DbImportBatch): Promise<DbImportBatchResult> {
+    const s = this.get(sessionId);
+    const refused = (error: string): DbImportBatchResult => ({ success: false, inserted: 0, rowErrors: [], error });
+    if (s.running) return refused('Já há um comando em execução nesta sessão. Aguarde ou cancele.');
+    if (s.autoCommit) return refused('A importação precisa de uma sessão no modo manual.');
+    const refusal = readOnlyRefusal(s.config, this.ctx.configService?.getSettings().databaseConnections, 'INSERT INTO T VALUES (1)');
+    if (refusal) return refused(refusal);
+
+    s.running = true;
+    try {
+      if (s.config.type === 'postgres' && !s.inTx) await s.handle.query('BEGIN');
+      s.inTx = true;
+      const result = await insertBatch(s.config.type, s.handle, batch);
+      s.pendingStatements++;
+      s.pendingRows += result.inserted;
+      return result;
+    } catch (err) {
+      const message = await this.ctx.formatErrorMessage(err, s.config);
+      if (!isConnectionLostError(err)) return refused(message);
+      await this.close(s.id, false);
+      return refused(`${message}\nA conexão caiu, e o banco desfez o que estava nesta importação.`);
     } finally {
       s.running = false;
       s.lastUsed = Date.now();

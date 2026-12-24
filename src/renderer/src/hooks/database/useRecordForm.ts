@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { DatabaseConnectionConfig, QueryResult, TableColumnInfo, TableDetails } from '../../../../shared/types';
+import { useCallback, useMemo, useState } from 'react';
+import type { DatabaseConnectionConfig, QueryResult, TableColumnInfo } from '../../../../shared/types';
 import { buildInsertSql, buildUpdateSql, type ColumnExpression } from '../../utils/sqlDmlBuilder';
 import { toSqlLiteral } from '../../../../shared/sqlLiteral';
 import { literalContextFor } from '../../utils/sqlRowScript';
@@ -9,7 +9,6 @@ import {
   fieldProblem,
   fieldsFromRow,
   initialFieldFilter,
-  mergeColumns,
   missingRequired,
   visibleColumns,
   type RecordField,
@@ -17,6 +16,7 @@ import {
   type RecordFields,
   type RecordFormMode
 } from '../../utils/recordForm';
+import { useTableStructure } from './useTableStructure';
 
 export interface RecordTarget {
   /** Nome como o banco guarda (`TABELA` ou `schema.tabela`), sem aspas. */
@@ -45,10 +45,7 @@ interface UseRecordFormParams {
 /** Estado do formulário de registro: colunas, valores digitados, o comando gerado e a gravação. */
 export function useRecordForm({ target, connection, runStatement, onSaved }: UseRecordFormParams) {
   const ctx = useMemo(() => literalContextFor(connection.type), [connection.type]);
-  const [baseColumns, setBaseColumns] = useState<TableColumnInfo[]>(target.columns ?? []);
-  const [details, setDetails] = useState<TableDetails | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(!target.columns?.length);
+  const { columns, isLoading, loadError } = useTableStructure(connection, target.table, target.columns);
 
   const original = useMemo<RecordFields>(
     () => (target.row ? fieldsFromRow(target.row, target.columns ?? [], ctx.convertIsoDates) : {}),
@@ -63,35 +60,6 @@ export function useRecordForm({ target, connection, runStatement, onSaved }: Use
   const [isSaving, setIsSaving] = useState(false);
   const [failure, setFailure] = useState<{ error: string; sql: string } | null>(null);
 
-  // As colunas vêm primeiro (rápido); comentários, valores padrão e chaves chegam depois e só completam a tela
-  const connectionRef = useRef(connection);
-  connectionRef.current = connection;
-  useEffect(() => {
-    let cancelled = false;
-    const api = window.electronAPI;
-    const conn = connectionRef.current;
-    if (!target.columns?.length && api?.getDbTableColumns) {
-      api
-        .getDbTableColumns(conn, target.table)
-        .then((r) => {
-          if (cancelled) return;
-          if (r.error) setLoadError(r.error);
-          else if (r.columns.length === 0) setLoadError(`Nenhuma coluna encontrada em ${target.table}.`);
-          else setBaseColumns(r.columns);
-        })
-        .catch((err) => !cancelled && setLoadError(err?.message ?? 'Não foi possível ler as colunas da tabela.'))
-        .finally(() => !cancelled && setIsLoading(false));
-    }
-    api
-      ?.getDbTableDetails?.(conn, target.table)
-      .then((d) => !cancelled && d.success && setDetails(d))
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [target]);
-
-  const columns = useMemo(() => mergeColumns(baseColumns, details), [baseColumns, details]);
   const filter = chosenFilter ?? initialFieldFilter(target.mode, columns);
   const visible = useMemo(() => visibleColumns(columns, fields, filter, search), [columns, fields, filter, search]);
 

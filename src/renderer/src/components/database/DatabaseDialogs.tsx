@@ -2,8 +2,10 @@ import React from 'react';
 import type { DatabaseConnectionConfig } from '../../../../shared/types';
 import type { DatabaseTableActions, OpenSql } from '../../hooks/database/useDatabaseTableActions';
 import type { DatabaseDialogsState } from '../../hooks/database/useDatabaseDialogs';
+import { buildSelectSql } from '../../utils/sqlDmlBuilder';
 import { CodeModal } from './code/CodeModal';
 import { CompareModal } from './compare/CompareModal';
+import { ImportModal } from './import/ImportModal';
 import { TableSpecModal } from './spec/TableSpecModal';
 
 interface DatabaseDialogsProps {
@@ -14,9 +16,9 @@ interface DatabaseDialogsProps {
   openSql: OpenSql;
 }
 
-/** Descrever objeto, comparar e código do banco. */
+/** Descrever objeto, comparar, importar e código do banco. */
 export const DatabaseDialogs: React.FC<DatabaseDialogsProps> = ({ dialogs, connection, connections, actions, openSql }) => {
-  const { spec, comparing, code } = dialogs;
+  const { spec, comparing, code, importing } = dialogs;
   const fromSpec = (action: (name: string) => void) => (name: string) => {
     dialogs.closeSpec();
     dialogs.closeCode();
@@ -36,6 +38,15 @@ export const DatabaseDialogs: React.FC<DatabaseDialogsProps> = ({ dialogs, conne
           connections={connections}
           onOpenSql={(connectionId, sql) => openSql(sql, false, { keepCurrent: true, connectionId })}
           onClose={dialogs.closeCompare}
+        />
+      )}
+
+      {importing && (
+        <ImportModal
+          {...importing}
+          onOpenSql={(sql) => openSql(sql, false, { keepCurrent: true, connectionId: importing.connection.id })}
+          onViewData={() => openSql(buildSelectSql(importing.table, importing.connection.type), true, { connectionId: importing.connection.id })}
+          onClose={dialogs.closeImport}
         />
       )}
     </>
