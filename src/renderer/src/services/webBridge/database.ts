@@ -26,6 +26,7 @@ import type {
   BackupWebhookConfig
 } from '../../../../shared/types';
 import type { DbCompareRequest, DbCompareResult } from '../../../../shared/databaseCompareTypes';
+import type { DbLocksResult } from '../../../../shared/databaseLockTypes';
 import type { DbCodeSearchRequest, DbCodeSearchResult, DbInvalidObjectsResult, DbObjectRef, DbRecompileResult } from '../../../../shared/databaseCodeTypes';
 import type { ElectronAPI } from '../../../../preload/index';
 import type { BridgeDeps } from './core';
@@ -79,6 +80,10 @@ export function createDatabaseApi({ apiFetch, wsManager }: BridgeDeps) {
 
     listInvalidDbObjects: async (config: DatabaseConnectionConfig): Promise<DbInvalidObjectsResult> => {
       return apiFetch('/api/db/code/invalid', { method: 'POST', body: JSON.stringify({ config }) });
+    },
+
+    listDbLocks: async (config: DatabaseConnectionConfig): Promise<DbLocksResult> => {
+      return apiFetch('/api/db/locks', { method: 'POST', body: JSON.stringify({ config }) });
     },
 
     recompileDbObject: async (config: DatabaseConnectionConfig, ref: DbObjectRef): Promise<DbRecompileResult> => {

@@ -31,7 +31,7 @@ export const DATABASE_TOUR_STEPS: TourStep[] = [
   {
     target: 'results-panel',
     title: 'Painel de Resultados',
-    desc: 'Mostra os dados retornados pela consulta, com filtros, ordenação e exportação. Ao abrir uma tabela pela barra lateral, a grade fica editável: insira, edite, duplique ou exclua linhas sem escrever SQL. A seta em colunas como CODCLI abre o registro ligado. Se o comando falhar, o erro vem com botão de copiar e com Como resolver.'
+    desc: 'Mostra os dados retornados pela consulta, com filtros, ordenação e exportação. Ao abrir uma tabela pela barra lateral, a grade fica editável: insira, edite, duplique ou exclua linhas sem escrever SQL. A seta em colunas como CODCLI abre o registro ligado. Se o comando falhar, o erro vem com botão de copiar e com Como resolver. Se ele não voltar, a aba Travas mostra quem está segurando a tabela.'
   },
   {
     target: 'backup-button',

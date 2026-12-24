@@ -77,6 +77,7 @@ const locked: Draft = {
   title: 'O registro está travado por outra sessão',
   steps: [
     'Outra sessão alterou estas linhas e ainda não fez commit nem rollback. Pode ser outra aba sua no modo Manual.',
+    'A aba Travas, ao lado do Statement Tracer, mostra qual é a sessão.',
     'Conclua a transação pendente (F11 confirma, F12 desfaz) ou espere a outra sessão terminar.'
   ]
 };

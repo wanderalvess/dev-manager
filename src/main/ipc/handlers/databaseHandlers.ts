@@ -46,6 +46,10 @@ export function registerDatabaseHandlers(ctx: IpcContext): void {
     return await databaseService.searchCode(config, request);
   });
 
+  ipcMain.handle('db:list-locks', async (_, config: DatabaseConnectionConfig) => {
+    return await databaseService.listLocks(config);
+  });
+
   ipcMain.handle('db:list-invalid-objects', async (_, config: DatabaseConnectionConfig) => {
     return await databaseService.listInvalidObjects(config);
   });

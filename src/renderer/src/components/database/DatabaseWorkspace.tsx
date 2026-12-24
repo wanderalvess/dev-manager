@@ -221,6 +221,7 @@ export const DatabaseWorkspace: React.FC<DatabaseWorkspaceProps> = ({
               rowActions={records.rowActions}
               links={links}
               onRunInOtherTab={(sql) => onOpenSql(sql, true)}
+              onOpenInOtherTab={(sql) => onOpenSql(sql, false, { keepCurrent: true })}
               onInsertInto={insertInto}
               onSaveSnippet={snippets.handleOpenCreateSnippet}
             />

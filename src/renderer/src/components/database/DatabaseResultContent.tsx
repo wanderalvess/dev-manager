@@ -6,6 +6,7 @@ import type { GridLinks } from '../../hooks/database/useRecordLinks';
 import type { GridRowActions } from '../../hooks/database/useWorkspaceRecords';
 import { DatabaseExplainPanel } from './DatabaseExplainPanel';
 import { DatabaseHistoryPanel } from './DatabaseHistoryPanel';
+import { LocksPanel } from './locks/LocksPanel';
 import { ResultsDataGrid } from './ResultsDataGrid';
 import { StatementTracerPanel } from './StatementTracerPanel';
 
@@ -18,13 +19,15 @@ interface DatabaseResultContentProps {
   rowActions: GridRowActions;
   links: GridLinks;
   onRunInOtherTab: (sql: string) => void;
+  /** Abre um comando em outra aba, sem executar. */
+  onOpenInOtherTab: (sql: string) => void;
   onInsertInto: (table: string, values: Record<string, string>) => void;
   onSaveSnippet: React.ComponentProps<typeof DatabaseHistoryPanel>['onSaveSnippet'];
 }
 
-/** Conteúdo da aba de resultado escolhida: grade, Explain Plan, Statement Tracer ou histórico. */
+/** Conteúdo da aba de resultado escolhida: grade, Explain Plan, Statement Tracer, travas ou histórico. */
 export const DatabaseResultContent: React.FC<DatabaseResultContentProps> = ({
-  query, connection, sql, setSql, historyState, rowActions, links, onRunInOtherTab, onInsertInto, onSaveSnippet
+  query, connection, sql, setSql, historyState, rowActions, links, onRunInOtherTab, onOpenInOtherTab, onInsertInto, onSaveSnippet
 }) => {
   const { view, mutations } = query;
   switch (query.activeResultTab) {
@@ -82,6 +85,8 @@ export const DatabaseResultContent: React.FC<DatabaseResultContentProps> = ({
           }}
         />
       );
+    case 'locks':
+      return <LocksPanel connection={connection} onOpenSql={onOpenInOtherTab} />;
     default:
       return (
         <DatabaseHistoryPanel

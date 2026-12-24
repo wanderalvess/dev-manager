@@ -29,6 +29,7 @@ Spec entregue não é reescrita para acompanhar o código: mudança posterior é
 | a criar | [Rotinas, objetos de banco e serviços do WTA na mesma tela](rotinas-814-e-servicos-801.md) | Catálogo de Rotinas | Entregue; falta validar num WTA real |
 | a criar | [Comparar registros entre dois bancos](comparar-registros-entre-conexoes.md) | Banco de Dados | Entregue; falta validar entre duas bases reais |
 | a criar | [Achar e consertar o código que está dentro do banco](codigo-do-banco.md) | Banco de Dados | Entregue; falta o Oracle 11g |
+| a criar | [Ver quem está travando quem no banco](travas-do-banco.md) | Banco de Dados | Entregue; falta o Oracle 11g |
 | a criar | [Revisão geral das telas](revisao-geral-telas.md) | Todos | Entregue, exceto Banco de Dados e Evidências; falta validar com sistemas reais |
 | [#303](https://github.com/wanderalvess/dev-manager/issues/303) | [Documento de Spike com a conclusão na frente](303-documento-de-spike.md) | Evidências | Entregue; falta validar no Jira real |
 

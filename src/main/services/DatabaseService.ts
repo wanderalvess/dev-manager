@@ -43,6 +43,8 @@ import * as relations from './database/databaseRelations';
 import { compareTables } from './database/databaseCompare';
 import type { DbCompareRequest, DbCompareResult } from '../../shared/databaseCompareTypes';
 import { listInvalidObjects, recompileObject, searchCode } from './database/databaseCode';
+import { listLocks } from './database/databaseLocks';
+import type { DbLocksResult } from '../../shared/databaseLockTypes';
 import type { DbCodeSearchRequest, DbCodeSearchResult, DbInvalidObjectsResult, DbObjectRef, DbRecompileResult } from '../../shared/databaseCodeTypes';
 import * as schemaInfo from './database/databaseSchemaInfo';
 import { DbAuditLog, type DbAuditAction, type DbAuditOrigin } from './database/dbAuditLog';
@@ -200,6 +202,10 @@ export class DatabaseService {
 
   public searchCode(config: DatabaseConnectionConfig, request: DbCodeSearchRequest): Promise<DbCodeSearchResult> {
     return internalQuery.run(true, () => searchCode(this.ctx, config, request));
+  }
+
+  public listLocks(config: DatabaseConnectionConfig): Promise<DbLocksResult> {
+    return internalQuery.run(true, () => listLocks(this.ctx, config));
   }
 
   public listInvalidObjects(config: DatabaseConnectionConfig): Promise<DbInvalidObjectsResult> {
