@@ -87,8 +87,10 @@ ficam em `databaseImport.oracle.integration.test.ts`.
 
 O arquivo real mostrou que o WPS marca data com um formato regional (58) que o arquivo não descreve; o leitor passou a reconhecer.
 
-Falta conferir no Oracle 11g, num arquivo salvo pelo Microsoft Excel, e em PostgreSQL e MySQL reais, que só passaram em teste automático
-com respostas simuladas.
+Em PostgreSQL 16 e MySQL 8.4 reais, com o serviço: cada tipo de coluna, texto que parece SQL, linhas recusadas em 500 e parar com a tabela
+presa, que nesses dois interrompe o comando de verdade. Os testes ficam em `databaseImport.multirow.integration.test.ts`.
+
+Falta conferir no Oracle 11g e com um arquivo salvo pelo Microsoft Excel.
 
 ## Perguntas em aberto
 
