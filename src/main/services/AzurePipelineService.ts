@@ -37,7 +37,7 @@ const DOWNLOAD_IDLE_TIMEOUT_MS = 120_000;
 const MAX_REDIRECTS = 3;
 
 const INVALID_TARGET = 'Organização/projeto do Azure DevOps inválidos.';
-const NO_TOKEN = 'Configure o Personal Access Token do Azure DevOps em Configurações → Azure (escopo Build: Read; para as releases, também Release: Read).';
+const NO_TOKEN = 'Configure o Personal Access Token do Azure DevOps em Configurações › Git & Azure DevOps (escopo Build: Read; para as releases, também Release: Read).';
 const NO_RELEASE_PERMISSION = 'O PAT não tem permissão de leitura de releases (escopo Release: Read).';
 
 /** Lista builds do Azure Pipelines (Build API) e baixa os artefatos publicados como .zip. */
@@ -74,7 +74,7 @@ export class AzurePipelineService {
       return { ok: true, body: JSON.parse(await res.text()) };
     } catch {
       // Página HTML (login, proxy, organização errada) com status 200
-      return { ok: false, error: 'O Azure DevOps respondeu algo que não é JSON. Confira a organização, o projeto e o PAT em Configurações → Azure.' };
+      return { ok: false, error: 'O Azure DevOps respondeu algo que não é JSON. Confira a organização, o projeto e o PAT em Configurações › Git & Azure DevOps.' };
     }
   }
 

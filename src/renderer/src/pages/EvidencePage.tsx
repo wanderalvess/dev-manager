@@ -23,6 +23,9 @@ import { QualityPageShell } from '../components/quality/page/QualityPageShell';
 import { requestConfirm } from '../components/ui/confirmService';
 import { OpenTokensButton } from '../components/ui/OpenTokensButton';
 import { useEvidence } from '../hooks/evidence/useEvidence';
+import { useSpike } from '../hooks/evidence/useSpike';
+import { SpikeHome } from '../components/evidence/spike/SpikeHome';
+import { SpikeWorkspace } from '../components/evidence/spike/SpikeWorkspace';
 import { VideoRecordingControls } from '../components/evidence/VideoRecordingControls';
 
 interface EvidencePageProps {
@@ -379,6 +382,14 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true, onO
     setCaseSteps(false);
   }, [session?.id]);
 
+  // Aba "Spikes": o documento de Spike mora ao lado da sessão de evidência e abre a sessão para capturar as provas.
+  const [area, setArea] = useState<'evidence' | 'spike'>('evidence');
+  const spike = useSpike(isActive && area === 'spike');
+  const openSpikeSession = (sessionId: string) => {
+    setArea('evidence');
+    void ev.open(sessionId);
+  };
+
   const selectedSource = ev.sources.find((s) => s.id === ev.sourceId);
   const summary = session ? summarizeEvidence(session.steps) : null;
   // Evidência de desenvolvimento: sem aprovado/reprovado, esperado/obtido nem gravação e reexecução de cliques (coisas de teste).
@@ -387,7 +398,22 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true, onO
 
   return (
     <QualityPageShell icon={Camera} title="Evidências" description="Grave tela, tire prints e registre passos de teste ou desenvolvimento em relatório HTML/PDF.">
-      <div className={`flex-1 overflow-auto px-4 py-3 md:px-5 md:py-4 grid gap-4 content-start ${session ? '' : 'lg:grid-cols-[400px_1fr]'}`}>
+      {!session && !spike.view && (
+        <div className="px-4 pt-3 md:px-5 flex gap-1" role="tablist" aria-label="Tipo de registro">
+          {([['evidence', 'Evidências'], ['spike', 'Spikes']] as const).map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={area === id} onClick={() => setArea(id)}
+              className={`h-9 px-4 rounded-[10px] text-sm font-medium cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${area === id ? 'bg-primary text-primary-foreground' : 'bg-card border border-border text-foreground hover:bg-muted'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {area === 'spike' && (
+        <div className="flex-1 min-h-0 overflow-auto px-4 py-3 md:px-5 md:py-4 flex flex-col">
+          {spike.view ? <SpikeWorkspace spike={spike} onOpenSession={openSpikeSession} onOpenFolder={(id) => void window.electronAPI.evidenceOpenFolder(id)} /> : <SpikeHome spike={spike} />}
+        </div>
+      )}
+      <div className={`flex-1 overflow-auto px-4 py-3 md:px-5 md:py-4 grid gap-4 content-start ${session ? '' : 'lg:grid-cols-[400px_1fr]'} ${area === 'spike' ? 'hidden' : ''}`}>
         {!session && (
           <>
           <NewSessionForm busy={ev.busy} lookupIssue={ev.lookupIssue} fetchZephyrCase={ev.fetchZephyrCase}
@@ -423,7 +449,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true, onO
                     title="Excluir evidência"
                     aria-label={`Excluir a evidência ${s.title}`}
                     className="p-1 rounded-[8px] text-muted-foreground hover:text-danger hover:bg-muted cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={() => void requestConfirm({ title: 'Excluir evidência?', message: `"${s.title}" e todos os arquivos dela serão apagados.`, confirmLabel: 'Excluir', tone: 'danger' }).then((ok) => (ok ? ev.remove(s.id) : undefined))}
+                    onClick={() => void requestConfirm({ title: 'Excluir evidência?', message: `"${s.title}" e todos os arquivos dela serão apagados.${s.hasSpike ? '\n\nEsta sessão tem um documento de Spike, que será apagado junto.' : ''}`, confirmLabel: 'Excluir', tone: 'danger' }).then((ok) => (ok ? ev.remove(s.id) : undefined))}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

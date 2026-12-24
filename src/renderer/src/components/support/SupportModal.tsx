@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { MessageSquareText } from 'lucide-react';
 import { SUPPORT_GENERAL_MODULE, type SupportTicketState, type SupportTicketType } from '../../../../shared/supportTicket';
+import { LAYER } from '../ui/layers';
 import { Modal } from '../ui/Modal';
 import { requestConfirm, showNotice } from '../ui/confirmService';
 import { showToast } from '../ToastHost';
@@ -97,7 +98,7 @@ export const SupportModal: React.FC = () => {
       closeOnBackdrop={false}
       closeOnEscape={false}
       dismissible={!busy}
-      zIndexClass="z-10004"
+      zIndexClass={LAYER.overHome}
     >
       {opened && (
         <div className="space-y-4">

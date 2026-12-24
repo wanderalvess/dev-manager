@@ -157,8 +157,8 @@ export class KarafService {
   }
 
   // --- Karaf Embutido no Painel ---
-  public startEmbeddedKarafDebug(onLog: (chunk: string) => void): boolean {
-    return embedded.startEmbeddedKarafDebug(this.ctx, onLog);
+  public startEmbeddedKarafDebug(onLog: (chunk: string) => void, debugPort?: number): boolean {
+    return embedded.startEmbeddedKarafDebug(this.ctx, onLog, debugPort);
   }
 
   /** Porta JDWP alternativa do Karaf embutido em execução (null quando usa a configurada ou não está rodando). */

@@ -12,8 +12,7 @@ interface HttpAuthPanelProps {
 }
 
 const AUTH_OPTIONS: Array<{ value: HttpAuthType; label: string }> = [
-  { value: 'inherit', label: 'Herdar (usa a variável TOKEN do ambiente)' },
-  { value: 'winthor-auth', label: 'Token WinThor (variável TOKEN do ambiente)' },
+  { value: 'inherit', label: 'Token do ambiente (variável TOKEN)' },
   { value: 'bearer', label: 'Bearer Token' },
   { value: 'basic', label: 'Basic Auth (usuário e senha)' },
   { value: 'none', label: 'Sem autenticação' }
@@ -31,8 +30,9 @@ const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode 
 );
 
 export const HttpAuthPanel: React.FC<HttpAuthPanelProps> = ({ auth, onChange, activeToken, onOpenTokenVariable }) => {
-  const type = auth?.type || 'inherit';
-  const usesEnvToken = type === 'inherit' || type === 'winthor-auth';
+  // Requisições salvas podem ter 'winthor-auth', que faz o mesmo que 'inherit': as duas aparecem como uma opção só.
+  const type = !auth?.type || auth.type === 'winthor-auth' ? 'inherit' : auth.type;
+  const usesEnvToken = type === 'inherit';
 
   return (
     <div className="p-4 space-y-4 max-w-xl overflow-y-auto h-full">

@@ -308,6 +308,8 @@ export interface EvidenceSessionListItem {
   stepCount: number;
   failed: number;
   videoCount: number;
+  /** A sessão tem um documento de Spike (`spike.json`): apagar a sessão apaga o documento junto. */
+  hasSpike?: boolean;
 }
 
 export interface EvidenceSessionInput {
@@ -385,6 +387,9 @@ export interface EvidenceJiraIssue {
   /** Texto da descrição (markup wiki do Jira, sem renderizar), cortado em ~4000 caracteres. */
   description?: string;
   subtasks?: { key: string; summary: string; status?: string; url?: string }[];
+  /** Horas estimadas e já lançadas na issue (controle de tempo do Jira), quando existirem. */
+  hoursPlanned?: number;
+  hoursSpent?: number;
 }
 
 export const EVIDENCE_HOTKEY = 'CommandOrControl+Shift+E';

@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { AppSettings, DatabaseConnectionConfig } from '../../../../shared/types';
-import { getDefaultBackupCommandTemplate, resolveBackupCommandPreview } from '../../utils/backupCommandPreview';
-import { copyText } from '../useCopyToClipboard';
 import { showToast } from '../../components/ToastHost';
+import { copyText } from '../../utils/clipboard';
+import { getDefaultBackupCommandTemplate, resolveBackupCommandPreview } from '../../utils/backupCommandPreview';
 
 export type BackupTabId = 'backup' | 'schedule' | 'files' | 'history' | 'webhooks';
 
@@ -41,7 +41,7 @@ export function useBackupForm(activeConnection: DatabaseConnectionConfig | null)
 
   const copyCommandPreview = useCallback(async () => {
     if (!(await copyText(previewBackupCommandResolved))) {
-      showToast('Não foi possível copiar. Selecione o comando e use Ctrl+C.', 'error');
+      showToast('Não foi possível copiar. Selecione o texto e use Ctrl+C.', 'error');
       return;
     }
     setCommandCopied(true);

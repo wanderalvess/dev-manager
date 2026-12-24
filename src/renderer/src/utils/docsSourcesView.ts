@@ -59,13 +59,15 @@ export function buildSourceRows({ docFolders, indexProjectsDocs, confluenceSourc
     const label = j.name || j.projectKey || 'Jira';
     rows.push({ id: `jira:${j.id}`, kind: 'jira', title: j.name, detail: [j.baseUrl, j.projectKey && `projeto ${j.projectKey}`].filter(Boolean).join(' · '), enabled: j.enabled, indexedFiles: take(label) });
   }
-  const gitFiles = [...counts].filter(([label]) => !used.has(label)).reduce((n, [, c]) => n + c, 0);
-  const gitProjects = [...counts.keys()].filter((l) => !used.has(l)).length;
+  // Com Git desligado, o que sobra é de fonte já removida e some na próxima atualização: não é projeto Git.
+  const leftover = indexProjectsDocs ? [...counts].filter(([label]) => !used.has(label)) : [];
+  const gitFiles = leftover.reduce((n, [, c]) => n + c, 0);
+  const gitProjects = leftover.length;
   rows.push({
     id: 'git',
     kind: 'git',
     title: 'Projetos Git',
-    detail: indexProjectsDocs ? `docs e READMEs dos projetos cadastrados${gitProjects ? ` · ${gitProjects} projeto(s) no índice` : ''}` : 'desligado nas configurações',
+    detail: indexProjectsDocs ? `docs e READMEs dos projetos cadastrados${gitProjects ? ` · ${gitProjects} projeto(s) no índice` : ''}` : 'ligue em Gerenciar fontes',
     enabled: indexProjectsDocs,
     indexedFiles: gitFiles
   });

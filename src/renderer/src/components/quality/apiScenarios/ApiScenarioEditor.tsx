@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, Loader2, Play, Plus, Save, Trash2 } from 'lucide-react';
 import { API_HTTP_METHODS, type ApiHttpMethod, type ApiScenario } from '../../../../../shared/apiScenarioTypes';
 import type { DatabaseConnectionConfig } from '../../../../../shared/types';
+import { settingsPath } from '../../../utils/settingsPath';
 import { FIELD_CLASS, SectionTitle, TextField } from '../lockout/lockoutFormFields';
 import { ApiRulesEditor } from './ApiRulesEditor';
 
@@ -50,7 +51,7 @@ export const ApiScenarioEditor: React.FC<ApiScenarioEditorProps> = ({ draft, con
         />
       </div>
       <p className="text-2xs text-muted-foreground">
-        <code className="font-mono">{'{{wtaUrl}}'}</code> vira a URL do WTA de Configurações.
+        <code className="font-mono">{'{{wtaUrl}}'}</code> vira a URL do WTA cadastrada em {settingsPath('routines')}.
       </p>
 
       <div className="space-y-1">

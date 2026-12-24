@@ -31,7 +31,7 @@ export const DocsSyncTargetForm: React.FC<DocsSyncTargetFormProps> = ({
     <form onSubmit={onSubmit} className="p-4 rounded-xl border border-primary/30 bg-primary/5 space-y-3.5 shadow-2xs">
       <div className="flex items-center justify-between border-b border-primary/15 pb-2.5">
         <h5 className="text-xs font-bold text-foreground">
-          {editingTarget.id ? 'Editar Destino de API' : 'Novo Destino de API'}
+          {editingTarget.id ? 'Editar destino' : 'Novo destino'}
         </h5>
         <button
           type="button"
@@ -68,7 +68,7 @@ export const DocsSyncTargetForm: React.FC<DocsSyncTargetFormProps> = ({
       </div>
 
       <div className="space-y-1">
-        <label className="text-2xs font-bold text-foreground">URL do Endpoint de Ingestão</label>
+        <label className="text-2xs font-bold text-foreground">URL que recebe os documentos</label>
         <input
           type="url"
           required
@@ -79,12 +79,8 @@ export const DocsSyncTargetForm: React.FC<DocsSyncTargetFormProps> = ({
         />
       </div>
 
-      {/* Seletor Visual de Modo de Sincronização (Cockpit Card Radio) */}
       <div className="space-y-1.5 pt-0.5">
-        <label className="text-2xs font-bold text-foreground flex items-center justify-between">
-          <span>Modo de Sincronização</span>
-          <span className="text-2xs text-muted-foreground font-normal">Define o destino dos dados</span>
-        </label>
+        <div className="text-2xs font-bold text-foreground">O que enviar</div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <button
             type="button"
@@ -94,14 +90,14 @@ export const DocsSyncTargetForm: React.FC<DocsSyncTargetFormProps> = ({
             <div className="flex items-center justify-between w-full">
               <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
                 <Layers className="w-3.5 h-3.5 text-primary" />
-                <span>Ambos</span>
+                <span>Documentos e trechos</span>
               </div>
               <span className="text-2xs px-1.5 py-0.2 rounded-full font-semibold bg-success/15 text-success">
                 Recomendado
               </span>
             </div>
             <p className="text-2xs text-muted-foreground leading-tight">
-              Artigos completos na Base de Conhecimento vinculados aos Chunks para RAG.
+              Para ler o documento inteiro e para o assistente buscar nele.
             </p>
           </button>
 
@@ -112,10 +108,10 @@ export const DocsSyncTargetForm: React.FC<DocsSyncTargetFormProps> = ({
           >
             <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
               <BookOpen className="w-3.5 h-3.5 text-primary" />
-              <span>Artigos KB</span>
+              <span>Só documentos</span>
             </div>
             <p className="text-2xs text-muted-foreground leading-tight">
-              Apenas documentos completos para leitura e catálogo no Espaço Ágil.
+              Só para leitura no outro sistema.
             </p>
           </button>
 
@@ -126,10 +122,10 @@ export const DocsSyncTargetForm: React.FC<DocsSyncTargetFormProps> = ({
           >
             <div className="flex items-center gap-1.5 text-xs font-bold text-foreground">
               <Cpu className="w-3.5 h-3.5 text-info" />
-              <span>Chunks RAG</span>
+              <span>Só trechos</span>
             </div>
             <p className="text-2xs text-muted-foreground leading-tight">
-              Apenas trechos vetorizados para busca semântica do assistente neural.
+              Só para a busca do assistente.
             </p>
           </button>
         </div>
@@ -181,7 +177,7 @@ export const DocsSyncTargetForm: React.FC<DocsSyncTargetFormProps> = ({
           type="submit"
           className="px-4 py-1.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold shadow-xs cursor-pointer transition active:scale-95"
         >
-          Salvar Destino
+          Salvar destino
         </button>
       </div>
     </form>

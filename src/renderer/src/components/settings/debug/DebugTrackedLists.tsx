@@ -1,47 +1,32 @@
 import React from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import type { TrackedProcessConfig, TrackedServiceConfig } from '../../../../../shared/types';
+import { getAppPage } from '../../../utils/appPages';
 import { Switch } from '../../ui/Switch';
-import { SETTINGS_BUTTON_CLASS, SETTINGS_GHOST_BUTTON_CLASS, SETTINGS_INPUT_CLASS, SettingsEmpty } from '../SettingsCard';
+import {
+  SETTINGS_BUTTON_CLASS,
+  SETTINGS_GHOST_BUTTON_CLASS,
+  SETTINGS_INPUT_CLASS,
+  SETTINGS_TEXT_INPUT_CLASS,
+  SettingsCard,
+  SettingsEmpty
+} from '../SettingsCard';
+import { SettingsRemoveButton } from '../SettingsControls';
 
-const ROW = 'rounded-xl border border-border px-3 py-2.5 flex flex-wrap items-center gap-3';
-const NAME_INPUT = SETTINGS_INPUT_CLASS.replace('font-mono', 'font-sans');
+const ROW = 'flex items-start gap-3 py-2.5';
+const SWITCH_SLOT = 'flex h-9 shrink-0 items-center';
 
-const ListHeader: React.FC<{ title: string; count: string; addLabel: string; onAdd: () => void; onClear: () => void; canClear: boolean }> = ({
-  title,
-  count,
-  addLabel,
-  onAdd,
-  onClear,
-  canClear
-}) => (
-  <div className="flex flex-wrap items-center justify-between gap-2">
-    <span className="text-[13px] font-semibold text-foreground">
-      {title} <span className="font-normal text-muted-foreground">· {count}</span>
-    </span>
-    <div className="flex items-center gap-1">
-      {canClear && (
-        <button type="button" onClick={onClear} className={`${SETTINGS_GHOST_BUTTON_CLASS} hover:text-danger`}>
-          Limpar lista
-        </button>
-      )}
-      <button type="button" onClick={onAdd} className={SETTINGS_BUTTON_CLASS}>
-        <Plus className="w-3.5 h-3.5" /> {addLabel}
+const ListActions: React.FC<{ addLabel: string; onAdd: () => void; onClear: () => void; canClear: boolean }> = ({ addLabel, onAdd, onClear, canClear }) => (
+  <>
+    {canClear && (
+      <button type="button" onClick={onClear} className={`${SETTINGS_GHOST_BUTTON_CLASS} hover:text-danger`}>
+        Limpar lista
       </button>
-    </div>
-  </div>
-);
-
-const RemoveButton: React.FC<{ label: string; onClick: () => void }> = ({ label, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    aria-label={label}
-    title={label}
-    className="h-9 w-9 shrink-0 rounded-lg flex items-center justify-center text-muted-foreground hover:text-danger hover:bg-danger/10 cursor-pointer"
-  >
-    <Trash2 className="w-4 h-4" />
-  </button>
+    )}
+    <button type="button" onClick={onAdd} className={SETTINGS_BUTTON_CLASS}>
+      <Plus className="w-3.5 h-3.5" aria-hidden="true" /> {addLabel}
+    </button>
+  </>
 );
 
 interface ServiceListProps {
@@ -52,68 +37,65 @@ interface ServiceListProps {
   onRemove: (index: number) => void;
 }
 
-/** Serviços Windows que a preparação para e, se pedido, volta a iniciar. */
+/** Linha recém-adicionada: nasce em branco e recebe o foco. */
+const isBlank = (row: { name: string; displayName: string }) => !row.name && !row.displayName;
+
+/** Serviços Windows que o Hub acompanha e, se marcado, para na preparação. */
 export const DebugServiceList: React.FC<ServiceListProps> = ({ services, onAdd, onClear, onUpdate, onRemove }) => {
   const enabled = services.filter((s) => s.enabled).length;
   return (
-    <div id="field-services" className="space-y-2.5">
-      <ListHeader
-        title="Serviços Windows"
-        count={`${enabled} de ${services.length} ligados`}
-        addLabel="Adicionar serviço"
-        onAdd={onAdd}
-        onClear={onClear}
-        canClear={services.length > 0}
-      />
+    <SettingsCard
+      id="field-services"
+      title="Serviços Windows"
+      description={`${enabled} de ${services.length} ligados. ${getAppPage('env').label} acompanha os ligados; os marcados param na preparação.`}
+      actions={<ListActions addLabel="Adicionar serviço" onAdd={onAdd} onClear={onClear} canClear={services.length > 0} />}
+    >
       {services.length === 0 ? (
-        <SettingsEmpty>Nenhum serviço na lista. Adicione o serviço que costuma prender a porta do Karaf ou o banco local.</SettingsEmpty>
+        <SettingsEmpty>Nenhum serviço na lista. Adicione o que costuma prender a porta do Karaf ou o banco local.</SettingsEmpty>
       ) : (
-        services.map((srv, index) => (
-          <div key={index} className={`${ROW} ${srv.enabled ? '' : 'opacity-60'}`}>
-            <Switch
-              checked={srv.enabled}
-              onChange={(v) => onUpdate(index, 'enabled', v)}
-              label={`Usar o serviço ${srv.displayName || srv.name} na preparação`}
-            />
-            <input
-              aria-label="Nome amigável"
-              value={srv.displayName}
-              onChange={(e) => onUpdate(index, 'displayName', e.target.value)}
-              className={`${NAME_INPUT} flex-1 min-w-40`}
-              placeholder="Nome amigável"
-            />
-            <input
-              aria-label="Nome do serviço no Windows"
-              value={srv.name}
-              onChange={(e) => onUpdate(index, 'name', e.target.value)}
-              className={`${SETTINGS_INPUT_CLASS} flex-1 min-w-40`}
-              placeholder="Nome do serviço"
-            />
-            <RemoveButton label={`Remover o serviço ${srv.displayName || srv.name}`} onClick={() => onRemove(index)} />
-            <div className="basis-full flex flex-wrap gap-x-5 gap-y-1 pl-14 text-xs text-foreground">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={srv.autoStop ?? true}
-                  onChange={(e) => onUpdate(index, 'autoStop', e.target.checked)}
-                  className="h-4 w-4 accent-primary"
+        <ul className="divide-y divide-border border-t border-border">
+          {services.map((srv, index) => (
+            <li key={index} className={`${ROW} ${srv.enabled ? '' : 'opacity-60'}`}>
+              <span className={SWITCH_SLOT}>
+                <Switch
+                  size="sm"
+                  checked={srv.enabled}
+                  onChange={(v) => onUpdate(index, 'enabled', v)}
+                  label={`Usar o serviço ${srv.displayName || srv.name} na preparação`}
                 />
-                Para na preparação
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
+              </span>
+              <div className="grid min-w-0 flex-1 grid-cols-1 @2xl:grid-cols-[1fr_1fr_auto] gap-2 @2xl:gap-3">
                 <input
-                  type="checkbox"
-                  checked={srv.autoStart ?? false}
-                  onChange={(e) => onUpdate(index, 'autoStart', e.target.checked)}
-                  className="h-4 w-4 accent-primary"
+                  aria-label="Nome do serviço no Windows"
+                  autoFocus={isBlank(srv)}
+                  value={srv.name}
+                  onChange={(e) => onUpdate(index, 'name', e.target.value)}
+                  className={SETTINGS_INPUT_CLASS}
+                  placeholder="No Windows, ex: OracleServiceXE"
                 />
-                Volta a iniciar depois
-              </label>
-            </div>
-          </div>
-        ))
+                <input
+                  aria-label="Nome mostrado no Hub"
+                  value={srv.displayName}
+                  onChange={(e) => onUpdate(index, 'displayName', e.target.value)}
+                  className={SETTINGS_TEXT_INPUT_CLASS}
+                  placeholder="No Hub, ex: Oracle local"
+                />
+                <label className="flex h-9 items-center gap-2 text-[13px] text-foreground whitespace-nowrap cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={srv.autoStop ?? true}
+                    onChange={(e) => onUpdate(index, 'autoStop', e.target.checked)}
+                    className="h-4 w-4 accent-primary"
+                  />
+                  Parar na preparação
+                </label>
+              </div>
+              <SettingsRemoveButton label={`Remover o serviço ${srv.displayName || srv.name || index + 1}`} onClick={() => onRemove(index)} />
+            </li>
+          ))}
+        </ul>
       )}
-    </div>
+    </SettingsCard>
   );
 };
 
@@ -127,42 +109,47 @@ interface ProcessListProps {
 
 /** Processos encerrados para liberar portas e arquivos antes do debug. */
 export const DebugProcessList: React.FC<ProcessListProps> = ({ processes, onAdd, onClear, onUpdate, onRemove }) => (
-  <div id="field-processes" className="space-y-2.5">
-    <ListHeader
-      title="Processos para encerrar"
-      count={String(processes.length)}
-      addLabel="Adicionar processo"
-      onAdd={onAdd}
-      onClear={onClear}
-      canClear={processes.length > 0}
-    />
+  <SettingsCard
+    id="field-processes"
+    title="Processos para encerrar"
+    description="Fechados na preparação, para liberar portas e arquivos."
+    actions={<ListActions addLabel="Adicionar processo" onAdd={onAdd} onClear={onClear} canClear={processes.length > 0} />}
+  >
     {processes.length === 0 ? (
       <SettingsEmpty>Nenhum processo na lista. Adicione o .exe que costuma ocupar a porta do Karaf ou do portal.</SettingsEmpty>
     ) : (
-      processes.map((proc, index) => (
-        <div key={index} className={`${ROW} ${proc.enabled ? '' : 'opacity-60'}`}>
-          <Switch
-            checked={proc.enabled}
-            onChange={(v) => onUpdate(index, 'enabled', v)}
-            label={`Encerrar ${proc.displayName || proc.name} na preparação`}
-          />
-          <input
-            aria-label="Nome amigável"
-            value={proc.displayName}
-            onChange={(e) => onUpdate(index, 'displayName', e.target.value)}
-            className={`${NAME_INPUT} flex-1 min-w-40`}
-            placeholder="Nome amigável"
-          />
-          <input
-            aria-label="Nome do executável (.exe)"
-            value={proc.name}
-            onChange={(e) => onUpdate(index, 'name', e.target.value)}
-            className={`${SETTINGS_INPUT_CLASS} flex-1 min-w-40`}
-            placeholder="processo.exe"
-          />
-          <RemoveButton label={`Remover o processo ${proc.displayName || proc.name}`} onClick={() => onRemove(index)} />
-        </div>
-      ))
+      <ul className="divide-y divide-border border-t border-border">
+        {processes.map((proc, index) => (
+          <li key={index} className={`${ROW} ${proc.enabled ? '' : 'opacity-60'}`}>
+            <span className={SWITCH_SLOT}>
+              <Switch
+                size="sm"
+                checked={proc.enabled}
+                onChange={(v) => onUpdate(index, 'enabled', v)}
+                label={`Encerrar ${proc.displayName || proc.name} na preparação`}
+              />
+            </span>
+            <div className="grid min-w-0 flex-1 grid-cols-1 @md:grid-cols-2 gap-2">
+              <input
+                aria-label="Nome do executável (.exe)"
+                autoFocus={isBlank(proc)}
+                value={proc.name}
+                onChange={(e) => onUpdate(index, 'name', e.target.value)}
+                className={SETTINGS_INPUT_CLASS}
+                placeholder="Ex: java.exe"
+              />
+              <input
+                aria-label="Nome mostrado no Hub"
+                value={proc.displayName}
+                onChange={(e) => onUpdate(index, 'displayName', e.target.value)}
+                className={SETTINGS_TEXT_INPUT_CLASS}
+                placeholder="Ex: Java do Karaf"
+              />
+            </div>
+            <SettingsRemoveButton label={`Remover o processo ${proc.displayName || proc.name || index + 1}`} onClick={() => onRemove(index)} />
+          </li>
+        ))}
+      </ul>
     )}
-  </div>
+  </SettingsCard>
 );

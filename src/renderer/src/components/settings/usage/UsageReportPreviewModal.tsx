@@ -1,5 +1,6 @@
 import React from 'react';
 import { X } from 'lucide-react';
+import { LAYER } from '../../ui/layers';
 import { Modal } from '../../ui/Modal';
 
 interface UsageReportPreviewModalProps {
@@ -14,7 +15,7 @@ export const UsageReportPreviewModal: React.FC<UsageReportPreviewModalProps> = (
     open={content !== null}
     onClose={onClose}
     bare
-    zIndexClass="z-10004"
+    zIndexClass={LAYER.overHome}
     ariaLabel="O que será enviado"
     panelClassName="bg-card text-card-foreground border border-border/80 rounded-xl shadow-lg w-full max-w-2xl max-h-[85vh] p-5 space-y-3 flex flex-col"
   >

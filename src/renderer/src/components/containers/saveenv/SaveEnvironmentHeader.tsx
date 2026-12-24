@@ -21,7 +21,7 @@ export const SaveEnvironmentHeader: React.FC<SaveEnvironmentHeaderProps> = ({
     </div>
     <div className="flex-1 min-w-0">
       <h3 className="text-base font-semibold text-foreground">
-        {isEditing ? `Editar Grupo: ${environmentName || ''}` : 'Criar Grupo de Containers'}
+        {isEditing ? `Editar grupo: ${environmentName || ''}` : 'Novo grupo'}
       </h3>
       <p className="text-xs text-muted-foreground mt-0.5">
         Selecione quais containers fazem parte deste grupo e defina a ordem/delay de inicialização.

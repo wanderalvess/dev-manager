@@ -6,13 +6,18 @@ export const CONTAINERS_TOUR_STORAGE_KEY = 'devManager:tour:containers';
 export const CONTAINERS_TOUR_STEPS: TourStep[] = [
   {
     target: 'page-header',
-    title: 'Painel de Containers',
-    desc: 'Aqui você acompanha o status do Docker/Podman e gerencia containers, grupos e Compose. A stack WinThor e as distros WSL ficam na tela Ambiente WinThor.'
+    title: 'Qual Docker você está vendo',
+    desc: 'Em Runtime você escolhe o Docker do Windows ou o de uma distro do WSL, e a tela mostra os containers dele. Para criar e atualizar banco, WTA e WSH, use a tela Ambiente WinThor.'
   },
   {
     target: 'compose-panel',
     title: 'Docker Compose',
-    desc: 'Suba, derrube ou consulte o status dos serviços de um arquivo docker-compose.yml diretamente por aqui.'
+    desc: 'Escolha um docker-compose.yml para subir, reiniciar, derrubar e ver os logs e o status dos serviços dele.'
+  },
+  {
+    target: 'container-groups',
+    title: 'Grupos',
+    desc: 'Salve os containers que você usa juntos. Subir grupo liga todos na ordem definida e Parar desliga na ordem inversa.'
   },
   {
     target: 'container-filters',

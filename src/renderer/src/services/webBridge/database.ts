@@ -216,7 +216,7 @@ export function createDatabaseApi({ apiFetch, wsManager }: BridgeDeps) {
     listDbBackups: async (destinationFolder: string): Promise<BackupFileInfo[]> => {
       return apiFetch('/api/db/backups', {
         method: 'POST',
-        body: JSON.stringify({ destinationFolder })
+        body: JSON.stringify({ destinationFolder, strict: true })
       });
     },
 

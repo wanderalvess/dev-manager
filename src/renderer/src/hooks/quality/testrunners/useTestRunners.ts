@@ -3,6 +3,7 @@ import type { TestRunnerConfig, TestExecutionResult, TestRunnerPreset } from '..
 import { api } from '../../../services/apiBridge';
 import { showToast } from '../../../components/ToastHost';
 import { requestConfirm } from '../../../components/ui/confirmService';
+import { errorText } from '../../../utils/issueRunView';
 import {
   createEmptyRunner,
   presetToRunner,
@@ -16,45 +17,42 @@ export function useTestRunners() {
   const [runners, setRunners] = useState<TestRunnerConfig[]>([]);
   const [history, setHistory] = useState<TestExecutionResult[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Execução ativa
+  // Execução desta sessão. O log aberto do histórico fica à parte: os trechos ao vivo nunca se misturam com ele
   const [runningRunnerId, setRunningRunnerId] = useState<string | null>(null);
-  const [activeOutput, setActiveOutput] = useState<string>('');
-  const [activeExecutionResult, setActiveExecutionResult] = useState<TestExecutionResult | null>(null);
+  const [liveOutput, setLiveOutput] = useState<string>('');
+  const [liveResult, setLiveResult] = useState<TestExecutionResult | null>(null);
+  const [viewedHistory, setViewedHistory] = useState<TestExecutionResult | null>(null);
 
   const [activeRightTab, setActiveRightTab] = useState<TestRunnersRightTab>('console');
 
   const [isEditorModalOpen, setIsEditorModalOpen] = useState<boolean>(false);
   const [editingRunner, setEditingRunner] = useState<Partial<TestRunnerConfig>>(createEmptyRunner());
 
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      if (api.testRunnerList) {
-        const list = await api.testRunnerList();
-        setRunners(list || []);
-      }
-      if (api.testRunnerGetHistory) {
-        const hist = await api.testRunnerGetHistory();
-        setHistory(hist || []);
-      }
-    } catch (err: any) {
-      console.warn('Erro ao carregar runners:', err);
+      const [list, hist] = await Promise.all([api.testRunnerList(), api.testRunnerGetHistory()]);
+      setRunners(list || []);
+      setHistory(hist || []);
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(errorText(err));
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    void loadData();
+  }, [loadData]);
 
   // Streaming de chunk de output via WebSocket / IPC
   useEffect(() => {
     if (api.onTestRunnerChunk) {
       const unsub = api.onTestRunnerChunk((data) => {
-        setActiveOutput((prev) => prev + data.chunk);
+        setLiveOutput((prev) => prev + data.chunk);
       });
       return () => {
         if (unsub) unsub();
@@ -70,33 +68,45 @@ export function useTestRunners() {
     }
 
     setRunningRunnerId(runner.id);
-    setActiveOutput(buildExecutionStartMessage(runner));
-    setActiveExecutionResult(null);
+    setLiveOutput(buildExecutionStartMessage(runner));
+    setLiveResult(null);
+    setViewedHistory(null);
     setActiveRightTab('console');
 
     try {
       const result = await api.testRunnerExecute(runner.id);
-      setActiveExecutionResult(result);
+      setLiveResult(result);
       const toast = getExecutionToast(runner.name, result);
       showToast(toast.message, toast.kind);
-      if (api.testRunnerGetHistory) {
-        const hist = await api.testRunnerGetHistory();
-        setHistory(hist || []);
-      }
-    } catch (err: any) {
-      showToast(`Erro ao executar runner: ${err.message}`, 'error');
-      setActiveOutput((prev) => prev + `\n\nErro: ${err.message}\n`);
+    } catch (err) {
+      showToast(`Erro ao executar o runner: ${errorText(err)}`, 'error');
+      setLiveOutput((prev) => prev + `\n\nErro: ${errorText(err)}\n`);
     } finally {
       setRunningRunnerId(null);
+    }
+
+    try {
+      setHistory((await api.testRunnerGetHistory()) || []);
+    } catch (err) {
+      showToast(`Não foi possível atualizar o histórico: ${errorText(err)}`, 'error');
     }
   };
 
   const handleAbort = async () => {
+    const name = runners.find((r) => r.id === runningRunnerId)?.name ?? 'Runner';
+    const confirmed = await requestConfirm({
+      title: 'Interromper a execução?',
+      message: `"${name}" é encerrado agora e os testes que faltam não rodam.`,
+      confirmLabel: 'Interromper',
+      cancelLabel: 'Continuar rodando',
+      tone: 'warning'
+    });
+    if (!confirmed) return;
     try {
       await api.testRunnerAbort();
-      showToast('Solicitação de abort cancelada enviada...', 'info');
-    } catch (err: any) {
-      showToast(`Falha ao abortar: ${err.message}`, 'error');
+      showToast('Interrompendo a execução...', 'info');
+    } catch (err) {
+      showToast(`Não foi possível interromper: ${errorText(err)}`, 'error');
     }
   };
 
@@ -119,28 +129,28 @@ export function useTestRunners() {
 
   const handleSaveRunner = async () => {
     if (!editingRunner.name?.trim()) {
-      showToast('Nome do runner é obrigatório.', 'error');
+      showToast('Informe o nome do runner.', 'error');
       return;
     }
     if (!editingRunner.workingDir?.trim()) {
-      showToast('Diretório de trabalho é obrigatório.', 'error');
+      showToast('Informe a pasta do projeto.', 'error');
       return;
     }
 
     try {
       await api.testRunnerSave(editingRunner);
-      showToast('Configuração de runner salva com sucesso!', 'success');
+      showToast('Runner salvo.', 'success');
       setIsEditorModalOpen(false);
-      loadData();
-    } catch (err: any) {
-      showToast(`Erro ao salvar runner: ${err.message}`, 'error');
+      void loadData();
+    } catch (err) {
+      showToast(`Erro ao salvar o runner: ${errorText(err)}`, 'error');
     }
   };
 
   const handleDeleteRunner = async (id: string, name: string) => {
     const confirmed = await requestConfirm({
       title: 'Excluir runner?',
-      message: `Tem certeza que deseja excluir o runner "${name}"?`,
+      message: `"${name}" sai da lista. As execuções dele continuam no histórico.`,
       confirmLabel: 'Excluir',
       tone: 'danger'
     });
@@ -149,16 +159,16 @@ export function useTestRunners() {
     try {
       await api.testRunnerDelete(id);
       showToast(`Runner "${name}" excluído.`, 'info');
-      loadData();
-    } catch (err: any) {
-      showToast(`Erro ao excluir: ${err.message}`, 'error');
+      void loadData();
+    } catch (err) {
+      showToast(`Erro ao excluir: ${errorText(err)}`, 'error');
     }
   };
 
   const handleClearHistory = async () => {
     const confirmed = await requestConfirm({
       title: 'Limpar histórico?',
-      message: 'Deseja limpar todo o histórico de execuções de testes?',
+      message: `${history.length} execução(ões), do TAUT e dos Test Runners, serão apagadas com a saída de cada uma. Não dá para desfazer.`,
       confirmLabel: 'Limpar',
       tone: 'danger'
     });
@@ -166,27 +176,36 @@ export function useTestRunners() {
     try {
       await api.testRunnerClearHistory();
       setHistory([]);
-      showToast('Histórico de testes limpo com sucesso.', 'info');
-    } catch (err: any) {
-      showToast(`Erro ao limpar histórico: ${err.message}`, 'error');
+      setViewedHistory(null);
+      showToast('Histórico limpo.', 'info');
+    } catch (err) {
+      showToast(`Erro ao limpar o histórico: ${errorText(err)}`, 'error');
     }
   };
 
-  const clearConsole = () => setActiveOutput('');
+  const clearConsole = () => {
+    setLiveOutput('');
+    if (!runningRunnerId) setLiveResult(null);
+  };
 
   const viewHistoryLog = (item: TestExecutionResult) => {
-    setActiveOutput(item.output || '');
-    setActiveExecutionResult(item);
+    setViewedHistory(item);
     setActiveRightTab('console');
   };
+
+  const backToLive = () => setViewedHistory(null);
 
   return {
     runners,
     history,
     loading,
+    loadError,
+    loadData,
     runningRunnerId,
-    activeOutput,
-    activeExecutionResult,
+    liveOutput,
+    liveResult,
+    viewedHistory,
+    backToLive,
     activeRightTab,
     setActiveRightTab,
     isEditorModalOpen,

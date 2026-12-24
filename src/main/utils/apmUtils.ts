@@ -14,6 +14,7 @@ import {
   ApmTimeSeriesBucket,
   ApmFilter
 } from '../../shared/types';
+import { APM_SLOW_MS } from '../../shared/apmThresholds';
 import { decodeOtlpProtobufTraces } from './otlpProtobufUtils';
 
 /**
@@ -651,7 +652,7 @@ export function filterTraceSummaries(traces: TraceSummary[], filter?: ApmFilter)
     if (filter.hasDatabaseQuery !== undefined && t.hasDatabaseQuery !== filter.hasDatabaseQuery) return false;
     if (filter.minDurationMs !== undefined && t.durationMs < filter.minDurationMs) return false;
     if (filter.maxDurationMs !== undefined && t.durationMs > filter.maxDurationMs) return false;
-    if (filter.slowOnly && t.durationMs < 400 && !t.hasError) return false;
+    if (filter.slowOnly && t.durationMs < APM_SLOW_MS && !t.hasError) return false;
     if (query) {
       const matches =
         t.traceId.toLowerCase().includes(query) ||

@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import type { DeployStep } from '../../../../shared/types';
 import type { DeployStepStatus } from '../../hooks/deploy/useDeployProgress';
+import { getStepTypeLabel } from '../deployeditor/deployEditorStepTypes';
+import { summarizeStepError } from '../../utils/deployProfileUtils';
 
 interface DeployStepItemProps {
   step: DeployStep;
@@ -44,12 +46,13 @@ export const DeployStepItem: React.FC<DeployStepItemProps> = ({
   onRunFromStep
 }) => {
   const isEnabled = step.enabled !== false;
+  const errorSummary = !isRunning && status?.status === 'failed' && status.error ? summarizeStepError(status.error) : '';
 
   return (
     <div
       className={`flex items-center gap-2.5 p-2.5 rounded-lg border text-xs group transition-all ${
         !isEnabled
-          ? 'border-border/40 bg-muted/20 opacity-60'
+          ? 'border-dashed border-border bg-muted/20'
           : isRunning
           ? 'border-primary bg-primary/10 ring-1 ring-primary shadow-xs'
           : status?.status === 'completed'
@@ -57,7 +60,7 @@ export const DeployStepItem: React.FC<DeployStepItemProps> = ({
           : status?.status === 'failed'
           ? 'border-danger/40 bg-danger/5'
           : status?.status === 'skipped'
-          ? 'border-border/50 bg-muted/30 opacity-60'
+          ? 'border-border/70 bg-muted/30'
           : 'border-border/70 bg-card hover:border-border'
       }`}
     >
@@ -68,12 +71,8 @@ export const DeployStepItem: React.FC<DeployStepItemProps> = ({
         onChange={() => onToggle?.(step.id)}
         disabled={isBusy}
         className="w-4 h-4 rounded border-border text-primary focus:ring-0 cursor-pointer shrink-0 accent-primary disabled:opacity-50"
-        title={
-          isEnabled
-            ? 'Etapa ativa: será executada no fluxo automático (clique para pular)'
-            : 'Etapa pulada: não será executada no fluxo automático (clique para ativar)'
-        }
-        aria-label={`Incluir etapa ${step.name} no fluxo automático`}
+        title={isEnabled ? 'Marcada: roda com o perfil' : 'Desmarcada: fica de fora ao executar o perfil'}
+        aria-label={`Incluir a etapa ${step.name} na execução do perfil`}
       />
 
       {/* Ícone ou Número com Status */}
@@ -98,22 +97,14 @@ export const DeployStepItem: React.FC<DeployStepItemProps> = ({
       </span>
 
       <div className="truncate flex-1">
-        <div className="flex items-center gap-1.5">
-          <p
-            className={`font-semibold truncate ${
-              !isEnabled ? 'text-muted-foreground line-through decoration-border/80' : 'text-foreground'
-            }`}
-          >
-            {step.name}
+        <p className={`font-semibold truncate ${isEnabled ? 'text-foreground' : 'text-muted-foreground'}`}>{step.name}</p>
+        {errorSummary && (
+          <p className="mt-0.5 text-2xs text-danger truncate" title={status?.error}>
+            {errorSummary}
           </p>
-          {!isEnabled && (
-            <span className="text-2xs bg-muted text-muted-foreground border border-border/70 px-1.5 py-0.2 rounded-sm font-mono shrink-0">
-              pulada
-            </span>
-          )}
-        </div>
+        )}
         <div className="flex items-center gap-1.5 mt-0.5">
-          <span className="text-2xs text-muted-foreground font-mono truncate">{step.type}</span>
+          <span className="text-2xs text-muted-foreground truncate">{getStepTypeLabel(step.type)}</span>
           {step.continueOnError && (
             <span className="text-2xs bg-warning/10 text-warning px-1 rounded font-mono" title="Tolerante a falhas">
               tolerante

@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { copyText } from '../../utils/clipboard';
 
 /**
  * Relatório para suporte de um ambiente: o Hub junta pasta do INFR-Docker, scripts, containers e logs (com as senhas
@@ -24,17 +25,12 @@ export function useInfrDiagnostic(distro: string | undefined, infrPath: string |
           setMessage(res.error || 'Não foi possível montar o relatório.');
           return;
         }
-        let copied = false;
-        try {
-          await navigator.clipboard.writeText(res.text);
-          copied = true;
-        } catch {
-          // sem permissão para a área de transferência: o texto fica na tela para copiar à mão
-        }
+        const copied = await copyText(res.text);
+        // Sem copiar, o texto fica na tela para copiar à mão
         if (!copied) setText(res.text);
         const lines = res.text.split('\n').length;
         setMessage(
-          `${copied ? 'Relatório copiado' : 'Relatório pronto, mas o navegador não deixou copiar: use o texto abaixo'} (${lines} linhas).` +
+          `${copied ? 'Relatório copiado' : 'Relatório pronto, mas não foi possível copiar: use o texto abaixo'} (${lines} linhas).` +
             `${res.path ? ` Também salvo em ${res.path}.` : ''} Cole na conversa com o suporte.`
         );
       } finally {

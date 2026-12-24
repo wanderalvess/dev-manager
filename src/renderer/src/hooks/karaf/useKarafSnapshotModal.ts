@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type React from 'react';
 import type { BundleSnapshot, BundleSnapshotDiff, KarafBundleInfo } from '../../../../shared/types';
+import { requestConfirm } from '../../components/ui/confirmService';
 import { computeSnapshotDiff } from '../../utils/karafBundleUtils';
 import { buildSnapshot, persistSnapshots } from '../../utils/karafSnapshotModalUtils';
 
@@ -24,8 +25,15 @@ export function useKarafSnapshotModal({ bundles, snapshots, onSnapshotsChange }:
     setSelectedSnapshot(snap);
   };
 
-  const handleDeleteSnapshot = (id: string, e: React.MouseEvent) => {
+  const handleDeleteSnapshot = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    const confirmed = await requestConfirm({
+      title: 'Excluir o snapshot?',
+      message: `"${snapshots.find((s) => s.id === id)?.label ?? id}" sai da lista e não dá para recuperar. Os bundles do Karaf não mudam.`,
+      confirmLabel: 'Excluir',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
     const updated = snapshots.filter((s) => s.id !== id);
     onSnapshotsChange(updated);
     if (selectedSnapshot?.id === id) setSelectedSnapshot(null);

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Globe, Plus, Trash2, Settings, RefreshCw } from 'lucide-react';
 import type { ConfluenceSourceConfig } from '../../../../shared/types';
+import { settingsPath } from '../../utils/settingsPath';
 
 interface DocSettingsConfluenceSectionProps {
   sources: ConfluenceSourceConfig[];
@@ -36,7 +37,7 @@ export const DocSettingsConfluenceSection: React.FC<DocSettingsConfluenceSection
           <span>Espaços Confluence</span>
         </h4>
         <p className="text-2xs text-muted-foreground">
-          Páginas do Confluence indexadas como documentação local para busca.
+          As páginas do espaço entram na busca.
         </p>
       </div>
       <button
@@ -53,9 +54,6 @@ export const DocSettingsConfluenceSection: React.FC<DocSettingsConfluenceSection
       <div className="text-center py-5 border border-dashed border-border rounded-xl bg-muted/20">
         <Globe className="w-6 h-6 mx-auto text-info/50 mb-1" />
         <p className="text-xs font-semibold text-foreground">Nenhum espaço Confluence configurado</p>
-        <p className="text-2xs text-muted-foreground mt-0.5">
-          Conecte sua wiki técnica da Atlassian para indexar páginas e especificações.
-        </p>
       </div>
     ) : (
       <ul className="space-y-2">
@@ -66,6 +64,7 @@ export const DocSettingsConfluenceSection: React.FC<DocSettingsConfluenceSection
                 <input
                   type="checkbox"
                   checked={source.enabled}
+                  aria-label={`Usar ${source.name}`}
                   onChange={(e) => onToggleEnabled(source, e.target.checked)}
                   className="text-primary focus:ring-0 shrink-0 accent-primary cursor-pointer"
                 />
@@ -90,6 +89,8 @@ export const DocSettingsConfluenceSection: React.FC<DocSettingsConfluenceSection
                 <button
                   type="button"
                   onClick={() => setEditing(source)}
+                  title="Editar"
+                  aria-label={`Editar ${source.name}`}
                   className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer"
                 >
                   <Settings className="w-3.5 h-3.5" />
@@ -97,6 +98,8 @@ export const DocSettingsConfluenceSection: React.FC<DocSettingsConfluenceSection
                 <button
                   type="button"
                   onClick={() => onDelete(source.id)}
+                  title="Remover"
+                  aria-label={`Remover ${source.name}`}
                   className="p-1 rounded-md hover:bg-destructive/10 text-destructive/70 hover:text-destructive transition cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -182,7 +185,7 @@ export const DocSettingsConfluenceSection: React.FC<DocSettingsConfluenceSection
             <label className="text-2xs font-bold text-foreground">Token de API / PAT</label>
             <input
               type="password"
-              placeholder="Vazio = usa o token de Configurações › Integrações & Tokens"
+              placeholder={`Vazio = usa o token de ${settingsPath('tokens')}`}
               value={editing.authToken || ''}
               onChange={(e) => setEditing({ ...editing, authToken: e.target.value })}
               className={`${INPUT_BASE} font-mono`}

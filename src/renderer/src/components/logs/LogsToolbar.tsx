@@ -22,6 +22,7 @@ interface LogsToolbarProps {
   errorCount: number;
   detectedExceptionsCount: number;
   isPaused: boolean;
+  pendingCount: number;
   isAutoScroll: boolean;
   wordWrap: boolean;
   copyFeedback: string | null;
@@ -45,7 +46,7 @@ interface LogsToolbarProps {
 }
 
 export const LogsToolbar: React.FC<LogsToolbarProps> = (props) => (
-  <div className="bg-card border-b border-border px-5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs select-none">
+  <div className="bg-card border-b border-border px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs select-none">
     <LogsSearchControls
       searchInputRef={props.searchInputRef}
       filterText={props.filterText}
@@ -96,11 +97,15 @@ export const LogsToolbar: React.FC<LogsToolbarProps> = (props) => (
       </div>
     )}
 
-    {/* Botão Log Analyzer & Exceções WinThor */}
     <button
+      type="button"
       onClick={props.onOpenAnalyzer}
-      className="px-2 py-1 rounded-md text-xs font-mono font-semibold flex items-center space-x-1.5 border transition-colors bg-danger/10 hover:bg-danger/20 text-danger border-danger/30 cursor-pointer"
-      title="Abrir Log Analyzer com diagnóstico detalhado de erros WinThor (ORA, NPE, OSGi, OOM)"
+      className={`h-7 px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition-colors cursor-pointer ${
+        props.detectedExceptionsCount > 0
+          ? 'bg-danger/10 hover:bg-danger/20 text-danger border-danger/30'
+          : 'bg-card hover:bg-muted text-foreground border-border'
+      }`}
+      title="Ver as exceções reconhecidas (Oracle, NullPointer, OSGi, memória) e o que fazer"
     >
       <Bug className="w-3.5 h-3.5" />
       <span>Exceções</span>
@@ -113,6 +118,7 @@ export const LogsToolbar: React.FC<LogsToolbarProps> = (props) => (
 
     <LogsConsoleControls
       isPaused={props.isPaused}
+      pendingCount={props.pendingCount}
       isAutoScroll={props.isAutoScroll}
       wordWrap={props.wordWrap}
       copyFeedback={props.copyFeedback}

@@ -14,6 +14,9 @@ interface GitCommitModalProps {
   /** pom.xml alterados só para teste local que estão entre os arquivos deste commit. */
   alteredPoms?: AlteredPom[];
   isLoadingFiles: boolean;
+  /** Falha ao ler as alterações: sem saber o que entraria, o commit fica bloqueado. */
+  filesError: string | null;
+  onRetryFiles: () => void;
   isCommitting: boolean;
   onMessageChange: (value: string) => void;
   onInspectFile: (filePath: string) => void;
@@ -28,6 +31,8 @@ export const GitCommitModal: React.FC<GitCommitModalProps> = ({
   commitFiles,
   alteredPoms = [],
   isLoadingFiles,
+  filesError,
+  onRetryFiles,
   isCommitting,
   onMessageChange,
   onInspectFile,
@@ -74,10 +79,11 @@ export const GitCommitModal: React.FC<GitCommitModalProps> = ({
         </div>
       )}
       <div>
-        <label className="text-xs font-bold text-foreground block mb-1">
-          Mensagem de Commit (git add -A && git commit && git push):
+        <label htmlFor="git-commit-message" className="text-xs font-bold text-foreground block mb-1">
+          Mensagem do commit
         </label>
         <textarea
+          id="git-commit-message"
           value={commitMessage}
           onChange={(e) => onMessageChange(e.target.value)}
           placeholder="ex: feat: ajustes na rotina de faturamento 1400"
@@ -109,7 +115,14 @@ export const GitCommitModal: React.FC<GitCommitModalProps> = ({
 
       {/* git add -A inclui arquivos não rastreados: listar evita subir um .env ou build por engano */}
       <div className="text-2xs text-muted-foreground bg-muted/30 rounded-xl border border-border/60 overflow-hidden">
-        <div className="flex items-center justify-between p-2.5 border-b border-border/60">
+        {filesError && (
+          <div role="alert" className="p-2.5 text-xs text-foreground space-y-1.5">
+            <p className="font-semibold text-danger">Não consegui ler as alterações</p>
+            <p className="break-words whitespace-pre-wrap">{filesError}</p>
+            <button type="button" onClick={onRetryFiles} className="underline cursor-pointer">Tentar de novo</button>
+          </div>
+        )}
+        <div className={`flex items-center justify-between p-2.5 border-b border-border/60 ${filesError ? 'hidden' : ''}`}>
           <span>
             {isLoadingFiles
               ? 'Carregando arquivos alterados...'
@@ -157,7 +170,7 @@ export const GitCommitModal: React.FC<GitCommitModalProps> = ({
         <button
           type="button"
           onClick={onConfirm}
-          disabled={isCommitting || blockedByPom || !commitMessage.trim() || (!isLoadingFiles && commitFiles.length === 0)}
+          disabled={isCommitting || blockedByPom || !commitMessage.trim() || isLoadingFiles || commitFiles.length === 0}
           className="px-4 py-1.5 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl text-xs flex items-center space-x-1.5 transition disabled:opacity-50 shadow-md shadow-primary/25 cursor-pointer"
         >
           <UploadCloud className={`w-3.5 h-3.5 ${isCommitting ? 'animate-pulse' : ''}`} />

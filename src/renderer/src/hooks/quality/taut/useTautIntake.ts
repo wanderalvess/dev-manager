@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { TautCsvIntakeResult } from '../../../../../shared/types';
 import { api } from '../../../services/apiBridge';
 import { showToast } from '../../../components/ToastHost';
+import { errorText } from '../../../utils/issueRunView';
 
 export function useTautIntake() {
   const [csvFileName, setCsvFileName] = useState<string>('');
@@ -12,13 +13,12 @@ export function useTautIntake() {
     if (!csvFileName.trim()) return;
     setProcessingIntake(true);
     try {
-      if (api.tautProcessIntake) {
-        const res = await api.tautProcessIntake(csvFileName.trim());
-        setIntakeResult(res);
-        showToast(`Intake gerado para ${res.module} (${res.scenariosCount} cenários)!`, 'success');
-      }
-    } catch (err: any) {
-      showToast(`Erro ao processar CSV: ${err.message}`, 'error');
+      const res = await api.tautProcessIntake(csvFileName.trim());
+      setIntakeResult(res);
+      showToast(`Roteiro de ${res.module} gerado com ${res.scenariosCount} caso(s).`, 'success');
+    } catch (err) {
+      setIntakeResult(null);
+      showToast(`Não foi possível ler o CSV: ${errorText(err)}`, 'error');
     } finally {
       setProcessingIntake(false);
     }

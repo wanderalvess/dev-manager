@@ -6,7 +6,8 @@ import type {
   BackupResult,
   DatabaseConnectionConfig
 } from '../../../../shared/types';
-import { parseOptionalNumber, upsertBackupConfig } from '../../utils/backupModalUtils';
+import { buildBackupConfig } from '../../utils/backupConfigDraft';
+import { upsertBackupConfig } from '../../utils/backupModalUtils';
 import type { BackupFormState } from './useBackupForm';
 import { requestConfirm } from '../../components/ui/confirmService';
 
@@ -46,19 +47,14 @@ export function useBackupActions({
   const {
     backupFolder,
     setBackupFolder,
-    backupCron,
-    backupScheduleEnabled,
-    backupRetentionCount,
-    backupRetentionDays,
     backupCompress,
     backupOracleDirectory,
     useCustomBackupCommand,
     customBackupCommand,
-    drillCron,
-    drillScheduleEnabled,
-    drillScratchConnectionId,
     scratchConnectionId
   } = form;
+  const backupFolderRef = useRef(backupFolder);
+  backupFolderRef.current = backupFolder;
 
   const resetResults = useCallback(() => {
     setBackupResult(null);
@@ -70,10 +66,8 @@ export function useBackupActions({
   const handleSelectBackupFolder = async () => {
     if (!window.electronAPI?.selectDirectory) return;
     const picked = await window.electronAPI.selectDirectory(backupFolder || undefined);
-    if (picked) {
-      setBackupFolder(picked);
-      refreshBackupFiles(picked);
-    }
+    // A lista de arquivos acompanha a pasta (useBackupPanel).
+    if (picked) setBackupFolder(picked);
   };
 
   const handleRunBackup = async () => {
@@ -110,7 +104,8 @@ export function useBackupActions({
         return { ...prev, backupConfigs: upsertBackupConfig(existing, entry) };
       });
       if (isStillActive(connectionId)) {
-        if (res.success) refreshBackupFiles(backupFolder.trim());
+        // Se a pasta foi trocada durante o backup, a lista já é a da pasta nova.
+        if (res.success && backupFolderRef.current.trim() === backupFolder.trim()) refreshBackupFiles(backupFolder.trim());
         refreshBackupHistory(connectionId);
       }
     } catch (err: any) {
@@ -124,26 +119,13 @@ export function useBackupActions({
 
   const handleSaveBackupSchedule = async () => {
     if (!activeConnection || !backupFolder.trim() || !window.electronAPI?.saveDbBackupConfig) return;
+    const connectionId = activeConnection.id;
     setIsSavingSchedule(true);
     setScheduleSaveResult(null);
     try {
-      const config: BackupConfig = {
-        connectionId: activeConnection.id,
-        destinationFolder: backupFolder.trim(),
-        cronExpression: backupCron.trim() || undefined,
-        enabled: backupScheduleEnabled,
-        retentionCount: parseOptionalNumber(backupRetentionCount),
-        retentionDays: parseOptionalNumber(backupRetentionDays),
-        compress: backupCompress,
-        oracleDirectory: activeConnection.type === 'oracle' ? backupOracleDirectory.trim() || undefined : undefined,
-        useCustomCommand: useCustomBackupCommand,
-        customCommand: customBackupCommand.trim() || undefined,
-        restoreDrillCronExpression: drillCron.trim() || undefined,
-        restoreDrillEnabled: drillScheduleEnabled,
-        restoreDrillScratchConnectionId: drillScratchConnectionId || undefined
-      };
+      const config = buildBackupConfig(activeConnection, form);
       const res = await window.electronAPI.saveDbBackupConfig(config);
-      setScheduleSaveResult(res);
+      if (isStillActive(connectionId)) setScheduleSaveResult(res);
       if (res.success) {
         onSettingsUpdate?.((prev) => {
           if (!prev) return prev;
@@ -154,7 +136,9 @@ export function useBackupActions({
         });
       }
     } catch (err: any) {
-      setScheduleSaveResult({ success: false, message: err?.message || 'Erro inesperado ao salvar agendamento.' });
+      if (isStillActive(connectionId)) {
+        setScheduleSaveResult({ success: false, message: err?.message || 'Erro inesperado ao salvar agendamento.' });
+      }
     } finally {
       setIsSavingSchedule(false);
     }

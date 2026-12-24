@@ -1,6 +1,6 @@
 import React from 'react';
-import { RotateCw, Terminal, Power, Trash2 } from 'lucide-react';
-import type { WslDistroInfo, ContainerEnvironment } from '../../../../../shared/types';
+import { RotateCw, Terminal, Power } from 'lucide-react';
+import type { WslDistroInfo } from '../../../../../shared/types';
 
 interface ContainersRuntimeControlsProps {
   selectedDistro: string;
@@ -11,15 +11,9 @@ interface ContainersRuntimeControlsProps {
   onSelectDistro: (distro: string) => void;
   onOpenWslTerminal: (distro?: string) => void;
   onTerminateDistro: (distro?: string) => void;
-  environments: ContainerEnvironment[];
-  selectedEnvId: string;
-  onSelectEnvId: (id: string) => void;
-  onStartEnvironment: (env: ContainerEnvironment) => void;
-  onDeleteEnvironmentClick: (env: ContainerEnvironment) => void;
-  sequenceRunning: boolean;
 }
 
-/** Grupo 1: contexto de execução (runtime WSL e grupo/ambiente salvo). */
+/** Qual Docker a tela mostra (o do Windows ou o de uma distro) e o terminal e o desligar da distro escolhida. */
 export const ContainersRuntimeControls: React.FC<ContainersRuntimeControlsProps> = ({
   selectedDistro,
   availableDistros,
@@ -28,25 +22,16 @@ export const ContainersRuntimeControls: React.FC<ContainersRuntimeControlsProps>
   isTerminatingDistro,
   onSelectDistro,
   onOpenWslTerminal,
-  onTerminateDistro,
-  environments,
-  selectedEnvId,
-  onSelectEnvId,
-  onStartEnvironment,
-  onDeleteEnvironmentClick,
-  sequenceRunning
+  onTerminateDistro
 }) => (
-  <div className="flex items-center bg-card border border-border rounded-[10px] h-10 px-1 gap-1.5">
-    {/* Seletor WSL */}
-    <div className="flex items-center px-2 py-0.5 text-[13px]">
-      <span className="text-[13px] text-muted-foreground mr-1.5">
-        Runtime
-      </span>
+  <div className="flex items-center bg-card border border-border rounded-lg h-9 px-3 text-[13px]">
+    <label className="flex items-center">
+      <span className="text-muted-foreground mr-1.5">Runtime</span>
       <select
         value={selectedDistro}
         onChange={(e) => onSelectDistro(e.target.value)}
         disabled={isSwitchingDistro}
-        className="bg-transparent text-foreground font-medium text-[13px] focus:outline-hidden cursor-pointer pr-1"
+        className="bg-transparent text-foreground font-medium text-[13px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded cursor-pointer pr-1"
       >
         <option value="" className="bg-card text-foreground">
           Windows Host (Nativo)
@@ -57,75 +42,31 @@ export const ContainersRuntimeControls: React.FC<ContainersRuntimeControlsProps>
           </option>
         ))}
       </select>
-      {isSwitchingDistro && <RotateCw className="w-3 h-3 animate-spin text-primary ml-1" />}
+    </label>
+    {isSwitchingDistro && <RotateCw className="w-3 h-3 animate-spin text-primary ml-1" />}
 
-      {selectedDistro && (
-        <div className="flex items-center gap-1 ml-1 pl-1 border-l border-border/60">
-          <button
-            type="button"
-            onClick={() => onOpenWslTerminal()}
-            disabled={isOpeningWslTerminal}
-            title={`Abrir terminal WSL na distro ${selectedDistro}`} aria-label={`Abrir terminal WSL na distro ${selectedDistro}`}
-            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer"
-          >
-            <Terminal className="w-3 h-3" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onTerminateDistro()}
-            disabled={isTerminatingDistro}
-            title={`Desligar distro ${selectedDistro} (wsl --terminate)`} aria-label={`Desligar distro ${selectedDistro} (wsl --terminate)`}
-            className="p-1 rounded text-muted-foreground hover:text-danger hover:bg-danger/10 transition cursor-pointer"
-          >
-            <Power className={`w-3 h-3 ${isTerminatingDistro ? 'animate-spin text-danger' : ''}`} />
-          </button>
-        </div>
-      )}
-    </div>
-
-    {/* Separador vertical sutil */}
-    {environments.length > 0 && <div className="h-4 w-px bg-border/80" />}
-
-    {/* Seletor de Ambientes */}
-    {environments.length > 0 && (
-      <div className="flex items-center px-2 py-0.5 text-[13px]">
-        <span className="text-[13px] text-muted-foreground mr-1.5">
-          Grupo
-        </span>
-        <select
-          value={selectedEnvId}
-          onChange={(e) => {
-            const id = e.target.value;
-            onSelectEnvId(id);
-            const found = environments.find((env) => env.id === id);
-            if (found) onStartEnvironment(found);
-          }}
-          disabled={sequenceRunning}
-          className="bg-transparent text-foreground font-medium text-[13px] focus:outline-hidden cursor-pointer pr-1"
+    {selectedDistro && (
+      <div className="flex items-center gap-1 ml-1 pl-1 border-l border-border/60">
+        <button
+          type="button"
+          onClick={() => onOpenWslTerminal()}
+          disabled={isOpeningWslTerminal}
+          title={`Abrir terminal WSL na distro ${selectedDistro}`}
+          aria-label={`Abrir terminal WSL na distro ${selectedDistro}`}
+          className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer"
         >
-          <option value="" className="bg-card text-foreground">
-            Escolher...
-          </option>
-          {environments.map((env) => (
-            <option key={env.id} value={env.id} className="bg-card text-foreground">
-              {env.name}
-            </option>
-          ))}
-        </select>
-        {selectedEnvId && (
-          <button
-            type="button"
-            onClick={() => {
-              const found = environments.find((env) => env.id === selectedEnvId);
-              if (found) onDeleteEnvironmentClick(found);
-            }}
-            disabled={sequenceRunning}
-            title="Excluir grupo salvo" aria-label="Excluir grupo salvo"
-            className="p-1 rounded text-muted-foreground hover:text-danger hover:bg-danger/10 transition cursor-pointer disabled:opacity-50"
-          >
-            <Trash2 className="w-3 h-3" />
-          </button>
-        )}
+          <Terminal className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onTerminateDistro()}
+          disabled={isTerminatingDistro}
+          title={`Desligar a distro ${selectedDistro} (wsl --terminate)`}
+          aria-label={`Desligar a distro ${selectedDistro} (wsl --terminate)`}
+          className="p-1 rounded text-muted-foreground hover:text-danger hover:bg-danger/10 transition cursor-pointer"
+        >
+          <Power className={`w-3.5 h-3.5 ${isTerminatingDistro ? 'animate-spin text-danger' : ''}`} />
+        </button>
       </div>
     )}
   </div>

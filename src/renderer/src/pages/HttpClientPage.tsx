@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useState } from 'react';
-import { Globe } from 'lucide-react';
+import { PageHeader } from '../components/ui/PageHeader';
 import { useHttpClientState } from '../hooks/http/useHttpClientState';
 import { HttpSidebar } from '../components/http/HttpSidebar';
 import { HttpRequestBar } from '../components/http/HttpRequestBar';
@@ -32,6 +32,7 @@ interface HttpClientPageProps {
 }
 
 export const HttpClientPage: React.FC<HttpClientPageProps> = ({
+  onNavigateToSettings,
   onNavigateToQaRegression
 }) => {
   const state = useHttpClientState();
@@ -40,20 +41,11 @@ export const HttpClientPage: React.FC<HttpClientPageProps> = ({
   const [hasOpenedSwagger, setHasOpenedSwagger] = useState(false);
 
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden bg-background">
-      {/* Topo / Header do Módulo */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3 bg-card border-b border-border select-none">
-        <div className="flex flex-1 basis-64 items-center gap-2.5 min-w-0">
-          <Globe className="w-5 h-5 shrink-0 text-muted-foreground" />
-          <div className="min-w-0">
-            <h1 className="text-xl font-semibold text-foreground tracking-tight leading-tight whitespace-nowrap">API Studio</h1>
-            <p className="text-[13px] text-muted-foreground truncate">
-              Teste de APIs REST WinThor/Karaf com coleções, variáveis por ambiente e token automático.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <div role="tablist" aria-label="Visões do API Studio" className="flex rounded-lg border border-border p-0.5">
+    <div className="h-full w-full flex flex-col gap-3 px-4 py-3 md:px-5 md:py-4">
+      <PageHeader
+        page="http-client"
+        tabs={
+          <div role="tablist" aria-label="Visões da tela" className="flex rounded-lg border border-border p-0.5">
             {VIEWS.map((item) => (
               <button
                 key={item.id}
@@ -70,17 +62,19 @@ export const HttpClientPage: React.FC<HttpClientPageProps> = ({
               </button>
             ))}
           </div>
+        }
+        actions={
           <HttpEnvironmentBar
             environments={state.environments}
             selectedEnvId={state.selectedEnvId}
             onSelectEnv={state.setSelectedEnvId}
             onOpenVariables={() => state.openEnvModal()}
           />
-        </div>
-      </div>
+        }
+      />
 
       {hasOpenedSwagger && (
-        <div className={view === 'swagger' ? 'flex-1 min-h-0' : 'hidden'}>
+        <div className={view === 'swagger' ? 'flex-1 min-h-0 overflow-hidden rounded-xl border border-border' : 'hidden'}>
           <Suspense fallback={<p className="p-4 text-xs text-muted-foreground">Carregando o editor...</p>}>
             <SwaggerEditorView
               environment={{ variables: state.environmentVariables, name: state.currentEnv?.name, activeToken: state.activeToken }}
@@ -90,15 +84,16 @@ export const HttpClientPage: React.FC<HttpClientPageProps> = ({
       )}
 
       {/* Conteúdo Principal Dividido: Sidebar vs Workspace */}
-      <div className={view === 'requests' ? 'flex-1 flex overflow-hidden' : 'hidden'}>
+      <div className={view === 'requests' ? 'flex-1 min-h-0 flex overflow-hidden rounded-xl border border-border' : 'hidden'}>
         {/* Sidebar Esquerda: Coleções, Pastas e Ambientes */}
         <HttpSidebar
           collections={state.collections}
           onOpenImportModal={() => state.setIsImportModalOpen(true)}
           activeRequestId={state.currentRequest.id}
-          onSelectRequest={state.setCurrentRequest}
+          onSelectRequest={state.handleSelectRequest}
           onNewRequest={state.handleNewRequest}
-          onNewCollection={() => state.setIsImportModalOpen(true)}
+          loadError={state.loadError}
+          onRetryLoad={state.loadData}
           onDeleteRequest={state.handleDeleteRequest}
           onDeleteCollection={state.handleDeleteCollection}
           onRestoreHistory={state.handleRestoreHistory}
@@ -119,10 +114,7 @@ export const HttpClientPage: React.FC<HttpClientPageProps> = ({
             setUrl={(url) => state.setCurrentRequest({ ...state.currentRequest, url })}
             onSend={state.handleExecute}
             onSave={state.handleSaveRequest}
-            onOpenCurlModal={(mode) => {
-              state.setCurlModalMode(mode);
-              state.setIsCurlModalOpen(true);
-            }}
+            onOpenCurlModal={() => state.setIsCurlModalOpen(true)}
             isLoading={state.isLoading}
           >
             <HttpResolvedUrl
@@ -181,14 +173,15 @@ export const HttpClientPage: React.FC<HttpClientPageProps> = ({
         onImportSuccess={state.handleImportSuccess}
       />
 
-      <HttpCurlModal
-        isOpen={state.isCurlModalOpen}
-        onClose={() => state.setIsCurlModalOpen(false)}
-        mode={state.curlModalMode}
-        currentRequest={state.currentRequest}
-        activeToken={state.activeToken}
-        onImportSuccess={state.handleImportCurl}
-      />
+      {state.isCurlModalOpen && (
+        <HttpCurlModal
+          onClose={() => state.setIsCurlModalOpen(false)}
+          currentRequest={state.currentRequest}
+          envVars={state.environmentVariables}
+          activeToken={state.activeToken}
+          onImport={state.handleImportCurl}
+        />
+      )}
 
       {state.response && (
         <HttpAiDiagnosticModal
@@ -196,6 +189,13 @@ export const HttpClientPage: React.FC<HttpClientPageProps> = ({
           onClose={() => state.setIsAiModalOpen(false)}
           request={state.currentRequest}
           response={state.response}
+          onOpenSettings={
+            onNavigateToSettings &&
+            (() => {
+              state.setIsAiModalOpen(false);
+              onNavigateToSettings();
+            })
+          }
         />
       )}
     </div>

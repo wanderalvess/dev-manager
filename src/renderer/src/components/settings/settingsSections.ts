@@ -12,7 +12,6 @@ export type SettingsTab =
   | 'quality'
   | 'debug'
   | 'ports'
-  | 'logs'
   | 'integration'
   | 'appearance'
   | 'usage';
@@ -32,58 +31,57 @@ export interface SettingsSectionGroup {
 }
 
 export const SETTINGS_SECTIONS: Record<SettingsTab, SettingsSectionDef> = {
-  overview: { id: 'overview', label: 'Visão geral', description: 'O que já está pronto, o que falta e onde mexer. Cada ajuste mora em um lugar só.' },
+  overview: { id: 'overview', label: 'Visão geral', description: 'O que falta para o Hub funcionar, o que está valendo e como levar tudo para outro PC.' },
   dirs: { id: 'dirs', label: 'Caminhos & IDE', description: 'Onde ficam seus projetos, o Java e o editor que o Hub abre.' },
   karaf: { id: 'karaf', label: 'Karaf', description: 'Onde o servidor OSGi roda, onde está instalado e como o Hub entra nele.' },
   routines: {
     id: 'routines',
     label: 'WinThor & CCW',
-    description: 'Rotinas locais, login automático no WTA e download de rotinas pela Central de Controle.'
+    description: 'Rotinas locais, endereço e login do WTA, e de onde baixar rotinas: Central de Controle ou Azure DevOps.'
   },
   azure: {
     id: 'azure',
     label: 'Git & Azure DevOps',
-    description: 'Branch dos pull requests, acesso ao dev.azure.com e onde salvar os artefatos de pipeline.'
+    description: 'Token, branch dos pull requests e pasta dos artefatos de pipeline.'
   },
   tokens: {
     id: 'tokens',
     label: 'Integrações & Tokens',
     description: 'Cadastre uma vez a URL e o token do Jira, Confluence e Zephyr. Docs, Evidências, Git e Qualidade leem daqui.'
   },
-  backup: { id: 'backup', label: 'Banco & Backup', description: 'As conexões de banco de dados e as ferramentas de linha de comando que o Hub usa para fazer e restaurar backups.' },
+  backup: { id: 'backup', label: 'Banco & Backup', description: 'Os programas que o Hub usa para fazer e restaurar backups, e o tnsnames.ora.' },
   ai: { id: 'ai', label: 'IA & LLM', description: 'O motor que responde no Hub: Docs, análise de logs e explicações de SQL. Use a sua própria chave.' },
   quality: {
     id: 'quality',
     label: 'Qualidade & QA',
-    description: 'O projeto de testes automatizados e de onde vêm os casos de teste e bugs.',
+    description: 'A pasta do projeto de testes automatizados e o prefixo das chaves de cenário.',
     optional: true
   },
   debug: {
     id: 'debug',
-    label: 'Preparação do debug',
-    description: 'O que o Hub faz quando você prepara o ambiente: serviços, processos e ações padrão, tudo num lugar só.'
+    label: 'Ambiente de debug',
+    description: 'Os serviços, processos e portas que o Hub acompanha ao preparar o ambiente.'
   },
-  ports: { id: 'ports', label: 'Portas & acesso remoto', description: 'As portas que o próprio Hub usa, as que ele vigia e o controle pelo celular.' },
-  logs: { id: 'logs', label: 'Logs', description: 'Os arquivos que a página Logs acompanha ao vivo. Adicionar uma fonte lá ou aqui dá no mesmo.' },
+  ports: { id: 'ports', label: 'Portas & acesso remoto', description: 'As portas que o próprio Hub usa e o controle pelo celular.' },
   integration: {
     id: 'integration',
-    label: 'Integração ponta a ponta',
+    label: 'Integração',
     description: 'WinThor › WSH › Commerce Hub › PDV. Comece pelo essencial; o resto só se você for rastrear lotes.',
     optional: true
   },
-  appearance: { id: 'appearance', label: 'Navegação & aparência', description: 'Quais páginas aparecem na barra lateral e como o Hub se parece.' },
+  appearance: { id: 'appearance', label: 'Navegação & aparência', description: 'O tema, a tela que abre primeiro e as páginas da barra lateral.' },
   usage: {
     id: 'usage',
     label: 'Uso & privacidade',
-    description: 'O Hub conta o que você usa só neste PC, para mostrar o tempo que economizou. Nada sai daqui.'
+    description: 'O que o Hub conta fica neste PC. Só sai se você ligar o envio à equipe ou mandar um feedback.'
   }
 };
 
 export const SETTINGS_SECTION_GROUPS: SettingsSectionGroup[] = [
   { title: null, sections: ['overview'] },
   { title: 'Essencial', sections: ['dirs', 'karaf', 'routines'] },
-  { title: 'Conexões', sections: ['tokens', 'azure', 'backup', 'ai', 'quality'] },
-  { title: 'Operação', sections: ['debug', 'ports', 'logs', 'integration'] },
+  { title: 'Conexões', sections: ['tokens', 'azure', 'backup', 'ai'] },
+  { title: 'Operação', sections: ['debug', 'ports', 'integration', 'quality'] },
   { title: 'Preferências', sections: ['appearance', 'usage'] }
 ];
 
@@ -91,6 +89,8 @@ export const SETTINGS_SECTION_GROUPS: SettingsSectionGroup[] = [
 const LEGACY_TABS: Record<string, SettingsTab> = {
   services: 'debug',
   automation: 'debug',
+  // As fontes de log são geridas na tela Logs
+  logs: 'debug',
   modules: 'appearance',
   winthor: 'routines'
 };
@@ -99,9 +99,4 @@ const LEGACY_TABS: Record<string, SettingsTab> = {
 export function normalizeSettingsTab(tab: string): SettingsTab | null {
   if (tab in SETTINGS_SECTIONS) return tab as SettingsTab;
   return LEGACY_TABS[tab] ?? null;
-}
-
-/** Grupo da seção, para o rótulo "Essencial · Karaf" do cabeçalho. */
-export function sectionGroupTitle(tab: SettingsTab): string | null {
-  return SETTINGS_SECTION_GROUPS.find((g) => g.sections.includes(tab))?.title ?? null;
 }

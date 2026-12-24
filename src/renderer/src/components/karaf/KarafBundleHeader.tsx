@@ -5,49 +5,15 @@ import {
   X
 } from 'lucide-react';
 import { BundleStats, getKarafStatusInfo, KarafContainerStatus } from '../../utils/karafBundleUtils';
-import { KarafHeaderActions } from './KarafHeaderActions';
+import { KarafHeaderActions, type KarafHeaderActionsProps } from './KarafHeaderActions';
 
-interface KarafBundleHeaderProps {
-  karafStatus: KarafContainerStatus;
+interface KarafBundleHeaderProps extends KarafHeaderActionsProps {
   stats: BundleStats;
-  snapshotsCount: number;
-  isLoading: boolean;
-  isStartingKaraf: boolean;
-  isStoppingKaraf: boolean;
-  onLaunchKarafDebug: () => void;
-  onStartEmbeddedKaraf: () => void;
-  onStopKaraf: () => void;
-  onExportBundles: (format: 'json' | 'csv') => void;
-  onOpenLog: () => void;
-  onOpenSnapshots: () => void;
-  onOpenFeatures: () => void;
-  onOpenDeployHistory: () => void;
-  onOpenCatalog801: () => void;
-  onOpenInstall: () => void;
-  onRefresh: () => void;
   onClose: () => void;
 }
 
-export const KarafBundleHeader: React.FC<KarafBundleHeaderProps> = ({
-  karafStatus,
-  stats,
-  snapshotsCount,
-  isLoading,
-  isStartingKaraf,
-  isStoppingKaraf,
-  onLaunchKarafDebug,
-  onStartEmbeddedKaraf,
-  onStopKaraf,
-  onExportBundles,
-  onOpenLog,
-  onOpenSnapshots,
-  onOpenFeatures,
-  onOpenDeployHistory,
-  onOpenCatalog801,
-  onOpenInstall,
-  onRefresh,
-  onClose
-}) => {
+export const KarafBundleHeader: React.FC<KarafBundleHeaderProps> = ({ stats, onClose, ...actions }) => {
+  const karafStatus: KarafContainerStatus = actions.karafStatus;
   const statusInfo = getKarafStatusInfo(karafStatus);
 
   return (
@@ -59,7 +25,7 @@ export const KarafBundleHeader: React.FC<KarafBundleHeaderProps> = ({
             <ListTree className="w-5 h-5" />
           </div>
           <div className="flex items-center gap-2 flex-wrap min-w-0">
-            <h3 className="text-lg font-semibold text-foreground tracking-tight">Gerenciador de Bundles OSGi</h3>
+            <h3 className="text-lg font-semibold text-foreground tracking-tight">Bundles OSGi</h3>
 
             {/* Status do Karaf */}
             <span
@@ -102,36 +68,14 @@ export const KarafBundleHeader: React.FC<KarafBundleHeaderProps> = ({
           onClick={onClose}
           className="p-1.5 sm:p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-all cursor-pointer shrink-0 ml-auto border border-transparent hover:border-border/60"
           title="Fechar (Esc)"
-          aria-label="Fechar gerenciador de bundles OSGi"
+          aria-label="Fechar os bundles OSGi"
         >
           <X className="w-5 h-5" />
         </button>
       </div>
 
-      {/* Linha Inferior: Subtítulo Explicativo e Barra de Ferramentas Operacionais */}
-      <div className="flex items-center justify-between flex-wrap gap-2.5 pt-2.5 border-t border-border/40">
-        <p className="text-xs text-muted-foreground min-w-0">
-          Inspecione dependências, reinstale, desinstale ou publique novas versões com confirmação de impacto em tempo real.
-        </p>
-
-        <KarafHeaderActions
-          karafStatus={karafStatus}
-          snapshotsCount={snapshotsCount}
-          isLoading={isLoading}
-          isStartingKaraf={isStartingKaraf}
-          isStoppingKaraf={isStoppingKaraf}
-          onLaunchKarafDebug={onLaunchKarafDebug}
-          onStartEmbeddedKaraf={onStartEmbeddedKaraf}
-          onStopKaraf={onStopKaraf}
-          onExportBundles={onExportBundles}
-          onOpenLog={onOpenLog}
-          onOpenSnapshots={onOpenSnapshots}
-          onOpenFeatures={onOpenFeatures}
-          onOpenDeployHistory={onOpenDeployHistory}
-          onOpenCatalog801={onOpenCatalog801}
-          onOpenInstall={onOpenInstall}
-          onRefresh={onRefresh}
-        />
+      <div className="pt-2.5 border-t border-border/40">
+        <KarafHeaderActions {...actions} />
       </div>
     </div>
   );

@@ -12,12 +12,12 @@ export function getRoutine801Faq(): FaqItem[] {
     {
       id: 'routine-801-services',
       question: 'Como atualizar os serviços do WTA (rotina 801) e o que acontece com as dependências?',
-      category: 'Catálogo de Rotinas',
+      category: 'Rotinas',
       tags: ['801', 'rotina 801', 'servicos', 'serviços', 'karaf', 'wta', 'feature', 'dependencias', 'atualizar servico', 'homologacao', 'winthor-core'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Em <B>Catálogo de Rotinas</B>, abra a aba <B>Serviços (801)</B>. Ela tem três listas: <B>Para atualizar</B>, <B>Em dia</B> e <B>Disponíveis</B>. Cada
+            Em <B>Rotinas</B>, abra a aba <B>Serviços (801)</B>. Ela tem três listas: <B>Para atualizar</B>, <B>Em dia</B> e <B>Disponíveis</B>. Cada
             serviço é uma linha; as outras versões ficam no detalhe, à direita.
           </p>
           <ol className="list-decimal pl-4 space-y-1.5">
@@ -42,14 +42,15 @@ export function getRoutine801Faq(): FaqItem[] {
     {
       id: 'routine-801-connection-troubleshooting',
       question: 'Os Serviços (801) não carregam ou a instalação falha. O que conferir?',
-      category: 'Catálogo de Rotinas',
+      category: 'Rotinas',
       tags: ['801', 'rotina 801', 'wta', 'catalogo', '8889', 'localhost', '127.0.0.1', 'karaf', 'servidor', 'instalacao', 'conexão', 'no matching features', 'em dia', '8101'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <ul className="list-disc pl-4 space-y-1.5">
             <li>
-              <B>Endereço do WTA:</B> clique na engrenagem acima da lista e teste a conexão. No Windows, <C>localhost</C> pode ir para o IPv6 enquanto o Karaf
-              escuta no IPv4; o Hub tenta <C>127.0.0.1</C> sozinho e a engrenagem deixa trocar.
+              <B>Endereço do WTA:</B> a 801 usa o endereço das Configurações. Na engrenagem acima da lista dá para testar e usar outro só aqui; enquanto ele
+              valer, a tela avisa e oferece <B>Voltar ao padrão</B>. No Windows, <C>localhost</C> pode ir para o IPv6 enquanto o Karaf escuta no IPv4; o Hub
+              tenta <C>127.0.0.1</C> sozinho.
             </li>
             <li>
               <B>Bundle do catálogo:</B> a lista vem de <C>/winthor/ferramenta/servidor/v1</C>, então o <B>ferramenta-servidor</B> precisa estar ativo no Karaf.
@@ -59,7 +60,7 @@ export function getRoutine801Faq(): FaqItem[] {
               funcionam. Confira o acesso em Configurações.
             </li>
             <li>
-              <B>Por onde instala:</B> o padrão é a <B>API do WTA</B>. Na confirmação dá para trocar pelo <B>Console Karaf</B>, que mostra o log dos comandos.
+              <B>Por onde instala:</B> o padrão é a <B>API do WTA</B>. No detalhe do serviço dá para trocar pelo <B>Console Karaf</B>, que mostra o log dos comandos.
             </li>
             <li>
               <B>&quot;No matching features&quot;:</B> o Karaf não conhece o repositório daquela versão. Pelo Console Karaf o Hub registra antes de instalar; no

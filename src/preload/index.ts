@@ -14,6 +14,7 @@ import { tdnDocApi } from './tdnDocApi';
 import { apiScenarioApi } from './apiScenarioApi';
 import { scenarioHistoryApi } from './scenarioHistoryApi';
 import { evidenceApi } from './evidenceApi';
+import { spikeApi } from './spikeApi';
 import { recordingApi } from './recordingApi';
 import { rdpExtrasApi } from './rdpExtrasApi';
 import { qaMcpApi } from './qaMcpApi';
@@ -69,7 +70,7 @@ import type {
   GitProjectInfo,
   GitBranchPublishStatus,
   GitCommandResult,
-  GitTaskItem,
+  GitTaskSearchResult,
   AzurePipelineTarget,
   AzureListBuildsOptions,
   AzureRoutineBuildsResult,
@@ -428,6 +429,7 @@ const electronAPI = {
   ...apiScenarioApi,
   ...scenarioHistoryApi,
   ...evidenceApi,
+  ...spikeApi,
   ...recordingApi,
   ...rdpExtrasApi,
   ...qaMcpApi,
@@ -492,7 +494,7 @@ const electronAPI = {
     ipcRenderer.invoke('git:create-task-branch', projectPath, options),
   openFileInIde: (projectPath: string, relativePath: string): Promise<{ success: boolean; error?: string }> =>
     ipcRenderer.invoke('git:open-file-in-ide', projectPath, relativePath),
-  fetchTasks: (projectPath?: string, query?: string): Promise<GitTaskItem[]> =>
+  fetchTasks: (projectPath?: string, query?: string): Promise<GitTaskSearchResult> =>
     ipcRenderer.invoke('git:fetch-tasks', projectPath, query),
   commitAndPush: (projectPath: string, message: string) =>
     ipcRenderer.invoke('git:commit-and-push', projectPath, message),

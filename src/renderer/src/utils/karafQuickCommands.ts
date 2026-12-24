@@ -12,7 +12,7 @@ const MAX_COMMAND = 300;
 export const DEFAULT_QUICK_COMMANDS: KarafQuickCommand[] = [
   { id: 'features-i', label: 'Features Ativas', command: 'feature:list -i' },
   { id: 'bundles-s', label: 'Bundles Ativos', command: 'bundle:list -s' },
-  { id: 'bundles-diag', label: 'Diag Falhas', command: 'bundle:diag' },
+  { id: 'bundles-diag', label: 'Bundles com falha', command: 'bundle:diag' },
   { id: 'repos', label: 'Repositórios', command: 'feature:repo-list' },
   { id: 'logs-50', label: 'Últimos Logs', command: 'log:display -n 50' },
   { id: 'log-clear', label: 'Limpar Logs', command: 'log:clear' }

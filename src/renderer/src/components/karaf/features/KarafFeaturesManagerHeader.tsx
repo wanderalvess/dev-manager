@@ -4,9 +4,10 @@ import type { KarafFeaturesManagerTab } from '../../../hooks/karaf/useKarafFeatu
 
 interface KarafFeaturesManagerHeaderProps {
   activeTab: KarafFeaturesManagerTab;
-  installedCount: number;
-  featuresCount: number;
-  reposCount: number;
+  /** Contagens das abas; `null` enquanto a aba não foi lida. */
+  installedCount: number | null;
+  featuresCount: number | null;
+  reposCount: number | null;
   isLoading: boolean;
   onReload: () => void;
   onClose: () => void;
@@ -35,19 +36,7 @@ export const KarafFeaturesManagerHeader: React.FC<KarafFeaturesManagerHeaderProp
     <div className="flex items-center justify-between px-5 pt-3.5 pb-2.5">
       <div className="flex items-center space-x-3">
         <Boxes className="w-5 h-5 text-muted-foreground shrink-0" />
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-semibold tracking-tight text-foreground">
-              Features & Repositórios Maven
-            </h2>
-            <span className="text-[13px] px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">
-              KARAF OSGi
-            </span>
-          </div>
-          <p className="text-[13px] text-muted-foreground mt-0.5">
-            Gerenciamento de repositórios XML e provisionamento de bundles do ecossistema WinThor.
-          </p>
-        </div>
+        <h2 className="text-lg font-semibold tracking-tight text-foreground">Features do Karaf</h2>
       </div>
 
       <div className="flex items-center space-x-1.5">
@@ -74,19 +63,19 @@ export const KarafFeaturesManagerHeader: React.FC<KarafFeaturesManagerHeaderProp
       <button onClick={() => onChangeTab('installed')} className={tabClass(activeTab === 'installed')}>
         <CheckCircle2 className="w-3.5 h-3.5" />
         <span>Instaladas</span>
-        <span className={COUNT_BADGE}>{installedCount}</span>
+        {installedCount !== null && <span className={COUNT_BADGE}>{installedCount}</span>}
       </button>
 
       <button onClick={() => onChangeTab('features')} className={tabClass(activeTab === 'features')}>
         <Package className="w-3.5 h-3.5" />
         <span>Catálogo</span>
-        <span className={COUNT_BADGE}>{featuresCount}</span>
+        {featuresCount !== null && <span className={COUNT_BADGE}>{featuresCount}</span>}
       </button>
 
       <button onClick={() => onChangeTab('repos')} className={tabClass(activeTab === 'repos')}>
         <FolderGit2 className="w-3.5 h-3.5" />
         <span>Repositórios</span>
-        <span className={COUNT_BADGE}>{reposCount}</span>
+        {reposCount !== null && <span className={COUNT_BADGE}>{reposCount}</span>}
       </button>
     </div>
   </div>

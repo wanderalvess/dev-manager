@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { AlertTriangle, CheckCircle2, Loader2, Upload } from 'lucide-react';
 import type { KbCodeScan, KbGeneratedDoc, KbPublishCodeResult } from '../../../../shared/knowledgeBaseTypes';
 import { MarkdownBlocks } from '../markdown/MarkdownBlocks';
 import { parseMarkdownBlocks } from '../../utils/markdownReaderParser';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { stripFrontmatter } from '../../utils/codeDocsView';
 import { OPENWIKI_EDIT_WARNING } from '../../utils/openWikiView';
 
@@ -27,7 +28,7 @@ interface DocsReviewPaneProps {
 export const DocsReviewPane: React.FC<DocsReviewPaneProps> = ({
   scan, preview, edited, onEdit, onRestore, editing, onToggleEditing, selectedCount, published, imported, busy, onPublish, onImportNow, onGoLinks
 }) => {
-  const [copied, setCopied] = useState<number | null>(null);
+  const { copy, copiedKey } = useCopyToClipboard();
   const shownContent = preview ? (edited[preview.id] ?? preview.content) : '';
   const blocks = useMemo(() => parseMarkdownBlocks(stripFrontmatter(shownContent)), [shownContent]);
 
@@ -79,12 +80,8 @@ export const DocsReviewPane: React.FC<DocsReviewPaneProps> = ({
               <MarkdownBlocks
                 blocks={blocks}
                 searchTerm=""
-                copiedCodeIndex={copied}
-                onCopyCode={(code, i) => {
-                  void navigator.clipboard.writeText(code);
-                  setCopied(i);
-                  setTimeout(() => setCopied(null), 2000);
-                }}
+                copiedCodeIndex={copiedKey === null ? null : Number(copiedKey)}
+                onCopyCode={(code, i) => void copy(code, String(i))}
               />
             )}
           </div>
@@ -110,7 +107,7 @@ export const DocsReviewPane: React.FC<DocsReviewPaneProps> = ({
               </button>
             )}
             {imported && (
-              <button type="button" onClick={onGoLinks} className="text-xs font-semibold text-primary hover:underline cursor-pointer">Ligar ao TDN em Vínculos →</button>
+              <button type="button" onClick={onGoLinks} className="text-xs font-semibold text-primary hover:underline cursor-pointer">Ligar páginas ao TDN</button>
             )}
           </>
         )}

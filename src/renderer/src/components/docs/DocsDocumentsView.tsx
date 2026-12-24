@@ -28,7 +28,7 @@ export const DocsDocumentsView: React.FC<DocsDocumentsViewProps> = ({ index, set
   const allFiles = status?.files ?? [];
   const { sourceFilter, resetSource } = search;
   const files = filterDocFiles(allFiles, sourceFilter, fileFilter);
-  const showResults = search.hasSearched && !!search.query.trim();
+  const showResults = Boolean(search.searchedQuery);
   const hasSources =
     settings.docFolders.length > 0 || settings.indexProjectsDocs || settings.confluenceSources.length > 0 || settings.jiraSources.length > 0;
 
@@ -58,7 +58,7 @@ export const DocsDocumentsView: React.FC<DocsDocumentsViewProps> = ({ index, set
 
       {hasIndex && (
         <>
-          <DocsSearchBar query={search.query} isSearching={search.isSearching} onQueryChange={search.setQuery} onSearch={search.handleSearch} onAsk={onAsk} />
+          <DocsSearchBar query={search.query} isSearching={search.isSearching} onQueryChange={search.changeQuery} onSearch={search.handleSearch} onAsk={onAsk} />
           <DocsSourceChips files={allFiles} value={sourceFilter} onChange={search.changeSource} />
         </>
       )}
@@ -77,9 +77,11 @@ export const DocsDocumentsView: React.FC<DocsDocumentsViewProps> = ({ index, set
         )}
         {hasIndex && showResults && (
           <DocsSearchResults
-            query={search.query}
+            query={search.searchedQuery}
             results={search.results}
             isSearching={search.isSearching}
+            error={search.searchError}
+            onRetry={search.retrySearch}
             onClearSearch={search.clearSearch}
             onOpenPreview={search.handleOpenPreview}
             onOpenInEditor={search.handleOpenInEditor}

@@ -1,133 +1,111 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Modal } from '../ui/Modal';
-import { Terminal, Copy, Check, ArrowDownToLine } from 'lucide-react';
+import { UI_BUTTON_CLASS, UI_PRIMARY_BUTTON_CLASS } from '../ui/LoadState';
+import { Copy, Check, ArrowDownToLine } from 'lucide-react';
 import { showToast } from '../ToastHost';
 import { HttpRequestItem } from '../../../../shared/types';
 import { generateCurlCommand, parseCurlCommand } from '../../utils/curlUtils';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 
 interface HttpCurlModalProps {
-  isOpen: boolean;
   onClose: () => void;
-  mode: 'export' | 'import';
   currentRequest: HttpRequestItem;
-  envVars?: Record<string, string>;
+  envVars: Record<string, string>;
   activeToken?: string;
-  onImportSuccess?: (parsedRequest: Partial<HttpRequestItem>) => void;
+  /** Devolve `false` quando a pessoa preferiu manter a requisição como estava. */
+  onImport: (parsedRequest: Partial<HttpRequestItem>) => Promise<boolean>;
 }
 
-export const HttpCurlModal: React.FC<HttpCurlModalProps> = ({
-  isOpen,
-  onClose,
-  mode,
-  currentRequest,
-  envVars = {},
-  activeToken,
-  onImportSuccess
-}) => {
-  const [curlText, setCurlText] = useState('');
-  const [copied, setCopied] = useState(false);
+type CurlMode = 'export' | 'import';
+
+const MODES: Array<{ id: CurlMode; label: string }> = [
+  { id: 'export', label: 'Copiar' },
+  { id: 'import', label: 'Importar' }
+];
+
+const TEXTAREA =
+  'w-full p-3 font-mono text-xs bg-background border border-input rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring leading-relaxed resize-none';
+
+/** Leva a requisição aberta para o terminal ou preenche ela com um comando cURL. Montado só enquanto aberto. */
+export const HttpCurlModal: React.FC<HttpCurlModalProps> = ({ onClose, currentRequest, envVars, activeToken, onImport }) => {
+  const [mode, setMode] = useState<CurlMode>('export');
+  const [pasted, setPasted] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const { copy, copiedKey } = useCopyToClipboard();
+  const command = useMemo(() => generateCurlCommand(currentRequest, envVars, activeToken), [currentRequest, envVars, activeToken]);
 
-  useEffect(() => {
-    if (isOpen) {
-      if (mode === 'export') {
-        const cmd = generateCurlCommand(currentRequest, envVars, activeToken);
-        setCurlText(cmd);
-        setError(null);
-      } else {
-        setCurlText('');
-        setError(null);
-      }
-    }
-  }, [isOpen, mode, currentRequest, envVars, activeToken]);
-
-  const handleCopy = () => {
-    if (!curlText) return;
-    navigator.clipboard.writeText(curlText);
-    setCopied(true);
-    showToast('Comando cURL copiado com sucesso!', 'success');
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleImport = () => {
-    if (!curlText.trim()) {
-      setError('Por favor, cole um comando cURL válido.');
-      return;
-    }
-
-    const parsed = parseCurlCommand(curlText);
+  const handleImport = async () => {
+    const parsed = parseCurlCommand(pasted);
     if (!parsed) {
-      setError('Não foi possível interpretar o comando cURL. Verifique se o comando inicia com "curl" e contém uma URL válida.');
+      setError('Não foi possível ler o comando. Ele precisa começar com "curl" e ter uma URL http ou https.');
       return;
     }
-
-    if (onImportSuccess) {
-      onImportSuccess(parsed);
-      showToast('cURL importado para o workspace com sucesso!', 'success');
-      onClose();
-    }
+    if (!(await onImport(parsed))) return;
+    showToast('Requisição preenchida com o cURL.', 'success');
+    onClose();
   };
 
   return (
-    <Modal
-      open={isOpen}
-      onClose={onClose}
-      title={mode === 'export' ? 'Copiar como cURL' : 'Importar comando cURL'}
-      size="lg"
-    >
+    <Modal open onClose={onClose} title="cURL" size="lg" closeOnBackdrop={mode === 'export'}>
       <div className="space-y-4 text-xs">
+        <div role="tablist" aria-label="Copiar ou importar cURL" className="inline-flex rounded-lg border border-border p-0.5">
+          {MODES.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={mode === item.id}
+              onClick={() => setMode(item.id)}
+              className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${mode === item.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
         <p className="text-muted-foreground">
           {mode === 'export'
-            ? 'Comando pronto para execução no terminal (PowerShell, Bash ou Zsh) com todas as variáveis e tokens resolvidos.'
-            : 'Cole um comando cURL exportado do Postman, Insomnia ou DevTools do navegador para preencher os parâmetros automaticamente.'}
+            ? 'A requisição aberta, com as variáveis e o token do ambiente já preenchidos.'
+            : 'Cole um cURL do Postman, do Insomnia ou do navegador. Ele substitui o que está na requisição aberta.'}
         </p>
 
-        {error && (
-          <div className="p-2.5 rounded bg-red-500/10 border border-red-500/30 text-red-400 font-medium">
+        {error && mode === 'import' && (
+          <div role="alert" className="p-2.5 rounded-lg bg-danger/10 border border-danger/30 text-danger font-medium">
             {error}
           </div>
         )}
 
-        <div className="relative">
+        {mode === 'export' ? (
+          <textarea value={command} readOnly rows={8} aria-label="Comando cURL" className={TEXTAREA} />
+        ) : (
           <textarea
-            value={curlText}
+            autoFocus
+            value={pasted}
             onChange={(e) => {
-              setCurlText(e.target.value);
+              setPasted(e.target.value);
               setError(null);
             }}
-            readOnly={mode === 'export'}
-            rows={mode === 'export' ? 8 : 10}
+            rows={8}
+            aria-label="Comando cURL a importar"
             placeholder='curl -X POST "http://localhost:8181/winthor/..." -H "Content-Type: application/json" -d "..."'
-            className="w-full p-3 font-mono text-xs bg-[#0d1117] border border-border rounded text-foreground focus:outline-none focus:ring-1 focus:ring-primary leading-relaxed resize-none"
+            spellCheck={false}
+            className={TEXTAREA}
           />
-        </div>
+        )}
 
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1.5 rounded bg-muted hover:bg-muted/80 text-foreground transition-colors cursor-pointer"
-          >
+          <button type="button" onClick={onClose} className={UI_BUTTON_CLASS}>
             Fechar
           </button>
-
           {mode === 'export' ? (
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors cursor-pointer"
-            >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? 'Copiado!' : 'Copiar cURL'}</span>
+            <button type="button" onClick={() => void copy(command)} className={UI_PRIMARY_BUTTON_CLASS}>
+              {copiedKey ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedKey ? 'Copiado' : 'Copiar cURL'}
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={handleImport}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors cursor-pointer"
-            >
+            <button type="button" onClick={() => void handleImport()} disabled={!pasted.trim()} className={UI_PRIMARY_BUTTON_CLASS}>
               <ArrowDownToLine className="w-3.5 h-3.5" />
-              <span>Importar para Workspace</span>
+              Preencher requisição
             </button>
           )}
         </div>

@@ -45,11 +45,20 @@ export class LlmService {
     return firstEnabled || providers[0] || null;
   }
 
+  /** A tela recebe as chaves salvas em branco: usa a gravada, desde que o teste vá para o mesmo provedor e endereço. */
+  private withSavedKey(config: LlmProviderConfig): LlmProviderConfig {
+    if (config.apiKey?.trim()) return config;
+    const saved = this.configService.getSettings().llmProviders?.find((p) => p.id === config.id);
+    const sameTarget = saved && saved.provider === config.provider && (saved.baseUrl || '') === (config.baseUrl || '');
+    return sameTarget ? { ...config, apiKey: saved.apiKey } : config;
+  }
+
   /**
    * Testa a conectividade com o provedor enviando uma requisição mínima (maxTokens: 5),
    * medindo a latência e fornecendo diagnósticos claros de erro.
    */
-  public async testConnection(config: LlmProviderConfig): Promise<LlmTestResult> {
+  public async testConnection(candidate: LlmProviderConfig): Promise<LlmTestResult> {
+    const config = this.withSavedKey(candidate);
     if (config.provider === 'copilot-cli') {
       const startTime = Date.now();
       try {
@@ -184,7 +193,7 @@ export class LlmService {
 
     if (!provider) {
       throw new Error(
-        'Nenhum provedor de LLM configurado ou ativo. Acesse Configurações > IA & Modelos LLM para configurar sua chave.'
+        'Nenhum provedor de LLM configurado ou ativo. Configure sua chave em Configurações › IA & LLM.'
       );
     }
 

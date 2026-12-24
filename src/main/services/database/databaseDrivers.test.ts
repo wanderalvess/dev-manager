@@ -71,7 +71,7 @@ describe('executePostgres', () => {
     const query = vi.fn().mockResolvedValue({ fields: [{ name: 'ID' }], rows: makeRows(3) });
     const res = await executePostgres(ctxWith({ query }), cfg('postgres'), 'SELECT * FROM t', 2, Date.now());
 
-    expect(query).toHaveBeenCalledWith('SELECT * FROM t\nLIMIT 3');
+    expect(query).toHaveBeenCalledWith({ text: 'SELECT * FROM t\nLIMIT 3', query_timeout: 65_000 });
     expect(res.rows).toHaveLength(2);
     expect(res.rowCount).toBe(2);
     expect(res.truncated).toBe(true);
@@ -80,12 +80,12 @@ describe('executePostgres', () => {
   it('não reescreve DML nem consultas que já têm LIMIT', async () => {
     const query = vi.fn().mockResolvedValue({ fields: [], rows: [], rowCount: 4 });
     await executePostgres(ctxWith({ query }), cfg('postgres'), 'UPDATE t SET a = 1', 2, Date.now());
-    expect(query).toHaveBeenCalledWith('UPDATE t SET a = 1');
+    expect(query).toHaveBeenCalledWith({ text: 'UPDATE t SET a = 1', query_timeout: 65_000 });
 
     query.mockClear();
     query.mockResolvedValue({ fields: [{ name: 'ID' }], rows: makeRows(1) });
     await executePostgres(ctxWith({ query }), cfg('postgres'), 'SELECT * FROM t LIMIT 1', 2, Date.now());
-    expect(query).toHaveBeenCalledWith('SELECT * FROM t LIMIT 1');
+    expect(query).toHaveBeenCalledWith({ text: 'SELECT * FROM t LIMIT 1', query_timeout: 65_000 });
   });
 });
 

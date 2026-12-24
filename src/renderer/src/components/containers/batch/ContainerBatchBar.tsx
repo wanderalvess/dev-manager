@@ -34,7 +34,7 @@ export const ContainerBatchBar: React.FC<ContainerBatchBarProps> = ({
   if (selectedCount === 0) return null;
 
   return (
-    <div className="mx-7 my-1 p-2.5 bg-card/95 border border-primary/50 rounded-xl shadow-xl flex flex-wrap items-center justify-between gap-3 animate-fade-in backdrop-blur-md">
+    <div className="p-2.5 bg-card/95 border border-primary/50 rounded-xl shadow-xl flex flex-wrap items-center justify-between gap-3 animate-fade-in backdrop-blur-md">
       <div className="flex items-center gap-2.5">
         <button
           type="button"
@@ -78,7 +78,7 @@ export const ContainerBatchBar: React.FC<ContainerBatchBarProps> = ({
           ) : (
             <Play className="w-3.5 h-3.5 fill-current" />
           )}
-          <span>Subir Selecionados</span>
+          <span>Subir</span>
         </button>
 
         {/* Parar Selecionados */}
@@ -109,7 +109,7 @@ export const ContainerBatchBar: React.FC<ContainerBatchBarProps> = ({
           <span>Reiniciar</span>
         </button>
 
-        {/* Criar Grupo com os Selecionados */}
+        {/* Salvar a seleção como grupo */}
         <button
           type="button"
           onClick={onCreateGroupFromSelection}
@@ -118,7 +118,7 @@ export const ContainerBatchBar: React.FC<ContainerBatchBarProps> = ({
           className="flex items-center gap-1.5 px-2.5 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg text-xs font-semibold transition cursor-pointer active:scale-98"
         >
           <FolderPlus className="w-3.5 h-3.5" />
-          <span>Criar Grupo</span>
+          <span>Salvar como grupo</span>
         </button>
 
         {/* Cancelar Seleção */}

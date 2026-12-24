@@ -1,27 +1,31 @@
 import React from 'react';
+import { PageTourButton } from '../ui/PageTourButton';
 import { PAGE_TITLE_CLASS } from '../ui/PageHeader';
-import { SETTINGS_SECTIONS, sectionGroupTitle, type SettingsTab } from './settingsSections';
+import { SETTINGS_SECTIONS, type SettingsTab } from './settingsSections';
 
 interface SettingsSectionHeaderProps {
   tab: SettingsTab;
+  /** Ação da seção inteira, na mesma linha do nome. */
   actions?: React.ReactNode;
+  onOpenTour?: () => void;
 }
 
-/** Abre cada seção: "Grupo · Seção" em mono, o título no padrão do PageHeader e a frase do que ela resolve. */
-export const SettingsSectionHeader: React.FC<SettingsSectionHeaderProps> = ({ tab, actions }) => {
+/** Topo da coluna da direita: nome da seção, o que ela resolve, o tour e a ação. O grupo já está marcado no menu. */
+export const SettingsSectionHeader: React.FC<SettingsSectionHeaderProps> = ({ tab, actions, onOpenTour }) => {
   const section = SETTINGS_SECTIONS[tab];
-  const group = sectionGroupTitle(tab);
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
-      <div className="min-w-0">
-        <span className="font-mono text-xs font-bold tracking-[0.14em] uppercase text-primary">
-          {group ? `${group} · ${section.label}` : 'Configurações'}
-          {section.optional && <span className="text-muted-foreground"> · opcional</span>}
-        </span>
-        <h2 className={`${PAGE_TITLE_CLASS} mt-1`}>{section.label}</h2>
-        <p className="text-xs text-muted-foreground max-w-2xl">{section.description}</p>
+    <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="min-w-0 flex-1 basis-64">
+        <h2 className={`${PAGE_TITLE_CLASS} leading-6`}>
+          {section.label}
+          {section.optional && <span className="ml-2 text-xs font-normal tracking-normal text-muted-foreground">opcional</span>}
+        </h2>
+        <p className="max-w-3xl text-xs leading-4 text-muted-foreground">{section.description}</p>
       </div>
-      {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+      <div className="flex shrink-0 items-center gap-2">
+        {onOpenTour && <PageTourButton onClick={onOpenTour} />}
+        {actions}
+      </div>
     </div>
   );
 };

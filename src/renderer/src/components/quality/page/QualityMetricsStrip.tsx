@@ -57,9 +57,9 @@ export const QualityMetricsStrip: React.FC<QualityMetricsStripProps> = ({ metric
       </span>
       <div className="text-xl font-semibold tabular-nums text-warning">{metrics.blocked}</div>
     </Tile>
-    <div className="px-3 py-2 space-y-0.5">
+    <div className="px-3 py-2 space-y-0.5" title={`${metrics.passed} aprovado(s) de ${metrics.executed} executado(s)`}>
       <span className="text-[13px] text-muted-foreground block">Taxa de sucesso</span>
-      <div className="text-xl font-semibold tabular-nums text-foreground">{metrics.passRate}%</div>
+      <div className="text-xl font-semibold tabular-nums text-foreground">{metrics.passRate === null ? '—' : `${metrics.passRate}%`}</div>
     </div>
   </div>
 );

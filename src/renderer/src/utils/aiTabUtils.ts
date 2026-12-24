@@ -13,11 +13,29 @@ export function findActiveLlmProvider(
   return (providers || []).find((p) => (activeId ? p.id === activeId : p.enabled));
 }
 
-/** Nunca exibe a chave inteira: só os 4 últimos caracteres. */
-export function maskApiKey(provider: Pick<LlmProviderConfig, 'apiKey' | 'provider'>): string {
+/** O formulário edita um motor que ainda não está na lista. */
+export function isNewLlmProvider(providers: LlmProviderConfig[] | undefined, id: string | undefined): boolean {
+  return !(providers || []).some((p) => p.id === id);
+}
+
+/** Quem assume quando `leavingId` sai de uso: o primeiro outro motor disponível. */
+export function nextLlmProvider(providers: LlmProviderConfig[] | undefined, leavingId: string): LlmProviderConfig | undefined {
+  return (providers || []).find((p) => p.id !== leavingId && p.enabled);
+}
+
+/** A chave gravada não segue para outro endereço (a mesma regra do ConfigService ao salvar). */
+export function keepsSavedKey(draft: Partial<LlmProviderConfig>, providers: LlmProviderConfig[] | undefined): boolean {
+  const saved = (providers || []).find((p) => p.id === draft.id);
+  const baseUrl = draft.baseUrl?.trim();
+  return Boolean(saved?.hasApiKey && (!baseUrl || baseUrl === saved.baseUrl));
+}
+
+/** Nunca exibe a chave inteira: só os 4 últimos caracteres da recém-digitada; a gravada nem chega à tela. */
+export function maskApiKey(provider: Pick<LlmProviderConfig, 'apiKey' | 'provider' | 'hasApiKey'>): string {
   if (provider.apiKey) return `••••••••${provider.apiKey.slice(-4)}`;
+  if (provider.hasApiKey) return 'Chave salva e protegida';
   if (provider.provider === 'copilot-cli') return 'Login do Copilot CLI';
-  return provider.provider === 'ollama' ? 'Sem chave (Local)' : 'Não informada';
+  return provider.provider === 'ollama' ? 'Sem chave (Local)' : 'Chave não informada';
 }
 
 export function formatEndpoint(baseUrl: string | undefined): string {
@@ -89,10 +107,10 @@ export function apiKeyPlaceholder(provider: LlmProviderType | undefined): string
 }
 
 /** Provedor em nuvem sem chave não consegue responder; o Ollama local dispensa. */
-export function llmProviderNeedsKey(provider: Pick<LlmProviderConfig, 'apiKey' | 'provider'>): boolean {
+export function llmProviderNeedsKey(provider: Pick<LlmProviderConfig, 'apiKey' | 'provider' | 'hasApiKey'>): boolean {
   // Copilot CLI usa o login da própria CLI: a chave é opcional (COPILOT_GITHUB_TOKEN).
   if (provider.provider === 'copilot-cli') return false;
-  return provider.provider !== 'ollama' && !provider.apiKey?.trim();
+  return provider.provider !== 'ollama' && !provider.apiKey?.trim() && !provider.hasApiKey;
 }
 
 /**

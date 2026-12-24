@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import type { AppSettings, DatabaseConnectionConfig } from '../../../../shared/types';
+import { usePageRefresh } from '../app/usePageRefresh';
 import { useCopyToClipboard } from '../useCopyToClipboard';
 import { buildBackupHistoryCsv, buildBackupHistoryCsvFilename } from '../../utils/backupModalUtils';
+import { buildBackupConfig, hasUnsavedBackupConfig, isBackupScheduled } from '../../utils/backupConfigDraft';
 import { useBackupActions } from './useBackupActions';
 import { useBackupData } from './useBackupData';
 import { useBackupForm } from './useBackupForm';
@@ -56,6 +58,19 @@ export function useBackupPanel({
   const backupFolderRef = useRef(form.backupFolder);
   backupFolderRef.current = form.backupFolder;
 
+  // Pasta que a lista de arquivos mostra. Mudou o caminho no campo: a lista antiga sai na hora, para ninguém restaurar
+  // arquivo de outra pasta, e a nova é lida quando a digitação para. A carga ao trocar de conexão é a do efeito abaixo.
+  const listedFolder = useRef('');
+  useEffect(() => {
+    const folder = form.backupFolder.trim();
+    if (folder === listedFolder.current) return undefined;
+    listedFolder.current = folder;
+    clearBackupFiles(Boolean(folder));
+    if (!folder) return undefined;
+    const timer = setTimeout(() => void refreshBackupFiles(folder), 500);
+    return () => clearTimeout(timer);
+  }, [form.backupFolder, clearBackupFiles, refreshBackupFiles]);
+
   useEffect(() => {
     const connection = activeConnectionRef.current;
     if (!isActive || !connection) return;
@@ -70,13 +85,20 @@ export function useBackupPanel({
     initializedConnectionId.current = connection.id;
 
     loadWebhooks(settingsRef.current?.backupWebhooks || []);
-    const folder = resetFormFromSettings(connection, settingsRef.current);
+    const folder = resetFormFromSettings(connection, settingsRef.current).trim();
+    listedFolder.current = folder;
     resetResults();
 
+    clearBackupFiles();
     if (folder) refreshBackupFiles(folder);
-    else clearBackupFiles();
     refreshBackupHistory(connection.id);
   }, [isActive, activeConnectionId, loadWebhooks, resetFormFromSettings, resetResults, refreshBackupFiles, clearBackupFiles, refreshBackupHistory]);
+
+  // Botão Atualizar do topo: relê só arquivos e histórico, sem tocar no formulário.
+  usePageRefresh('db-backups', () => {
+    const folder = form.backupFolder.trim();
+    return Promise.all([folder && refreshBackupFiles(folder), activeConnectionId && refreshBackupHistory(activeConnectionId)]);
+  });
 
   const handleExportBackupHistoryCsv = () => {
     if (data.backupHistory.length === 0) return;
@@ -93,5 +115,11 @@ export function useBackupPanel({
     URL.revokeObjectURL(url);
   };
 
-  return { form, data, webhooks, actions, copyCellToClipboard, copyFeedback, handleExportBackupHistoryCsv };
+  const savedConfig = settings?.backupConfigs?.find((b) => b.connectionId === activeConnectionId);
+  const isScheduled = isBackupScheduled(savedConfig);
+  const hasUnsavedConfig = activeConnection
+    ? hasUnsavedBackupConfig(activeConnection, buildBackupConfig(activeConnection, form), savedConfig)
+    : false;
+
+  return { form, data, webhooks, actions, isScheduled, hasUnsavedConfig, copyCellToClipboard, copyFeedback, handleExportBackupHistoryCsv };
 }

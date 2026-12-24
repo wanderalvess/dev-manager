@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { catalogRepoFor } from '../../../../shared/infrVersionManifest';
 import type { Routine801CatalogResponse, Routine801Feature, Routine801InstallRequest, Routine801InstallResult } from '../../../../shared/types';
 import type { Routine801PlanResult, Routine801VerifyResult } from '../../../../shared/routine801Plan';
+import { ipcErrorText as errorText } from '../../utils/ipcErrorText';
 
 export type Routine801Via = 'api' | 'karaf_cli';
 
@@ -20,7 +21,6 @@ interface Params {
   onFinished: () => void;
 }
 
-const errorText = (err: unknown) => (err as Error)?.message || 'erro desconhecido';
 const planKey = (f: Routine801Feature) => `${f.nome}@${f.versao}`;
 const planOf = (requested: Routine801Feature[], serverUrl: string) =>
   window.electronAPI.routine801Plan({ items: requested.map(({ nome, versao }) => ({ nome, versao })), serverUrl });
@@ -33,6 +33,11 @@ export function useRoutine801Install({ catalog, serverUrl, onFinished }: Params)
   const [checkingKey, setCheckingKey] = useState<string | null>(null);
   // Fechar enquanto o plano é montado descarta a resposta
   const run = useRef(0);
+
+  // O que foi conferido vale só para o WTA consultado
+  const currentUrl = useRef(serverUrl);
+  currentUrl.current = serverUrl;
+  useEffect(() => setChecks({}), [serverUrl]);
 
   /**
    * O console do Karaf registra o repositório antes de instalar, e o catálogo tem um por versão: vai só o da versão
@@ -65,9 +70,9 @@ export function useRoutine801Install({ catalog, serverUrl, onFinished }: Params)
     setCheckingKey(key);
     try {
       const plan = await planOf([feature], serverUrl);
-      setChecks((prev) => ({ ...prev, [key]: plan }));
+      if (currentUrl.current === serverUrl) setChecks((prev) => ({ ...prev, [key]: plan }));
     } catch (err) {
-      setChecks((prev) => ({ ...prev, [key]: { error: errorText(err) } }));
+      if (currentUrl.current === serverUrl) setChecks((prev) => ({ ...prev, [key]: { error: errorText(err) } }));
     } finally {
       setCheckingKey((now) => (now === key ? null : now));
     }

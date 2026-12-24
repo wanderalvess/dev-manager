@@ -1,5 +1,6 @@
 import React from 'react';
 import { HttpResponseData } from '../../../../shared/types';
+import { getAppPage } from '../../utils/appPages';
 import { Copy, Check, Clock, Database, FileCode, Key, Bot, Download } from 'lucide-react';
 
 interface HttpResponseTopBarProps {
@@ -88,10 +89,10 @@ export const HttpResponseTopBar: React.FC<HttpResponseTopBarProps> = ({
             type="button"
             onClick={() => onSendToQaRegression(response.body)}
             className="flex items-center gap-1 px-2.5 py-1 text-xs bg-muted hover:bg-muted/80 text-foreground rounded border border-border transition-colors cursor-pointer"
-            title="Utilizar este JSON no Validador Regressivo"
+            title={`Copiar este JSON e abrir o ${getAppPage('quality-regression').label}`}
           >
             <Database className="w-3 h-3 text-primary" />
-            <span>Enviar p/ Regressivo</span>
+            <span>Usar no {getAppPage('quality-regression').label}</span>
           </button>
         )}
 

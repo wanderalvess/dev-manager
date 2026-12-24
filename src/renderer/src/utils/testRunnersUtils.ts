@@ -20,6 +20,9 @@ export const hasPlaceholderWorkingDir = (runner: Pick<TestRunnerConfig, 'working
 export const getPresetShortLabel = (preset: Pick<TestRunnerPreset, 'name'>): string =>
   preset.name.replace(/\s*\(.*\)\s*$/, '').split(' ').slice(0, 2).join(' ');
 
+/** Tempo limite que o serviço aplica quando o runner não informa outro. */
+export const DEFAULT_RUNNER_TIMEOUT_SECONDS = 300;
+
 /** Runner "em branco" usado ao abrir o editor para criar um novo. */
 export const createEmptyRunner = (): Partial<TestRunnerConfig> => ({
   name: '',
@@ -79,13 +82,13 @@ export const toggleLinkedId = (current: string[] | undefined, id: string, checke
 };
 
 const STATUS_LABEL: Record<TestExecutionResult['status'], string> = {
-  passed: 'APROVADO',
-  failed: 'FALHOU',
-  aborted: 'INTERROMPIDO',
-  no_tests: 'NENHUM TESTE EXECUTADO'
+  passed: 'Aprovado',
+  failed: 'Falhou',
+  aborted: 'Interrompido',
+  no_tests: 'Nenhum teste executado'
 };
 
-export const getExecutionStatusLabel = (status: TestExecutionResult['status']): string => STATUS_LABEL[status] ?? String(status).toUpperCase();
+export const getExecutionStatusLabel = (status: TestExecutionResult['status']): string => STATUS_LABEL[status] ?? String(status);
 
 export const formatDurationSeconds = (durationMs: number): string => `${(durationMs / 1000).toFixed(1)}s`;
 
@@ -104,10 +107,10 @@ export const getExecutionToast = (
     return { message: `Runner "${runnerName}": ${result.summaryMessage ?? 'nenhum teste foi executado.'}`, kind: 'error' };
   }
   if (result.status === 'aborted') {
-    return { message: `Execução de "${runnerName}" abortada pelo usuário.`, kind: 'info' };
+    return { message: `Execução de "${runnerName}" interrompida.`, kind: 'info' };
   }
   return { message: `Runner "${runnerName}" falhou com ${result.failedCount} erro(s).`, kind: 'error' };
 };
 
 export const buildExecutionStartMessage = (runner: Pick<TestRunnerConfig, 'name' | 'type'>): string =>
-  `[DevManager] Iniciando execução do runner "${runner.name}" (${runner.type})...\n\n`;
+  `[Hub Manager] Iniciando execução do runner "${runner.name}" (${runner.type})...\n\n`;

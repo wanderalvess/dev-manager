@@ -1,5 +1,5 @@
 import React from 'react';
-import { AppWindow, Plus, Play, Terminal, Trash2 } from 'lucide-react';
+import { Plus, Play, Terminal, Trash2 } from 'lucide-react';
 import { MappedProgram } from '../../../../shared/types';
 
 interface MappedProgramsPanelProps {
@@ -26,19 +26,9 @@ export const MappedProgramsPanel: React.FC<MappedProgramsPanelProps> = ({
   onLaunch,
   onRemove
 }) => (
-  <div className="bg-card rounded-[14px] p-5 shadow-xs border border-border shrink-0 space-y-3">
+  <div className="pb-3 space-y-3">
     <div className="flex items-center justify-between gap-3">
-      <div className="flex items-center gap-2">
-        <AppWindow className="w-4 h-4 text-muted-foreground shrink-0" />
-        <div>
-          <h3 className="text-base font-semibold text-foreground">
-            Programas mapeados e atalhos rápidos <span className="text-muted-foreground font-normal">({mappedPrograms.length})</span>
-          </h3>
-          <p className="text-[13px] text-muted-foreground">
-            Atalhos diretos para executáveis (.exe, .bat, .cmd) independente da pasta padrão.
-          </p>
-        </div>
-      </div>
+      <p className="text-[13px] text-muted-foreground">Programas deste computador (.exe, .bat ou .cmd) que você abre daqui.</p>
       <button
         type="button"
         onClick={onAdd}
@@ -58,7 +48,7 @@ export const MappedProgramsPanel: React.FC<MappedProgramsPanelProps> = ({
 
     {mappedPrograms.length === 0 ? (
       <p className="text-[13px] text-muted-foreground py-3 text-center bg-muted/50 rounded-[10px]">
-        Nenhum programa mapeado ainda. Clique em "Adicionar Atalho" e escolha um executável do seu computador.
+        Nenhum atalho ainda.
       </p>
     ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">

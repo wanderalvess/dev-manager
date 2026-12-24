@@ -1,6 +1,7 @@
 import React from 'react';
 import { Settings } from 'lucide-react';
 import { INTEGRATION_LAYER_LABELS, INTEGRATION_LAYER_ORDER } from '../../../../shared/integrationTypes';
+import { settingsPath } from '../../utils/settingsPath';
 
 interface ReadinessEmptyStateProps {
   onOpenSettings: () => void;
@@ -12,7 +13,7 @@ export const ReadinessEmptyState: React.FC<ReadinessEmptyStateProps> = ({ onOpen
     <div>
       <h2 className="text-sm font-semibold text-foreground">A cadeia que o Hub confere</h2>
       <p className="text-xs text-muted-foreground mt-1">
-        O pré-voo verifica cada ponta antes de você testar uma integração, e só olha o que estiver preenchido em Configurações.
+        O pré-voo verifica cada ponta antes de você testar uma integração, e só olha o que estiver preenchido em {settingsPath('integration')}.
       </p>
     </div>
     <ol className="flex flex-wrap items-center gap-2 text-xs">

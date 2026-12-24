@@ -3,7 +3,7 @@ import { findFlowById } from '../../../shared/wshFlowCatalog';
 import { flowFacts, formatSeconds, groupWshRoutes, scheduleFacts } from './wshFlowView';
 
 describe('groupWshRoutes', () => {
-  it('nomeia pelo fluxo, agrupa pela ordem do catálogo e deixa o desconhecido em "Outras rotas"', () => {
+  it('nomeia pelo fluxo, agrupa pela ordem do catálogo e deixa o desconhecido em "Outros fluxos"', () => {
     const groups = groupWshRoutes([
       { id: 9, name: 'WTA - Buscar Preco Produto' },
       { id: 3, name: 'WTA - Buscar Produto PDV' },
@@ -12,7 +12,7 @@ describe('groupWshRoutes', () => {
       { id: 1, name: 'XPTO - Rota local' },
       { id: 4, name: 'WTA - Buscar Pis Cofins' }
     ]);
-    expect(groups.map((g) => g.category)).toEqual(['Fiscal e tributação', 'Produtos e estoque', 'Preços', 'Recebimento pelo ERP', 'Outras rotas']);
+    expect(groups.map((g) => g.category)).toEqual(['Fiscal e tributação', 'Produtos e estoque', 'Preços', 'Recebimento pelo ERP', 'Outros fluxos']);
     expect(groups[0].options).toEqual([
       { id: 4, label: 'FLUXO-06 · PIS/COFINS' },
       { id: 5, label: 'FLUXO-07 · ICMS' }

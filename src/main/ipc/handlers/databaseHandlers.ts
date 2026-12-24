@@ -159,7 +159,7 @@ export function registerDatabaseHandlers(ctx: IpcContext): void {
   );
 
   ipcMain.handle('db:list-backups', async (_, destinationFolder: string) => {
-    return await backupService.listBackups(destinationFolder);
+    return await backupService.listBackupsOrFail(destinationFolder);
   });
 
   ipcMain.handle('db:restore-backup', async (_, config: DatabaseConnectionConfig, filePath: string) => {

@@ -32,6 +32,9 @@ function missingColumn(assertion: QaRegressionTemplate['steps'][number]['asserti
   };
 }
 
+/** Sem extensão .json de propósito: listTemplates só lê arquivos .json. */
+const REMOVED_DEFAULTS_FILE = '.removed-default-templates';
+
 export class QaRegressionService {
   constructor(
     private configService: ConfigService,
@@ -55,13 +58,31 @@ export class QaRegressionService {
     return dir;
   }
 
+  /** Ids dos templates padrão que a pessoa excluiu, para não voltarem no próximo início. */
+  private readRemovedDefaults(dir: string): string[] {
+    try {
+      const parsed: unknown = JSON.parse(fs.readFileSync(path.join(dir, REMOVED_DEFAULTS_FILE), 'utf-8'));
+      return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private setDefaultRemoved(dir: string, id: string, removed: boolean): void {
+    const current = this.readRemovedDefaults(dir);
+    if (current.includes(id) === removed) return;
+    const next = removed ? [...current, id] : current.filter((other) => other !== id);
+    fs.writeFileSync(path.join(dir, REMOVED_DEFAULTS_FILE), JSON.stringify(next), 'utf-8');
+  }
+
   /**
-   * Garante que os templates padrão existam no diretório dedicado
+   * Garante que os templates padrão existam no diretório dedicado, menos os que a pessoa excluiu
    */
   public ensureDefaultTemplates(): void {
     try {
       const dir = this.getTemplatesDir();
-      const defaults = getDefaultQaTemplates();
+      const removed = this.readRemovedDefaults(dir);
+      const defaults = getDefaultQaTemplates().filter((tmpl) => !removed.includes(tmpl.id));
       for (const tmpl of defaults) {
         const filePath = path.join(dir, `${tmpl.id}.json`);
         if (!fs.existsSync(filePath)) {
@@ -139,6 +160,7 @@ export class QaRegressionService {
 
     const filePath = path.join(dir, `${safeId}.json`);
     fs.writeFileSync(filePath, JSON.stringify(updatedTemplate, null, 2), 'utf-8');
+    this.setDefaultRemoved(dir, safeId, false);
     return updatedTemplate;
   }
 
@@ -151,6 +173,8 @@ export class QaRegressionService {
     const filePath = path.join(dir, `${safeId}.json`);
 
     if (fs.existsSync(filePath)) {
+      // Registra antes de apagar: se o registro falhar, o template continua lá em vez de voltar sozinho depois
+      if (getDefaultQaTemplates().some((tmpl) => tmpl.id === safeId)) this.setDefaultRemoved(dir, safeId, true);
       fs.unlinkSync(filePath);
       return true;
     }
@@ -188,7 +212,7 @@ export class QaRegressionService {
 
     if (!connConfig) {
       throw new Error(
-        'Nenhuma conexão com banco de dados selecionada ou configurada. Configure uma conexão Oracle em Database Studio ou Configurações.'
+        'Nenhuma conexão Oracle cadastrada. Cadastre uma na tela Banco de Dados e tente de novo.'
       );
     }
 

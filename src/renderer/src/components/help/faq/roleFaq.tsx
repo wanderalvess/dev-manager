@@ -1,4 +1,5 @@
 import React from 'react';
+import { settingsPath } from '../../../utils/settingsPath';
 import type { FaqItem } from '../helpData';
 import { requestSettingsTab } from '../../../utils/settingsDeepLink';
 
@@ -30,7 +31,7 @@ export function getRoleFaq(onNavigate?: (tab: string) => void): FaqItem[] {
           </ul>
           <p>
             O Hub pergunta o papel uma única vez, no primeiro uso (quem já usava o app recebe a pergunta uma vez também). Para trocar,
-            abra <strong className="text-foreground">Configurações → Aparência → Seu papel</strong> e salve. O papel também aparece no
+            abra <strong className="text-foreground">{settingsPath('appearance', 'Seu papel')}</strong> e salve. O papel também aparece no
             resumo de uso, para separar Dev e QA; ele é só a escolha, sem nome, e-mail ou login.
           </p>
           {onNavigate && (
@@ -42,7 +43,7 @@ export function getRoleFaq(onNavigate?: (tab: string) => void): FaqItem[] {
               }}
               className="text-2xs font-semibold text-primary hover:underline cursor-pointer"
             >
-              Abrir Configurações → Aparência
+              Abrir {settingsPath('appearance')}
             </button>
           )}
         </div>
@@ -133,7 +134,7 @@ export function getRoleFaq(onNavigate?: (tab: string) => void): FaqItem[] {
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Em <strong className="text-foreground">Configurações → Uso & privacidade → Enviar métricas à equipe</strong> há dois caminhos, os dois desligados
+            Em <strong className="text-foreground">{settingsPath('usage', 'Enviar métricas à equipe')}</strong> há dois caminhos, os dois desligados
             até você configurar. Eles levam <strong className="text-foreground">exatamente o mesmo relatório</strong>.
           </p>
           <ul className="list-disc pl-4 space-y-1">

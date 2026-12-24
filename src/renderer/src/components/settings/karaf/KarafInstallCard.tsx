@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, FolderSearch, Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
 import type { AppSettings } from '../../../../../shared/types';
+import { webPortForNewWtaUrl } from '../../../../../shared/webPortal';
 import { karafSettingsMismatches, type KarafInstallInfo, type KarafSettingsMismatch } from '../../../../../shared/karafInstall';
+import { SETTINGS_BUTTON_CLASS, SETTINGS_PRIMARY_BUTTON_CLASS, SettingsCard } from '../SettingsCard';
+import { SettingsStatus } from '../SettingsControls';
 
 interface KarafInstallCardProps {
   settings: AppSettings;
@@ -31,7 +34,7 @@ const withPort = (url: string | undefined, installed: string) => {
 function applyMismatch(settings: AppSettings, mismatch: KarafSettingsMismatch): Partial<AppSettings> {
   if (mismatch.field === 'karafSshPort') return { karafSshPort: Number(mismatch.installed) };
   if (mismatch.field === 'jdkPath') return { jdkPath: mismatch.installed };
-  return { wtaUrl: withPort(settings.wtaUrl, mismatch.installed) };
+  return { wtaUrl: withPort(settings.wtaUrl, mismatch.installed), webPort: webPortForNewWtaUrl(settings) };
 }
 
 const Fact: React.FC<{ label: string; value?: React.ReactNode }> = ({ label, value }) =>
@@ -75,27 +78,25 @@ export const KarafInstallCard: React.FC<KarafInstallCardProps> = ({ settings, se
   const applyAll = () => setSettings((previous) => mismatches.reduce((next, m) => ({ ...next, ...applyMismatch(next, m) }), previous));
 
   return (
-    <section className="cockpit-panel rounded-xl p-5 space-y-3 border border-border" aria-label="Instalação do Karaf">
-      <div className="flex items-start justify-between gap-3 pb-1 border-b border-border/60">
-        <div>
-          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-            <FolderSearch className="w-3.5 h-3.5 text-primary" /> O que a instalação diz
-          </h3>
-          <p className="text-2xs text-muted-foreground mt-0.5">
-            Lido do <code className="font-mono">etc/</code>, do script de início e do serviço Windows da pasta salva. Salve a pasta para ler outra.
-          </p>
-        </div>
-        <button type="button" onClick={() => void load()} className="h-8 px-3 text-xs rounded-lg border border-border hover:bg-muted flex items-center gap-1.5">
-          {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />} Ler de novo
+    <SettingsCard
+      title="O que a instalação diz"
+      description={
+        <>
+          Lido do <code className="font-mono">etc/</code>, do script de início e do serviço Windows da pasta salva. Salve a pasta para ler outra.
+        </>
+      }
+      actions={
+        <button type="button" onClick={() => void load()} className={SETTINGS_BUTTON_CLASS}>
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" /> Ler de novo
         </button>
-      </div>
-
+      }
+    >
       {error && <p role="alert" className="text-xs text-danger">{error}</p>}
       {info && !info.found && <p className="text-xs text-muted-foreground">{info.note}</p>}
 
       {info?.found && (
         <>
-          <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2">
+          <dl className="grid grid-cols-1 @md:grid-cols-2 @4xl:grid-cols-4 gap-x-5 gap-y-3">
             <Fact label="Karaf" value={[info.karafVersion, info.instanceName && `instância ${info.instanceName}`].filter(Boolean).join(' · ')} />
             <Fact label="Porta SSH (client.bat)" value={info.sshPort} />
             <Fact label="Porta HTTP (WTA)" value={info.httpPort} />
@@ -118,8 +119,8 @@ export const KarafInstallCard: React.FC<KarafInstallCardProps> = ({ settings, se
           )}
 
           {mismatches.length > 0 ? (
-            <div className="rounded-lg border border-warning/40 bg-warning/5 p-3 space-y-2">
-              <ul className="text-xs space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-l-2 border-warning pl-3">
+              <ul className="min-w-0 flex-1 basis-64 text-xs leading-5 break-words">
                 {mismatches.map((m) => (
                   <li key={m.field}>
                     <span className="font-medium text-foreground">{m.label}:</span>{' '}
@@ -130,17 +131,15 @@ export const KarafInstallCard: React.FC<KarafInstallCardProps> = ({ settings, se
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={applyAll} className="h-8 px-3 text-xs rounded-lg bg-primary text-primary-foreground hover:bg-primary/90">
+              <button type="button" onClick={applyAll} className={SETTINGS_PRIMARY_BUTTON_CLASS}>
                 Usar os valores da instalação
               </button>
             </div>
           ) : (
-            <p className="text-xs text-success flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5" /> As portas e o JDK do app batem com a instalação.
-            </p>
+            <SettingsStatus tone="success">As portas e o JDK do app batem com a instalação.</SettingsStatus>
           )}
         </>
       )}
-    </section>
+    </SettingsCard>
   );
 };

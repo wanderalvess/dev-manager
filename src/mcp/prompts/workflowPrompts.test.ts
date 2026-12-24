@@ -11,18 +11,18 @@ const mcpSource = [
 ].join('\n');
 
 describe('workflowPrompts', () => {
-  it('registra os dois prompts e a tool de roteiro', () => {
+  it('registra os prompts e a tool de roteiro', () => {
     const server = new McpServer({ name: 't', version: '0' });
     registerWorkflowPrompts(server);
     const internal = server as unknown as { _registeredPrompts: Record<string, unknown>; _registeredTools: Record<string, unknown> };
-    expect(Object.keys(internal._registeredPrompts).sort()).toEqual(['evidencia_dev', 'planejar_teste_jira']);
+    expect(Object.keys(internal._registeredPrompts).sort()).toEqual(['documento_spike', 'evidencia_dev', 'planejar_teste_jira']);
     expect(Object.keys(internal._registeredTools)).toEqual(['workflow_get_guide']);
   });
 
   it('os roteiros só citam tools que existem no servidor', () => {
-    const text = workflowPromptTexts.evidenciaDev({ issueKey: 'X-1' }) + workflowPromptTexts.planejarJira({ issueKey: 'X-1' });
+    const text = workflowPromptTexts.evidenciaDev({ issueKey: 'X-1' }) + workflowPromptTexts.planejarJira({ issueKey: 'X-1' }) + workflowPromptTexts.documentoSpike({ issueKey: 'X-1' });
     const cited = new Set(text.match(/\b[a-z0-9]+_[a-z0-9_]+\b/g) ?? []);
-    const notTools = new Set(['evidencia_dev', 'planejar_teste_jira']);
+    const notTools = new Set(['evidencia_dev', 'planejar_teste_jira', 'documento_spike', 'previous_test']);
     const missing = [...cited].filter((name) => !notTools.has(name) && !mcpSource.includes(`'${name}'`));
     expect(missing).toEqual([]);
   });

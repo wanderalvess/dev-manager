@@ -26,7 +26,7 @@ export const QaRunnerVariablesTab: React.FC<QaRunnerVariablesTabProps> = ({
       {/* Formulário Inline para Adicionar Binds */}
       <div className="p-2 rounded-md border border-border bg-background/50 space-y-2">
         <span className="text-2xs font-semibold text-muted-foreground block">
-          Adicionar Parâmetro de Bind:
+          Nova variável
         </span>
         <div className="flex items-center gap-1.5">
           <div className="relative flex-1">
@@ -65,8 +65,8 @@ export const QaRunnerVariablesTab: React.FC<QaRunnerVariablesTabProps> = ({
       </div>
 
       {Object.keys(variables).length === 0 ? (
-        <div className="text-center py-8 text-xs text-muted-foreground font-mono">
-          Nenhum bind configurado.
+        <div className="text-center py-8 text-xs text-muted-foreground">
+          Nenhuma variável.
         </div>
       ) : (
         <div className="space-y-1.5">
