@@ -1,4 +1,5 @@
 import type { DatabaseType } from '../../../shared/types';
+import { parseSingleTableSelect } from './databaseMutationUtils';
 
 /** Aba de consulta: texto do editor preso a UMA conexão. O resultado vive no workspace da aba, não aqui. */
 export interface QueryTab {
@@ -64,21 +65,24 @@ export function setTabSql(state: QueryTabsState, id: string, sql: string): Query
 }
 
 /** Onde o SQL gerado pela tela foi parar. */
-export type SqlPlacement = 'replaced' | 'new-tab' | 'appended';
+export type SqlPlacement = 'replaced' | 'new-tab' | 'appended' | 'reused';
 
 /**
  * Coloca na tela um SQL gerado (clique na tabela, modelo de INSERT, consulta da ajuda). Só reaproveita a aba ativa quando
  * `canReplace`; senão abre outra, para não apagar o que a pessoa escreveu. No limite de abas, acrescenta no fim do texto.
+ * Com `reuseSame`, uma aba que já tem exatamente esta consulta é reaproveitada: ir e voltar entre registros não enche a barra.
  */
 export function placeSql(
   state: QueryTabsState,
-  input: { connectionId: string; sql: string; canReplace: boolean; id?: string }
+  input: { connectionId: string; sql: string; canReplace: boolean; reuseSame?: boolean; id?: string }
 ): { state: QueryTabsState; tabId: string | null; placement: SqlPlacement } {
   const current = activeTab(state);
   const reusable = current && current.connectionId === input.connectionId;
   if (reusable && input.canReplace) {
     return { state: setTabSql(state, current.id, input.sql), tabId: current.id, placement: 'replaced' };
   }
+  const same = input.reuseSame && state.tabs.find((t) => t.connectionId === input.connectionId && t.sql.trim() === input.sql.trim());
+  if (same) return { state: selectTab(state, same.id), tabId: same.id, placement: 'reused' };
   if (state.tabs.length < MAX_QUERY_TABS) {
     const next = addTab(state, { connectionId: input.connectionId, sql: input.sql, id: input.id });
     return { state: next, tabId: next.activeId, placement: 'new-tab' };
@@ -86,6 +90,13 @@ export function placeSql(
   if (!reusable) return { state, tabId: null, placement: 'appended' };
   const before = current.sql.trimEnd().replace(/;?$/, ';');
   return { state: setTabSql(state, current.id, `${before}\n\n${input.sql}`), tabId: current.id, placement: 'appended' };
+}
+
+/** O que mostrar na aba: a tabela que ela consulta ou, sem uma só, o número. Nome dado pela pessoa vale mais. */
+export function tabLabel(tab: QueryTab): string {
+  const number = /^Consulta (\d+)$/.exec(tab.title);
+  if (!number) return tab.title;
+  return parseSingleTableSelect(tab.sql)?.split('.').pop() ?? `#${number[1]}`;
 }
 
 export function renameTab(state: QueryTabsState, id: string, title: string): QueryTabsState {

@@ -7,6 +7,7 @@ import { AsyncLocalStorage } from 'async_hooks';
 import {
   DatabaseConnectionConfig,
   QueryResult,
+  DbSchemaRelations,
   DbTableColumnsResult,
   DbTablesResult,
   ExplainPlanResult,
@@ -38,6 +39,7 @@ import { getMysqlConnection } from './database/databaseMysql';
 import { getOracleConnection } from './database/databaseOracle';
 import { formatErrorMessage } from './database/databaseErrors';
 import { DatabaseSessionManager } from './database/databaseSessions';
+import * as relations from './database/databaseRelations';
 import * as schemaInfo from './database/databaseSchemaInfo';
 import { DbAuditLog, type DbAuditAction, type DbAuditOrigin } from './database/dbAuditLog';
 
@@ -177,6 +179,14 @@ export class DatabaseService {
 
   public getTableDetails(config: DatabaseConnectionConfig, tableName: string): Promise<TableDetails> {
     return schemaInfo.getTableDetails(this.ctx, config, tableName);
+  }
+
+  public getSchemaRelations(config: DatabaseConnectionConfig): Promise<DbSchemaRelations> {
+    return relations.getSchemaRelations(this.ctx, config);
+  }
+
+  public listTablesWithColumn(config: DatabaseConnectionConfig, column: string): Promise<DbTablesResult> {
+    return relations.listTablesWithColumn(this.ctx, config, column);
   }
 
   public getObjectDdl(config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string): Promise<ObjectDdlResult> {

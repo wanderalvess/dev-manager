@@ -1,4 +1,4 @@
-import { Copy, FileCode2, Hash, Info, Plus, TableProperties } from 'lucide-react';
+import { Copy, FileCode2, Hash, Info, Plus, Star, TableProperties } from 'lucide-react';
 import type { DbObjectType } from '../../../../../shared/types';
 import type { DatabaseTableActions } from '../../../hooks/database/useDatabaseTableActions';
 import type { DbMenuEntry } from '../DbContextMenu';
@@ -6,7 +6,12 @@ import type { DbMenuEntry } from '../DbContextMenu';
 const HAS_ROWS = new Set<DbObjectType>(['TABLE', 'VIEW', 'MATERIALIZED VIEW', 'SYNONYM']);
 
 /** Ações do botão direito na lateral. View e sinônimo só leem; procedure, trigger e afins só têm nome e código. */
-export function tableMenuEntries(name: string, type: DbObjectType, actions: DatabaseTableActions): DbMenuEntry[] {
+export function tableMenuEntries(
+  name: string,
+  type: DbObjectType,
+  actions: DatabaseTableActions,
+  favorites?: { isFavorite: (table: string) => boolean; toggle: (table: string) => void }
+): DbMenuEntry[] {
   const isTable = type === 'TABLE';
   const entries: DbMenuEntry[] = [];
 
@@ -16,6 +21,9 @@ export function tableMenuEntries(name: string, type: DbObjectType, actions: Data
   }
   if (isTable) entries.push({ label: 'Inserir registro...', icon: Plus, hint: 'Formulário com as colunas da tabela', onSelect: () => actions.insertRecord(name) });
   entries.push({ label: isTable ? 'Descrever tabela' : 'Ver definição', icon: Info, onSelect: () => actions.describe(name, type) });
+  if (isTable && favorites) {
+    entries.push({ label: favorites.isFavorite(name) ? 'Tirar das favoritas' : 'Fixar nas favoritas', icon: Star, onSelect: () => favorites.toggle(name) });
+  }
 
   if (HAS_ROWS.has(type)) {
     entries.push({ section: 'Gerar SQL no editor' });

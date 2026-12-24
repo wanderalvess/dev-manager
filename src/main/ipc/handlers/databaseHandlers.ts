@@ -32,6 +32,14 @@ export function registerDatabaseHandlers(ctx: IpcContext): void {
     return await databaseService.getTableDetails(config, tableName);
   });
 
+  ipcMain.handle('db:get-schema-relations', async (_, config: DatabaseConnectionConfig) => {
+    return await databaseService.getSchemaRelations(config);
+  });
+
+  ipcMain.handle('db:list-tables-with-column', async (_, config: DatabaseConnectionConfig, column: string) => {
+    return await databaseService.listTablesWithColumn(config, column);
+  });
+
   ipcMain.handle('db:get-object-ddl', async (_, config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string) => {
     return await databaseService.getObjectDdl(config, objectType, objectName);
   });

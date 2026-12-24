@@ -133,6 +133,7 @@ import type {
   DeployProfileHistoryEntry,
   DeployProgressEvent,
   OsgiResolutionDiagnosticSummary,
+  DbSchemaRelations,
   DbTableColumnsResult,
   DbTablesResult,
   DockerContainerStats,
@@ -394,6 +395,9 @@ export interface ElectronAPI {
   executeDbQuery: (config: DatabaseConnectionConfig, sql: string, maxRows?: number, binds?: Record<string, any>) => Promise<QueryResult>;
   /** Especificação de uma tabela/view (colunas, constraints, índices, triggers), DDL e lista de objetos do schema. */
   getDbTableDetails: (config: DatabaseConnectionConfig, tableName: string) => Promise<TableDetails>;
+  /** Chaves primárias e estrangeiras do schema inteiro, e as tabelas que têm uma coluna com certo nome. */
+  getDbSchemaRelations: (config: DatabaseConnectionConfig) => Promise<DbSchemaRelations>;
+  listDbTablesWithColumn: (config: DatabaseConnectionConfig, column: string) => Promise<DbTablesResult>;
   getDbObjectDdl: (config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string) => Promise<ObjectDdlResult>;
   listDbObjects: (config: DatabaseConnectionConfig) => Promise<DbObjectInfo[]>;
   /** Sessão dedicada do editor SQL: conexão própria com auto-commit/manual, commit, rollback e cancelamento. */

@@ -2,6 +2,7 @@ import React from 'react';
 import type { DatabaseConnectionConfig } from '../../../../shared/types';
 import type { useDatabaseHistory } from '../../hooks/database/useDatabaseHistory';
 import type { useDatabaseQuery } from '../../hooks/database/useDatabaseQuery';
+import type { GridLinks } from '../../hooks/database/useRecordLinks';
 import type { GridRowActions } from '../../hooks/database/useWorkspaceRecords';
 import { DatabaseExplainPanel } from './DatabaseExplainPanel';
 import { DatabaseHistoryPanel } from './DatabaseHistoryPanel';
@@ -15,6 +16,7 @@ interface DatabaseResultContentProps {
   setSql: (sql: string) => void;
   historyState: ReturnType<typeof useDatabaseHistory>;
   rowActions: GridRowActions;
+  links: GridLinks;
   onRunInOtherTab: (sql: string) => void;
   onInsertInto: (table: string, values: Record<string, string>) => void;
   onSaveSnippet: React.ComponentProps<typeof DatabaseHistoryPanel>['onSaveSnippet'];
@@ -22,7 +24,7 @@ interface DatabaseResultContentProps {
 
 /** Conteúdo da aba de resultado escolhida: grade, Explain Plan, Statement Tracer ou histórico. */
 export const DatabaseResultContent: React.FC<DatabaseResultContentProps> = ({
-  query, connection, sql, setSql, historyState, rowActions, onRunInOtherTab, onInsertInto, onSaveSnippet
+  query, connection, sql, setSql, historyState, rowActions, links, onRunInOtherTab, onInsertInto, onSaveSnippet
 }) => {
   const { view, mutations } = query;
   switch (query.activeResultTab) {
@@ -65,6 +67,7 @@ export const DatabaseResultContent: React.FC<DatabaseResultContentProps> = ({
           onRunSql={onRunInOtherTab}
           onInsertInto={onInsertInto}
           rowActions={rowActions}
+          links={links}
         />
       );
     case 'explain':

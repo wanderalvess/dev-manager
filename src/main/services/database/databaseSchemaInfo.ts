@@ -28,9 +28,9 @@ import type { DatabaseContext } from './databaseContext';
 const MAX_ROWS = 50000;
 
 type Binds = Record<string, any>;
-type Run = (sql: string, binds?: Binds) => Promise<Record<string, any>[]>;
+export type Run = (sql: string, binds?: Binds) => Promise<Record<string, any>[]>;
 
-function runner(ctx: DatabaseContext, config: DatabaseConnectionConfig): Run {
+export function runner(ctx: DatabaseContext, config: DatabaseConnectionConfig): Run {
   return async (sql, binds) => {
     const res: QueryResult = await ctx.executeQuery(config, sql, MAX_ROWS, binds);
     if (!res.success) throw new Error(res.error || 'Falha ao consultar o catálogo do banco.');

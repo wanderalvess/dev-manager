@@ -190,6 +190,19 @@ describe.skipIf(!enabled)('Database Studio contra PostgreSQL real', () => {
     await q(`DELETE FROM ${T}`);
   }, 60000);
 
+  it('Ligações entre tabelas: chave primária, chave estrangeira, estimativa de linhas e busca por coluna', async () => {
+    const r = await svc.getSchemaRelations(config);
+    expect(r.error).toBeUndefined();
+    expect(r.keys).toContainEqual({ table: `public.${T}`, column: 'id' });
+    expect(r.foreignKeys.find((f) => f.table === `public.${CHILD}`)).toMatchObject({ columns: ['t_id'], refTable: `public.${T}`, refColumns: ['id'] });
+    expect(`public.${T}` in r.rowEstimates).toBe(true);
+
+    const found = await svc.listTablesWithColumn(config, 't_id');
+    expect(found.error).toBeUndefined();
+    expect(found.tables).toContain(`public.${CHILD}`);
+    expect(found.tables).not.toContain(`public.${T}`);
+  }, 60000);
+
   it('(f) Descrever tabela: colunas, PK, FK, índices, trigger; DDL de tabela, view e função', async () => {
     const t = await svc.getTableDetails(config, T);
     expect(t.error).toBeUndefined();

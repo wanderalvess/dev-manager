@@ -166,6 +166,19 @@ describe.skipIf(!enabled)('Database Studio contra Oracle real', () => {
     await svc.closeSession(s.sessionId);
   }, 60000);
 
+  it('Ligações entre tabelas: chave primária, chave estrangeira, estimativa de linhas e busca por coluna', async () => {
+    const r = await svc.getSchemaRelations(config);
+    expect(r.error).toBeUndefined();
+    expect(r.keys).toContainEqual({ table: T, column: 'ID' });
+    expect(r.foreignKeys.find((f) => f.table === CHILD)).toMatchObject({ columns: ['T_ID'], refTable: T, refColumns: ['ID'] });
+    expect(T in r.rowEstimates).toBe(true);
+
+    const found = await svc.listTablesWithColumn(config, 'T_ID');
+    expect(found.error).toBeUndefined();
+    expect(found.tables).toContain(CHILD);
+    expect(found.tables).not.toContain(T);
+  }, 60000);
+
   it('(f) Descrever tabela: colunas, PK, FK, índices e trigger; DDL via DBMS_METADATA', async () => {
     const t = await svc.getTableDetails(config, T);
     expect(t.error).toBeUndefined();
