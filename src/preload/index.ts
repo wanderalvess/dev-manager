@@ -13,6 +13,7 @@ import { tdnDocApi } from './tdnDocApi';
 import { apiScenarioApi } from './apiScenarioApi';
 import { scenarioHistoryApi } from './scenarioHistoryApi';
 import { evidenceApi } from './evidenceApi';
+import { spikeApi } from './spikeApi';
 import { recordingApi } from './recordingApi';
 import { rdpExtrasApi } from './rdpExtrasApi';
 import { qaMcpApi } from './qaMcpApi';
@@ -425,6 +426,7 @@ const electronAPI = {
   ...apiScenarioApi,
   ...scenarioHistoryApi,
   ...evidenceApi,
+  ...spikeApi,
   ...recordingApi,
   ...rdpExtrasApi,
   ...qaMcpApi,

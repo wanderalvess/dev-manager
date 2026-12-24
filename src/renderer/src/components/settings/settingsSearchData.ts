@@ -49,6 +49,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { id: 'field-oracleTnsnames', tab: 'backup', label: 'Arquivo tnsnames.ora', keywords: 'tnsnames tnsnames.ora tns oracle rede listener conexao banco' },
   { id: 'field-ai', tab: 'ai', label: 'Motores de IA e chaves', keywords: 'ia llm api key chave openai anthropic claude gemini ollama chat motor provedor' },
   { id: 'field-evidenceAfterCapture', tab: 'quality', label: 'Depois de um print ou vídeo', keywords: 'evidencia evidencias print captura video convite prova api sql banco ambos passo sugerir perguntar qa' },
+  { id: 'field-spikeDocument', tab: 'quality', label: 'Documento de Spike', keywords: 'spike documento estudo logo capa rodape modelo pdf empresa' },
   { id: 'field-integrationLayers', tab: 'integration', label: 'Camadas da integração', keywords: 'integracao ponta a ponta rastreio camada winthor wsh smart hub commerce hub ch pdv url health porta servico log pre-voo' },
   { id: 'field-integrationFlows', tab: 'integration', label: 'Fluxos do WSH', keywords: 'integracao fluxo wsh lote ch venda disparo evidencia pdv pdvsync postgres jolt rastreio' },
   { id: 'field-usageMetricsEnabled', tab: 'usage', label: 'Contagem de uso', keywords: 'uso metricas contagem telemetria privacidade historico apagar ligar desligar meu uso impacto horas economizadas' },

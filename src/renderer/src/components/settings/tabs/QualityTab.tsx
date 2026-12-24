@@ -2,6 +2,7 @@ import React from 'react';
 import type { AppSettings } from '../../../../../shared/types';
 import { SETTINGS_CARDS_3 } from '../SettingsCard';
 import { QualityTautPanel } from '../quality/QualityTautPanel';
+import { QualitySpikePanel } from '../quality/QualitySpikePanel';
 import { QualityEvidencePanel } from '../quality/QualityEvidencePanel';
 
 interface QualityTabProps {
@@ -33,5 +34,6 @@ export const QualityTab: React.FC<QualityTabProps> = ({
       handleBrowseDirectory={handleBrowseDirectory}
     />
     <QualityEvidencePanel settings={settings} onNavigate={onNavigate} />
+    <QualitySpikePanel className="@4xl:col-span-2" settings={settings} setSettings={setSettings} />
   </div>
 );

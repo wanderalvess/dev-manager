@@ -62,6 +62,9 @@ export const TRACKED_USAGE_ACTIONS: readonly TrackedUsageAction[] = [
   { module: 'qa', action: 'auth-lockout-run', ipc: 'auth-lockout:run' },
   { module: 'qa', action: 'api-scenario-run', ipc: 'api-scenario:run', rest: 'POST /api/api-scenarios/run' },
   { module: 'qa', action: 'api-evidence-export' },
+  // Documento de Spike: conta a geração e a publicação, sem issue nem título
+  { module: 'qa', action: 'spike-generate', ipc: 'spike:report' },
+  { module: 'qa', action: 'spike-publish', ipc: 'spike:publish-jira' },
   // Testar pela issue: monta a execução (casos do Zephyr viram evidências) e envia os resultados ao Zephyr e ao Jira
   { module: 'qa', action: 'issue-run-start', ipc: 'issue-run:start' },
   { module: 'qa', action: 'issue-run-send', ipc: 'issue-run:send' },
@@ -135,6 +138,7 @@ export const MCP_PREFIX_TO_MODULE: Readonly<Record<string, string>> = {
   routine801: 'routines',
   git: 'git',
   qa: 'qa',
+  spike: 'qa',
   taut: 'qa',
   test: 'qa',
   http: 'api-studio',

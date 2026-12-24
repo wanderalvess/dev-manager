@@ -18,6 +18,7 @@ import { getIntegrationTraceFaq } from './faq/integrationTraceFaq';
 import { getAuthLockoutFaq } from './faq/authLockoutFaq';
 import { getApiScenarioFaq } from './faq/apiScenarioFaq';
 import { getScenarioEvidenceFaq } from './faq/scenarioEvidenceFaq';
+import { getSpikeFaq } from './faq/spikeFaq';
 import { getZephyrEvidenceFaq } from './faq/zephyrEvidenceFaq';
 import { getZephyrPublishFaq } from './faq/zephyrPublishFaq';
 import { getIssueRunFaq } from './faq/issueRunFaq';
@@ -1855,6 +1856,7 @@ export function getFaqList({
     ...getAuthLockoutFaq(),
     ...getApiScenarioFaq(),
     ...getScenarioEvidenceFaq(),
+    ...getSpikeFaq(),
     ...getZephyrEvidenceFaq(),
     ...getZephyrPublishFaq(),
     ...getIssueRunFaq(),
