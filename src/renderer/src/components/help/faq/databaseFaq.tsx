@@ -95,6 +95,37 @@ export function getDatabaseFaq(onNavigate?: (tab: string) => void): FaqItem[] {
       )
     },
     {
+      id: 'database-import',
+      question: 'Como importar um CSV ou uma planilha do Excel para uma tabela?',
+      category: CATEGORY,
+      tags: ['importar', 'csv', 'excel', 'xlsx', 'planilha', 'carga', 'insert', 'em massa', 'decimal', 'vírgula', 'data', 'acento', 'banco'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Na lateral, clique com o botão direito na tabela e escolha <strong className="text-foreground">Importar CSV ou Excel...</strong>. Nada vai para o banco antes de você confirmar.
+          </p>
+          <ul className="list-disc space-y-1 pl-4">
+            <li>
+              <strong className="text-foreground">Ligue as colunas.</strong> O Hub casa pelo nome e pelo comentário da coluna. O que ficar errado se troca na lista.
+            </li>
+            <li>
+              <strong className="text-foreground">Falta uma obrigatória no arquivo?</strong> Informe um valor igual para todas as linhas, como <Code>1</Code> ou <Code>=SYSDATE</Code>.
+            </li>
+            <li>
+              <strong className="text-foreground">Confira.</strong> Texto onde cabe número, data que não existe e texto grande demais aparecem com a linha do arquivo. O botão só libera sem eles.
+            </li>
+            <li>
+              <strong className="text-foreground">Tudo ou nada.</strong> Se o banco recusar alguma linha, a tela mostra quais e nada fica gravado. Corrija o arquivo e escolha de novo.
+            </li>
+          </ul>
+          <p>
+            Célula vazia entra como <Code>NULL</Code>. As linhas entram sempre como registros novos: para mudar os que já existem, use <Code>UPDATE</Code>. O limite é de 20 MB ou 50 mil linhas. O <Code>.xls</Code> antigo
+            precisa ser salvo como <Code>.xlsx</Code>.
+          </p>
+        </div>
+      )
+    },
+    {
       id: 'database-locks',
       question: 'Meu UPDATE não volta, ou deu ORA-00054. Como descobrir quem está travando a tabela?',
       category: CATEGORY,

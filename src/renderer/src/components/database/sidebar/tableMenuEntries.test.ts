@@ -4,7 +4,7 @@ import { tableMenuEntries } from './tableMenuEntries';
 
 const actions = {
   viewData: vi.fn(), countRows: vi.fn(), insertRecord: vi.fn(), generateSql: vi.fn(), insertText: vi.fn(),
-  copyName: vi.fn(), copyColumns: vi.fn(), copyDdl: vi.fn(), describe: vi.fn(), compare: vi.fn(), findInCode: vi.fn()
+  copyName: vi.fn(), copyColumns: vi.fn(), copyDdl: vi.fn(), describe: vi.fn(), compare: vi.fn(), importFile: vi.fn(), findInCode: vi.fn()
 } as unknown as DatabaseTableActions;
 
 const labels = (type: Parameters<typeof tableMenuEntries>[1]) =>
@@ -13,7 +13,7 @@ const labels = (type: Parameters<typeof tableMenuEntries>[1]) =>
 describe('menu da tabela na lateral', () => {
   it('tabela tem leitura, gravação e cópia', () => {
     expect(labels('TABLE')).toEqual([
-      'Ver dados', 'Contar registros', 'Inserir registro...', 'Descrever tabela', 'Onde aparece no código...', 'Comparar com outra base ou filial...', 'SELECT com as colunas', 'INSERT', 'UPDATE', 'DELETE', 'Nome', 'Lista de colunas', 'DDL'
+      'Ver dados', 'Contar registros', 'Inserir registro...', 'Importar CSV ou Excel...', 'Descrever tabela', 'Onde aparece no código...', 'Comparar com outra base ou filial...', 'SELECT com as colunas', 'INSERT', 'UPDATE', 'DELETE', 'Nome', 'Lista de colunas', 'DDL'
     ]);
   });
 

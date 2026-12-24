@@ -1,4 +1,4 @@
-import { Copy, FileCode2, FileSearch, GitCompareArrows, Hash, Info, Plus, Star, TableProperties } from 'lucide-react';
+import { Copy, FileCode2, FileSearch, FileUp, GitCompareArrows, Hash, Info, Plus, Star, TableProperties } from 'lucide-react';
 import type { DbObjectType } from '../../../../../shared/types';
 import type { DatabaseTableActions } from '../../../hooks/database/useDatabaseTableActions';
 import type { DbMenuEntry } from '../DbContextMenu';
@@ -19,7 +19,10 @@ export function tableMenuEntries(
     entries.push({ label: 'Ver dados', icon: TableProperties, hint: 'Consulta as primeiras 100 linhas', onSelect: () => actions.viewData(name) });
     entries.push({ label: 'Contar registros', icon: Hash, onSelect: () => actions.countRows(name) });
   }
-  if (isTable) entries.push({ label: 'Inserir registro...', icon: Plus, hint: 'Formulário com as colunas da tabela', onSelect: () => actions.insertRecord(name) });
+  if (isTable) {
+    entries.push({ label: 'Inserir registro...', icon: Plus, hint: 'Formulário com as colunas da tabela', onSelect: () => actions.insertRecord(name) });
+    entries.push({ label: 'Importar CSV ou Excel...', icon: FileUp, hint: 'Confere o arquivo antes e grava tudo ou nada', onSelect: () => actions.importFile(name) });
+  }
   entries.push({ label: isTable ? 'Descrever tabela' : 'Ver definição', icon: Info, onSelect: () => actions.describe(name, type) });
   entries.push({ label: 'Onde aparece no código...', icon: FileSearch, hint: 'Procedures, packages, triggers e views que citam este nome', onSelect: () => actions.findInCode(name) });
   if (isTable) {

@@ -8,6 +8,7 @@ import type {
 } from '../shared/infrVersionManifest';
 import type { Routine801InstalledResult, Routine801PlanRequest, Routine801PlanResult, Routine801VerifyRequest, Routine801VerifyResult } from '../shared/routine801Plan';
 import type { DbCompareRequest, DbCompareResult } from '../shared/databaseCompareTypes';
+import type { DbImportBatch, DbImportBatchResult } from '../shared/databaseImportTypes';
 import type { DbLocksResult } from '../shared/databaseLockTypes';
 import type { DbCodeSearchRequest, DbCodeSearchResult, DbInvalidObjectsResult, DbObjectRef, DbRecompileResult } from '../shared/databaseCodeTypes';
 import type { InfrCheckCommandId, InfrEnvCheck, InfrRole } from '../shared/infrEnvCheck';
@@ -412,6 +413,7 @@ export interface ElectronAPI {
   /** Sessão dedicada do editor SQL: conexão própria com auto-commit/manual, commit, rollback e cancelamento. */
   openDbSession: (config: DatabaseConnectionConfig, autoCommit?: boolean) => Promise<DbSessionState>;
   executeDbSession: (sessionId: string, sql: string, maxRows?: number, binds?: Record<string, any>) => Promise<DbSessionQueryResult>;
+  insertDbSessionRows: (sessionId: string, batch: DbImportBatch) => Promise<DbImportBatchResult>;
   commitDbSession: (sessionId: string) => Promise<DbSessionState>;
   rollbackDbSession: (sessionId: string) => Promise<DbSessionState>;
   setDbSessionAutoCommit: (sessionId: string, autoCommit: boolean) => Promise<DbSessionState>;
