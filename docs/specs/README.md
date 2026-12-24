@@ -27,7 +27,7 @@ Spec entregue não é reescrita para acompanhar o código: mudança posterior é
 | [#273](https://github.com/wanderalvess/dev-manager/issues/273) | [Passo a passo dos cenários do TestComplete](273-passo-a-passo-testcomplete.md) | TestComplete | Em andamento |
 | a criar | [Rotinas, objetos de banco e serviços do WTA na mesma tela](rotinas-814-e-servicos-801.md) | Catálogo de Rotinas | Entregue; falta validar num WTA real |
 | a criar | [Comparar registros entre dois bancos](comparar-registros-entre-conexoes.md) | Banco de Dados | Entregue; falta validar entre duas bases reais |
-| a criar | [Achar e consertar o código que está dentro do banco](codigo-do-banco.md) | Banco de Dados | Entregue; falta o Oracle real |
+| a criar | [Achar e consertar o código que está dentro do banco](codigo-do-banco.md) | Banco de Dados | Entregue; falta o Oracle 11g |
 
 ## Documentos anteriores a este formato
 

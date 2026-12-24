@@ -1,7 +1,7 @@
 # Achar e consertar o código que está dentro do banco
 
 - **Issue:** a criar (o arquivo ganha o número dela no nome)
-- **Estado:** Entregue; falta validar no Oracle real e em PostgreSQL e MySQL reais
+- **Estado:** Entregue; falta validar no Oracle 11g e em PostgreSQL e MySQL reais
 - **Autor:** @wanderalvess
 - **Módulos:** Banco de Dados
 - **Decisões relacionadas:** nenhuma
@@ -77,11 +77,14 @@ usam (types, packages) para quem usa (corpos, triggers), e o Hub repete enquanto
 
 ## Validação
 
-Os testes automáticos e o percurso no aplicativo usaram um banco simulado. No Oracle 11g de teste rodaram, só leitura, o filtro da busca
-(81 objetos em 23 s, com a rede instável), a contagem de código ofuscado e a de objetos inválidos.
+Num Oracle 26ai descartável, com o serviço de verdade: busca em package e view (o texto `LONG` inteiro), `%` e `_` como texto, palavra
+inteira, código ofuscado, lista de inválidos com o erro e recompilação que falha e depois passa. Os testes ficam em
+`databaseCode.oracle.integration.test.ts`. O percurso na tela usou um banco simulado.
 
-Falta conferir no Oracle real o tempo da busca com a rede boa, o texto das views, a lista de erros e a recompilação, e rodar a busca em
-PostgreSQL e MySQL reais.
+No Oracle 11g de teste rodaram, só leitura, o filtro da busca (81 objetos em 23 s, com a rede instável), a contagem de código ofuscado e
+a de objetos inválidos.
+
+Falta conferir no Oracle 11g o tempo da busca com a rede boa e a recompilação, e rodar a busca em PostgreSQL e MySQL reais.
 
 ## Perguntas em aberto
 
