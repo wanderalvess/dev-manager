@@ -54,4 +54,4 @@
 
 ## Perguntas em aberto
 
-<Quem responde cada uma. A spec não é aceita enquanto houver pergunta que mude o escopo.>
+<Quem responde cada uma. Só pergunta que muda o escopo segura o código.>

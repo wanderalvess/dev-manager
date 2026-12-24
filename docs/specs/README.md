@@ -1,20 +1,20 @@
 # Specs
 
-Uma spec diz **o que será construído, o que fica de fora e como saber que está pronto**. É escrita e aceita antes do
-código. Quando ela é necessária: [PROCESSO.md](../PROCESSO.md#2-qual-caminho-seguir).
+Uma spec diz **o que será construído, o que fica de fora e como saber que está pronto**. É escrita antes do
+código e serve de registro: não espera aceite. Quando ela é necessária: [PROCESSO.md](../PROCESSO.md#2-qual-caminho-seguir).
 
 ## Criar
 
 1. Copie o [_modelo.md](_modelo.md) para `<número da issue>-titulo-curto.md` (ex.: `251-perfis-de-trabalho.md`). O número
    da issue evita que duas pessoas peguem o mesmo.
-2. Abra um PR só com a spec e a linha dela na tabela abaixo.
-3. O merge desse PR, feito ou pedido por quem aceita, é o aceite: o código pode começar, e o primeiro PR dele atualiza o estado.
+2. Acrescente a linha dela na tabela abaixo.
+3. Siga para o código e envie tudo no mesmo PR.
 
 Procure caber em duas páginas. Se não couber, provavelmente são duas specs.
 
 ## Estados
 
-`Rascunho` → `Aceita` → `Em andamento` → `Entregue`. Saídas: `Descartada` (com o motivo) e `Substituída por <spec>`.
+`Rascunho` → `Em andamento` → `Entregue`. Saídas: `Descartada` (com o motivo) e `Substituída por <spec>`.
 
 Spec entregue não é reescrita para acompanhar o código: mudança posterior é outra issue, com outra spec se for o caso.
 

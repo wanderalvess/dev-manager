@@ -184,7 +184,7 @@ equivalente manual, entra em `USAGE_BASELINE_DEFINITIONS`. Regras em
 ## 4. Branches
 
 Antes de criar a branch, veja o [nível da mudança](docs/PROCESSO.md#2-qual-caminho-seguir): a partir do nível 2, a spec é
-aceita antes do código.
+escrita antes do código e vai no mesmo PR. Ela é um registro e não espera aceite.
 
 - `main` é a única branch de longa duração e está sempre publicável. **Ninguém faz commit direto na `main`**:
   tudo entra por PR.

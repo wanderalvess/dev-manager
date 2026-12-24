@@ -27,8 +27,8 @@ Comece de cima e pare na primeira linha que servir.
 
 | Nível | Quando | O que precisa antes do código |
 | :--- | :--- | :--- |
-| **3. Spec + decisão** | É nível 2 **e** há uma escolha difícil de desfazer ou que contraria uma decisão aceita | Spec e decisão aceitas |
-| **2. Spec** | Qualquer gatilho da lista abaixo | Issue e spec aceita |
+| **3. Spec + decisão** | É nível 2 **e** há uma escolha difícil de desfazer ou que contraria uma decisão aceita | Spec escrita e decisão aceita |
+| **2. Spec** | Qualquer gatilho da lista abaixo | Issue e spec escrita, sem esperar aceite |
 | **1. Melhoria** | Muda o que o usuário vê, dentro de um módulo só | Issue com critério de aceite |
 | **0. Ajuste** | Correção pequena, texto, teste, refatoração sem mudar comportamento | Nada: PR direto |
 
@@ -50,8 +50,10 @@ Correção urgente em produção é sempre nível 0. Se ela exigir uma escolha i
 flowchart LR
   A[Issue] --> B{Nível}
   B -->|0 ou 1| E[Branch e PR rascunho]
-  B -->|2 ou 3| C[PR só com a spec<br/>e a decisão]
-  C -->|aceita| E
+  B -->|2| S[Spec no primeiro commit]
+  S --> E
+  B -->|3| C[PR só com a decisão]
+  C -->|aceita| S
   C -->|recusada| X[Fecha com o motivo]
   E --> F[CI verde]
   F --> G[Merge na main]
@@ -63,8 +65,8 @@ flowchart LR
 2. **Triagem.** O responsável do módulo confirma o nível e o módulo. Só então alguém se atribui.
 3. **Assumir.** Quem vai fazer se coloca em *Assignees*. Issue com responsável não é pega por outra pessoa sem
    combinar. Parou de trabalhar nela? Remova-se.
-4. **Spec (níveis 2 e 3).** Um PR só de documentação, revisado e mesclado **antes** do código. Discordância aparece
-   quando mudar ainda é barato.
+4. **Spec (níveis 2 e 3).** Escrita antes do código e enviada no mesmo PR, de preferência no primeiro commit. É o registro
+   do que se decidiu fazer, e **ninguém espera aceite para começar**. No nível 3, a decisão vai antes, num PR próprio.
 5. **Código.** Branch a partir da `main` atual e **PR em rascunho logo no primeiro push**: é assim que os outros veem
    em quais arquivos você está mexendo.
 6. **Merge.** Com o CI verde, o autor mescla. Quando pedir revisão antes: seção 5.
@@ -98,20 +100,20 @@ Medido nos últimos 60 PRs mesclados até 2026-12-22. São os pontos de conflito
 | Papel | Decide |
 | :--- | :--- |
 | **Autor** | Como implementar dentro da spec e das regras do `AGENTS.md` |
-| **Responsável do módulo** | Nível da issue e aceite da spec do módulo |
+| **Responsável do módulo** | Nível da issue e o escopo do módulo, quando houver discordância |
 | **Mantenedor** | Aceite das decisões (nível 3), releases, desempate |
 
-- **Spec que toca mais de um módulo** precisa do aceite de todos os responsáveis.
+- **Spec que toca mais de um módulo:** avise os responsáveis no PR. O código não espera a resposta.
 - **O merge do código depende só do CI verde.** Ninguém precisa aprovar, e o autor pode mesclar.
 - **Peça revisão mesmo assim** quando mexer no módulo de outra pessoa, em arquivo sensível do
   [CODEOWNERS](../.github/CODEOWNERS), em comando executado, escrita em banco ou credencial. O CI não percebe esses erros.
-- **Spec e decisão continuam precisando de aceite, e o aceite é o merge do PR delas**, feito ou pedido por quem aceita: o
-  responsável do módulo ou, na decisão, o mantenedor. Ninguém precisa escrever "Aceita". Merge feito por outra pessoa não
-  vale como aceite; o GitHub não o bloqueia, é uma regra do time. Conversa em chat ou reunião vira comentário na issue ou
-  no PR; o que não está escrito no repositório não foi decidido.
+- **Spec não tem aceite** ([decisão 0016](decisions/0016-spec-como-registro.md)). Quem discorda comenta no PR ou na issue, e a
+  spec muda junto com o código.
+- **Decisão continua precisando de aceite, e o aceite é o merge do PR dela**, feito ou pedido pelo mantenedor. Ninguém
+  precisa escrever "Aceita". Merge feito por outra pessoa não vale como aceite; o GitHub não o bloqueia, é uma regra do
+  time. Conversa em chat ou reunião vira comentário na issue ou no PR; o que não está escrito no repositório não foi decidido.
 - **Decisão aceita vale até ser substituída.** Quem discorda abre outra decisão, não um PR que a ignora.
-- **Mudou de rumo no meio?** Atualize a spec no mesmo PR do código. Se a mudança atinge o escopo ou os critérios de
-  aceite, peça novo aceite antes de continuar.
+- **Mudou de rumo no meio?** Atualize a spec no mesmo PR do código e siga.
 
 ## 6. Pronto e validado são coisas diferentes
 
@@ -127,9 +129,9 @@ Boa parte do Hub fala com sistemas que o CI não tem (WinThor, Azure, Zephyr, Te
 
 ## 7. Assistentes de IA
 
-- O assistente segue os mesmos níveis. Se o pedido cair no nível 2 ou 3 e não houver spec aceita, ele escreve a spec
-  primeiro, em vez de começar pelo código.
+- O assistente segue os mesmos níveis. Se o pedido cair no nível 2 ou 3 e não houver spec, ele escreve a spec como
+  registro e segue direto para o código. Só para se faltar uma resposta que mude o escopo, ou se for nível 3 sem decisão aceita.
 - Uma tarefa, uma branch, um worktree. Duas sessões nunca escrevem na mesma pasta.
 - Quem abriu o PR responde por ele, tenha ou não escrito o código.
-- O assistente não aceita spec nem decisão por conta própria e não aprova PR. Ele só faz o merge quando a pessoa pede, e
+- O assistente não aceita decisão por conta própria e não aprova PR. Ele só faz o merge quando a pessoa pede, e
   só depois disso atualiza o estado.

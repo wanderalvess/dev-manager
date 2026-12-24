@@ -19,14 +19,15 @@ O processo completo está em [docs/PROCESSO.md](docs/PROCESSO.md) e o mapa de re
 
 1. **Classifique a mudança.** Tela ou módulo novo, mais de um módulo, contrato (`config.json`, REST, tool MCP, JSON de uso),
    comando ou escrita nova em banco ou sistema externo, credencial, dependência nova ou trabalho que não cabe em um PR
-   exige spec aceita em [docs/specs/](docs/specs/README.md). Sem ela, escreva a spec e pare para o aceite.
+   exige spec em [docs/specs/](docs/specs/README.md). Escreva a spec como registro e siga direto para o código, no mesmo PR:
+   não pare nem peça aceite. Pare só se faltar uma resposta que mude o escopo.
 2. **Leia as decisões do módulo.** Não contrarie uma decisão aceita: proponha outra que a substitua.
 3. **Fique no escopo.** Problema visto fora da tarefa vira issue, não alteração no mesmo PR.
 4. **Não aumente os arquivos disputados** (`src/mcp/index.ts`, `src/shared/types.ts`, `src/preload/index.ts`,
    `src/server/index.ts`, `helpData.tsx`): o que é novo nasce em arquivo do assunto, e neles fica só o registro.
 5. **Não crie `docs/plano-*.md` nem `docs/proposta-*.md`.** Etapas ficam na spec ou na issue.
-6. **O aceite é de uma pessoa:** é o merge do PR da spec ou da decisão, feito ou pedido por quem aceita. Não peça que ela
-   escreva "Aceita", não faça esse merge sem pedido e só atualize o estado depois dele.
+6. **Decisão (nível 3) continua com aceite de uma pessoa:** é o merge do PR dela, feito ou pedido pelo mantenedor. Não peça
+   que ele escreva "Aceita", não faça esse merge sem pedido e só atualize o estado depois dele.
 
 ## Arquitetura: três transportes, uma única camada de serviços
 

@@ -1,7 +1,7 @@
 # 0015 — Spec antes do código e responsável por módulo
 
 - **Data:** 2026-12-22
-- **Estado:** Aceita
+- **Estado:** Aceita; o item 2 foi substituído pela [0016](0016-spec-como-registro.md)
 - **Implementação:** parcial (documentos, modelos e proteção da `main` prontos; responsáveis e ritmo de release pendentes)
 - **Validação:** pendente (nenhuma mudança passou pelo fluxo ainda)
 - **Decisores:** mantenedor
