@@ -1,7 +1,7 @@
 # O resultado de um Spike sai num documento padrão, com a conclusão na frente
 
 - **Issue:** [#303](https://github.com/wanderalvess/dev-manager/issues/303)
-- **Estado:** Em andamento (desenvolvida no mesmo PR da spec; o aceite é o merge)
+- **Estado:** Entregue; falta validar no Jira real
 - **Autor:** @wanderalvess
 - **Módulos:** Evidências
 - **Decisões relacionadas:** nenhuma
