@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'async_hooks';
 import { createHash } from 'crypto';
 import type { DatabaseConnectionConfig } from '../../../shared/types';
 import type { DatabaseContext } from './databaseContext';
@@ -28,6 +29,16 @@ export function resolveConnectionConfig(
   return config;
 }
 
+const ownConnection = new AsyncLocalStorage<string>();
+
+/**
+ * Roda `fn` fora da conexão compartilhada. Ela atende uma operação por vez, então um comando preso numa trava
+ * segura a fila inteira, inclusive a leitura que mostraria essa trava. A conexão própria também é reaproveitada.
+ */
+export function withOwnConnection<T>(name: string, fn: () => Promise<T>): Promise<T> {
+  return ownConnection.run(name, fn);
+}
+
 function cacheKey(config: DatabaseConnectionConfig): string {
   // Tudo que muda a sessão física entra na chave; a senha só como hash, para não manter o segredo como chave de Map
   const passwordHash = config.password ? createHash('sha256').update(config.password).digest('hex').slice(0, 12) : '';
@@ -41,7 +52,8 @@ function cacheKey(config: DatabaseConnectionConfig): string {
     config.oracleMode ?? '',
     config.oracleThickMode ? 'thick' : '',
     config.oracleClientPath ?? '',
-    config.ssl ? 'ssl' : ''
+    config.ssl ? 'ssl' : '',
+    ownConnection.getStore() ?? ''
   ].join('|');
 }
 

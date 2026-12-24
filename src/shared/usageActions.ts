@@ -36,6 +36,7 @@ export const TRACKED_USAGE_ACTIONS: readonly TrackedUsageAction[] = [
   // Banco
   { module: 'database', action: 'execute-query', ipc: 'db:execute-query', rest: 'POST /api/db/query' },
   { module: 'database', action: 'search-code', ipc: 'db:search-code', rest: 'POST /api/db/code/search' },
+  { module: 'database', action: 'list-locks', ipc: 'db:list-locks', rest: 'POST /api/db/locks' },
   { module: 'database', action: 'recompile-object', ipc: 'db:recompile-object', rest: 'POST /api/db/code/recompile' },
   { module: 'database', action: 'compare-tables', ipc: 'db:compare-tables', rest: 'POST /api/db/compare' },
   { module: 'database', action: 'oracle-capture-start', ipc: 'db:start-oracle-capture', rest: 'POST /api/db/oracle-capture/start' },

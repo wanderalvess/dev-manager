@@ -1,7 +1,7 @@
 import express, { Router, Request, Response } from 'express';
 import type { DatabaseService } from '../../main/services/DatabaseService';
 
-/** Código do banco no modo Web/Docker: busca, objetos inválidos e recompilação. A validação é do service. */
+/** Código do banco (busca, objetos inválidos, recompilação) e travas no modo Web/Docker. A validação é do service. */
 export function createDatabaseCodeRouter(databaseService: DatabaseService): Router {
   const router = express.Router();
 
@@ -21,6 +21,10 @@ export function createDatabaseCodeRouter(databaseService: DatabaseService): Rout
 
   router.post('/code/recompile', async (req: Request, res: Response) => {
     if (requireConfig(req, res)) res.json(await databaseService.recompileObject(req.body.config, req.body.ref));
+  });
+
+  router.post('/locks', async (req: Request, res: Response) => {
+    if (requireConfig(req, res)) res.json(await databaseService.listLocks(req.body.config));
   });
 
   return router;

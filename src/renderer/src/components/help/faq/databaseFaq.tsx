@@ -95,6 +95,35 @@ export function getDatabaseFaq(onNavigate?: (tab: string) => void): FaqItem[] {
       )
     },
     {
+      id: 'database-locks',
+      question: 'Meu UPDATE não volta, ou deu ORA-00054. Como descobrir quem está travando a tabela?',
+      category: CATEGORY,
+      tags: ['trava', 'travado', 'lock', 'bloqueio', 'sessão', 'kill session', 'ora-00054', 'ora-00060', 'deadlock', 'v$session', 'v$locked_object', 'transação', 'commit', 'banco'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Na área de resultado, abra a aba <strong className="text-foreground">Travas</strong>. Ela lê o banco por outra conexão, então funciona com o comando ainda preso.
+          </p>
+          <ul className="list-disc space-y-1 pl-4">
+            <li>
+              <strong className="text-foreground">Quem está travando</strong> vem primeiro, com as sessões que esperam logo abaixo.
+            </li>
+            <li>
+              <strong className="text-foreground">Transações abertas</strong> são as que seguram tabela sem ninguém esperando. É daí que vem o <Code>ORA-00054</Code> de um <Code>TRUNCATE</Code> ou de um <Code>ALTER TABLE</Code>.
+            </li>
+            <li>
+              <strong className="text-foreground">Sessão do próprio Hub:</strong> confirme (F11) ou desfaça (F12) a transação na aba do editor.
+            </li>
+            <li>
+              <strong className="text-foreground">Sessão de outra pessoa:</strong> peça para ela concluir. <strong className="text-foreground">Comando para encerrar</strong> abre o comando no editor, sem executar. Encerrar desfaz
+              o que a sessão não confirmou.
+            </li>
+          </ul>
+          <p>O usuário da conexão precisa ler as sessões do banco. Sem essa permissão, a aba mostra o <Code>GRANT</Code> para copiar.</p>
+        </div>
+      )
+    },
+    {
       id: 'database-compare',
       question: 'Como descobrir o que é diferente entre duas bases ou entre duas filiais?',
       category: CATEGORY,

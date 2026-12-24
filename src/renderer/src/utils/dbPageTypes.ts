@@ -38,7 +38,7 @@ export function failedResult(err: unknown, fallback: string): QueryResult {
   return { success: false, columns: [], rows: [], rowCount: 0, executionTimeMs: 0, isQuery: false, error };
 }
 
-export type ResultTab = 'grid' | 'history' | 'explain' | 'tracer';
+export type ResultTab = 'grid' | 'history' | 'explain' | 'tracer' | 'locks';
 
 export type SortConfig = { column: string; direction: 'asc' | 'desc' } | null;
 

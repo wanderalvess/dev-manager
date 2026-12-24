@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseConnectionConfig } from '../../../shared/types';
 import type { CachedConnection, DatabaseContext } from './databaseContext';
-import { withConnection } from './databaseConnection';
+import { withConnection, withOwnConnection } from './databaseConnection';
 
 function makeCtx(idleMs: number): DatabaseContext {
   return {
@@ -151,5 +151,30 @@ describe('withConnection (conexão reutilizada)', () => {
     for (const key of ctx.connCache.keys()) {
       expect(key).not.toContain('senha-1');
     }
+  });
+});
+
+describe('withOwnConnection', () => {
+  function setup() {
+    const ctx = makeCtx(5);
+    let opened = 0;
+    const use = <T>(fn: (conn: number) => Promise<T>) => withConnection(ctx, base, async () => ++opened, async () => undefined, fn, true);
+    return { use, opened: () => opened };
+  }
+
+  it('não espera o que está preso na conexão compartilhada', async () => {
+    const { use } = setup();
+    let release = () => {};
+    const stuck = use(() => new Promise<void>((resolve) => (release = resolve)));
+    await expect(withOwnConnection('locks', () => use(async (conn) => conn))).resolves.toBe(2);
+    release();
+    await stuck;
+  });
+
+  it('reaproveita a conexão própria entre leituras', async () => {
+    const { use, opened } = setup();
+    await withOwnConnection('locks', () => use(async () => undefined));
+    await withOwnConnection('locks', () => use(async () => undefined));
+    expect(opened()).toBe(1);
   });
 });

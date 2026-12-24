@@ -8,6 +8,7 @@ import type {
 } from '../shared/infrVersionManifest';
 import type { Routine801InstalledResult, Routine801PlanRequest, Routine801PlanResult, Routine801VerifyRequest, Routine801VerifyResult } from '../shared/routine801Plan';
 import type { DbCompareRequest, DbCompareResult } from '../shared/databaseCompareTypes';
+import type { DbLocksResult } from '../shared/databaseLockTypes';
 import type { DbCodeSearchRequest, DbCodeSearchResult, DbInvalidObjectsResult, DbObjectRef, DbRecompileResult } from '../shared/databaseCodeTypes';
 import type { InfrCheckCommandId, InfrEnvCheck, InfrRole } from '../shared/infrEnvCheck';
 import type { InfrDiagnosticRequest, InfrDiagnosticResult } from '../shared/infrDiagnosticTypes';
@@ -404,6 +405,7 @@ export interface ElectronAPI {
   compareDbTables: (request: DbCompareRequest) => Promise<DbCompareResult>;
   searchDbCode: (config: DatabaseConnectionConfig, request: DbCodeSearchRequest) => Promise<DbCodeSearchResult>;
   listInvalidDbObjects: (config: DatabaseConnectionConfig) => Promise<DbInvalidObjectsResult>;
+  listDbLocks: (config: DatabaseConnectionConfig) => Promise<DbLocksResult>;
   recompileDbObject: (config: DatabaseConnectionConfig, ref: DbObjectRef) => Promise<DbRecompileResult>;
   getDbObjectDdl: (config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string) => Promise<ObjectDdlResult>;
   listDbObjects: (config: DatabaseConnectionConfig) => Promise<DbObjectInfo[]>;
