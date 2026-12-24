@@ -13,10 +13,17 @@ import {
   exportFileName,
   type ExportFormat
 } from '../../utils/databaseExportUtils';
-import type { CellContextMenuState, SortConfig } from '../../utils/dbPageTypes';
+import type { CellContextMenuState, EditableTableState, SortConfig } from '../../utils/dbPageTypes';
+import type { SqlDialect } from '../../../../shared/sqlStatementUtils';
+import { foldIdentifier } from '../../../../shared/sqlIdentifierUtils';
+import { columnTypesOf, literalContextFor, UNKNOWN_TABLE } from '../../utils/sqlRowScript';
+import { rowsToInsertScript } from '../../utils/sqlDmlBuilder';
 
 /** Filtros, ordenação, seleção, menus, exportação CSV e cópia sobre o resultado atual. */
-export function useDatabaseResultView(queryResult: QueryResult | null) {
+export function useDatabaseResultView(
+  queryResult: QueryResult | null,
+  source: { editableTable: EditableTableState | null; dialect?: SqlDialect }
+) {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [columnFilters, setColumnFilters] = useState<Record<string, string>>({});
   const [sortConfig, setSortConfig] = useState<SortConfig>(null);
@@ -83,15 +90,20 @@ export function useDatabaseResultView(queryResult: QueryResult | null) {
     let content: BlobPart;
     if (format === 'xlsx') content = buildXlsx(columns, processedRows, { numericColumns: numeric }) as BlobPart;
     else if (format === 'json') content = buildJsonContent(columns, processedRows);
-    else if (format === 'csv-br') content = buildCsvContent(columns, processedRows, { delimiter: ';', bom: true, decimalCommaColumns: numeric });
+    else if (format === 'sql') {
+      const table = source.editableTable;
+      const ctx = literalContextFor(source.dialect);
+      const name = table ? foldIdentifier(table.name, ctx.dialect) : UNKNOWN_TABLE;
+      content = rowsToInsertScript(name, processedRows, columns, columnTypesOf(table), ctx);
+    } else if (format === 'csv-br') content = buildCsvContent(columns, processedRows, { delimiter: ';', bom: true, decimalCommaColumns: numeric });
     else content = buildCsvContent(columns, processedRows);
 
     downloadBlob(content, exportFileName(meta.extension), meta.mime);
   };
 
-  const handleCopyCell = (text: any, cellKey?: string, columnName?: string) => {
+  const handleCopyCell = async (text: any, cellKey?: string, columnName?: string) => {
     const formatted = formatCellForCopy(text);
-    copyCellToClipboard(formatted, cellKey || 'Copiado!');
+    if (!(await copyCellToClipboard(formatted, cellKey || 'Copiado!'))) return;
     const preview = formatted.length > 35 ? `${formatted.slice(0, 32)}...` : (formatted || '[vazio]');
     const label = columnName ? `Coluna [${columnName}]: ` : '';
     showToast(`${label}Valor copiado ("${preview}")`, 'success');

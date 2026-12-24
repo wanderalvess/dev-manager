@@ -1,4 +1,4 @@
-export type ExportFormat = 'csv' | 'csv-br' | 'json' | 'xlsx';
+export type ExportFormat = 'csv' | 'csv-br' | 'json' | 'xlsx' | 'sql';
 
 type Row = Record<string, any>;
 
@@ -6,7 +6,8 @@ export const EXPORT_FORMATS: Array<{ id: ExportFormat; label: string; hint: stri
   { id: 'xlsx', label: 'Excel (.xlsx)', hint: 'Números como números, cabeçalho em destaque', extension: 'xlsx', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
   { id: 'csv-br', label: 'CSV para Excel (Brasil)', hint: 'Separador ";", decimal com vírgula e acentos corretos', extension: 'csv', mime: 'text/csv;charset=utf-8;' },
   { id: 'csv', label: 'CSV padrão', hint: 'Separador ",", UTF-8 (RFC 4180)', extension: 'csv', mime: 'text/csv;charset=utf-8;' },
-  { id: 'json', label: 'JSON', hint: 'Lista de objetos, uma chave por coluna', extension: 'json', mime: 'application/json;charset=utf-8;' }
+  { id: 'json', label: 'JSON', hint: 'Lista de objetos, uma chave por coluna', extension: 'json', mime: 'application/json;charset=utf-8;' },
+  { id: 'sql', label: 'SQL (INSERTs)', hint: 'Um INSERT por linha, pronto para rodar em outro banco', extension: 'sql', mime: 'application/sql;charset=utf-8;' }
 ];
 
 // ---------------------------------------------------------------------------

@@ -63,6 +63,31 @@ export function setTabSql(state: QueryTabsState, id: string, sql: string): Query
   return { ...state, tabs: state.tabs.map((t) => (t.id === id ? { ...t, sql } : t)) };
 }
 
+/** Onde o SQL gerado pela tela foi parar. */
+export type SqlPlacement = 'replaced' | 'new-tab' | 'appended';
+
+/**
+ * Coloca na tela um SQL gerado (clique na tabela, modelo de INSERT, consulta da ajuda). Só reaproveita a aba ativa quando
+ * `canReplace`; senão abre outra, para não apagar o que a pessoa escreveu. No limite de abas, acrescenta no fim do texto.
+ */
+export function placeSql(
+  state: QueryTabsState,
+  input: { connectionId: string; sql: string; canReplace: boolean; id?: string }
+): { state: QueryTabsState; tabId: string | null; placement: SqlPlacement } {
+  const current = activeTab(state);
+  const reusable = current && current.connectionId === input.connectionId;
+  if (reusable && input.canReplace) {
+    return { state: setTabSql(state, current.id, input.sql), tabId: current.id, placement: 'replaced' };
+  }
+  if (state.tabs.length < MAX_QUERY_TABS) {
+    const next = addTab(state, { connectionId: input.connectionId, sql: input.sql, id: input.id });
+    return { state: next, tabId: next.activeId, placement: 'new-tab' };
+  }
+  if (!reusable) return { state, tabId: null, placement: 'appended' };
+  const before = current.sql.trimEnd().replace(/;?$/, ';');
+  return { state: setTabSql(state, current.id, `${before}\n\n${input.sql}`), tabId: current.id, placement: 'appended' };
+}
+
 export function renameTab(state: QueryTabsState, id: string, title: string): QueryTabsState {
   const clean = title.trim();
   if (!clean) return state;

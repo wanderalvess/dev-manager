@@ -1,4 +1,4 @@
-import type { DatabaseType, TableColumnInfo } from '../../../shared/types';
+import type { DatabaseType, QueryResult, TableColumnInfo } from '../../../shared/types';
 
 export const DEFAULT_PORTS: Record<DatabaseType, number> = {
   oracle: 1521,
@@ -16,6 +16,26 @@ export interface ExecutionHistoryItem {
   rowCount?: number;
   affectedRows?: number;
   error?: string;
+}
+
+export function toHistoryItem(sql: string, connectionName: string, res: QueryResult, suffix = ''): ExecutionHistoryItem {
+  return {
+    id: `hist_${Date.now()}${suffix}`,
+    sql,
+    connectionName,
+    timestamp: new Date().toLocaleTimeString('pt-BR'),
+    success: res.success,
+    timeMs: res.executionTimeMs,
+    rowCount: res.rowCount,
+    affectedRows: res.affectedRows,
+    error: res.error
+  };
+}
+
+/** Exceção durante a execução (conexão caída, IPC) no mesmo formato de um resultado com erro. */
+export function failedResult(err: unknown, fallback: string): QueryResult {
+  const error = (err instanceof Error && err.message) || fallback;
+  return { success: false, columns: [], rows: [], rowCount: 0, executionTimeMs: 0, isQuery: false, error };
 }
 
 export type ResultTab = 'grid' | 'history' | 'explain' | 'tracer';

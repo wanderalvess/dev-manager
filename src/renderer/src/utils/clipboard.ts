@@ -17,8 +17,8 @@ function copyBySelection(text: string): boolean {
 }
 
 /**
- * Copia um texto e diz se copiou, sem nunca lançar. No Electron o `navigator.clipboard` é recusado (o processo principal
- * nega todas as permissões da página), então lá quem copia é a seleção com `execCommand('copy')`.
+ * Copia um texto e diz se copiou, sem nunca lançar. O `navigator.clipboard` depende de permissão (no Electron, ver
+ * pagePermissions.ts) e não existe no modo web por http fora do localhost; nesses casos quem copia é a seleção.
  */
 export async function copyText(text: string): Promise<boolean> {
   try {

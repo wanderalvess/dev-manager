@@ -7,14 +7,15 @@ import type {
 } from '../../../../shared/types';
 import { attachRowIds, lacksPrimaryKey, parseSingleTableSelect } from '../../utils/databaseMutationUtils';
 import { buildRowIdSelect } from '../../../../shared/rowIdentity';
-import type { EditableTableState, ExecutionHistoryItem, ResultTab } from '../../utils/dbPageTypes';
+import { failedResult, toHistoryItem, type EditableTableState, type ResultTab } from '../../utils/dbPageTypes';
+import { changesSchema } from '../../utils/databaseSchemaCache';
 import { useDatabaseBinds } from './useDatabaseBinds';
 import { useDatabaseHistory } from './useDatabaseHistory';
 import { useDatabaseResultView } from './useDatabaseResultView';
 import { useDatabaseRowMutations } from './useDatabaseRowMutations';
 import { findRiskyStatement, normalizeSqlForExecution } from '../../../../shared/sqlStatementUtils';
 import { splitSqlStatements } from '../../../../shared/sqlSplitUtils';
-import { extractSqlVariables } from '../../utils/sqlBinds';
+import { extractSqlVariables, substituteBindVariables } from '../../utils/sqlBinds';
 import { showToast } from '../../components/ToastHost';
 import { buildRiskConfirmMessage } from '../../utils/databaseSessionUtils';
 import { useDatabaseSession } from './useDatabaseSession';
@@ -31,6 +32,8 @@ interface UseDatabaseQueryParams {
   setTableColumns: React.Dispatch<React.SetStateAction<Record<string, TableColumnInfo[]>>>;
   /** Histórico único da página, compartilhado entre as abas (várias instâncias sobrescreveriam o mesmo localStorage). */
   historyState: ReturnType<typeof useDatabaseHistory>;
+  /** Um CREATE/ALTER/DROP rodou com sucesso: a lista de tabelas pode ter mudado. */
+  onSchemaChanged?: (connection: DatabaseConnectionConfig) => void;
 }
 
 /** Execução de SQL, Explain Plan e estado do resultado (grid, binds, histórico e mutações de linha). */
@@ -41,11 +44,14 @@ export function useDatabaseQuery({
   activeConnectionId,
   tableColumns,
   setTableColumns,
-  historyState
+  historyState,
+  onSchemaChanged
 }: UseDatabaseQueryParams) {
   const [maxRows, setMaxRows] = useState<number>(100);
   const [isExecuting, setIsExecuting] = useState<boolean>(false);
   const [queryResult, setQueryResult] = useState<QueryResult | null>(null);
+  // Comando que gerou o resultado na tela, com os parâmetros já no lugar: é dele que a ajuda do erro tira os valores
+  const [resultSql, setResultSql] = useState<string>('');
   const [activeResultTab, setActiveResultTab] = useState<ResultTab>('grid');
   const [isExplaining, setIsExplaining] = useState<boolean>(false);
   const [explainResult, setExplainResult] = useState<ExplainPlanResult | null>(null);
@@ -53,7 +59,7 @@ export function useDatabaseQuery({
   const [editableTable, setEditableTable] = useState<EditableTableState | null>(null);
 
   const tx = useDatabaseSession(activeConnection);
-  const view = useDatabaseResultView(queryResult);
+  const view = useDatabaseResultView(queryResult, { editableTable, dialect: activeConnection?.type });
   const binds = useDatabaseBinds({
     sql,
     setSql,
@@ -64,7 +70,7 @@ export function useDatabaseQuery({
   const mutations = useDatabaseRowMutations({
     activeConnection,
     editableTable,
-    reexecute: () => handleExecuteSql(),
+    reexecute: () => rerunLast(),
     getSessionId: tx.getSessionId,
     txMode: tx.mode
   });
@@ -131,6 +137,7 @@ export function useDatabaseQuery({
 
     setIsExecuting(true);
     setQueryResult(null);
+    setResultSql(overrideBinds ? substituteBindVariables(cleanSql, overrideBinds) : cleanSql);
     setActiveResultTab('grid');
     view.handleClearAllFilters();
 
@@ -184,31 +191,28 @@ export function useDatabaseQuery({
       setQueryResult(res);
       setEditableTable(nextEditable);
 
-      const historyItem: ExecutionHistoryItem = {
-        id: `hist_${Date.now()}`,
-        sql: cleanSql,
-        connectionName: activeConnection.name,
-        timestamp: new Date().toLocaleTimeString('pt-BR'),
-        success: res.success,
-        timeMs: res.executionTimeMs,
-        rowCount: res.rowCount,
-        affectedRows: res.affectedRows,
-        error: res.error
-      };
-      historyState.addHistoryItem(historyItem);
-    } catch (err: any) {
-      setQueryResult({
-        success: false,
-        columns: [],
-        rows: [],
-        rowCount: 0,
-        executionTimeMs: 0,
-        isQuery: false,
-        error: err.message || 'Erro inesperado ao executar comando.'
-      });
+      historyState.addHistoryItem(toHistoryItem(cleanSql, activeConnection.name, res));
+      if (res.success && changesSchema(cleanSql)) onSchemaChanged?.(activeConnection);
+    } catch (err) {
+      setQueryResult(failedResult(err, 'Erro inesperado ao executar comando.'));
     } finally {
       setIsExecuting(false);
     }
+  };
+
+  /** Repete a consulta que está na grade. O texto do editor pode já ser outro (até um DELETE), por isso não serve aqui. */
+  const rerunLast = async (): Promise<void> => {
+    const last = lastRun.current;
+    if (last) await handleExecuteSql(last.sql, last.binds ?? {});
+  };
+
+  /** Roda um comando montado por uma janela (formulário de registro) na sessão do editor, sem trocar o resultado da tela. */
+  const runStatement = async (statement: string): Promise<QueryResult> => {
+    if (!activeConnection) return failedResult(null, 'Nenhuma conexão selecionada.');
+    const clean = normalizeSqlForExecution(statement, activeConnection.type);
+    const res = await tx.execute(clean, 1).catch((err) => failedResult(err, 'Erro inesperado ao gravar.'));
+    historyState.addHistoryItem(toHistoryItem(clean, activeConnection.name, res));
+    return res;
   };
 
   /** Repete a última consulta com o próximo limite de linhas (ex.: 100 → 250). */
@@ -263,17 +267,8 @@ export function useDatabaseQuery({
     try {
       for (let i = 0; i < cleaned.length; i++) {
         const res = await tx.execute(cleaned[i], maxRows);
-        historyState.addHistoryItem({
-          id: `hist_${Date.now()}_${i}`,
-          sql: cleaned[i],
-          connectionName: activeConnection.name,
-          timestamp: new Date().toLocaleTimeString('pt-BR'),
-          success: res.success,
-          timeMs: res.executionTimeMs,
-          rowCount: res.rowCount,
-          affectedRows: res.affectedRows,
-          error: res.error
-        });
+        historyState.addHistoryItem(toHistoryItem(cleaned[i], activeConnection.name, res, `_${i}`));
+        setResultSql(cleaned[i]);
         last = res;
         if (!res.success) {
           setQueryResult({ ...res, error: `Comando ${i + 1} de ${cleaned.length} falhou (${done} executado(s) antes):\n${res.error ?? ''}` });
@@ -283,18 +278,11 @@ export function useDatabaseQuery({
       }
       if (last) setQueryResult(last);
       showToast(`Script concluído: ${done} comando(s) executado(s).`, 'success');
-    } catch (err: any) {
-      setQueryResult({
-        success: false,
-        columns: [],
-        rows: [],
-        rowCount: 0,
-        executionTimeMs: 0,
-        isQuery: false,
-        error: err.message || 'Erro inesperado ao executar o script.'
-      });
+    } catch (err) {
+      setQueryResult(failedResult(err, 'Erro inesperado ao executar o script.'));
     } finally {
       setIsExecuting(false);
+      if (cleaned.slice(0, done).some(changesSchema)) onSchemaChanged?.(activeConnection);
     }
   };
 
@@ -327,6 +315,7 @@ export function useDatabaseQuery({
     setMaxRows,
     isExecuting,
     queryResult,
+    resultSql,
     activeResultTab,
     setActiveResultTab,
     isExplaining,
@@ -334,6 +323,8 @@ export function useDatabaseQuery({
     editableTable,
     handleExecuteSql,
     handleLoadMore,
+    rerunLast,
+    runStatement,
     nextLimit: nextRowLimit(maxRows),
     handleExecuteScript,
     handleExplainPlan,

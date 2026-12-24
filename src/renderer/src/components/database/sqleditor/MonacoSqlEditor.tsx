@@ -4,6 +4,7 @@ import type { SqlDialect } from '../../../../../shared/sqlStatementUtils';
 import { findStatementAt } from '../../../../../shared/sqlSplitUtils';
 import { formatSql } from '../../../utils/sqlFormatUtils';
 import { extractIdentifierAt } from '../../../utils/sqlEditorUtils';
+import { textForCursor } from '../../../utils/sqlCursorText';
 import { monaco } from './monacoEntry';
 import {
   SQL_THEME,
@@ -18,6 +19,8 @@ export interface MonacoSqlEditorHandle {
   /** Seleção, se houver; senão o comando sob o cursor (como o Ctrl+Enter do SQL Developer). */
   getRunnableSql: () => string;
   getAllSql: () => string;
+  /** Insere no cursor (ou sobre a seleção), separando do que já está escrito. */
+  insertText: (text: string) => void;
 }
 
 interface MonacoSqlEditorProps {
@@ -66,7 +69,22 @@ export const MonacoSqlEditor = forwardRef<MonacoSqlEditorHandle, MonacoSqlEditor
   useImperativeHandle(ref, () => ({
     focus: () => editorRef.current?.focus(),
     getRunnableSql,
-    getAllSql: () => editorRef.current?.getValue() ?? latest.current.value
+    getAllSql: () => editorRef.current?.getValue() ?? latest.current.value,
+    insertText: (text) => {
+      const editor = editorRef.current;
+      const model = editor?.getModel();
+      let range: monaco.IRange | null | undefined = editor?.getSelection();
+      if (!editor || !model || !range) return;
+      // Cursor na posição 1,1 é o de quem ainda não clicou no editor: ali o nome da coluna nunca faria sentido
+      if (range.endLineNumber === 1 && range.endColumn === 1) {
+        const end = model.getPositionAt(model.getValueLength());
+        range = { startLineNumber: end.lineNumber, startColumn: end.column, endLineNumber: end.lineNumber, endColumn: end.column };
+      }
+      const before = model.getLineContent(range.startLineNumber).slice(0, range.startColumn - 1);
+      const after = model.getLineContent(range.endLineNumber).slice(range.endColumn - 1);
+      editor.executeEdits('insert-text', [{ range, text: textForCursor(before, after, text), forceMoveMarkers: true }]);
+      editor.focus();
+    }
   }));
 
   useEffect(() => {

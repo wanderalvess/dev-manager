@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Check, Copy, Key, Link2, Search } from 'lucide-react';
 import type { TableDetails } from '../../../../../shared/types';
+import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 
 const TH = 'px-3 py-2 text-left text-xs font-semibold text-muted-foreground';
 const TD = 'px-3 py-1.5 align-top';
@@ -219,28 +220,18 @@ interface DdlTabProps {
 }
 
 export const DdlTab: React.FC<DdlTabProps> = ({ ddl, loading, error }) => {
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    if (!ddl) return;
-    try {
-      await navigator.clipboard.writeText(ddl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // clipboard indisponível: o texto continua selecionável na tela
-    }
-  };
+  const { copy, copiedKey } = useCopyToClipboard();
+  const copied = copiedKey === 'ddl';
 
   if (loading) return <Empty>Carregando DDL...</Empty>;
-  if (error) return <div className="p-4 text-xs text-danger whitespace-pre-wrap">{error}</div>;
+  if (error) return <div className="p-4 text-xs text-danger whitespace-pre-wrap select-text">{error}</div>;
   if (!ddl) return <Empty>Sem DDL para mostrar.</Empty>;
 
   return (
     <div className="relative">
       <button
         type="button"
-        onClick={copy}
+        onClick={() => copy(ddl, 'ddl')}
         className="absolute right-3 top-3 flex items-center gap-1 px-2 py-1 rounded-md bg-card hover:bg-muted border border-border/70 text-2xs font-semibold text-foreground cursor-pointer"
         title="Copiar o DDL para a área de transferência"
       >

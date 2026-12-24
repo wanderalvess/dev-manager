@@ -22,7 +22,7 @@ export const SqlEditorStatusBar: React.FC<SqlEditorStatusBarProps> = ({
   onZoomIn,
   onZoomOut
 }) => (
-  <div className="px-3 py-1 bg-[#090D14] border-b border-border/70 flex items-center justify-between text-2xs text-muted-foreground select-none shrink-0 font-sans">
+  <div className="px-3 py-1 bg-card border-b border-border/70 flex flex-wrap items-center justify-between gap-x-3 whitespace-nowrap text-2xs text-muted-foreground select-none shrink-0 font-sans">
     <div className="flex items-center space-x-3">
       <span className="font-mono text-muted-foreground/80">
         Ln <strong className="text-foreground">{metrics.currentLine}</strong>, Col{' '}

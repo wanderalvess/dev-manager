@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DatabaseConnectionConfig, TableColumnInfo } from '../../../../shared/types';
+import { connectionSignature, readTables, shouldAutoLoadTables, storeTables } from '../../utils/databaseSchemaCache';
 
 const NO_TABLES: string[] = [];
 const NO_COLUMNS: Record<string, TableColumnInfo[]> = {};
@@ -9,16 +10,18 @@ const NO_COLUMNS: Record<string, TableColumnInfo[]> = {};
  * recarrega a lista nem mistura colunas de tabelas de mesmo nome em bancos distintos.
  */
 export function useDatabaseSchema(activeConnection: DatabaseConnectionConfig | null, activeConnectionId: string) {
-  const [tablesByConn, setTablesByConn] = useState<Record<string, string[]>>({});
+  // As listas ficam em databaseSchemaCache; este contador só pede um novo render quando uma delas muda
+  const [, setTablesVersion] = useState(0);
   const [columnsByConn, setColumnsByConn] = useState<Record<string, Record<string, TableColumnInfo[]>>>({});
   const [tableFilter, setTableFilter] = useState<string>('');
-  const [tablesErrorByConn, setTablesErrorByConn] = useState<Record<string, string | null>>({});
-  const [isLoadingTables, setIsLoadingTables] = useState<boolean>(false);
+  const [loadingByConn, setLoadingByConn] = useState<Record<string, boolean>>({});
   const [expandedTable, setExpandedTable] = useState<string | null>(null);
   const [isLoadingColumns, setIsLoadingColumns] = useState<Record<string, boolean>>({});
+  const inFlight = useRef(new Set<string>());
 
-  const tables = tablesByConn[activeConnectionId] ?? NO_TABLES;
-  const tablesError = tablesErrorByConn[activeConnectionId] ?? null;
+  const entry = readTables(activeConnectionId);
+  const tables = entry?.tables ?? NO_TABLES;
+  const tablesError = entry?.error ?? null;
   const tableColumns = columnsByConn[activeConnectionId] ?? NO_COLUMNS;
 
   const setTableColumns = useCallback<React.Dispatch<React.SetStateAction<Record<string, TableColumnInfo[]>>>>(
@@ -32,23 +35,44 @@ export function useDatabaseSchema(activeConnection: DatabaseConnectionConfig | n
     [activeConnectionId]
   );
 
-  // Buscar Tabelas da Conexão Ativa
-  const fetchTables = useCallback(async () => {
-    if (!activeConnection || !window.electronAPI?.listDbTables) return;
-    const key = activeConnection.id;
-    setIsLoadingTables(true);
+  const loadTables = useCallback(async (connection: DatabaseConnectionConfig) => {
+    const key = connection.id;
+    const signature = connectionSignature(connection);
+    if (!window.electronAPI?.listDbTables || inFlight.current.has(signature)) return;
+    inFlight.current.add(signature);
+    // Falha ao recarregar não apaga a lista que já estava na tela (a não ser que seja de outro servidor ou usuário)
+    const previous = () => (readTables(key)?.signature === signature ? readTables(key)!.tables : []);
+    setLoadingByConn((prev) => ({ ...prev, [key]: true }));
     try {
-      const { tables: list, error } = await window.electronAPI.listDbTables(activeConnection);
-      setTablesByConn((prev) => ({ ...prev, [key]: list || [] }));
-      setTablesErrorByConn((prev) => ({ ...prev, [key]: error ?? null }));
+      const { tables: list, error } = await window.electronAPI.listDbTables(connection);
+      storeTables(connection, error ? previous() : list || [], error ?? null);
     } catch (err) {
       console.error('Erro ao carregar tabelas:', err);
-      const message = err instanceof Error ? err.message : String(err);
-      setTablesErrorByConn((prev) => ({ ...prev, [key]: message }));
+      storeTables(connection, previous(), err instanceof Error ? err.message : String(err));
     } finally {
-      setIsLoadingTables(false);
+      inFlight.current.delete(signature);
+      setLoadingByConn((prev) => ({ ...prev, [key]: false }));
+      setTablesVersion((v) => v + 1);
     }
-  }, [activeConnection]);
+  }, []);
+
+  const fetchTables = useCallback(async () => {
+    if (activeConnection) await loadTables(activeConnection);
+  }, [activeConnection, loadTables]);
+
+  useEffect(() => {
+    if (activeConnection && shouldAutoLoadTables(activeConnection)) void loadTables(activeConnection);
+  }, [activeConnection, loadTables]);
+
+  /** Um CREATE/ALTER/DROP rodou no editor: a lista e as colunas guardadas podem estar velhas. */
+  const refreshAfterDdl = useCallback(
+    (connection: DatabaseConnectionConfig) => {
+      setColumnsByConn((prev) => ({ ...prev, [connection.id]: NO_COLUMNS }));
+      setExpandedTable(null);
+      void loadTables(connection);
+    },
+    [loadTables]
+  );
 
   // Trocou de conexão: filtro e tabela expandida são da conexão anterior
   useEffect(() => {
@@ -88,13 +112,14 @@ export function useDatabaseSchema(activeConnection: DatabaseConnectionConfig | n
     filteredTables,
     tableFilter,
     setTableFilter,
-    isLoadingTables,
+    isLoadingTables: !!loadingByConn[activeConnectionId],
     expandedTable,
     tableColumns,
     setTableColumns,
     isLoadingColumns,
     setIsLoadingColumns,
     fetchTables,
+    refreshAfterDdl,
     handleToggleTableExpand
   };
 }

@@ -6,6 +6,8 @@ import { DatabaseSidebarCollapsed } from './sidebar/DatabaseSidebarCollapsed';
 import { DatabaseSidebarHeader } from './sidebar/DatabaseSidebarHeader';
 import { DatabaseSidebarConnectionList } from './sidebar/DatabaseSidebarConnectionList';
 import { DatabaseSidebarTableExplorer } from './sidebar/DatabaseSidebarTableExplorer';
+import { DatabaseSidebarResizer } from './sidebar/DatabaseSidebarResizer';
+import type { DatabaseTableActions } from '../../hooks/database/useDatabaseTableActions';
 
 export interface DatabaseSidebarProps {
   connections: DatabaseConnectionConfig[];
@@ -26,14 +28,15 @@ export interface DatabaseSidebarProps {
   tableColumns: Record<string, TableColumnInfo[]>;
   isLoadingColumns: Record<string, boolean>;
   onToggleTableExpand: (tbl: string, e: React.MouseEvent) => void;
-  onTableClick: (tbl: string) => void;
-  onInsertColumnName: (colName: string) => void;
+  /** O que fazer com uma tabela: ver dados, inserir, gerar SQL, copiar DDL... */
+  tableActions: DatabaseTableActions;
   onOpenTour: () => void;
   activeConnection: DatabaseConnectionConfig | null;
   getDbBadge: (type: DatabaseType) => React.ReactNode;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
-  onOpenSpec: (name: string, type: DbObjectType) => void;
+  width: number;
+  onResize: (width: number) => void;
   objectType: ExplorerObjectType;
   onObjectTypeChange: (type: ExplorerObjectType) => void;
   objectsOfType: DbObjectInfo[];
@@ -61,14 +64,14 @@ export const DatabaseSidebar: React.FC<DatabaseSidebarProps> = ({
   tableColumns,
   isLoadingColumns,
   onToggleTableExpand,
-  onTableClick,
-  onInsertColumnName,
+  tableActions,
   onOpenTour,
   activeConnection,
   getDbBadge,
   isCollapsed = false,
   onToggleCollapse,
-  onOpenSpec,
+  width,
+  onResize,
   objectType,
   onObjectTypeChange,
   objectsOfType,
@@ -83,7 +86,8 @@ export const DatabaseSidebar: React.FC<DatabaseSidebarProps> = ({
   }
 
   return (
-    <aside className="w-72 bg-card border-r border-border flex flex-col shrink-0 transition-all" data-tour="connections-sidebar">
+    <aside style={{ width }} className="relative bg-card border-r border-border flex flex-col shrink-0" data-tour="connections-sidebar">
+      <DatabaseSidebarResizer width={width} onResize={onResize} />
       <DatabaseSidebarHeader
         onOpenCreateModal={onOpenCreateModal}
         onOpenTour={onOpenTour}
@@ -111,10 +115,8 @@ export const DatabaseSidebar: React.FC<DatabaseSidebarProps> = ({
         tableColumns={tableColumns}
         isLoadingColumns={isLoadingColumns}
         onToggleTableExpand={onToggleTableExpand}
-        onTableClick={onTableClick}
-        onInsertColumnName={onInsertColumnName}
+        actions={tableActions}
         activeConnection={activeConnection}
-        onOpenSpec={onOpenSpec}
         objectType={objectType}
         onObjectTypeChange={onObjectTypeChange}
         objectsOfType={objectsOfType}

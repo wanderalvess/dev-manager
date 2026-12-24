@@ -5,15 +5,17 @@ import { useDatabaseQuery } from '../../hooks/database/useDatabaseQuery';
 import { useDatabaseHistory } from '../../hooks/database/useDatabaseHistory';
 import { useDatabaseSnippets } from '../../hooks/database/useDatabaseSnippets';
 import { SqlEditorArea } from './SqlEditorArea';
-import { ResultsDataGrid } from './ResultsDataGrid';
 import { SaveSnippetModal } from './SaveSnippetModal';
 import { BindVariablesModal } from './BindVariablesModal';
-import { StatementTracerPanel } from './StatementTracerPanel';
 import { getDbBadge } from './DatabaseBadge';
 import { DatabaseResultsHeader } from './DatabaseResultsHeader';
-import { DatabaseExplainPanel } from './DatabaseExplainPanel';
-import { DatabaseHistoryPanel } from './DatabaseHistoryPanel';
+import { DatabaseResultContent } from './DatabaseResultContent';
 import { DatabaseMaximizedBar } from './DatabaseMaximizedBar';
+import type { MonacoSqlEditorHandle } from './sqleditor/MonacoSqlEditor';
+import { RecordFormModal } from './record/RecordFormModal';
+import { useWorkspaceRecords } from '../../hooks/database/useWorkspaceRecords';
+import { useWorkspaceRequest } from '../../hooks/database/useWorkspaceRequest';
+import type { WorkspaceRequest } from '../../hooks/database/useDatabaseTableActions';
 
 export interface WorkspaceStatus {
   /** Alterações do grid ainda não aplicadas. */
@@ -42,6 +44,11 @@ export interface DatabaseWorkspaceProps {
   onOpenBackups: () => void;
   onDescribeObject: (name: string) => void;
   onStatusChange: (tabId: string, status: WorkspaceStatus) => void;
+  /** Ação pedida pela lateral para esta aba (executar, inserir texto no cursor, abrir o formulário). */
+  request: WorkspaceRequest | null;
+  /** Põe um SQL no editor (em outra aba, se esta tiver algo escrito) e, se `run`, executa. */
+  onOpenSql: (sql: string, run: boolean) => void;
+  onSchemaChanged: (connection: DatabaseConnectionConfig) => void;
 }
 
 /**
@@ -61,7 +68,10 @@ export const DatabaseWorkspace: React.FC<DatabaseWorkspaceProps> = ({
   layout,
   onOpenBackups,
   onDescribeObject,
-  onStatusChange
+  onStatusChange,
+  request,
+  onOpenSql,
+  onSchemaChanged
 }) => {
   const sqlRef = useRef(tab.sql);
   sqlRef.current = tab.sql;
@@ -81,9 +91,26 @@ export const DatabaseWorkspace: React.FC<DatabaseWorkspaceProps> = ({
     activeConnectionId: connection.id,
     tableColumns,
     setTableColumns,
-    historyState
+    historyState,
+    onSchemaChanged
   });
   const { view, binds, mutations } = query;
+  const editorRef = useRef<MonacoSqlEditorHandle>(null);
+  const records = useWorkspaceRecords({
+    connection,
+    editableTable: query.editableTable,
+    resultColumns: query.queryResult?.columns ?? [],
+    keyColumns: mutations.keyColumns,
+    gridPending: mutations.pendingCount,
+    txMode: query.tx.mode,
+    rerunLast: query.rerunLast,
+    runStatement: query.runStatement,
+    execute: query.tx.execute
+  });
+  const insertInto = (table: string, values: Record<string, string>) => records.open({ table, values, mode: 'insert' });
+
+  useWorkspaceRequest(request, query, editorRef, records.open);
+
   const snippets = useDatabaseSnippets({
     customSnippets,
     setCustomSnippets,
@@ -100,78 +127,10 @@ export const DatabaseWorkspace: React.FC<DatabaseWorkspaceProps> = ({
     onStatusChange(tab.id, { gridPending, txPending });
   }, [tab.id, gridPending, txPending, onStatusChange]);
 
-  const renderResultContent = () => {
-    switch (query.activeResultTab) {
-      case 'grid':
-        return (
-          <ResultsDataGrid
-            queryResult={query.queryResult}
-            isExecuting={query.isExecuting}
-            processedRows={view.processedRows}
-            searchTerm={view.searchTerm}
-            setSearchTerm={view.setSearchTerm}
-            columnFilters={view.columnFilters}
-            setColumnFilters={view.setColumnFilters}
-            sortConfig={view.sortConfig}
-            onToggleSort={view.handleToggleSort}
-            hasActiveFilters={view.hasActiveFilters}
-            onClearAllFilters={view.handleClearAllFilters}
-            columnDataTypes={view.columnDataTypes}
-            selectedRowIndex={view.selectedRowIndex}
-            setSelectedRowIndex={view.setSelectedRowIndex}
-            activeColumnMenu={view.activeColumnMenu}
-            setActiveColumnMenu={view.setActiveColumnMenu}
-            cellContextMenu={view.cellContextMenu}
-            setCellContextMenu={view.setCellContextMenu}
-            onCopyCell={view.handleCopyCell}
-            onFilterByCellValue={view.handleFilterByCellValue}
-            editableTableName={query.editableTable?.name || null}
-            editableColumns={query.editableTable?.columns || []}
-            isMutatingRow={mutations.isMutatingRow}
-            onInsertRow={mutations.stageInsertRow}
-            onUpdateCell={mutations.stageUpdateCell}
-            onDeleteRow={mutations.stageDeleteRow}
-            pending={mutations.pending}
-            keyColumns={mutations.keyColumns}
-            onApplyPending={mutations.applyPending}
-            onDiscardPending={mutations.discardPending}
-            onUnstageInsert={mutations.unstageInsertRow}
-            connection={connection}
-          />
-        );
-      case 'explain':
-        return <DatabaseExplainPanel explainResult={query.explainResult} />;
-      case 'tracer':
-        return (
-          <StatementTracerPanel
-            activeConnection={connection}
-            onSelectSql={(newSql) => {
-              setSql(newSql);
-              query.setActiveResultTab('grid');
-            }}
-          />
-        );
-      default:
-        return (
-          <DatabaseHistoryPanel
-            history={historyState.history}
-            copyFeedback={view.copyFeedback}
-            onCopySql={view.copyCellToClipboard}
-            onClearHistory={historyState.handleClearHistory}
-            onUseSql={setSql}
-            onRunSql={(historySql) => {
-              setSql(historySql);
-              setTimeout(() => query.handleExecuteSql(historySql), 50);
-            }}
-            onSaveSnippet={snippets.handleOpenCreateSnippet}
-          />
-        );
-    }
-  };
-
   return (
     <main className="flex-1 flex flex-col overflow-hidden bg-background min-w-0">
       <SqlEditorArea
+        editorRef={editorRef}
         sql={tab.sql}
         setSql={setSql}
         activeConnection={connection}
@@ -194,7 +153,6 @@ export const DatabaseWorkspace: React.FC<DatabaseWorkspaceProps> = ({
         tableColumns={tableColumns}
         setTableColumns={setTableColumns}
         getDbBadge={getDbBadge}
-        copyFeedback={view.copyFeedback}
         isMaximized={layout.isEditorMaximized}
         setIsMaximized={layout.setEditorMaximized as React.Dispatch<React.SetStateAction<boolean>>}
         isSidebarCollapsed={layout.isSidebarCollapsed}
@@ -230,12 +188,40 @@ export const DatabaseWorkspace: React.FC<DatabaseWorkspaceProps> = ({
           />
           {/* Conteúdo: Grid de Resultados, Explain, Tracer ou Histórico */}
           <div className="flex-1 overflow-auto bg-card/20" data-tour="results-panel">
-            {renderResultContent()}
+            <DatabaseResultContent
+              query={query}
+              connection={connection}
+              sql={tab.sql}
+              setSql={setSql}
+              historyState={historyState}
+              rowActions={records.rowActions}
+              onRunInOtherTab={(sql) => onOpenSql(sql, true)}
+              onInsertInto={insertInto}
+              onSaveSnippet={snippets.handleOpenCreateSnippet}
+            />
           </div>
         </>
       ) : (
         <DatabaseMaximizedBar onRestore={() => layout.setEditorMaximized(false)} />
       )}
+
+      {records.stack.map((target, i) => (
+        <RecordFormModal
+          key={i}
+          target={target}
+          connection={connection}
+          txMode={query.tx.mode}
+          runStatement={records.save}
+          runLookup={records.lookup}
+          onSaved={records.handleSaved}
+          onSendToEditor={(sql) => {
+            records.closeAll();
+            onOpenSql(sql, false);
+          }}
+          onInsertInto={insertInto}
+          onClose={records.close}
+        />
+      ))}
 
       {/* Modal de Salvar / Editar Consulta Personalizada */}
       <SaveSnippetModal

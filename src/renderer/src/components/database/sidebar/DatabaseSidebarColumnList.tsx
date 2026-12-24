@@ -25,7 +25,7 @@ export const DatabaseSidebarColumnList: React.FC<DatabaseSidebarColumnListProps>
         <div
           key={col.name}
           onClick={() => onInsertColumnName(col.name)}
-          title={`Clique para inserir '${col.name}' no editor`}
+          title={`Inserir ${col.name} onde está o cursor no editor`}
           className="flex items-center justify-between py-1 px-1.5 rounded hover:bg-muted cursor-pointer group/col transition"
         >
           <div className="flex items-center space-x-1.5 truncate">

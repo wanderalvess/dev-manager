@@ -28,7 +28,7 @@ export const DatabaseResultsHeader: React.FC<DatabaseResultsHeaderProps> = ({
   onLoadMore,
   nextLimit
 }) => (
-  <div className="px-3 py-1.5 bg-card/60 border-b border-border/70 flex items-center justify-between shrink-0">
+  <div className="px-3 py-1.5 bg-card/60 border-b border-border/70 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 whitespace-nowrap shrink-0">
     <div className="flex items-center space-x-2">
       <button
         onClick={() => onChangeTab('grid')}
