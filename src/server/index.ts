@@ -1127,6 +1127,23 @@ app.post('/api/db/table-details', async (req, res) => {
   }
 });
 
+app.post('/api/db/schema-relations', async (req, res) => {
+  try {
+    res.json(await databaseService.getSchemaRelations(req.body.config));
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message || 'Erro ao ler as chaves do banco', keys: [], foreignKeys: [], rowEstimates: {} });
+  }
+});
+
+app.post('/api/db/tables-with-column', async (req, res) => {
+  try {
+    const { config, column } = req.body;
+    res.json(await databaseService.listTablesWithColumn(config, column));
+  } catch (err: any) {
+    res.status(500).json({ tables: [], error: err.message || 'Erro ao procurar a coluna' });
+  }
+});
+
 app.post('/api/db/object-ddl', async (req, res) => {
   try {
     const { config, objectType, objectName } = req.body;

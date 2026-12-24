@@ -10,6 +10,7 @@ import { useDatabaseConnections } from '../hooks/database/useDatabaseConnections
 import { useDatabaseSchema } from '../hooks/database/useDatabaseSchema';
 import { useDatabaseHistory } from '../hooks/database/useDatabaseHistory';
 import { useDatabaseTableActions } from '../hooks/database/useDatabaseTableActions';
+import { useTableShortcuts } from '../hooks/database/useTableShortcuts';
 import { useDatabaseObjects } from '../hooks/database/useDatabaseObjects';
 import { TableSpecModal, type SpecTarget } from '../components/database/spec/TableSpecModal';
 import { readStoredSnippets } from '../hooks/database/useDatabaseSnippets';
@@ -50,7 +51,7 @@ export interface DatabasePageProps {
 
 // Identidade estável: useDatabaseConnections usa setSql nas dependências de loadSettings; uma função nova
 // a cada render fazia as configurações serem recarregadas em loop (re-render infinito e formulários zerando).
-const NOOP_SET_SQL = (): void => undefined;
+const NOOP = (): void => undefined;
 
 export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onNavigateToSettings, onNavigateToBackups }) => {
   const tour = usePageTour(DATABASE_TOUR_STORAGE_KEY);
@@ -64,7 +65,7 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
 
   const layout = useDatabaseLayout();
   // O SQL inicial agora vem das abas; o hook de conexões só carrega e edita as conexões
-  const conn = useDatabaseConnections({ settingsVersion, setSql: NOOP_SET_SQL, setCustomSnippets });
+  const conn = useDatabaseConnections({ settingsVersion, setSql: NOOP, setCustomSnippets });
   const historyState = useDatabaseHistory();
 
   const activeTab = getActiveTab(tabsState);
@@ -75,6 +76,7 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
   );
 
   const schema = useDatabaseSchema(activeConnection, activeConnectionId);
+  const shortcuts = useTableShortcuts(activeConnectionId, schema.tables);
   const objectBrowser = useDatabaseObjects(activeConnection, activeConnectionId, schema.tableFilter);
 
   useEffect(() => {
@@ -144,7 +146,7 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
     connection: activeConnection,
     tabsState,
     setTabsState,
-    gridPending: workspaceStatus[tabsState.activeId ?? '']?.gridPending ?? 0,
+    gridPendingOf: (tabId) => workspaceStatus[tabId]?.gridPending ?? 0,
     tableColumns: schema.tableColumns,
     setTableColumns: schema.setTableColumns,
     openSpec: (name, type, tab) => setSpecTarget({ name, type, tab })
@@ -194,6 +196,7 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
           isLoadingColumns={schema.isLoadingColumns}
           onToggleTableExpand={schema.handleToggleTableExpand}
           tableActions={tables.actions}
+          shortcuts={shortcuts}
           onOpenTour={tour.open}
           activeConnection={activeConnection}
           getDbBadge={getDbBadge}
@@ -247,6 +250,7 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
                   onStatusChange={handleStatusChange}
                   request={tables.request?.tabId === tab.id ? tables.request : null}
                   onOpenSql={tables.openSql}
+                  onTableUsed={isActive ? shortcuts.touch : NOOP}
                   onSchemaChanged={schema.refreshAfterDdl}
                 />
               </div>

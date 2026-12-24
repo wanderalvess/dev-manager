@@ -16,6 +16,7 @@ import type {
   OracleStatementBindsResult,
   OracleCaptureOptions,
   OracleCaptureState,
+  DbSchemaRelations,
   DbTableColumnsResult,
   DbTablesResult,
   BackupConfig,
@@ -56,6 +57,14 @@ export function createDatabaseApi({ apiFetch, wsManager }: BridgeDeps) {
 
     getDbTableDetails: async (config: DatabaseConnectionConfig, tableName: string): Promise<TableDetails> => {
       return apiFetch('/api/db/table-details', { method: 'POST', body: JSON.stringify({ config, tableName }) });
+    },
+
+    getDbSchemaRelations: async (config: DatabaseConnectionConfig): Promise<DbSchemaRelations> => {
+      return apiFetch('/api/db/schema-relations', { method: 'POST', body: JSON.stringify({ config }) });
+    },
+
+    listDbTablesWithColumn: async (config: DatabaseConnectionConfig, column: string): Promise<DbTablesResult> => {
+      return apiFetch('/api/db/tables-with-column', { method: 'POST', body: JSON.stringify({ config, column }) });
     },
 
     getDbObjectDdl: async (config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string): Promise<ObjectDdlResult> => {

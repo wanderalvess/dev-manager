@@ -8,6 +8,7 @@ import { DatabaseSidebarConnectionList } from './sidebar/DatabaseSidebarConnecti
 import { DatabaseSidebarTableExplorer } from './sidebar/DatabaseSidebarTableExplorer';
 import { DatabaseSidebarResizer } from './sidebar/DatabaseSidebarResizer';
 import type { DatabaseTableActions } from '../../hooks/database/useDatabaseTableActions';
+import type { TableShortcutsState } from '../../hooks/database/useTableShortcuts';
 
 export interface DatabaseSidebarProps {
   connections: DatabaseConnectionConfig[];
@@ -30,6 +31,7 @@ export interface DatabaseSidebarProps {
   onToggleTableExpand: (tbl: string, e: React.MouseEvent) => void;
   /** O que fazer com uma tabela: ver dados, inserir, gerar SQL, copiar DDL... */
   tableActions: DatabaseTableActions;
+  shortcuts: TableShortcutsState;
   onOpenTour: () => void;
   activeConnection: DatabaseConnectionConfig | null;
   getDbBadge: (type: DatabaseType) => React.ReactNode;
@@ -65,6 +67,7 @@ export const DatabaseSidebar: React.FC<DatabaseSidebarProps> = ({
   isLoadingColumns,
   onToggleTableExpand,
   tableActions,
+  shortcuts,
   onOpenTour,
   activeConnection,
   getDbBadge,
@@ -116,6 +119,7 @@ export const DatabaseSidebar: React.FC<DatabaseSidebarProps> = ({
         isLoadingColumns={isLoadingColumns}
         onToggleTableExpand={onToggleTableExpand}
         actions={tableActions}
+        shortcuts={shortcuts}
         activeConnection={activeConnection}
         objectType={objectType}
         onObjectTypeChange={onObjectTypeChange}

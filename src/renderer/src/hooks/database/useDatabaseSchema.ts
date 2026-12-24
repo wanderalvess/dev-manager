@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DatabaseConnectionConfig, TableColumnInfo } from '../../../../shared/types';
 import { connectionSignature, readTables, shouldAutoLoadTables, storeTables } from '../../utils/databaseSchemaCache';
+import { dropRelations } from '../../utils/schemaRelationsCache';
 
 const NO_TABLES: string[] = [];
 const NO_COLUMNS: Record<string, TableColumnInfo[]> = {};
@@ -69,6 +70,7 @@ export function useDatabaseSchema(activeConnection: DatabaseConnectionConfig | n
     (connection: DatabaseConnectionConfig) => {
       setColumnsByConn((prev) => ({ ...prev, [connection.id]: NO_COLUMNS }));
       setExpandedTable(null);
+      dropRelations(connection.id);
       void loadTables(connection);
     },
     [loadTables]

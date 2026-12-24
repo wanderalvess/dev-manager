@@ -21,6 +21,9 @@ export interface WorkspaceRequest {
   action: { kind: 'run'; sql: string } | { kind: 'insert-text'; text: string } | { kind: 'record'; target: RecordTarget };
 }
 
+/** `keepCurrent`: nunca troca o SQL da aba atual; se outra aba já tem esta consulta, volta para ela. */
+export type OpenSql = (sql: string, run: boolean, options?: { keepCurrent?: boolean }) => void;
+
 export type SqlTemplateKind = 'select' | 'insert' | 'update' | 'delete';
 
 const TEMPLATES = { select: buildSelectTemplate, insert: buildInsertTemplate, update: buildUpdateTemplate, delete: buildDeleteTemplate };
@@ -29,8 +32,8 @@ interface UseDatabaseTableActionsParams {
   connection: DatabaseConnectionConfig | null;
   tabsState: QueryTabsState;
   setTabsState: React.Dispatch<React.SetStateAction<QueryTabsState>>;
-  /** Alterações da grade ainda não gravadas na aba ativa: o resultado dela não pode ser trocado. */
-  gridPending: number;
+  /** Alterações da grade ainda não gravadas numa aba: o resultado dela não pode ser trocado. */
+  gridPendingOf: (tabId: string) => number;
   tableColumns: Record<string, TableColumnInfo[]>;
   setTableColumns: React.Dispatch<React.SetStateAction<Record<string, TableColumnInfo[]>>>;
   openSpec: (name: string, type: DbObjectType, tab?: 'ddl') => void;
@@ -43,7 +46,7 @@ export function useDatabaseTableActions({
   connection,
   tabsState,
   setTabsState,
-  gridPending,
+  gridPendingOf,
   tableColumns,
   setTableColumns,
   openSpec
@@ -56,18 +59,18 @@ export function useDatabaseTableActions({
   }, []);
 
   /** Põe o SQL no editor sem apagar o que a pessoa escreveu e, se `run`, executa. */
-  const openSql = (sql: string, run: boolean) => {
+  const openSql: OpenSql = (sql, run, { keepCurrent = false } = {}) => {
     if (!connection) return;
     const current = activeTab(tabsState);
-    const canReplace = gridPending === 0 && isDisposableSql(current?.sql ?? '');
-    const placed = placeSql(tabsState, { connectionId: connection.id, sql, canReplace });
+    const canReplace = !keepCurrent && gridPendingOf(current?.id ?? '') === 0 && isDisposableSql(current?.sql ?? '');
+    const placed = placeSql(tabsState, { connectionId: connection.id, sql, canReplace, reuseSame: keepCurrent });
     if (!placed.tabId) {
       showToast('Limite de abas atingido: feche uma aba para abrir outra consulta.', 'info');
       return;
     }
     setTabsState(placed.state);
     if (placed.placement === 'appended') showToast('Limite de abas atingido: o comando foi para o fim do texto desta aba.', 'info');
-    if (run) send(placed.tabId, { kind: 'run', sql });
+    if (run && gridPendingOf(placed.tabId) === 0) send(placed.tabId, { kind: 'run', sql });
   };
 
   const sendToActive = (action: WorkspaceRequest['action']) => {

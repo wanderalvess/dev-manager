@@ -28,3 +28,18 @@ describe('menu da tabela na lateral', () => {
     expect(actions.copyDdl).toHaveBeenCalledWith('PRC_X', 'PROCEDURE');
   });
 });
+
+describe('favoritas no menu', () => {
+  it('fixa ou tira, só em tabela', () => {
+    const toggle = vi.fn();
+    const favorites = { isFavorite: (t: string) => t === 'PCPEDC', toggle };
+    const find = (name: string, type: Parameters<typeof tableMenuEntries>[1]) =>
+      tableMenuEntries(name, type, actions, favorites).find((e) => 'label' in e && e.label.includes('favoritas'));
+    const fixed = find('PCPEDC', 'TABLE');
+    expect(fixed).toMatchObject({ label: 'Tirar das favoritas' });
+    expect(find('PCMOV', 'TABLE')).toMatchObject({ label: 'Fixar nas favoritas' });
+    expect(find('VW_X', 'VIEW')).toBeUndefined();
+    if (fixed && 'label' in fixed) fixed.onSelect();
+    expect(toggle).toHaveBeenCalledWith('PCPEDC');
+  });
+});

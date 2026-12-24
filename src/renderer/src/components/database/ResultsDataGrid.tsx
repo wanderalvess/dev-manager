@@ -14,6 +14,7 @@ import { ResultsGridEmptyState } from './grid/ResultsGridEmptyState';
 import { ResultsGridPendingInserts } from './grid/ResultsGridPendingInserts';
 import { CellViewerModal } from './CellViewerModal';
 import type { GridRowActions } from '../../hooks/database/useWorkspaceRecords';
+import type { GridLinks } from '../../hooks/database/useRecordLinks';
 import { EMPTY_PENDING, isRowDeleted, pendingCount as countPending, pendingValuesOf, type PendingChanges } from '../../utils/gridPendingChanges';
 
 export interface ResultsDataGridProps {
@@ -58,6 +59,8 @@ export interface ResultsDataGridProps {
   onInsertInto?: (table: string, values: Record<string, string>) => void;
   /** Formulário e cópia como SQL para a linha. */
   rowActions?: GridRowActions;
+  /** Para onde as colunas apontam e quem usa o valor. */
+  links?: GridLinks;
 }
 
 export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
@@ -96,7 +99,8 @@ export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
   resultSql,
   onRunSql,
   onInsertInto,
-  rowActions
+  rowActions,
+  links
 }) => {
   const tableContainerRef = useRef<HTMLDivElement | null>(null);
   const isEditable = Boolean(editableTableName && onUpdateCell && onInsertRow && onDeleteRow);
@@ -250,6 +254,7 @@ export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
                     isDeleted={isRowDeleted(pending, row, keyColumns)}
                     columnWidths={columnWidths}
                     onOpenViewer={handleOpenViewer}
+                    links={links}
                   />
                 ))}
 
@@ -280,6 +285,7 @@ export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
           onOpenViewer={handleOpenViewer}
           onDeleteRow={onDeleteRow}
           rowActions={rowActions}
+          links={links}
         />
       )}
 

@@ -32,7 +32,8 @@ export const DbContextMenu: React.FC<DbContextMenuProps> = ({ x, y, title, entri
     const el = ref.current;
     if (!el) return;
     setPosition(clampContextMenuPosition(x, y, window.innerWidth, window.innerHeight, { width: el.offsetWidth + 8, height: el.offsetHeight + 8 }));
-  }, [x, y]);
+    // A altura muda quando um item chega depois (as chaves do banco, por exemplo)
+  }, [x, y, entries.length]);
 
   // Só depois de posicionado: enquanto está invisível (sendo medido) o navegador recusa o foco
   const isPlaced = position !== null;

@@ -4,7 +4,8 @@ import { DatabaseConnectionConfig, DbObjectInfo, DbObjectType, TableColumnInfo }
 import { EXPLORER_TYPE_OPTIONS, type ExplorerObjectType } from '../../../hooks/database/useDatabaseObjects';
 import type { DatabaseTableActions } from '../../../hooks/database/useDatabaseTableActions';
 import { DbContextMenu } from '../DbContextMenu';
-import { DatabaseSidebarTableItem } from './DatabaseSidebarTableItem';
+import type { TableShortcutsState } from '../../../hooks/database/useTableShortcuts';
+import { DatabaseSidebarTableList } from './DatabaseSidebarTableList';
 import { tableMenuEntries } from './tableMenuEntries';
 
 interface DatabaseSidebarTableExplorerProps {
@@ -20,6 +21,7 @@ interface DatabaseSidebarTableExplorerProps {
   isLoadingColumns: Record<string, boolean>;
   onToggleTableExpand: (tbl: string, e: React.MouseEvent) => void;
   actions: DatabaseTableActions;
+  shortcuts: TableShortcutsState;
   activeConnection: DatabaseConnectionConfig | null;
   objectType: ExplorerObjectType;
   onObjectTypeChange: (type: ExplorerObjectType) => void;
@@ -47,6 +49,7 @@ export const DatabaseSidebarTableExplorer: React.FC<DatabaseSidebarTableExplorer
   isLoadingColumns,
   onToggleTableExpand,
   actions,
+  shortcuts,
   activeConnection,
   objectType,
   onObjectTypeChange,
@@ -200,19 +203,18 @@ export const DatabaseSidebarTableExplorer: React.FC<DatabaseSidebarTableExplorer
             </button>
           </div>
         ) : (
-          visibleTables.map((tbl) => (
-            <DatabaseSidebarTableItem
-              key={tbl}
-              tbl={tbl}
-              isExpanded={expandedTable === tbl}
-              cols={tableColumns[tbl]}
-              isLoadingCols={isLoadingColumns[tbl]}
-              onToggleTableExpand={onToggleTableExpand}
-              onTableClick={actions.viewData}
-              onInsertColumnName={actions.insertText}
-              onOpenMenu={(name, x, y) => setMenu({ name, type: 'TABLE', x, y })}
-            />
-          ))
+          <DatabaseSidebarTableList
+            tables={visibleTables}
+            totalTables={tables.length}
+            shortcuts={shortcuts}
+            showShortcuts={!tableFilter}
+            expandedTable={expandedTable}
+            tableColumns={tableColumns}
+            isLoadingColumns={isLoadingColumns}
+            onToggleTableExpand={onToggleTableExpand}
+            actions={actions}
+            onOpenMenu={(name, x, y) => setMenu({ name, type: 'TABLE', x, y })}
+          />
         )}
         {showingTables && hasMoreTables && (
           <button
@@ -231,7 +233,7 @@ export const DatabaseSidebarTableExplorer: React.FC<DatabaseSidebarTableExplorer
           x={menu.x}
           y={menu.y}
           title={menu.name}
-          entries={tableMenuEntries(menu.name, menu.type, actions)}
+          entries={tableMenuEntries(menu.name, menu.type, actions, shortcuts)}
           onClose={() => setMenu(null)}
         />
       )}

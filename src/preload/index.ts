@@ -152,6 +152,7 @@ import type {
   ReinstallBundleRequest,
   UpdateBundleVersionRequest,
   Routine801InstallRequest,
+  DbSchemaRelations,
   DbTableColumnsResult,
   DbTablesResult,
   DockerContainerStats,
@@ -675,6 +676,10 @@ const electronAPI = {
     ipcRenderer.invoke('db:execute-query', config, sql, maxRows, binds),
   getDbTableDetails: (config: DatabaseConnectionConfig, tableName: string): Promise<TableDetails> =>
     ipcRenderer.invoke('db:get-table-details', config, tableName),
+  getDbSchemaRelations: (config: DatabaseConnectionConfig): Promise<DbSchemaRelations> =>
+    ipcRenderer.invoke('db:get-schema-relations', config),
+  listDbTablesWithColumn: (config: DatabaseConnectionConfig, column: string): Promise<DbTablesResult> =>
+    ipcRenderer.invoke('db:list-tables-with-column', config, column),
   getDbObjectDdl: (config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string): Promise<ObjectDdlResult> =>
     ipcRenderer.invoke('db:get-object-ddl', config, objectType, objectName),
   listDbObjects: (config: DatabaseConnectionConfig): Promise<DbObjectInfo[]> => ipcRenderer.invoke('db:list-objects', config),

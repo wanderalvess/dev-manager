@@ -1,11 +1,13 @@
 import React from 'react';
-import { ChevronRight, ChevronDown, MoreHorizontal } from 'lucide-react';
+import { ChevronRight, ChevronDown, MoreHorizontal, Star } from 'lucide-react';
 import { TableColumnInfo } from '../../../../../shared/types';
 import { DatabaseSidebarColumnList } from './DatabaseSidebarColumnList';
 
 interface DatabaseSidebarTableItemProps {
   tbl: string;
   isExpanded: boolean;
+  isFavorite: boolean;
+  onToggleFavorite: (tbl: string) => void;
   cols: TableColumnInfo[] | undefined;
   isLoadingCols: boolean | undefined;
   onToggleTableExpand: (tbl: string, e: React.MouseEvent) => void;
@@ -17,6 +19,8 @@ interface DatabaseSidebarTableItemProps {
 export const DatabaseSidebarTableItem: React.FC<DatabaseSidebarTableItemProps> = ({
   tbl,
   isExpanded,
+  isFavorite,
+  onToggleFavorite,
   cols,
   isLoadingCols,
   onToggleTableExpand,
@@ -52,6 +56,16 @@ export const DatabaseSidebarTableItem: React.FC<DatabaseSidebarTableItemProps> =
         </button>
       </div>
       <div className="flex items-center gap-1 shrink-0">
+        <button
+          type="button"
+          onClick={() => onToggleFavorite(tbl)}
+          title={isFavorite ? 'Tirar das favoritas' : 'Fixar nas favoritas'}
+          aria-label={isFavorite ? `Tirar ${tbl} das favoritas` : `Fixar ${tbl} nas favoritas`}
+          aria-pressed={isFavorite}
+          className={`p-0.5 rounded hover:text-primary hover:bg-card transition cursor-pointer ${isFavorite ? 'text-warning' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'}`}
+        >
+          <Star className={`w-3.5 h-3.5 ${isFavorite ? 'fill-current' : ''}`} />
+        </button>
         <button
           type="button"
           onClick={(e) => {

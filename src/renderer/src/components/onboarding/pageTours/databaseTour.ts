@@ -16,7 +16,7 @@ export const DATABASE_TOUR_STEPS: TourStep[] = [
   {
     target: 'table-explorer',
     title: 'Explorador de Tabelas',
-    desc: 'As tabelas do banco ativo aparecem sozinhas. Clique em uma para ver os dados; com o botão direito (ou ⋯) você insere registro, gera INSERT/UPDATE e copia o DDL.'
+    desc: 'As tabelas do banco ativo aparecem sozinhas. Clique em uma para ver os dados; com o botão direito (ou ⋯) você insere registro, gera INSERT/UPDATE e copia o DDL. A estrela fixa a tabela no topo.'
   },
   {
     target: 'sql-editor',
@@ -31,7 +31,7 @@ export const DATABASE_TOUR_STEPS: TourStep[] = [
   {
     target: 'results-panel',
     title: 'Painel de Resultados',
-    desc: 'Mostra os dados retornados pela consulta, com filtros, ordenação e exportação. Ao abrir uma tabela pela barra lateral, a grade fica editável: insira, edite, duplique ou exclua linhas sem escrever SQL. Se o comando falhar, o erro vem com botão de copiar e com Como resolver.'
+    desc: 'Mostra os dados retornados pela consulta, com filtros, ordenação e exportação. Ao abrir uma tabela pela barra lateral, a grade fica editável: insira, edite, duplique ou exclua linhas sem escrever SQL. A seta em colunas como CODCLI abre o registro ligado. Se o comando falhar, o erro vem com botão de copiar e com Como resolver.'
   },
   {
     target: 'backup-button',

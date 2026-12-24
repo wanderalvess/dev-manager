@@ -2,7 +2,9 @@ import React from 'react';
 import { Copy, CopyPlus, FileCode2, Filter, Maximize2, Pencil, SquarePen, Trash2 } from 'lucide-react';
 import { formatFilterValueLabel } from '../../../utils/resultsGridUtils';
 import type { GridRowActions } from '../../../hooks/database/useWorkspaceRecords';
+import type { GridLinks } from '../../../hooks/database/useRecordLinks';
 import { DbContextMenu, type DbMenuEntry } from '../DbContextMenu';
+import { linkMenuEntries } from './linkMenuEntries';
 
 export interface ResultsGridContextMenuState {
   x: number;
@@ -24,6 +26,7 @@ interface ResultsGridContextMenuProps {
   onOpenViewer?: (column: string, value: any, rowIndex: number) => void;
   onDeleteRow?: (row: Record<string, any>) => void;
   rowActions?: GridRowActions;
+  links?: GridLinks;
 }
 
 /** Menu do botão direito numa célula: o que fazer com o valor e com a linha inteira. */
@@ -38,7 +41,8 @@ export const ResultsGridContextMenu: React.FC<ResultsGridContextMenuProps> = ({
   onStartEditing,
   onOpenViewer,
   onDeleteRow,
-  rowActions
+  rowActions,
+  links
 }) => {
   const row = processedRows[menu.rowIndex];
   const entries: DbMenuEntry[] = [
@@ -51,6 +55,8 @@ export const ResultsGridContextMenu: React.FC<ResultsGridContextMenuProps> = ({
   if (isEditable) {
     entries.push({ label: 'Editar valor', icon: Pencil, onSelect: () => onStartEditing(menu.rowIndex, menu.column, menu.value) });
   }
+
+  if (row && links) entries.push(...linkMenuEntries(links, menu.column, row));
 
   if (row && rowActions) {
     const { edit, duplicate, copyInsert, copyUpdate } = rowActions;

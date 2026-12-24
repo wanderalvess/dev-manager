@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import type { DatabaseConnectionConfig, SqlSnippet, TableColumnInfo } from '../../../../shared/types';
+import { foldIdentifier } from '../../../../shared/sqlIdentifierUtils';
 import type { QueryTab } from '../../utils/queryTabsUtils';
 import { useDatabaseQuery } from '../../hooks/database/useDatabaseQuery';
 import { useDatabaseHistory } from '../../hooks/database/useDatabaseHistory';
@@ -13,9 +14,11 @@ import { DatabaseResultContent } from './DatabaseResultContent';
 import { DatabaseMaximizedBar } from './DatabaseMaximizedBar';
 import type { MonacoSqlEditorHandle } from './sqleditor/MonacoSqlEditor';
 import { RecordFormModal } from './record/RecordFormModal';
+import { RecordUsageModal } from './record/RecordUsageModal';
+import { useRecordLinks } from '../../hooks/database/useRecordLinks';
 import { useWorkspaceRecords } from '../../hooks/database/useWorkspaceRecords';
 import { useWorkspaceRequest } from '../../hooks/database/useWorkspaceRequest';
-import type { WorkspaceRequest } from '../../hooks/database/useDatabaseTableActions';
+import type { OpenSql, WorkspaceRequest } from '../../hooks/database/useDatabaseTableActions';
 
 export interface WorkspaceStatus {
   /** Alterações do grid ainda não aplicadas. */
@@ -47,7 +50,9 @@ export interface DatabaseWorkspaceProps {
   /** Ação pedida pela lateral para esta aba (executar, inserir texto no cursor, abrir o formulário). */
   request: WorkspaceRequest | null;
   /** Põe um SQL no editor (em outra aba, se esta tiver algo escrito) e, se `run`, executa. */
-  onOpenSql: (sql: string, run: boolean) => void;
+  onOpenSql: OpenSql;
+  /** Uma tabela foi consultada nesta aba (entra em Recentes). */
+  onTableUsed: (name: string) => void;
   onSchemaChanged: (connection: DatabaseConnectionConfig) => void;
 }
 
@@ -71,6 +76,7 @@ export const DatabaseWorkspace: React.FC<DatabaseWorkspaceProps> = ({
   onStatusChange,
   request,
   onOpenSql,
+  onTableUsed,
   onSchemaChanged
 }) => {
   const sqlRef = useRef(tab.sql);
@@ -107,6 +113,12 @@ export const DatabaseWorkspace: React.FC<DatabaseWorkspaceProps> = ({
     runStatement: query.runStatement,
     execute: query.tx.execute
   });
+  const { links, index, table, usage, closeUsage } = useRecordLinks({
+    connection,
+    editableTable: query.editableTable,
+    queryResult: query.queryResult,
+    onOpen: (sql) => onOpenSql(sql, true, { keepCurrent: true })
+  });
   const insertInto = (table: string, values: Record<string, string>) => records.open({ table, values, mode: 'insert' });
 
   useWorkspaceRequest(request, query, editorRef, records.open);
@@ -126,6 +138,13 @@ export const DatabaseWorkspace: React.FC<DatabaseWorkspaceProps> = ({
   useEffect(() => {
     onStatusChange(tab.id, { gridPending, txPending });
   }, [tab.id, gridPending, txPending, onStatusChange]);
+
+  const usedTable = query.editableTable;
+  const onTableUsedRef = useRef(onTableUsed);
+  onTableUsedRef.current = onTableUsed;
+  useEffect(() => {
+    if (usedTable) onTableUsedRef.current(foldIdentifier(usedTable.name, connection.type));
+  }, [usedTable, connection.type]);
 
   return (
     <main className="flex-1 flex flex-col overflow-hidden bg-background min-w-0">
@@ -195,6 +214,7 @@ export const DatabaseWorkspace: React.FC<DatabaseWorkspaceProps> = ({
               setSql={setSql}
               historyState={historyState}
               rowActions={records.rowActions}
+              links={links}
               onRunInOtherTab={(sql) => onOpenSql(sql, true)}
               onInsertInto={insertInto}
               onSaveSnippet={snippets.handleOpenCreateSnippet}
@@ -222,6 +242,10 @@ export const DatabaseWorkspace: React.FC<DatabaseWorkspaceProps> = ({
           onClose={records.close}
         />
       ))}
+
+      {usage && index && (
+        <RecordUsageModal connection={connection} index={index} table={table} column={usage.column} row={usage.row} onOpen={links.open} onClose={closeUsage} />
+      )}
 
       {/* Modal de Salvar / Editar Consulta Personalizada */}
       <SaveSnippetModal

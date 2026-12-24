@@ -45,6 +45,28 @@ export function getDatabaseFaq(onNavigate?: (tab: string) => void): FaqItem[] {
       )
     },
     {
+      id: 'database-follow-record',
+      question: 'Como abrir o cliente, o produto ou o pedido a partir de uma linha da grade?',
+      category: CATEGORY,
+      tags: ['chave estrangeira', 'fk', 'relacionamento', 'ligação', 'codcli', 'codprod', 'numped', 'navegar', 'registro', 'favoritas', 'recentes', 'tabela', 'banco'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Passe o mouse na célula e clique na seta, ou use o botão direito e escolha <strong className="text-foreground">Abrir em ...</strong>. O registro abre em outra aba, e a
+            linha de onde você saiu continua na tela. Para o caminho contrário, <strong className="text-foreground">Ver tabelas que usam este valor</strong> lista as que têm chave
+            estrangeira para ele e as que têm uma coluna de mesmo nome.
+          </p>
+          <p>
+            Quando o banco não declara a chave (no WinThor, <Code>PCPEDC</Code>, <Code>PCPEDI</Code> e <Code>PCMOV</Code> não têm nenhuma), a ligação é deduzida: pelas chaves de outras
+            tabelas que usam o mesmo nome de coluna e pela chave primária. Pare o mouse sobre a seta para ver se a ligação é declarada ou deduzida, e confira se é a tabela certa antes de
+            usar o resultado para alterar dados. Colunas de nome genérico, como <Code>ID</Code> e <Code>CODIGO</Code>, só ganham a seta quando a chave é declarada.
+          </p>
+          <p>As chaves são lidas uma vez por conexão, depois da primeira consulta com linhas. Num banco grande isso leva alguns segundos.</p>
+          {openStudio}
+        </div>
+      )
+    },
+    {
       id: 'database-ora-02291',
       question: 'O que fazer com o erro ORA-02291 (parent key not found) e outros erros do banco?',
       category: CATEGORY,
