@@ -13,7 +13,7 @@ import {
   rowsToInsertScript
 } from './sqlDmlBuilder';
 import { literalText, parseDml, valueOf } from './sqlDmlParse';
-import type { LiteralContext } from './sqlLiteral';
+import type { LiteralContext } from '../../../shared/sqlLiteral';
 
 const oracle: LiteralContext = { dialect: 'oracle', convertIsoDates: true };
 

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { OnboardingTour } from '../components/onboarding/OnboardingTour';
 import { usePageTour } from '../components/onboarding/usePageTour';
 import { DATABASE_TOUR_STEPS, DATABASE_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/databaseTour';
-import { SqlSnippet } from '../../../shared/types';
+import type { DatabaseConnectionConfig, SqlSnippet } from '../../../shared/types';
 import { DEFAULT_PORTS } from '../utils/dbPageTypes';
 import type { ExecutionHistoryItem } from '../utils/dbPageTypes';
 import { useDatabaseLayout } from '../hooks/database/useDatabaseLayout';
@@ -12,6 +12,8 @@ import { useDatabaseHistory } from '../hooks/database/useDatabaseHistory';
 import { useDatabaseTableActions } from '../hooks/database/useDatabaseTableActions';
 import { useTableShortcuts } from '../hooks/database/useTableShortcuts';
 import { useDatabaseObjects } from '../hooks/database/useDatabaseObjects';
+import type { CompareSubject } from '../hooks/database/useTableCompare';
+import { CompareModal } from '../components/database/compare/CompareModal';
 import { TableSpecModal, type SpecTarget } from '../components/database/spec/TableSpecModal';
 import { readStoredSnippets } from '../hooks/database/useDatabaseSnippets';
 import {
@@ -58,6 +60,8 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
   const [customSnippets, setCustomSnippets] = useState<SqlSnippet[]>(readStoredSnippets);
   // "Descrever tabela": alvo aberto no painel de especificação (null = fechado)
   const [specTarget, setSpecTarget] = useState<SpecTarget | null>(null);
+  // A origem fica presa à janela: trocar de aba ou recarregar as conexões não muda o que está sendo comparado
+  const [comparing, setComparing] = useState<{ subject: CompareSubject; source: DatabaseConnectionConfig } | null>(null);
 
   // Abas de consulta (texto + conexão de cada uma); o resultado e a transação vivem no workspace da aba
   const [tabsState, setTabsState] = useState<QueryTabsState>(readStoredTabs);
@@ -142,6 +146,8 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
     setTabsState((s) => closeTab(s, id));
   };
 
+  const openCompare = (subject: CompareSubject) => activeConnection && setComparing({ subject, source: activeConnection });
+
   const tables = useDatabaseTableActions({
     connection: activeConnection,
     tabsState,
@@ -149,7 +155,8 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
     gridPendingOf: (tabId) => workspaceStatus[tabId]?.gridPending ?? 0,
     tableColumns: schema.tableColumns,
     setTableColumns: schema.setTableColumns,
-    openSpec: (name, type, tab) => setSpecTarget({ name, type, tab })
+    openSpec: (name, type, tab) => setSpecTarget({ name, type, tab }),
+    openCompare: (table) => openCompare({ table })
   });
 
   const layoutProps = {
@@ -252,6 +259,7 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
                   onOpenSql={tables.openSql}
                   onTableUsed={isActive ? shortcuts.touch : NOOP}
                   onSchemaChanged={schema.refreshAfterDdl}
+                  onCompare={openCompare}
                 />
               </div>
             );
@@ -273,6 +281,15 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
         }}
       />
 
+      {comparing && (
+        <CompareModal
+          {...comparing}
+          connections={conn.connections}
+          onOpenSql={(connectionId, sql) => tables.openSql(sql, false, { keepCurrent: true, connectionId })}
+          onClose={() => setComparing(null)}
+        />
+      )}
+
       {/* Modal de Conexão */}
       <ConnectionModal
         isOpen={conn.isModalOpen}
@@ -285,7 +302,6 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
         onSaveConnection={conn.handleSaveConnection}
         defaultPorts={DEFAULT_PORTS}
       />
-
 
       <OnboardingTour
         steps={DATABASE_TOUR_STEPS}

@@ -40,6 +40,8 @@ import { getOracleConnection } from './database/databaseOracle';
 import { formatErrorMessage } from './database/databaseErrors';
 import { DatabaseSessionManager } from './database/databaseSessions';
 import * as relations from './database/databaseRelations';
+import { compareTables } from './database/databaseCompare';
+import type { DbCompareRequest, DbCompareResult } from '../../shared/databaseCompareTypes';
 import * as schemaInfo from './database/databaseSchemaInfo';
 import { DbAuditLog, type DbAuditAction, type DbAuditOrigin } from './database/dbAuditLog';
 
@@ -187,6 +189,11 @@ export class DatabaseService {
 
   public listTablesWithColumn(config: DatabaseConnectionConfig, column: string): Promise<DbTablesResult> {
     return relations.listTablesWithColumn(this.ctx, config, column);
+  }
+
+  /** Só leitura; a auditoria registra a consulta de dados de cada lado. */
+  public compareTables(request: DbCompareRequest): Promise<DbCompareResult> {
+    return internalQuery.run(true, () => compareTables(this.ctx, request, (config, result, sql) => this.auditResult(config, 'query', result, sql)));
   }
 
   public getObjectDdl(config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string): Promise<ObjectDdlResult> {

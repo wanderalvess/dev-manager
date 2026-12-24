@@ -2,7 +2,7 @@ import type { TableColumnInfo } from '../../../shared/types';
 import type { SqlDialect } from '../../../shared/sqlStatementUtils';
 import { ROW_ID_COLUMN } from '../../../shared/rowIdentity';
 import { isReservedSqlWord, quoteIdentifier, quoteTableName } from '../../../shared/sqlIdentifierUtils';
-import { columnFamily, isBinaryPlaceholder, toSqlLiteral, type LiteralContext } from './sqlLiteral';
+import { columnFamily, isBinaryPlaceholder, toSqlLiteral, type LiteralContext } from '../../../shared/sqlLiteral';
 
 /** Coluna e o seu valor já como texto SQL (`'S'`, `10`, `SYSDATE`, `:NOME`). */
 export type ColumnExpression = [column: string, sql: string];

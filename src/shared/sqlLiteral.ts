@@ -1,4 +1,4 @@
-import type { SqlDialect } from '../../../shared/sqlStatementUtils';
+import type { SqlDialect } from './sqlStatementUtils';
 
 /** Família do tipo da coluna: decide se o valor vai solto, entre aspas ou dentro de TO_DATE. */
 export type ColumnFamily = 'number' | 'date' | 'timestamp' | 'timestamptz' | 'boolean' | 'binary' | 'array' | 'text';

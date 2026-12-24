@@ -7,6 +7,7 @@ import type {
   InfrVersionPreviewRequest
 } from '../shared/infrVersionManifest';
 import type { Routine801InstalledResult, Routine801PlanRequest, Routine801PlanResult, Routine801VerifyRequest, Routine801VerifyResult } from '../shared/routine801Plan';
+import type { DbCompareRequest, DbCompareResult } from '../shared/databaseCompareTypes';
 import type { InfrCheckCommandId, InfrEnvCheck, InfrRole } from '../shared/infrEnvCheck';
 import type { InfrDiagnosticRequest, InfrDiagnosticResult } from '../shared/infrDiagnosticTypes';
 import type { WeatherReport } from '../shared/weather';
@@ -398,6 +399,8 @@ export interface ElectronAPI {
   /** Chaves primárias e estrangeiras do schema inteiro, e as tabelas que têm uma coluna com certo nome. */
   getDbSchemaRelations: (config: DatabaseConnectionConfig) => Promise<DbSchemaRelations>;
   listDbTablesWithColumn: (config: DatabaseConnectionConfig, column: string) => Promise<DbTablesResult>;
+  /** Compara uma tabela (ou um registro) entre dois lados. Só leitura. */
+  compareDbTables: (request: DbCompareRequest) => Promise<DbCompareResult>;
   getDbObjectDdl: (config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string) => Promise<ObjectDdlResult>;
   listDbObjects: (config: DatabaseConnectionConfig) => Promise<DbObjectInfo[]>;
   /** Sessão dedicada do editor SQL: conexão própria com auto-commit/manual, commit, rollback e cancelamento. */

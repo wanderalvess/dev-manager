@@ -79,6 +79,7 @@ import { UsageReportService } from '../main/services/UsageReportService';
 import { createUsageTrackingMiddleware } from './usageTracking';
 import { createHttpClientRouter } from './routes/httpClientRoutes';
 import { createAzurePipelineRouter } from './routes/azurePipelineRoutes';
+import { createDatabaseCompareRouter } from './routes/databaseCompareRoutes';
 import { createDelphiRouter } from './routes/delphiRoutes';
 import { createKarafStreamRouter } from './routes/karafStreamRoutes';
 import { createKarafInstallRouter, createLocalWinthorRouter } from './routes/karafInstallRoutes';
@@ -2610,6 +2611,7 @@ app.use('/api/karaf/stream', createKarafStreamRouter(karafService, broadcastWs))
 app.use('/api/karaf/install', createKarafInstallRouter(configService));
 app.use('/api/winthor', createLocalWinthorRouter(configService));
 app.use('/api/deploy', createDeployWorkspaceRouter(new PomGraphService(configService)));
+app.use('/api/db', createDatabaseCompareRouter(databaseService));
 app.use('/api/delphi', createDelphiRouter(new DelphiBuildService(configService, windowsService), broadcastWs));
 app.use(
   '/api/integration',

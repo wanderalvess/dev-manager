@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Clock, Key, Search } from 'lucide-react';
 import type { DatabaseConnectionConfig } from '../../../../../shared/types';
 import type { RunLookup } from '../../../hooks/database/useRecordForm';
-import { columnFamily } from '../../../utils/sqlLiteral';
+import { columnFamily } from '../../../../../shared/sqlLiteral';
 import { fieldProblem, isRequiredColumn, type RecordColumn, type RecordField } from '../../../utils/recordForm';
 import { RecordFkLookup } from './RecordFkLookup';
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DatabaseConnectionConfig, QueryResult, TableColumnInfo, TableDetails } from '../../../../shared/types';
 import { buildInsertSql, buildUpdateSql, type ColumnExpression } from '../../utils/sqlDmlBuilder';
-import { toSqlLiteral } from '../../utils/sqlLiteral';
+import { toSqlLiteral } from '../../../../shared/sqlLiteral';
 import { literalContextFor } from '../../utils/sqlRowScript';
 import {
   changedExpressions,
