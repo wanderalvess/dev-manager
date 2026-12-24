@@ -4,6 +4,120 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.124.0] - 2026-12-24
+### Adicionado
+- **Banco de Dados:** o cadastro da conexão ganhou o **Tempo limite das consultas**. O padrão é 60 segundos e vai até 30 minutos, para banco lento.
+
+### Alterado
+- **MCP, nome do servidor**: os comandos e exemplos da Ajuda agora registram o servidor como `hub-manager`, o mesmo nome dos comandos `/mcp__hub-manager__...`. Quem já registrou como `dev-manager` continua funcionando. Para trocar no Claude Code, rode `claude mcp remove dev-manager --scope user` e registre de novo com o comando da Ajuda.
+- **Ambiente Dev**: Subir, Parar e Reiniciar ficam no topo, as outras ações foram para o menu Perfil e há um único "Editar etapas".
+- **Containers**: grupos se criam, sobem e param só no painel Grupos. Escolher um grupo no cabeçalho não liga mais nada sem querer.
+- **Containers**: sem arquivo, o Docker Compose mostra só o botão "Escolher docker-compose.yml". As opções ganharam nome por extenso.
+- **Containers**: os filtros dizem o que são (Estado, Tipo, Ordenar por), e a lista vazia explica o motivo conforme o Docker escolhido.
+- **Containers**: as contagens só aparecem depois da primeira leitura, em vez de mostrar zero enquanto carrega.
+- **Menu**: cada tela tem um nome só no menu, na busca, no título e na Ajuda. Os nomes antigos continuam valendo na busca.
+- **Menu**: o grupo de Banco de Dados e Backups agora se chama "Dados".
+- **Menu**: Início, Ajuda e Configurações ficam na barra lateral e não se repetem no topo.
+- **Atualizar**: o botão do topo recarrega mais telas e diz quando só atualiza serviços e repositórios.
+- **Ajuda**: os problemas comuns vêm logo no começo, há guias de Karaf, Ambiente WinThor e Backups, e a busca fica no topo.
+- **Novidades**: "Instalada" marca a sua versão e "Mais recente" a última lançada, mesmo com a busca preenchida.
+- **Configurações**: todas as seções têm o mesmo desenho, usam a largura da tela e têm nomes de campo mais curtos. O nome da tela, a busca e o menu ficam à esquerda; a seção começa no topo.
+- **Configurações, Visão geral**: mostra primeiro o que falta, com o botão que resolve; o que está pronto cabe em uma linha.
+- **Configurações, Navegação & aparência**: o tema vem primeiro e as prévias seguem o modo claro ou escuro escolhido.
+- **Configurações, Uso & privacidade**: os relatórios de impacto, uso e IA ficam recolhidos, abaixo dos ajustes.
+- **Configurações**: cada ajuste fica num lugar só. Conexões de banco, telemetria do Karaf, fontes de log e a sugestão depois do print são alteradas na própria tela, com um botão que leva até lá.
+- **Configurações**: as portas vigiadas foram para "Ambiente de debug", junto de serviços e processos, e as rotinas do Azure DevOps para "WinThor & CCW".
+- **Configurações, WinThor & CCW**: o portal WTA tem um endereço só. Se a porta que você usava for outra, ela é mantida e a tela avisa. Escolher outro ambiente em WinThor leva o portal junto.
+- **Configurações, IA & LLM**: "Usar este" escolhe o motor e "Disponível" liga ou desliga. A tela mostra quando a chave já está salva.
+- **Configurações**: importar um arquivo, remover um motor de IA e remover um servidor MCP pedem confirmação.
+- **Documentação**: "Gerenciar fontes" ficou só com Pastas e Git e Confluence e Jira. Ao fechar, os documentos se atualizam uma vez só.
+- **Documentação**: o trabalho de "A partir do código" continua lá quando você troca de área, e mapear de novo pergunta antes de descartar o que você editou.
+- **Backups**: a tela avisa quando há alterações não salvas, e a frequência do agendamento é escolhida em uma lista.
+- **API Studio**: trocar de requisição com alterações não salvas pede confirmação. "Usar no Validador Regressivo" copia o JSON para você colar lá.
+- **Git**: "Sincronizar todos" virou "Reler repositórios", porque só lê as pastas deste computador. Stash e Pop viraram "Guardar alterações" e "Recuperar".
+- **Rotinas (CCW)**: a Árvore CCW usa o cookie salvo nas Configurações. Restaurar ou excluir uma cópia pede confirmação com o nome do arquivo.
+- **Serviços (801)**: a tela segue o endereço do WTA das Configurações e avisa quando está usando outro, com "Voltar ao padrão".
+- **Servidores**: a tela ganhou o mesmo cabeçalho das outras, e as opções da gravação ficaram em "Opções de gravação". Sem nenhum cadastro, ela convida a criar a primeira conexão.
+- **Rotinas**: o aviso de WTA fora do ar ocupa uma linha só e, sem rotina na pasta, a lista usa a largura toda.
+- **Deploy**: o botão principal diz quantas etapas vão rodar, como "Executar 2 etapas", e fica desligado quando nenhuma está marcada.
+- **Deploy**: cada etapa tem uma única caixa, "Incluir na execução do perfil", e a lista tem um "Marcar todas". Uma etapa que falha mostra o motivo embaixo do nome.
+- **Deploy**: na cadeia multi-módulos, "Instalar a última camada no Karaf" vale para o projeto que estiver por último, mesmo depois de reordenar.
+- **Deploy**: Histórico e Karaf viraram ícones no topo, e a descrição do perfil foi para o cartão das etapas.
+- **Karaf**: os botões de iniciar agora são "Iniciar Karaf" e "Iniciar em outra janela", e os diagnósticos ficaram só com o que não se faz em Bundles.
+- **Karaf**: em Bundles, a barra de seleção avisa quantos itens marcados estão escondidos pelo filtro.
+- **Logs**: os arquivos abertos ficam numa barra só, e cadastrar, trocar ou remover um arquivo é feito na própria tela.
+- **Logs**: zerar o arquivo e remover da lista pedem confirmação com o nome do arquivo e o que acontece.
+- **APM & Traces**: as abas agora são "Visão geral" e "Traces", e os controles de lentidão viraram um só: "Mais lentos primeiro", com faixas de duração clicáveis.
+- **APM & Traces**: o agente do Karaf é ligado em "Como conectar", dentro da tela.
+- **Rastreio de Integração**: o relatório de erros saiu das Configurações e fica no Monitor do WSH, em "Erros mais frequentes".
+- **Rastreio de Integração**: sem o Oracle do WSH, a tela mostra uma orientação só, com o botão "Escolher conexão".
+- **Rastreio de Integração**: quando a busca por erros não acha nada, o botão "Ver todos os status" refaz a busca.
+- **Configurações, Qualidade**: o cadastro de fontes de teste saiu, porque nenhuma tela usava. O que já estava salvo não foi apagado.
+- **Validador Regressivo**: menos botões e os mesmos nomes em toda a tela. "Usar este" volta com o template escolhido, e a descrição e o JSON de exemplo podem ser editados.
+- **TAUT**: o projeto aparece em uma linha, e as ações são "Rodar sem abrir janela", "Abrir Cypress" e "Gerar roteiro".
+- **Test Runners e TAUT**: o mesmo console e o mesmo resumo nas duas telas. Interromper pede confirmação.
+- **Homologação**: restaurar os exemplos só aparece com a matriz vazia, e a tela não mostra mais uma sincronização que não existe.
+
+### Corrigido
+- **Banco de Dados (Oracle):** se a rede ou a VPN caía no meio de uma consulta, o Hub esperava para sempre e as tabelas, o assistente e o que mais usasse a conexão ficavam travados. Agora ele desiste no tempo limite, avisa o motivo e abre outra conexão.
+- **Banco de Dados (PostgreSQL e MySQL):** a aba do editor cortava a consulta aos 60 segundos. Agora ela só para no **Cancelar**, como no Oracle.
+- **Banco de Dados (MySQL):** a consulta que passava do limite continuava rodando no servidor e segurava as outras telas. Agora ela é interrompida.
+- **Banco de Dados (PostgreSQL):** quando o banco reiniciava ou encerrava uma conexão parada, o Hub no modo Web e o MCP caíam junto. Agora a próxima consulta abre outra conexão.
+- **Banco de Dados (MySQL 8):** conectar sem SSL mostrava um aviso do driver em inglês. Agora a mensagem diz para marcar **Usar SSL/TLS na conexão**.
+- **Ambiente WinThor**: "Excluir distro" e "Desligar distro" agora pedem confirmação e dizem o que se perde.
+- **Containers**: derrubar um compose pede confirmação, e apagar os volumes vale só para aquela vez.
+- **Containers**: parar um grupo troca para a distro dele e desliga na ordem inversa, com o banco por último.
+- **Ambiente Dev**: o estado de cada etapa é o mesmo na trilha e nos cartões, e "Estado desconhecido" aparece quando não deu para verificar.
+- **Ambiente Dev**: a porta do Karaf escolhida na etapa é mantida ao salvar e usada ao iniciar.
+- **Ambiente Dev**: quando salvar o perfil, parar um serviço ou encerrar um processo falha, a tela mostra o erro.
+- **Avisos**: confirmações e mensagens de erro aparecem sempre na frente das janelas, sem ficar sob o cartão de atualização.
+- **Busca rápida**: Enter abre o item certo, escolher um repositório já o seleciona no Git e falha ao abrir rotina mostra o erro.
+- **Integrações**: Jira e Confluence mostram o estado do token cadastrado, e o botão leva à seção certa.
+- **Tour**: rever o tour não apaga as suas escolhas nem muda de tela.
+- **Papel QA**: a ordem das telas de Qualidade no menu não muda mais; as recomendadas só ganham destaque.
+- **Configurações**: salvar não desfaz mais o que você mudou em outras telas.
+- **Configurações, Integração**: as camadas cadastradas não somem mais quando outra configuração é salva.
+- **Configurações**: se a leitura falhar, a tela mostra o erro em vez de valores padrão.
+- **Configurações**: os campos não voltam ao padrão enquanto você digita, listas esvaziadas continuam vazias e "Descartar" desfaz tudo.
+- **Configurações, Karaf**: com o Karaf em container, a tela não cobra mais a pasta no Windows.
+- **Configurações, WinThor & CCW**: a versão do WinThor não vira mais 30 sozinha.
+- **API Studio**: quando as coleções não abrem, a tela mostra o motivo em vez de uma lista vazia.
+- **API Studio**: um arquivo de ambientes com defeito não é mais trocado pelo ambiente padrão: a tela mostra o motivo e o arquivo fica como está.
+- **API Studio**: o que você digita enquanto a requisição é salva não se perde.
+- **Documentação**: falha ao salvar um destino de envio aparece na tela.
+- **Backups**: falha ao ler a pasta ou o histórico mostra o motivo em vez de dizer que não há backups.
+- **Documentação**: com "Atualizar sozinho" ligado, uma pasta adicionada depois também passa a ser acompanhada.
+- **Documentação**: a busca mostra o texto que você buscou, avisa quando falha e oferece "Tentar de novo".
+- **Documentação**: remover pasta, Confluence, Jira ou destino de envio pede confirmação com o nome.
+- **Documentação**: listas numeradas interrompidas por um código continuam no número certo.
+- **Git**: quando o git falha, a tela mostra o motivo em vez de dizer que não há nada pendente. Trocar de repositório não mostra mais os arquivos nem a mensagem de commit do anterior.
+- **Git**: a branch de destino do Pull Request segue as Configurações até você escolher outra.
+- **Git**: a busca de tarefas diz se não achou nada, se falta configurar o Jira ou o Azure DevOps, ou por que falhou.
+- **Git**: o commit de um repositório que ainda está sendo enviado não fecha mais a janela de commit aberta para outro.
+- **Serviços (801)**: ao instalar pelo console, o plano mostra como destino o Karaf das Configurações, e não o endereço do WTA.
+- **Avisos**: as mensagens de erro citam o nome atual das seções das Configurações.
+- **Rotinas**: a lista diz se a pasta não foi configurada, não existe mais ou está vazia, com um botão para resolver.
+- **Servidores**: falha ao carregar não aparece mais como lista vazia, e clicar em um servidor destaca o servidor certo.
+- **Servidores**: em uma conexão rápida que falhou, "Abrir no Windows" não fazia nada. Agora o botão é "Salvar conexão".
+- **Deploy**: executar uma cadeia recém-criada podia rodar o perfil que estava aberto antes dela.
+- **Deploy**: a cadeia instalava no Karaf sempre a versão 1.0.0-SNAPSHOT. Agora usa a versão do pom.xml do projeto e registra o repositório antes de instalar.
+- **Karaf**: o erro de uma ação em Bundles sumia em segundos. Agora fica na tela, e o que falhou continua selecionado.
+- **Karaf**: desinstalar uma feature pelo Catálogo mostra o mesmo aviso de impacto da lista de instaladas.
+- **Karaf**: uma falha ao ler histórico, detalhes ou features aparece como erro, e não mais como lista vazia.
+- **Logs**: linhas que chegavam com o console pausado não se perdem mais.
+- **Logs**: quando o arquivo é trocado por um novo com o mesmo nome, o novo é lido desde a primeira linha.
+- **APM & Traces**: a tela aberta com milhares de traces ficou mais leve.
+- **APM & Traces**: a contagem das faixas de duração bate com a lista, e falha ao carregar aparece como erro, não como lista vazia.
+- **Rastreio de Integração**: falha ao ler os fluxos ou o histórico aparece com o motivo, não como lista vazia.
+- **Jira & Zephyr**: trocar de issue não leva mais o nome do ciclo nem os casos da anterior. É preciso carregar o projeto de novo, e remover um caso preenchido pede confirmação.
+- **Validador Regressivo**: o token da busca de payload não fica mais salvo, a lista mostra só bancos Oracle e o template padrão excluído não volta.
+- **Test Runners**: os runners de exemplo não voltam depois de excluídos, e abrir um log do histórico não se mistura com a execução atual.
+- **Test Runners e TAUT**: interromper termina a execução mesmo quando um processo do teste fica para trás.
+- **Cenários**: falha ao ler, baixar ou apagar o histórico mostra o erro, em vez de uma lista vazia.
+- **TAUT e Jira & Zephyr**: sem projeto ou servidor, a tela mostra no centro o que falta e o botão para resolver.
+- **TAUT**: se o Cypress não abrir, a tela avisa e não mostra o resultado da execução anterior.
+- **Qualidade**: quando uma lista não carrega, a tela mostra o erro e "Tentar de novo". "Copiado" só aparece quando o texto foi mesmo copiado.
+
 ## [1.123.0] - 2026-12-24
 ### Adicionado
 - **Documento de Spike**: em **Evidências → Spikes**, o resultado de um estudo vira um documento padrão em PDF ou HTML. O veredito e a conclusão em uma frase saem logo depois da capa, antes das análises, junto com as dúvidas da issue e o que precisa de decisão do PO e do SME.
