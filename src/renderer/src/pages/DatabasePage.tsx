@@ -9,7 +9,7 @@ import { useDatabaseLayout } from '../hooks/database/useDatabaseLayout';
 import { useDatabaseConnections } from '../hooks/database/useDatabaseConnections';
 import { useDatabaseSchema } from '../hooks/database/useDatabaseSchema';
 import { useDatabaseHistory } from '../hooks/database/useDatabaseHistory';
-import { quoteTableName } from '../../../shared/sqlIdentifierUtils';
+import { useDatabaseTableActions } from '../hooks/database/useDatabaseTableActions';
 import { useDatabaseObjects } from '../hooks/database/useDatabaseObjects';
 import { TableSpecModal, type SpecTarget } from '../components/database/spec/TableSpecModal';
 import { readStoredSnippets } from '../hooks/database/useDatabaseSnippets';
@@ -104,14 +104,6 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
     return handler;
   };
 
-  const setActiveSql = (updater: string | ((prev: string) => string)) => {
-    setTabsState((s) => {
-      const current = getActiveTab(s);
-      if (!current) return s;
-      return setTabSql(s, current.id, typeof updater === 'function' ? updater(current.sql) : updater);
-    });
-  };
-
   const handleSelectConnection = (connectionId: string) => {
     const target = conn.connections.find((c) => c.id === connectionId);
     setTabsState((s) => openConnectionTab(s, connectionId, defaultSqlFor(target?.type)));
@@ -148,23 +140,15 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
     setTabsState((s) => closeTab(s, id));
   };
 
-  const handleTableClick = (rawName: string) => {
-    // Nomes com maiúsculas ou símbolos precisam de aspas (ex.: public."Clientes" no PostgreSQL)
-    const tableName = activeConnection ? quoteTableName(rawName, activeConnection.type) : rawName;
-    let statement = '';
-    if (activeConnection?.type === 'oracle') {
-      statement = `SELECT * FROM ${tableName} WHERE ROWNUM <= 100`;
-    } else if (activeConnection?.type === 'postgres' || activeConnection?.type === 'mysql') {
-      statement = `SELECT * FROM ${tableName} LIMIT 100`;
-    } else {
-      statement = `SELECT * FROM ${tableName}`;
-    }
-    setActiveSql(statement);
-  };
-
-  const handleInsertColumnName = (colName: string) => {
-    setActiveSql((prev) => (prev ? `${prev} ${colName}` : colName));
-  };
+  const tables = useDatabaseTableActions({
+    connection: activeConnection,
+    tabsState,
+    setTabsState,
+    gridPending: workspaceStatus[tabsState.activeId ?? '']?.gridPending ?? 0,
+    tableColumns: schema.tableColumns,
+    setTableColumns: schema.setTableColumns,
+    openSpec: (name, type, tab) => setSpecTarget({ name, type, tab })
+  });
 
   const layoutProps = {
     isEditorMaximized: layout.isEditorMaximized,
@@ -209,14 +193,14 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
           tableColumns={schema.tableColumns}
           isLoadingColumns={schema.isLoadingColumns}
           onToggleTableExpand={schema.handleToggleTableExpand}
-          onTableClick={handleTableClick}
-          onInsertColumnName={handleInsertColumnName}
+          tableActions={tables.actions}
           onOpenTour={tour.open}
           activeConnection={activeConnection}
           getDbBadge={getDbBadge}
           isCollapsed={layout.isSidebarCollapsed}
           onToggleCollapse={layout.handleToggleSidebar}
-          onOpenSpec={(name, type) => setSpecTarget({ name, type })}
+          width={layout.sidebarWidth}
+          onResize={layout.handleSidebarResize}
           objectType={objectBrowser.objectType}
           onObjectTypeChange={objectBrowser.setObjectType}
           objectsOfType={objectBrowser.objectsOfType}
@@ -261,6 +245,9 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
                   onOpenBackups={handleOpenBackups}
                   onDescribeObject={handleDescribeObject}
                   onStatusChange={handleStatusChange}
+                  request={tables.request?.tabId === tab.id ? tables.request : null}
+                  onOpenSql={tables.openSql}
+                  onSchemaChanged={schema.refreshAfterDdl}
                 />
               </div>
             );
@@ -273,8 +260,12 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
         connection={activeConnection}
         onClose={() => setSpecTarget(null)}
         onSelectData={(name) => {
-          handleTableClick(name);
           setSpecTarget(null);
+          tables.actions.viewData(name);
+        }}
+        onInsertRecord={(name) => {
+          setSpecTarget(null);
+          tables.actions.insertRecord(name);
         }}
       />
 

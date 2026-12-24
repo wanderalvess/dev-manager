@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, X, Filter, FilterX, Plus, Pencil } from 'lucide-react';
+import { Search, X, Filter, FilterX, Plus, Pencil, SquarePen, CopyPlus } from 'lucide-react';
 
 interface ResultsGridToolbarProps {
   searchTerm: string;
@@ -17,7 +17,14 @@ interface ResultsGridToolbarProps {
   pendingCount?: number;
   onApplyPending?: () => void;
   onDiscardPending?: () => void;
+  onInsertRecord?: () => void;
+  /** Presentes só com uma linha selecionada. */
+  onEditRecord?: () => void;
+  onDuplicateRecord?: () => void;
 }
+
+const ACTION =
+  'inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-2xs font-semibold bg-primary/10 text-primary hover:bg-primary/25 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 
 /** Barra de Filtro Rápido Superior (estilo DBeaver) */
 export const ResultsGridToolbar: React.FC<ResultsGridToolbarProps> = ({
@@ -35,7 +42,10 @@ export const ResultsGridToolbar: React.FC<ResultsGridToolbarProps> = ({
   totalRowCount,
   pendingCount = 0,
   onApplyPending,
-  onDiscardPending
+  onDiscardPending,
+  onInsertRecord,
+  onEditRecord,
+  onDuplicateRecord
 }) => (
   <div className="px-3 py-2 bg-muted/40 border-b border-border/70 flex items-center justify-between gap-3 shrink-0 flex-wrap">
     <div className="relative flex-1 min-w-[240px] max-w-xl">
@@ -98,12 +108,30 @@ export const ResultsGridToolbar: React.FC<ResultsGridToolbarProps> = ({
             type="button"
             onClick={onStartAddingRow}
             disabled={isAddingRow || isMutatingRow}
-            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-2xs font-semibold bg-primary/10 text-primary hover:bg-primary/25 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            title="Inserir uma nova linha nesta tabela"
+            className={ACTION}
+            title="Inserir uma nova linha direto na grade"
           >
             <Plus className="w-3 h-3" />
             <span>Nova linha</span>
           </button>
+          {onInsertRecord && (
+            <button type="button" onClick={onInsertRecord} className={ACTION} title="Inserir por formulário, com as colunas obrigatórias e o INSERT à vista">
+              <SquarePen className="w-3 h-3" />
+              <span>Inserir em formulário</span>
+            </button>
+          )}
+          {onEditRecord && (
+            <button type="button" onClick={onEditRecord} className={ACTION} title="Abrir a linha selecionada em formulário">
+              <Pencil className="w-3 h-3" />
+              <span>Editar linha</span>
+            </button>
+          )}
+          {onDuplicateRecord && (
+            <button type="button" onClick={onDuplicateRecord} className={ACTION} title="Inserir um registro novo a partir da linha selecionada">
+              <CopyPlus className="w-3 h-3" />
+              <span>Duplicar</span>
+            </button>
+          )}
         </>
       ) : (
         <span

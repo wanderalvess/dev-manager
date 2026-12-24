@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronRight, ChevronDown, Info } from 'lucide-react';
+import { ChevronRight, ChevronDown, MoreHorizontal } from 'lucide-react';
 import { TableColumnInfo } from '../../../../../shared/types';
 import { DatabaseSidebarColumnList } from './DatabaseSidebarColumnList';
 
@@ -11,7 +11,7 @@ interface DatabaseSidebarTableItemProps {
   onToggleTableExpand: (tbl: string, e: React.MouseEvent) => void;
   onTableClick: (tbl: string) => void;
   onInsertColumnName: (colName: string) => void;
-  onOpenSpec: (tbl: string) => void;
+  onOpenMenu: (tbl: string, x: number, y: number) => void;
 }
 
 export const DatabaseSidebarTableItem: React.FC<DatabaseSidebarTableItemProps> = ({
@@ -22,17 +22,19 @@ export const DatabaseSidebarTableItem: React.FC<DatabaseSidebarTableItemProps> =
   onToggleTableExpand,
   onTableClick,
   onInsertColumnName,
-  onOpenSpec
+  onOpenMenu
 }) => (
   <div className="rounded-lg border border-transparent hover:border-border/40 transition overflow-hidden">
     <div
-      onClick={() => onTableClick(tbl)}
-      title={`Inserir query SELECT para ${tbl}`}
-      className={`w-full text-left px-2 py-1.5 rounded text-muted-foreground hover:text-foreground flex items-center justify-between group cursor-pointer transition ${
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onOpenMenu(tbl, e.clientX, e.clientY);
+      }}
+      className={`w-full text-left px-2 py-1.5 rounded text-muted-foreground hover:text-foreground flex items-center justify-between group transition ${
         isExpanded ? 'bg-muted/70 text-foreground font-bold' : 'hover:bg-muted/50'
       }`}
     >
-      <div className="flex items-center space-x-1 min-w-0 truncate">
+      <div className="flex items-center space-x-1 min-w-0 flex-1">
         <button
           type="button"
           onClick={(e) => onToggleTableExpand(tbl, e)}
@@ -45,20 +47,23 @@ export const DatabaseSidebarTableItem: React.FC<DatabaseSidebarTableItemProps> =
             <ChevronRight className="w-3.5 h-3.5 group-hover:text-primary" />
           )}
         </button>
-        <span className="truncate">{tbl}</span>
+        <button type="button" onClick={() => onTableClick(tbl)} title={`Ver os dados de ${tbl}`} className="truncate flex-1 text-left cursor-pointer">
+          {tbl}
+        </button>
       </div>
       <div className="flex items-center gap-1 shrink-0">
         <button
           type="button"
           onClick={(e) => {
-            e.stopPropagation();
-            onOpenSpec(tbl);
+            const box = e.currentTarget.getBoundingClientRect();
+            onOpenMenu(tbl, box.left, box.bottom + 4);
           }}
-          title={`Descrever ${tbl}: colunas, constraints, índices, triggers e DDL`}
-          aria-label={`Descrever ${tbl}`}
-          className="p-0.5 rounded text-muted-foreground opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-primary hover:bg-card transition cursor-pointer"
+          title="Inserir, gerar SQL, copiar DDL e mais (ou botão direito)"
+          aria-label={`Ações de ${tbl}`}
+          aria-haspopup="menu"
+          className="p-0.5 rounded text-muted-foreground opacity-50 group-hover:opacity-100 focus:opacity-100 hover:text-primary hover:bg-card transition cursor-pointer"
         >
-          <Info className="w-3.5 h-3.5" />
+          <MoreHorizontal className="w-3.5 h-3.5" />
         </button>
         {cols && (
           <span className="text-2xs px-1 py-0.2 rounded bg-muted/60 text-muted-foreground font-mono">

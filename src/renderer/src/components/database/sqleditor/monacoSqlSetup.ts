@@ -52,6 +52,10 @@ export function ensureSqlSupport(): void {
       { token: 'predefined', foreground: 'C4B5FD' },
       { token: 'operator', foreground: 'CBD5E1' },
       { token: 'string', foreground: 'FCD34D' },
+      // O tema base tem regra própria para SQL e pinta o texto de vermelho puro, com cara de erro
+      { token: 'string.sql', foreground: 'FCD34D' },
+      { token: 'predefined.sql', foreground: 'C4B5FD' },
+      { token: 'operator.sql', foreground: 'CBD5E1' },
       { token: 'number', foreground: 'FB923C' },
       { token: 'comment', foreground: '64748B', fontStyle: 'italic' },
       { token: 'identifier', foreground: '6EE7B7' }

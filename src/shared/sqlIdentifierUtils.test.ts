@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quoteTableName } from './sqlIdentifierUtils';
+import { foldIdentifier, isReservedSqlWord, quoteIdentifier, quoteTableName } from './sqlIdentifierUtils';
 
 describe('quoteTableName', () => {
   it('PostgreSQL: minúsculas simples ficam como estão; maiúsculas e símbolos ganham aspas', () => {
@@ -30,5 +30,20 @@ describe('quoteTableName', () => {
   it('não duplica aspas já presentes e escapa aspas internas', () => {
     expect(quoteTableName('public."Clientes"', 'postgres')).toBe('public."Clientes"');
     expect(quoteTableName('public.a"b', 'postgres')).toBe('public."a""b"');
+  });
+});
+
+describe('colunas e nomes digitados', () => {
+  it('coluna com nome reservado ganha aspas', () => {
+    expect(quoteIdentifier('LEVEL', 'oracle')).toBe('"LEVEL"');
+    expect(quoteIdentifier('NOME', 'oracle')).toBe('NOME');
+    expect(isReservedSqlWord('Date')).toBe(true);
+  });
+
+  it('sem aspas o banco muda a caixa; com aspas vale o que está escrito', () => {
+    expect(foldIdentifier('local.pcparamfilial', 'oracle')).toBe('LOCAL.PCPARAMFILIAL');
+    expect(foldIdentifier('public.Clientes', 'postgres')).toBe('public.clientes');
+    expect(foldIdentifier('public."Clientes"', 'postgres')).toBe('public.Clientes');
+    expect(foldIdentifier('Pedidos', 'mysql')).toBe('Pedidos');
   });
 });

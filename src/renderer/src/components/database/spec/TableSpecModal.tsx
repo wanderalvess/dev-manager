@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Database, RotateCw, Table2, X } from 'lucide-react';
+import { ArrowLeft, Plus, RotateCw, Table2, TableProperties, X } from 'lucide-react';
 import type {
   DatabaseConnectionConfig,
   DbObjectType,
@@ -11,14 +11,17 @@ import { ColumnsTab, ConstraintsTab, DdlTab, IndexesTab, TriggersTab } from './T
 export interface SpecTarget {
   name: string;
   type: DbObjectType;
+  /** Seção que abre primeiro (padrão: colunas, ou o código quando não é tabela). */
+  tab?: 'ddl';
 }
 
 interface TableSpecModalProps {
   target: SpecTarget | null;
   connection: DatabaseConnectionConfig | null;
   onClose: () => void;
-  /** "SELECT no editor": coloca uma consulta da tabela no editor e fecha o painel. */
+  /** Consulta a tabela na grade e fecha o painel. */
   onSelectData: (tableName: string) => void;
+  onInsertRecord: (tableName: string) => void;
 }
 
 type SpecTab = 'columns' | 'constraints' | 'indexes' | 'triggers' | 'ddl';
@@ -28,7 +31,7 @@ const TABLE_LIKE = new Set<DbObjectType>(['TABLE', 'VIEW', 'MATERIALIZED VIEW'])
 const formatNumber = (n: number) => n.toLocaleString('pt-BR');
 
 /** "Descrever tabela": colunas, constraints (com navegação por chave estrangeira), índices, triggers e DDL. */
-export const TableSpecModal: React.FC<TableSpecModalProps> = ({ target, connection, onClose, onSelectData }) => {
+export const TableSpecModal: React.FC<TableSpecModalProps> = ({ target, connection, onClose, onSelectData, onInsertRecord }) => {
   // Pilha de nomes: clicar numa FK abre a tabela referenciada e o botão voltar retorna à anterior
   const [stack, setStack] = useState<SpecTarget[]>([]);
   const [tab, setTab] = useState<SpecTab>('columns');
@@ -47,7 +50,7 @@ export const TableSpecModal: React.FC<TableSpecModalProps> = ({ target, connecti
   }, [target]);
 
   useEffect(() => {
-    setTab(current && !TABLE_LIKE.has(current.type) ? 'ddl' : 'columns');
+    setTab(current && !TABLE_LIKE.has(current.type) ? 'ddl' : (current?.tab ?? 'columns'));
     setDdl(null);
     setDdlError(null);
   }, [current?.name, current?.type]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -145,15 +148,26 @@ export const TableSpecModal: React.FC<TableSpecModalProps> = ({ target, connecti
             </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
+            {current.type === 'TABLE' && details?.objectType !== 'VIEW' && (
+              <button
+                type="button"
+                onClick={() => onInsertRecord(current.name)}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted cursor-pointer"
+                title="Inserir um registro nesta tabela por formulário"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Inserir registro</span>
+              </button>
+            )}
             {tableLike && (
               <button
                 type="button"
                 onClick={() => onSelectData(current.name)}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 cursor-pointer"
-                title="Colocar uma consulta desta tabela no editor"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 cursor-pointer"
+                title="Consultar as primeiras 100 linhas"
               >
-                <Database className="w-3.5 h-3.5" />
-                <span>SELECT no editor</span>
+                <TableProperties className="w-3.5 h-3.5" />
+                <span>Ver dados</span>
               </button>
             )}
             <button
@@ -198,7 +212,7 @@ export const TableSpecModal: React.FC<TableSpecModalProps> = ({ target, connecti
           ))}
         </div>
 
-        <div className="flex-1 overflow-auto bg-background">
+        <div className="flex-1 overflow-auto bg-background select-text">
           {tab === 'ddl' ? (
             <DdlTab ddl={ddl} loading={ddlLoading} error={ddlError} />
           ) : loading ? (
@@ -206,7 +220,7 @@ export const TableSpecModal: React.FC<TableSpecModalProps> = ({ target, connecti
               <RotateCw className="w-3.5 h-3.5 animate-spin text-primary" /> Lendo o catálogo do banco...
             </div>
           ) : !details ? null : !details.success ? (
-            <div className="p-4 text-xs text-danger whitespace-pre-wrap">{details.error}</div>
+            <div className="p-4 text-xs text-danger whitespace-pre-wrap select-text">{details.error}</div>
           ) : tab === 'columns' ? (
             <ColumnsTab details={details} />
           ) : tab === 'constraints' ? (

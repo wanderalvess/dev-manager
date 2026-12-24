@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import type {
   DatabaseConnectionConfig,
   DatabaseType,
@@ -40,7 +40,6 @@ export interface SqlEditorAreaProps {
   tableColumns: Record<string, TableColumnInfo[]>;
   setTableColumns: React.Dispatch<React.SetStateAction<Record<string, TableColumnInfo[]>>>;
   getDbBadge: (type: DatabaseType) => React.ReactNode;
-  copyFeedback: string | null;
   isMaximized?: boolean;
   setIsMaximized?: React.Dispatch<React.SetStateAction<boolean>>;
   isSidebarCollapsed?: boolean;
@@ -49,6 +48,8 @@ export interface SqlEditorAreaProps {
   onDescribeObject?: (name: string) => void;
   /** Controle de transação (auto-commit/manual, commit, rollback, cancelar). Ausente = sem sessões dedicadas. */
   transaction?: SqlTransactionControls;
+  /** Acesso ao editor para quem insere texto no cursor de fora (clique numa coluna da lateral). */
+  editorRef: React.RefObject<MonacoSqlEditorHandle>;
 }
 
 export const SqlEditorArea: React.FC<SqlEditorAreaProps> = ({
@@ -74,17 +75,16 @@ export const SqlEditorArea: React.FC<SqlEditorAreaProps> = ({
   tableColumns,
   setTableColumns,
   getDbBadge,
-  copyFeedback,
   isMaximized,
   setIsMaximized,
   isSidebarCollapsed: _isSidebarCollapsed,
   onToggleSidebar: _onToggleSidebar,
   onDescribeObject,
-  transaction
+  transaction,
+  editorRef
 }) => {
   const prefs = useSqlEditorPrefs({ isMaximized, setIsMaximized });
   const [cursorPos, setCursorPos] = useState<number>(0);
-  const editorRef = useRef<MonacoSqlEditorHandle | null>(null);
 
   const metrics = useMemo(() => getSqlMetrics(sql, cursorPos), [sql, cursorPos]);
   const detectedVariables = useMemo(() => extractSqlVariables(sql), [sql]);
@@ -156,11 +156,6 @@ export const SqlEditorArea: React.FC<SqlEditorAreaProps> = ({
           onCursorChange={setCursorPos}
           onDescribeObject={onDescribeObject}
         />
-        {copyFeedback && (
-          <div className="absolute right-3 bottom-3 z-10 bg-primary text-primary-foreground text-2xs font-bold px-2 py-1 rounded shadow-md animate-fade-in">
-            {copyFeedback}
-          </div>
-        )}
       </div>
 
       <SqlEditorStatusBar

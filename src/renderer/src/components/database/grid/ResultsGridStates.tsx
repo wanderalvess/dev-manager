@@ -1,6 +1,7 @@
 import React from 'react';
-import { Terminal, AlertCircle, CheckCircle2, RotateCw } from 'lucide-react';
+import { Terminal, CheckCircle2, Plus, RotateCw } from 'lucide-react';
 import type { DatabaseConnectionConfig, QueryResult } from '../../../../../shared/types';
+import { SqlErrorPanel } from '../SqlErrorPanel';
 import { EmptyResultNotice } from './EmptyResultNotice';
 
 interface ResultsGridStatesProps {
@@ -9,10 +10,18 @@ interface ResultsGridStatesProps {
   /** Tabela do SELECT de tabela única e conexão da aba; habilitam a estimativa de linhas no resultado vazio. */
   tableName?: string | null;
   connection?: DatabaseConnectionConfig | null;
+  /** Comando que gerou o resultado, para explicar o erro com os valores dele. */
+  sql?: string;
+  onRunSql?: (sql: string) => void;
+  onInsertInto?: (table: string, values: Record<string, string>) => void;
+  /** Tabela vazia: inserir o primeiro registro. */
+  onInsertRecord?: () => void;
 }
 
 /** Estados sem tabela (executando, vazio, erro, comando sem retorno). Retorna null quando há grade a exibir. */
-export const ResultsGridStates: React.FC<ResultsGridStatesProps> = ({ queryResult, isExecuting, tableName = null, connection = null }) => {
+export const ResultsGridStates: React.FC<ResultsGridStatesProps> = ({
+  queryResult, isExecuting, tableName = null, connection = null, sql = '', onRunSql, onInsertInto, onInsertRecord
+}) => {
   if (isExecuting) {
     return (
       <div className="h-full flex flex-col items-center justify-center text-muted-foreground text-xs space-y-3">
@@ -35,15 +44,15 @@ export const ResultsGridStates: React.FC<ResultsGridStatesProps> = ({ queryResul
 
   if (!queryResult.success) {
     return (
-      <div className="p-4 m-3 bg-danger/10 rounded-xl text-danger text-xs">
-        <div className="flex items-center space-x-2 font-bold mb-1">
-          <AlertCircle className="w-4 h-4 text-danger shrink-0" />
-          <span>Falha na execução do SQL:</span>
-        </div>
-        <pre className="font-mono text-2xs whitespace-pre-wrap bg-card p-3 rounded-lg border border-border text-danger mt-2">
-          {queryResult.error}
-        </pre>
-      </div>
+      <SqlErrorPanel
+        className="m-3"
+        fallbackTitle="Falha na execução do SQL"
+        error={queryResult.error ?? 'O banco recusou o comando sem dizer o motivo.'}
+        sql={sql}
+        connection={connection}
+        onRunSql={onRunSql}
+        onInsertInto={onInsertInto}
+      />
     );
   }
 
@@ -70,6 +79,15 @@ export const ResultsGridStates: React.FC<ResultsGridStatesProps> = ({ queryResul
     return (
       <div className="h-full flex flex-col items-center justify-center text-muted-foreground text-xs">
         <EmptyResultNotice tableName={tableName} connection={connection} />
+        {tableName && onInsertRecord && (
+          <button
+            type="button"
+            onClick={onInsertRecord}
+            className="mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" /> Inserir registro
+          </button>
+        )}
       </div>
     );
   }

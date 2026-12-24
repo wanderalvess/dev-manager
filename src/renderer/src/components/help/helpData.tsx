@@ -11,6 +11,7 @@ import { getModulesFaq } from './faq/modulesFaq';
 import { getRoleFaq } from './faq/roleFaq';
 import { getTabsFaq } from './faq/tabsFaq';
 import { getLogsFaq } from './faq/logsFaq';
+import { getDatabaseFaq } from './faq/databaseFaq';
 import { getKnowledgeBaseFaq } from './faq/knowledgeBaseFaq';
 import { getRoutineDependenciesFaq } from './faq/routineDependenciesFaq';
 import { getRoutine801Faq } from './faq/routine801Faq';
@@ -1889,6 +1890,7 @@ export function getFaqList({
     ...getTabsFaq(),
     ...getRemoteControlFaq(onNavigate),
     ...getLogsFaq(onNavigate),
+    ...getDatabaseFaq(onNavigate),
     ...getKnowledgeBaseFaq(),
     ...getRoutineDependenciesFaq(),
     ...getIntegrationTraceFaq(onNavigate),

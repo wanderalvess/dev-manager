@@ -79,7 +79,7 @@ export const SqlEditorToolbar: React.FC<SqlEditorToolbarProps> = ({
       )}
     </div>
 
-    <div className="flex items-center space-x-2">
+    <div className="flex flex-wrap items-center gap-2 [&>button]:whitespace-nowrap [&>div>button]:whitespace-nowrap">
       {/* Menu Dropdown de Consultas Salvas */}
       <SqlSnippetsMenu
         customSnippets={customSnippets}
