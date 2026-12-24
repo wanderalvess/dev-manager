@@ -43,11 +43,12 @@ Exemplo de resposta para `nome=930`:
 
 `POST http://localhost:8889/winthor/ferramenta/servidor/v1/database/update?versao-winthor=Latest`
 
-- `Content-Type: application/json`; corpo = o objeto retornado pelo `migrations/search`
-  (a UI adiciona `"$selected": false`, provavelmente descartável), um objeto por requisição:
+- `Content-Type: application/json`; corpo = uma **lista com um item**, o objeto retornado pelo
+  `migrations/search` (a UI adiciona `"$selected": false`, descartável). Com o objeto solto o WTA responde 400
+  (`Cannot deserialize instance of java.util.ArrayList`). Na recusa, o motivo vem em `detailedMessage` e `details[]`:
 
 ```json
-{
+[{
   "nome": "PERMISSAO_ACESSO.930",
   "descricao": "Permissão rotina 930",
   "tipo": "PERMISSAO_ACESSO",
@@ -56,7 +57,7 @@ Exemplo de resposta para `nome=930`:
   "data": "2022-07-19T08:01:51.738",
   "status": "APROVADO",
   "updatable": true
-}
+}]
 ```
 
 - Resposta: `200 OK` com corpo vazio (`Content-Length: 0`).

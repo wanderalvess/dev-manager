@@ -39,6 +39,21 @@ export function isMigrationMissing(m: WtaMigration): boolean {
   return compareWtaVersions(m.versaoAtual ?? '', '0') === 0;
 }
 
+const MAX_FAILURE_DETAILS = 5;
+
+/** Motivo da recusa ao atualizar: a mensagem do WTA e as dependências que faltam, como a rotina 814 mostra. */
+export function describeUpdateFailure(status: number, body: unknown): string {
+  const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+  const error = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
+  const main = text(error.detailedMessage) || text(error.message);
+  const details = (Array.isArray(error.details) ? error.details : [])
+    .map((d: Record<string, unknown> | null) => [text(d?.code), text(d?.message), text(d?.detailedMessage)].filter(Boolean).join(' '))
+    .filter(Boolean);
+  const extra = details.length > MAX_FAILURE_DETAILS ? ` e mais ${details.length - MAX_FAILURE_DETAILS}` : '';
+  const list = details.length ? ` (${details.slice(0, MAX_FAILURE_DETAILS).join('; ')}${extra})` : '';
+  return main || list ? `${main || 'o WTA recusou'}${list} [HTTP ${status}]` : `HTTP ${status}`;
+}
+
 /** O que a UI manda de volta ao WTA: sem campos de estado da tela (`$selected`). */
 export function toMigrationPayload(m: WtaMigration & Record<string, unknown>): WtaMigration {
   const { $selected: _ignored, ...rest } = m;
