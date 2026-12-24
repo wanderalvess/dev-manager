@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, CircleSlash, XCircle } from 'lucide-react';
 import type { DelphiBuildResult, DelphiPipelineResult } from '../../../../shared/types';
+import { copyText } from '../../utils/clipboard';
 import { showToast } from '../ToastHost';
 import {
   diagnosticClipboardText,
@@ -28,11 +29,9 @@ interface DelphiBuildResultPanelProps {
 
 /** Resumo do build, etapas do pipeline e a lista de erros do compilador (clique copia "arquivo(linha): código"). */
 export const DelphiBuildResultPanel: React.FC<DelphiBuildResultPanelProps> = ({ build, pipeline }) => {
-  const copy = (text: string) => {
-    navigator.clipboard
-      .writeText(text)
-      .then(() => showToast('Erro copiado.'))
-      .catch(() => showToast('Não foi possível copiar.', 'error'));
+  const copy = async (text: string) => {
+    if (await copyText(text)) showToast('Erro copiado.');
+    else showToast('Não foi possível copiar.', 'error');
   };
 
   return (

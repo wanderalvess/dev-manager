@@ -3,9 +3,10 @@ import type { ContainerEnvironment } from '../../../../shared/types';
 import type { StartEnvResult } from '../../../../shared/infrEnvStart';
 import { describeCapture } from '../../../../shared/infrStartCapture';
 import { showToast } from '../../components/ToastHost';
-import { getGroupContainerNames } from '../../utils/dockerContainerUtils';
+import { requestConfirm } from '../../components/ui/confirmService';
 import {
   buildStartSlots,
+  buildStopOrder,
   buildDefaultWinThorSequence,
   findDefaultWinThorEnvironment
 } from '../../utils/dockerSequenceUtils';
@@ -26,7 +27,7 @@ export function useContainerEnvironments(
   const { setSequenceProgress } = sequence;
 
   const [environments, setEnvironments] = useState<ContainerEnvironment[]>([]);
-  const [selectedEnvId, setSelectedEnvId] = useState<string>('');
+  const [environmentsError, setEnvironmentsError] = useState<string | null>(null);
   const [isCreatingEnv, setIsCreatingEnv] = useState<boolean>(false);
   const [envToDelete, setEnvToDelete] = useState<ContainerEnvironment | null>(null);
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
@@ -40,8 +41,9 @@ export function useContainerEnvironments(
       if (Array.isArray(result?.environments)) {
         setEnvironments(result.environments);
       }
-    } catch (err) {
-      console.warn('Erro ao carregar ambientes do container-manager:', err);
+      setEnvironmentsError(null);
+    } catch (err: any) {
+      setEnvironmentsError(err?.message || String(err));
     }
   }, []);
 
@@ -75,9 +77,7 @@ export function useContainerEnvironments(
       return;
     }
 
-    if (env.wslDistro && env.wslDistro !== selectedDistro) {
-      await wsl.handleSelectDistro(env.wslDistro);
-    }
+    if (env.wslDistro && env.wslDistro !== selectedDistro && !(await wsl.handleSelectDistro(env.wslDistro))) return;
 
     setActiveGroupId(env.id);
     setSequenceProgress({ running: true, index: 1, total: slots.length, currentName: slots[0].name });
@@ -102,29 +102,38 @@ export function useContainerEnvironments(
     }
   };
 
-  const handleStopEnvironment = async (env: ContainerEnvironment) => {
-    const names = getGroupContainerNames(env);
+  /** `kind`: "grupo" é o que a pessoa salvou; "ambiente" é o agrupamento automático do WinThor. */
+  const handleStopEnvironment = async (env: ContainerEnvironment, kind: 'grupo' | 'ambiente' = 'grupo') => {
+    const names = buildStopOrder(env);
     if (names.length === 0) {
-      handleShowError('Grupo Vazio', `O grupo "${env.name}" não possui containers.`);
+      handleShowError(`O ${kind} "${env.name}" está vazio`, 'Não há containers para parar.');
       return;
     }
+    const confirmed = await requestConfirm({
+      title: `Parar o ${kind} "${env.name}"?`,
+      message: `Os containers param nesta ordem: ${names.join(', ')}.`,
+      confirmLabel: `Parar ${kind}`,
+      tone: 'warning'
+    });
+    if (!confirmed) return;
+
+    // Os nomes valem na distro do grupo: sem trocar, pararia containers homônimos da distro errada
+    if (env.wslDistro && env.wslDistro !== selectedDistro && !(await wsl.handleSelectDistro(env.wslDistro))) return;
 
     setActiveGroupId(env.id);
     setSequenceProgress({ running: true, index: 1, total: names.length, currentName: names[0] });
     try {
-      if ((window.electronAPI as any)?.stopContainerSequence) {
-        const res = await (window.electronAPI as any).stopContainerSequence(names);
-        if (!res.success) {
-          handleShowError(`Falha ao parar grupo "${env.name}"`, res.error || 'Erro ao parar containers');
-        }
-      } else {
-        for (const name of names) {
-          await window.electronAPI?.stopDockerContainer(name);
-        }
+      const res = await window.electronAPI.stopContainerSequence(names);
+      if (!res.success) {
+        handleShowError(`Não foi possível parar o ${kind} "${env.name}"`, res.error || 'Erro ao parar containers', {
+          distroName: env.wslDistro || selectedDistro,
+          containerName: res.failed
+        });
       }
       await loadDockerData();
     } catch (err: any) {
-      handleShowError(`Erro ao parar grupo "${env.name}"`, err);
+      handleShowError(`Não foi possível parar o ${kind} "${env.name}"`, err);
+      await loadDockerData();
     } finally {
       setActiveGroupId(null);
       setSequenceProgress({ running: false });
@@ -180,16 +189,29 @@ export function useContainerEnvironments(
       await handleStartEnvironment(defaultEnv);
       return undefined;
     }
-    window.electronAPI?.startContainerSequence?.(buildDefaultWinThorSequence(containers))?.catch((err: any) => {
-      setErrorMessage(`Erro ao iniciar sequência: ${err?.message || err}`);
-    });
+    const slots = buildDefaultWinThorSequence(containers);
+    setSequenceProgress({ running: true, index: 1, total: slots.length, currentName: slots[0].name });
+    try {
+      const res = await window.electronAPI.startContainerSequence(slots);
+      if (!res.success) {
+        handleShowError('Não foi possível subir o WinThor', res.error || 'Erro ao subir containers', { containerName: res.failed });
+      }
+    } catch (err: any) {
+      handleShowError('Não foi possível subir o WinThor', err);
+    } finally {
+      setSequenceProgress({ running: false });
+    }
+    await loadDockerData();
     return undefined;
   };
 
   const handleSaveEnvironment = async (env: ContainerEnvironment) => {
     if (!env || !env.name.trim() || !window.electronAPI?.saveContainerEnvironment) return;
     try {
-      await window.electronAPI.saveContainerEnvironment(env);
+      if (!(await window.electronAPI.saveContainerEnvironment(env))) {
+        setErrorMessage(`O grupo "${env.name}" não foi salvo. Tente de novo.`);
+        return;
+      }
       closeEnvironmentEditor();
       await loadEnvironments();
     } catch (err: any) {
@@ -200,18 +222,16 @@ export function useContainerEnvironments(
   const handleDeleteEnvironment = async (id: string) => {
     if (!window.electronAPI?.deleteContainerEnvironment) return;
     try {
-      await window.electronAPI.deleteContainerEnvironment(id);
-      if (selectedEnvId === id) setSelectedEnvId('');
+      if (!(await window.electronAPI.deleteContainerEnvironment(id))) setErrorMessage('O grupo não foi excluído. Tente de novo.');
       await loadEnvironments();
     } catch (err: any) {
-      setErrorMessage(`Falha ao remover ambiente: ${err?.message || err}`);
+      setErrorMessage(`Falha ao excluir grupo: ${err?.message || err}`);
     }
   };
 
   return {
     environments,
-    selectedEnvId,
-    setSelectedEnvId,
+    environmentsError,
     isCreatingEnv,
     envToDelete,
     setEnvToDelete,

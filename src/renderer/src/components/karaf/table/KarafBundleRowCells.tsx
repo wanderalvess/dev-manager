@@ -28,7 +28,7 @@ export const KarafBundleStateCell: React.FC<KarafBundleStateCellProps> = ({ bund
           className="px-1.5 py-0.5 rounded text-2xs font-mono font-semibold bg-warning/10 hover:bg-warning/25 text-warning transition-colors cursor-pointer"
           title="Ver diagnóstico do Karaf para este bundle (bundle:diag)"
         >
-          Diag
+          Diagnóstico
         </button>
       )}
     </div>

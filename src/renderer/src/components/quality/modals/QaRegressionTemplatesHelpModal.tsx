@@ -1,298 +1,91 @@
-import React, { useState, useEffect } from 'react';
-import {
-  X,
-  BookOpen,
-  Copy,
-  Check,
-  Download,
-  Upload,
-  Layers,
-  Code2,
-  CheckCircle2,
-  Table,
-  Zap
-} from 'lucide-react';
-import {
-  QA_ASSERTION_TYPES,
-  QA_TEMPLATE_WORKFLOW_STEPS,
-  SAMPLE_TEMPLATE_JSON
-} from '../qaTemplatesHelpData';
+import React, { useState } from 'react';
+import { Check, Copy } from 'lucide-react';
+import { QA_ASSERTION_TYPES, QA_TEMPLATE_WORKFLOW_STEPS, SAMPLE_TEMPLATE_JSON } from '../qaTemplatesHelpData';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
-import { showToast } from '../../ToastHost';
+import { UI_BUTTON_CLASS } from '../../ui/LoadState';
 import { Modal } from '../../ui/Modal';
+import { UnderlineTabs } from '../../ui/UnderlineTabs';
 
 interface QaRegressionTemplatesHelpModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-type HelpTab = 'workflow' | 'assertions' | 'export' | 'sample';
+type HelpTab = 'workflow' | 'assertions' | 'sample';
 
-export const QaRegressionTemplatesHelpModal: React.FC<QaRegressionTemplatesHelpModalProps> = ({
-  isOpen,
-  onClose
-}) => {
+const TABS: { id: HelpTab; label: string }[] = [
+  { id: 'workflow', label: 'Passo a passo' },
+  { id: 'assertions', label: 'Tipos de verificação' },
+  { id: 'sample', label: 'Exemplo de arquivo' }
+];
+
+export const QaRegressionTemplatesHelpModal: React.FC<QaRegressionTemplatesHelpModalProps> = ({ isOpen, onClose }) => {
   const [activeTab, setActiveTab] = useState<HelpTab>('workflow');
   const { copy, copiedKey } = useCopyToClipboard(2000);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
-  const handleCopySample = () => {
-    copy(SAMPLE_TEMPLATE_JSON, 'sample-json');
-    showToast('Exemplo de template JSON copiado para a área de transferência!', 'success');
-  };
-
   return (
     <Modal
-      open
+      open={isOpen}
       onClose={onClose}
-      bare
-      panelClassName="bg-card border border-border rounded-xl shadow-lg max-w-3xl w-full flex flex-col h-[min(88vh,800px)] overflow-hidden animate-in fade-in zoom-in-95 duration-150"
-      closeOnBackdrop={false}
+      size="lg"
+      title="Como usar os templates"
+      description="Um template reúne consultas ao Oracle e o que cada coluna deve conter depois que a rotina ou a API gravou os dados."
+      footer={
+        <button type="button" onClick={onClose} className={UI_BUTTON_CLASS}>
+          Fechar
+        </button>
+      }
     >
-        {/* Top Header */}
-        <div className="px-5 py-3.5 border-b border-border bg-card/80 flex items-center justify-between shrink-0">
-          <div className="flex items-center space-x-2.5">
-            <div className="p-2 rounded-lg bg-primary/10 text-primary">
-              <BookOpen className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
-                <span>Guia Prático: Como Usar Templates de Regressivo</span>
-                <span className="px-1.5 py-0.2 rounded text-2xs font-mono bg-success/20 text-success font-semibold">
-                  Oracle QA
-                </span>
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Aprenda a estruturar cenários, configurar queries, definir asserções e exportar templates.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors cursor-pointer"
-            title="Fechar (Esc)"
-          >
-            <X className="w-5 h-5" />
-          </button>
+      <div className="space-y-4 text-xs">
+        <div className="border-b border-border">
+          <UnderlineTabs tabs={TABS} active={activeTab} onChange={setActiveTab} ariaLabel="Assuntos do guia" />
         </div>
 
-        {/* Abas Internas */}
-        <div className="flex items-center border-b border-border bg-muted/40 px-5 gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveTab('workflow')}
-            className={`py-2 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'workflow'
-                ? 'border-primary text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Zap className="w-3.5 h-3.5" />
-            <span>Fluxo Passo a Passo</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('assertions')}
-            className={`py-2 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'assertions'
-                ? 'border-primary text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Table className="w-3.5 h-3.5" />
-            <span>Tipos de Asserção</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('export')}
-            className={`py-2 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'export'
-                ? 'border-primary text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Exportação &amp; Compartilhamento</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('sample')}
-            className={`py-2 px-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'sample'
-                ? 'border-primary text-foreground'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Code2 className="w-3.5 h-3.5" />
-            <span>Exemplo de JSON</span>
-          </button>
-        </div>
-
-        {/* Conteúdo com Scroll */}
-        <div className="flex-1 overflow-y-auto p-5 text-xs text-foreground space-y-4">
-          {/* ABA 1: Fluxo Passo a Passo */}
-          {activeTab === 'workflow' && (
-            <div className="space-y-3">
-              <div className="p-3 bg-primary/10 rounded-lg text-primary text-xs leading-relaxed">
-                <strong>O que é um Template de Regressivo?</strong> É uma suíte declarativa em formato <code className="font-mono font-bold">.json</code> contendo consultas SQL Oracle com variáveis de bind e regras de validação para checar se as tabelas do WinThor foram gravadas corretamente após a execução de rotinas ou serviços da API.
-              </div>
-
-              <div className="space-y-2.5">
-                {QA_TEMPLATE_WORKFLOW_STEPS.map((s) => (
-                  <div
-                    key={s.step}
-                    className="p-3 rounded-lg border border-border bg-card/60 flex items-start gap-3"
-                  >
-                    <span className="w-5 h-5 rounded-full bg-primary/20 text-primary font-bold flex items-center justify-center shrink-0 font-mono text-2xs mt-0.5">
-                      {s.step}
-                    </span>
-                    <div>
-                      <h4 className="font-bold text-foreground text-xs">{s.title}</h4>
-                      <p className="text-muted-foreground mt-0.5 leading-relaxed text-2xs">
-                        {s.description}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ABA 2: Tipos de Asserção */}
-          {activeTab === 'assertions' && (
-            <div className="space-y-3">
-              <p className="text-muted-foreground leading-relaxed text-xs">
-                Em cada query de um passo do template, você pode vincular uma ou mais <strong>asserções</strong> para auditar os valores das colunas retornadas:
-              </p>
-
-              <div className="space-y-2.5">
-                {QA_ASSERTION_TYPES.map((a) => (
-                  <div
-                    key={a.type}
-                    className="p-3 rounded-lg border border-border bg-card/60 space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-foreground flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-success" />
-                        {a.label}
-                      </span>
-                      <code className="text-2xs font-mono px-1.5 py-0.2 rounded bg-muted text-primary border border-border">
-                        tipo: {a.type}
-                      </code>
-                    </div>
-                    <p className="text-muted-foreground text-2xs leading-relaxed">
-                      {a.description}
-                    </p>
-                    <div className="pt-1 flex items-center gap-2 font-mono text-2xs text-muted-foreground">
-                      <span>Exemplo de valor esperado:</span>
-                      <code className="px-1.5 py-0.2 rounded bg-background border border-border text-foreground font-semibold">
-                        {a.example}
-                      </code>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ABA 3: Exportação & Compartilhamento */}
-          {activeTab === 'export' && (
-            <div className="space-y-3">
-              <div className="p-3.5 rounded-lg border border-border bg-card space-y-3">
-                <div className="flex items-start gap-2.5">
-                  <div className="p-1.5 rounded bg-success/10 text-success shrink-0 mt-0.5">
-                    <Download className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-foreground text-xs">Exportar o Template Ativo</h4>
-                    <p className="text-muted-foreground text-2xs mt-1 leading-relaxed">
-                      Na barra superior do <strong>Validador Regressivo</strong> ou durante a edição de um template no Gerenciador, clique em <strong>"Exportar Template"</strong> para fazer o download imediato do arquivo <code className="font-mono text-primary font-semibold">.json</code>. Esse arquivo contém todos os passos, queries SQL, binds padrão e asserções.
-                    </p>
-                  </div>
+        {activeTab === 'workflow' && (
+          <ol className="space-y-3">
+            {QA_TEMPLATE_WORKFLOW_STEPS.map((s, i) => (
+              <li key={s.title} className="flex items-start gap-3">
+                <span className="w-5 h-5 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center shrink-0 text-2xs">{i + 1}</span>
+                <div>
+                  <h3 className="font-semibold text-foreground">{s.title}</h3>
+                  <p className="text-muted-foreground mt-0.5 leading-relaxed">{s.description}</p>
                 </div>
+              </li>
+            ))}
+          </ol>
+        )}
 
-                <div className="flex items-start gap-2.5 pt-2 border-t border-border">
-                  <div className="p-1.5 rounded bg-info/10 text-info shrink-0 mt-0.5">
-                    <Layers className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-foreground text-xs">Exportar Todos (Backup em Lote)</h4>
-                    <p className="text-muted-foreground text-2xs mt-1 leading-relaxed">
-                      No Gerenciador de Templates, use o botão <strong>"Exportar Todos"</strong> para gerar um arquivo único de backup contendo todos os cenários da equipe. É perfeito para versionar no Git do projeto ou restaurar o ambiente.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2.5 pt-2 border-t border-border">
-                  <div className="p-1.5 rounded bg-warning/10 text-warning shrink-0 mt-0.5">
-                    <Upload className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-foreground text-xs">Importar Template JSON</h4>
-                    <p className="text-muted-foreground text-2xs mt-1 leading-relaxed">
-                      Recebeu um template de outro colega ou baixou do repositório? Clique em <strong>"Importar JSON"</strong> no Gerenciador de Templates para adicioná-lo instantaneamente à sua suíte de validação local.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ABA 4: Exemplo de JSON */}
-          {activeTab === 'sample' && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">
-                  Estrutura canônica de um arquivo de template de regressivo:
-                </span>
-                <button
-                  type="button"
-                  onClick={handleCopySample}
-                  className="px-2.5 py-1 rounded bg-background hover:bg-muted text-foreground border border-border text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
-                >
-                  {copiedKey === 'sample-json' ? (
-                    <Check className="w-3.5 h-3.5 text-success" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5 text-muted-foreground" />
+        {activeTab === 'assertions' && (
+          <dl className="divide-y divide-border">
+            {QA_ASSERTION_TYPES.map((a) => (
+              <div key={a.type} className="py-2.5 space-y-0.5">
+                <dt className="font-semibold text-foreground">{a.label}</dt>
+                <dd className="text-muted-foreground leading-relaxed">
+                  {a.description}
+                  {a.example && (
+                    <>
+                      {' '}
+                      Ex.: <code className="font-mono text-foreground">{a.example}</code>
+                    </>
                   )}
-                  <span>Copiar JSON</span>
-                </button>
+                </dd>
               </div>
+            ))}
+          </dl>
+        )}
 
-              <div className="rounded-lg border border-border bg-background p-3 overflow-x-auto max-h-72">
-                <pre className="font-mono text-2xs text-foreground leading-relaxed">
-                  {SAMPLE_TEMPLATE_JSON}
-                </pre>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Rodapé com Fechar */}
-        <div className="px-5 py-3 border-t border-border bg-card/80 flex items-center justify-between shrink-0">
-          <span className="text-2xs text-muted-foreground font-mono">
-            Hub Manager · Módulo de Qualidade &amp; Regressivo
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-1.5 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold transition-colors cursor-pointer"
-          >
-            Entendi, fechar
-          </button>
-        </div>
+        {activeTab === 'sample' && (
+          <div className="space-y-2">
+            <button type="button" onClick={() => void copy(SAMPLE_TEMPLATE_JSON, 'sample-json')} className={UI_BUTTON_CLASS}>
+              {copiedKey === 'sample-json' ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedKey === 'sample-json' ? 'Copiado' : 'Copiar JSON'}
+            </button>
+            <pre className="rounded-lg border border-border bg-background p-3 overflow-x-auto font-mono text-2xs text-foreground leading-relaxed">
+              {SAMPLE_TEMPLATE_JSON}
+            </pre>
+          </div>
+        )}
+      </div>
     </Modal>
   );
 };

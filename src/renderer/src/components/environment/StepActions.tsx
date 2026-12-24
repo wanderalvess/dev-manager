@@ -1,23 +1,31 @@
 import React from 'react';
-import { Play, Square, RefreshCw } from 'lucide-react';
+import { Loader2, Play, Square, RefreshCw } from 'lucide-react';
 import type { AutomationStep } from '../../../../shared/types';
+import type { StepAction } from '../../hooks/environment/useEnvironmentStepActions';
 import type { StepRuntimeTarget } from '../../utils/environmentPageUtils';
+import { getStepActions } from '../../utils/environmentStepDisplay';
 
 interface StepActionsProps {
   step: AutomationStep;
   runtime: StepRuntimeTarget;
-  loadingAction?: 'run' | 'stop' | 'restart';
+  loadingAction?: StepAction;
   isRunningProfile: boolean;
-  onRun: (step: AutomationStep) => void;
-  onStop: (step: AutomationStep) => void;
+  onRun: (step: AutomationStep, portInUse?: boolean) => void;
+  onStop: (step: AutomationStep, pid?: string) => void;
   onRestart: (step: AutomationStep) => void;
-  onToggleService: (step: AutomationStep, isRunning: boolean) => void;
+  onToggleService: (step: AutomationStep, shouldStop: boolean) => void;
 }
 
-const STOP_CLASS = 'p-1 px-2 bg-danger/10 hover:bg-danger/20 text-danger rounded-lg text-2xs font-bold flex items-center gap-1 transition-all';
-const START_CLASS = 'p-1 px-2 bg-success/10 hover:bg-success/20 text-success rounded-lg text-2xs font-bold flex items-center gap-1 transition-all';
+const BTN = 'h-7 px-2 rounded-lg text-2xs font-bold flex items-center gap-1 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+const STOP_CLASS = `${BTN} bg-danger/10 hover:bg-danger/20 text-danger`;
+const START_CLASS = `${BTN} bg-success/10 hover:bg-success/20 text-success`;
 
-/** Badge de porta/debug e botões individuais de uma etapa. */
+const portText = (isKaraf: boolean, isActive: boolean) => {
+  if (isKaraf) return isActive ? 'Debug no ar' : 'Debug parado';
+  return isActive ? 'No ar' : 'Parado';
+};
+
+/** Estado da porta e os botões que fazem efeito no tipo da etapa (`getStepActions`). */
 export const StepActions: React.FC<StepActionsProps> = ({
   step,
   runtime,
@@ -28,87 +36,61 @@ export const StepActions: React.FC<StepActionsProps> = ({
   onRestart,
   onToggleService
 }) => {
-  const { targetPort, isPortActive, service: srvFound } = runtime;
-  const isServiceRunning = srvFound?.state === 'RUNNING';
+  const { targetPort, isPortActive, service } = runtime;
+  const actions = getStepActions(step);
+  const disabled = Boolean(loadingAction) || isRunningProfile;
+  // Sem leitura do serviço, vale o que a etapa pede: não dá para afirmar que está parado
+  const shouldStopService = service && service.state !== 'UNKNOWN' ? service.state === 'RUNNING' : step.type === 'service-stop';
+  const icon = (action: StepAction, idle: React.ReactNode) => (loadingAction === action ? <Loader2 className="w-3 h-3 animate-spin" /> : idle);
 
   return (
     <div className="flex flex-col items-end gap-1.5 shrink-0">
-      {((step.type === 'command' && step.port) || step.type === 'karaf') && targetPort ? (
+      {(step.type === 'command' || step.type === 'karaf') && targetPort ? (
         <span
           className={`text-2xs font-mono font-bold px-2 py-0.5 rounded flex items-center gap-1 ${
-            isPortActive
-              ? 'bg-success/10 text-success'
-              : 'bg-muted/40 text-muted-foreground border border-border/60'
+            isPortActive ? 'bg-success/10 text-success' : 'bg-muted/40 text-muted-foreground border border-border/60'
           }`}
         >
-          <span
-            className={`w-1.5 h-1.5 rounded-full ${
-              isPortActive ? 'bg-success animate-pulse' : 'bg-muted-foreground/40'
-            }`}
-          />
-          :{targetPort} {step.type === 'karaf' ? (isPortActive ? 'Debug Ativo' : 'Debug Livre') : (isPortActive ? 'Online' : 'Offline')}
+          <span className={`w-1.5 h-1.5 rounded-full ${isPortActive ? 'bg-success animate-pulse' : 'bg-muted-foreground/40'}`} />:{targetPort}{' '}
+          {portText(step.type === 'karaf', isPortActive)}
         </span>
       ) : null}
 
-      <div className="flex items-center space-x-1">
-        {step.type === 'service-start' || step.type === 'service-stop' ? (
-          /* Botão único de serviço: rótulo/ação seguem o estado real (Iniciar/Parar) */
+      <div className="flex items-center gap-1">
+        {actions.service && (
           <button
             type="button"
-            onClick={() => onToggleService(step, isServiceRunning)}
-            disabled={loadingAction === 'run' || loadingAction === 'stop' || isRunningProfile}
-            className={isServiceRunning ? STOP_CLASS : START_CLASS}
-            title={isServiceRunning ? 'Parar serviço' : 'Iniciar serviço'}
+            onClick={() => onToggleService(step, shouldStopService)}
+            disabled={disabled || service?.state === 'NOT_INSTALLED'}
+            className={shouldStopService ? STOP_CLASS : START_CLASS}
           >
-            {isServiceRunning ? <Square className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current" />}
-            <span>{isServiceRunning ? 'Parar' : 'Iniciar'}</span>
+            {shouldStopService ? icon('stop', <Square className="w-3 h-3" />) : icon('run', <Play className="w-3 h-3 fill-current" />)}
+            {shouldStopService ? 'Parar' : 'Iniciar'}
           </button>
-        ) : step.type === 'kill-process' ? (
-          /* Botão único: kill-process não tem "início" simétrico, só finalizar */
+        )}
+        {actions.run && (
+          <button type="button" onClick={() => onRun(step, isPortActive)} disabled={disabled} className={START_CLASS}>
+            {icon('run', <Play className="w-3 h-3 fill-current" />)}
+            {actions.run}
+          </button>
+        )}
+        {actions.stop && (
+          <button type="button" onClick={() => onStop(step, runtime.process?.pid)} disabled={disabled} className={STOP_CLASS}>
+            {icon('stop', <Square className="w-3 h-3" />)}
+            {actions.stop}
+          </button>
+        )}
+        {actions.restart && (
           <button
             type="button"
-            onClick={() => onStop(step)}
-            disabled={loadingAction === 'stop' || isRunningProfile}
-            className={STOP_CLASS}
-            title="Finalizar processo"
+            onClick={() => onRestart(step)}
+            disabled={disabled}
+            className={`${BTN} bg-warning/10 hover:bg-warning/20 text-warning`}
+            title="Reiniciar"
+            aria-label={`Reiniciar ${step.name}`}
           >
-            <Square className="w-3 h-3" />
-            <span>Finalizar</span>
+            <RefreshCw className={`w-3 h-3 ${loadingAction === 'restart' ? 'animate-spin' : ''}`} />
           </button>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={() => onRun(step)}
-              disabled={loadingAction === 'run' || isRunningProfile}
-              className={START_CLASS}
-              title="Executar esta etapa"
-            >
-              <Play className="w-3 h-3 fill-current" />
-              <span>Subir</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onStop(step)}
-              disabled={loadingAction === 'stop' || isRunningProfile}
-              className={STOP_CLASS}
-              title="Encerrar processo ou garantir serviço parado"
-            >
-              <Square className="w-3 h-3" />
-              <span>Parar</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onRestart(step)}
-              disabled={loadingAction === 'restart' || isRunningProfile}
-              className="p-1 px-2 bg-warning/10 hover:bg-warning/20 text-warning rounded-lg text-2xs font-bold flex items-center gap-1 transition-all"
-              title="Reiniciar esta etapa" aria-label="Reiniciar esta etapa"
-            >
-              <RefreshCw className={`w-3 h-3 ${loadingAction === 'restart' ? 'animate-spin' : ''}`} />
-            </button>
-          </>
         )}
       </div>
     </div>

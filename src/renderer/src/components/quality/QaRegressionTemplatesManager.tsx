@@ -1,6 +1,7 @@
 import React from 'react';
+import { Layers } from 'lucide-react';
 import { useQaTemplatesManager } from '../../hooks/quality/templates/useQaTemplatesManager';
-import { QaRegressionTemplatesHelpModal } from './modals/QaRegressionTemplatesHelpModal';
+import { EmptyState, LoadState } from '../ui/LoadState';
 import { QaTemplatesManagerHeader } from './templates/QaTemplatesManagerHeader';
 import { QaTemplatesGrid } from './templates/QaTemplatesGrid';
 import { QaTemplateEditorBar } from './templates/QaTemplateEditorBar';
@@ -9,7 +10,7 @@ import { QaTemplateStepEditor } from './templates/QaTemplateStepEditor';
 
 interface QaRegressionTemplatesManagerProps {
   onBack: () => void;
-  onSelectTemplate?: (templateId: string) => void;
+  onSelectTemplate: (templateId: string) => void;
 }
 
 export const QaRegressionTemplatesManager: React.FC<QaRegressionTemplatesManagerProps> = ({
@@ -21,19 +22,19 @@ export const QaRegressionTemplatesManager: React.FC<QaRegressionTemplatesManager
   const currentStep = editingTemplate?.steps[activeStepIndex];
 
   return (
-    <div className="flex-1 flex flex-col overflow-hidden bg-background">
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden rounded-xl border border-border bg-card">
       <QaTemplatesManagerHeader
         templatesDir={m.templatesDir}
-        showExportAll={m.templates.length > 0 && !editingTemplate}
+        editing={!!editingTemplate}
+        showExportAll={m.templates.length > 0}
         onBack={() => void m.confirmDiscard().then((ok) => ok && onBack())}
         onExportAll={m.handleExportAllTemplates}
         onImport={m.handleImportTemplateJson}
         onCreate={m.handleCreateNewTemplate}
-        onOpenHelp={() => m.setIsHelpModalOpen(true)}
       />
 
       {editingTemplate ? (
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           <QaTemplateEditorBar
             template={editingTemplate}
             onChange={m.setEditingTemplate}
@@ -42,7 +43,7 @@ export const QaRegressionTemplatesManager: React.FC<QaRegressionTemplatesManager
             onSave={m.handleSaveTemplate}
           />
 
-          <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+          <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
             <QaTemplateStepList
               steps={editingTemplate.steps}
               activeStepIndex={activeStepIndex}
@@ -63,22 +64,27 @@ export const QaRegressionTemplatesManager: React.FC<QaRegressionTemplatesManager
           </div>
         </div>
       ) : (
-        <QaTemplatesGrid
-          templates={m.templates}
-          onEdit={m.startEditing}
-          onDuplicate={m.handleDuplicateTemplate}
-          onExport={m.handleExportTemplateJson}
-          onDelete={m.handleDeleteTemplate}
-          onSelectTemplate={onSelectTemplate}
-          onBack={onBack}
-        />
+        <LoadState
+          loading={m.loading}
+          error={m.loadError}
+          errorTitle="Não foi possível carregar os templates"
+          onRetry={m.loadTemplates}
+          isEmpty={m.templates.length === 0}
+          empty={<EmptyState icon={Layers} title="Nenhum template" description="Crie um novo ou importe um arquivo da equipe." />}
+        >
+          <QaTemplatesGrid
+            templates={m.templates}
+            onEdit={m.startEditing}
+            onDuplicate={m.handleDuplicateTemplate}
+            onExport={m.handleExportTemplateJson}
+            onDelete={m.handleDeleteTemplate}
+            onSelectTemplate={(id) => {
+              onSelectTemplate(id);
+              onBack();
+            }}
+          />
+        </LoadState>
       )}
-
-      {/* Modal Guia de Ajuda de Templates */}
-      <QaRegressionTemplatesHelpModal
-        isOpen={m.isHelpModalOpen}
-        onClose={() => m.setIsHelpModalOpen(false)}
-      />
     </div>
   );
 };

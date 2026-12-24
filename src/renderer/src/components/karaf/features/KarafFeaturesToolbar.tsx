@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, X, RotateCw, PlusCircle, Shield, Layers } from 'lucide-react';
+import { Search, X, PlusCircle, Shield, Layers } from 'lucide-react';
 
 export type FeatureScopeFilter = 'ALL' | 'WINTHOR' | 'SYSTEM';
 
@@ -10,8 +10,8 @@ interface KarafFeaturesToolbarProps {
   onScopeFilterChange: (scope: FeatureScopeFilter) => void;
   isInstallDrawerOpen: boolean;
   onToggleInstallDrawer: () => void;
-  onRefresh: () => void;
-  isLoading: boolean;
+  /** As contagens só aparecem depois da primeira leitura: antes dela, zero seria mentira. */
+  hasLoaded: boolean;
   totalCount: number;
   winthorCount: number;
   systemCount: number;
@@ -25,8 +25,7 @@ export const KarafFeaturesToolbar: React.FC<KarafFeaturesToolbarProps> = ({
   onScopeFilterChange,
   isInstallDrawerOpen,
   onToggleInstallDrawer,
-  onRefresh,
-  isLoading,
+  hasLoaded,
   totalCount,
   winthorCount,
   systemCount,
@@ -93,7 +92,7 @@ export const KarafFeaturesToolbar: React.FC<KarafFeaturesToolbarProps> = ({
           >
             <Layers className="w-3 h-3" />
             <span>Todas</span>
-            <span className="text-2xs opacity-70 tabular-nums">({totalCount})</span>
+            {hasLoaded && <span className="text-2xs opacity-70 tabular-nums">({totalCount})</span>}
           </button>
 
           <button
@@ -107,7 +106,7 @@ export const KarafFeaturesToolbar: React.FC<KarafFeaturesToolbarProps> = ({
           >
             <Shield className="w-3 h-3 text-primary" />
             <span>WinThor</span>
-            <span className="text-2xs opacity-70 tabular-nums">({winthorCount})</span>
+            {hasLoaded && <span className="text-2xs opacity-70 tabular-nums">({winthorCount})</span>}
           </button>
 
           <button
@@ -120,12 +119,12 @@ export const KarafFeaturesToolbar: React.FC<KarafFeaturesToolbarProps> = ({
             }`}
           >
             <span>Sistema</span>
-            <span className="text-2xs opacity-70 tabular-nums">({systemCount})</span>
+            {hasLoaded && <span className="text-2xs opacity-70 tabular-nums">({systemCount})</span>}
           </button>
         </div>
       </div>
 
-      {/* Ações: Instalar Feature & Recarregar */}
+      {/* Instalar feature pelo nome (recarregar fica no cabeçalho) */}
       <div className="flex items-center gap-2">
         {searchQuery && (
           <span className="text-2xs font-mono text-muted-foreground mr-1 tabular-nums">
@@ -144,17 +143,7 @@ export const KarafFeaturesToolbar: React.FC<KarafFeaturesToolbarProps> = ({
           title="Abrir painel de instalação de feature"
         >
           <PlusCircle className="w-3.5 h-3.5" />
-          <span>{isInstallDrawerOpen ? 'Fechar Instalador' : 'Instalar Feature'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={isLoading}
-          className="p-1.5 rounded-lg font-mono text-xs bg-muted hover:bg-muted/80 border border-border text-foreground transition-colors cursor-pointer flex items-center gap-1 disabled:opacity-50"
-          title="Recarregar features instaladas" aria-label="Recarregar features instaladas"
-        >
-          <RotateCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-primary' : ''}`} />
+          <span>{isInstallDrawerOpen ? 'Fechar instalação' : 'Instalar por nome'}</span>
         </button>
       </div>
     </div>

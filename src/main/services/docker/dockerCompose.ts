@@ -139,24 +139,28 @@ export async function getComposeLogs(
 }
 
 /**
- * Lista o status dos serviços de um docker-compose.yml.
+ * Lista o status dos serviços de um docker-compose.yml. Falha do compose vira erro: uma lista vazia diria que não há
+ * serviço nenhum.
  */
 export async function composeStatus(
   ctx: DockerContext,
   composeFilePath: string,
   profile?: string
 ): Promise<ComposeServiceStatus[]> {
-  if (!isSafeLocalPath(composeFilePath) || !fs.existsSync(composeFilePath)) return [];
+  if (!isSafeLocalPath(composeFilePath) || !fs.existsSync(composeFilePath)) {
+    throw new Error(`Arquivo docker-compose não encontrado: ${composeFilePath}`);
+  }
 
+  const args = ['compose', '-f', ctx.toWslPath(composeFilePath)];
+  if (profile && isValidIdentifier(profile)) args.push('--profile', profile);
+  args.push('ps', '--format', 'json');
+
+  const { binary, finalArgs } = await ctx.resolveCommandAndArgs(args[0], args.slice(1));
   try {
-    const args = ['compose', '-f', ctx.toWslPath(composeFilePath)];
-    if (profile && isValidIdentifier(profile)) args.push('--profile', profile);
-    args.push('ps', '--format', 'json');
-
-    const { binary, finalArgs } = await ctx.resolveCommandAndArgs(args[0], args.slice(1));
     const { stdout } = await execFileAsync(binary, finalArgs, { timeout: 8000, windowsHide: true });
     return parseComposeStatus(stdout);
-  } catch {
-    return [];
+  } catch (err: any) {
+    const detail = String(err?.stderr || err?.message || err).trim();
+    throw new Error(`Não foi possível ler o status do compose. ${detail}`, { cause: err });
   }
 }

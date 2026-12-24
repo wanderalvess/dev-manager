@@ -25,15 +25,15 @@ export const KarafInlineDiagModal: React.FC<KarafInlineDiagModalProps> = ({
     >
       <div className="p-4 border-b border-border flex items-center justify-between bg-muted/40">
         <div className="flex items-center space-x-2.5">
-          <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-500">
+          <div className="p-2 rounded-xl bg-warning/10 text-warning">
             <AlertTriangle className="w-5 h-5" />
           </div>
           <div>
             <h4 className="text-sm font-bold text-foreground">
-              Diagnóstico OSGi (bundle:diag [{bundle.id}])
+              Diagnóstico do bundle
             </h4>
             <p className="text-2xs text-muted-foreground truncate max-w-md">
-              {bundle.name}
+              [{bundle.id}] {bundle.name}
             </p>
           </div>
         </div>
@@ -47,11 +47,11 @@ export const KarafInlineDiagModal: React.FC<KarafInlineDiagModalProps> = ({
       </div>
 
       <div className="p-4 space-y-3">
-        <div className="bg-slate-950 rounded-xl p-3.5 border border-amber-500/30 font-mono text-xs text-amber-200 whitespace-pre-wrap max-h-96 overflow-y-auto leading-relaxed selection:bg-amber-900/40">
+        <div className="bg-background rounded-xl p-3.5 border border-border font-mono text-xs text-foreground whitespace-pre-wrap max-h-96 overflow-y-auto leading-relaxed">
           {isLoading ? (
             <div className="flex items-center gap-2 text-muted-foreground py-8 justify-center">
               <RotateCw className="w-5 h-5 animate-spin text-primary" />
-              <span>Consultando bundle:diag no Karaf...</span>
+              <span>Consultando o Karaf…</span>
             </div>
           ) : (
             bundle.diag

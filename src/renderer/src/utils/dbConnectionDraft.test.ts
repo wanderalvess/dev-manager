@@ -13,6 +13,11 @@ describe('connectionToSave', () => {
     const c = connectionToSave({ id: 'a', name: ' X ', host: ' h ', user: ' u ', type: 'mysql', password: 'p' })!;
     expect(c).toMatchObject({ name: 'X', host: 'h', user: 'u', port: 3306, hasPassword: true });
   });
+  it('grava o tempo limite dentro da faixa e não grava nada quando o campo está vazio', () => {
+    expect(connectionToSave({ ...base, queryTimeoutSeconds: 300 })!.queryTimeoutSeconds).toBe(300);
+    expect(connectionToSave({ ...base, queryTimeoutSeconds: 99_999 })!.queryTimeoutSeconds).toBe(1800);
+    expect(connectionToSave(base)!.queryTimeoutSeconds).toBeUndefined();
+  });
   it('senha em branco mantém hasPassword', () => {
     expect(connectionToSave({ ...base, password: '', hasPassword: true })!.hasPassword).toBe(true);
   });

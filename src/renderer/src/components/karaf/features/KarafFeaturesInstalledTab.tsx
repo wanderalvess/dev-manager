@@ -1,5 +1,4 @@
 import React from 'react';
-import { Info } from 'lucide-react';
 import type { useKarafInstalledFeatures } from '../../../hooks/karaf/useKarafInstalledFeatures';
 import { KarafFeaturesToolbar } from './KarafFeaturesToolbar';
 import { KarafFeaturesInstallDrawer } from './KarafFeaturesInstallDrawer';
@@ -11,7 +10,7 @@ interface KarafFeaturesInstalledTabProps {
   installed: ReturnType<typeof useKarafInstalledFeatures>;
 }
 
-/** Aba "Instaladas": tabela de `feature:list -i`, instalação manual por nome e desinstalação com purga (-r). */
+/** Aba "Instaladas": tabela de `feature:list -i`, instalação manual por nome e desinstalação. */
 export const KarafFeaturesInstalledTab: React.FC<KarafFeaturesInstalledTabProps> = ({ installed: s }) => (
   <>
     <KarafFeaturesToolbar
@@ -21,8 +20,7 @@ export const KarafFeaturesInstalledTab: React.FC<KarafFeaturesInstalledTabProps>
       onScopeFilterChange={s.setScopeFilter}
       isInstallDrawerOpen={s.isInstallDrawerOpen}
       onToggleInstallDrawer={s.toggleInstallDrawer}
-      onRefresh={s.fetchFeatures}
-      isLoading={s.isLoading}
+      hasLoaded={s.hasLoaded}
       totalCount={s.features.length}
       winthorCount={s.winthorCount}
       systemCount={s.systemCount}
@@ -40,6 +38,8 @@ export const KarafFeaturesInstalledTab: React.FC<KarafFeaturesInstalledTabProps>
       <KarafFeaturesTable
         features={s.filteredFeatures}
         isLoading={s.isLoading}
+        loadError={s.loadError}
+        onRetry={() => void s.fetchFeatures()}
         searchQuery={s.searchQuery}
         actionInProgress={s.actionInProgress}
         onRequestUninstall={s.setUninstallTarget}
@@ -47,13 +47,6 @@ export const KarafFeaturesInstalledTab: React.FC<KarafFeaturesInstalledTabProps>
     </div>
 
     <KarafFeaturesLogDrawer logs={s.executionLogs} onClear={s.clearLogs} />
-
-    <div className="px-5 py-2.5 border-t border-border bg-muted/20 text-2xs text-muted-foreground font-mono flex items-center gap-2 shrink-0">
-      <Info className="w-3.5 h-3.5 text-primary shrink-0" />
-      <span>
-        Desinstalar com <code className="text-danger font-bold">-r</code> purga a feature e seus bundles associados do container Karaf permanentemente.
-      </span>
-    </div>
 
     <KarafFeatureUninstallModal
       feature={s.uninstallTarget}

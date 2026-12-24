@@ -21,41 +21,18 @@ export const DeployStepAdvancedSettings: React.FC<DeployStepAdvancedSettingsProp
   onUpdate
 }) => (
   <div className="pt-4 border-t border-border/80 space-y-3">
-    <div className="space-y-3">
-      <label className="flex items-start gap-2.5 cursor-pointer text-xs">
-        <input
-          type="checkbox"
-          checked={step.enabled !== false}
-          onChange={(e) => onUpdate({ enabled: e.target.checked })}
-          className="rounded border-border text-primary focus:ring-primary mt-0.5"
-        />
-        <div>
-          <span className="text-foreground font-semibold flex items-center gap-1.5">
-            Habilitar etapa na execução automática do perfil
-          </span>
-          <span className="text-2xs text-muted-foreground block">
-            Se desmarcada, a etapa é pulada na execução automática, mas ainda pode ser executada manualmente avulsa.
-          </span>
-        </div>
-      </label>
-
-      <label className="flex items-start gap-2.5 cursor-pointer text-xs">
-        <input
-          type="checkbox"
-          checked={step.continueOnError ?? false}
-          onChange={(e) => onUpdate({ continueOnError: e.target.checked })}
-          className="rounded border-border text-warning focus:ring-warning mt-0.5"
-        />
-        <div>
-          <span className="text-foreground font-semibold flex items-center gap-1.5">
-            Tolerar falha nesta etapa (continueOnError)
-          </span>
-          <span className="text-2xs text-muted-foreground block">
-            Se ativado, um código de erro ou falha nesta etapa emitirá um aviso no log mas não interromperá as próximas etapas.
-          </span>
-        </div>
-      </label>
-    </div>
+    <label className="flex items-start gap-2.5 cursor-pointer text-xs">
+      <input
+        type="checkbox"
+        checked={step.continueOnError ?? false}
+        onChange={(e) => onUpdate({ continueOnError: e.target.checked })}
+        className="rounded border-border text-warning focus:ring-warning mt-0.5"
+      />
+      <div>
+        <span className="text-foreground font-semibold block">Continuar mesmo se esta etapa falhar</span>
+        <span className="text-2xs text-muted-foreground block">A falha vira aviso no log e as próximas etapas rodam.</span>
+      </div>
+    </label>
 
     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
       <div>

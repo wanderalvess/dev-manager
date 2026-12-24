@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { AppSettings } from '../../../shared/types';
-import { karafStopPlan } from './karafStopPlan';
+import { getKarafDebugPort, karafStopPlan } from './karafStopPlan';
 
 const settings = (patch: Partial<AppSettings>) => patch as AppSettings;
+
+describe('getKarafDebugPort', () => {
+  it('usa a porta configurada e só cai em 5005 sem valor válido', () => {
+    expect(getKarafDebugPort(settings({ karafDebugPort: 5010 }))).toBe(5010);
+    expect(getKarafDebugPort(settings({ karafDebugPort: 0 }))).toBe(5005);
+    expect(getKarafDebugPort(null)).toBe(5005);
+  });
+});
 
 describe('o que o Parar Karaf derruba', () => {
   it('usa as portas configuradas no app (SSH e debug), com 8101 e 5005 só como padrão', () => {

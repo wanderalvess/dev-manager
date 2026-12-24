@@ -1,5 +1,6 @@
 import { ipcMain } from 'electron';
 import { LogChunkEvent } from '../../../shared/types';
+import type { LogEncoding } from '../../services/LogWatcherService';
 import { safeSend } from '../../utils/ipcSend';
 import type { IpcContext } from '../ipcContext';
 
@@ -17,7 +18,7 @@ export function registerLogsHandlers(ctx: IpcContext): void {
         }
       },
       initialLines,
-      (encoding as BufferEncoding) || 'utf-8'
+      (encoding as LogEncoding) || 'utf-8'
     );
   });
 

@@ -7,7 +7,7 @@ interface DocSettingsFolderListProps {
   docFolders: DocFolderConfig[];
   isAddingFolder: boolean;
   copiedFolderPath: string | null;
-  onAddFolder: () => Promise<void>;
+  onAddFolder: () => Promise<unknown>;
   onRemoveFolder: (path: string) => Promise<void>;
   onCopyPath: (path: string) => void;
   onOpenInExplorer: (path: string) => void;
@@ -28,14 +28,14 @@ export const DocSettingsFolderList: React.FC<DocSettingsFolderListProps> = ({
         <div className="flex items-center gap-2">
           <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5">
             <FolderOpen className="w-3.5 h-3.5 text-primary" />
-            <span>Pastas Locais Dedicadas</span>
+            <span>Pastas</span>
           </h4>
           <span className="text-2xs font-mono px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-semibold">
             {docFolders.length} {docFolders.length === 1 ? 'pasta' : 'pastas'}
           </span>
         </div>
         <p className="text-2xs text-muted-foreground mt-0.5">
-          Diretórios fora do Git contendo manuais, especificações ou guias (.md, .txt, .pdf, .docx).
+          Pastas deste computador com manuais, especificações ou guias (.md, .txt, .pdf, .docx).
         </p>
       </div>
       <button
@@ -45,7 +45,7 @@ export const DocSettingsFolderList: React.FC<DocSettingsFolderListProps> = ({
         className="px-3 py-1.5 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer shadow-2xs active:scale-95 disabled:opacity-60"
       >
         <Plus className="w-3.5 h-3.5" />
-        <span>Adicionar pasta de docs</span>
+        <span>Adicionar pasta</span>
       </button>
     </div>
 
@@ -57,18 +57,9 @@ export const DocSettingsFolderList: React.FC<DocSettingsFolderListProps> = ({
         <div>
           <p className="text-xs font-semibold text-foreground">Nenhuma pasta local configurada</p>
           <p className="text-2xs text-muted-foreground mt-0.5 max-w-sm mx-auto">
-            Adicione diretórios dedicados de documentação para que seus arquivos sejam indexados no RAG.
+            Os arquivos das pastas adicionadas entram na busca.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onAddFolder}
-          disabled={isAddingFolder}
-          className="mt-1 px-3 py-1.5 bg-secondary hover:bg-secondary/80 text-foreground border border-border text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 transition cursor-pointer"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Selecionar Pasta no Computador</span>
-        </button>
       </div>
     ) : (
       <div className="space-y-2">
@@ -84,9 +75,6 @@ export const DocSettingsFolderList: React.FC<DocSettingsFolderListProps> = ({
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold text-foreground truncate">{getFolderDisplayTitle(folder)}</span>
-                  <span className="text-xs font-semibold px-1.5 py-0.2 rounded-md bg-muted text-muted-foreground border border-border/60 shrink-0">
-                    Pasta Local
-                  </span>
                 </div>
                 <p className="text-2xs font-mono text-muted-foreground truncate mt-0.5" title={folder.path}>
                   {folder.path}
@@ -119,7 +107,7 @@ export const DocSettingsFolderList: React.FC<DocSettingsFolderListProps> = ({
                 type="button"
                 onClick={() => onRemoveFolder(folder.path)}
                 className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition cursor-pointer"
-                title="Remover pasta da indexação" aria-label="Remover pasta da indexação"
+                title="Remover da lista" aria-label={`Remover ${getFolderDisplayTitle(folder)} da lista`}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

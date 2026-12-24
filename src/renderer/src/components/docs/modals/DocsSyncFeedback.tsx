@@ -16,10 +16,10 @@ export const DocsSyncFeedback: React.FC<DocsSyncFeedbackProps> = ({ isSyncing, s
         <div className="flex items-center justify-between text-xs">
           <span className="font-bold text-primary flex items-center gap-2">
             <RefreshCw className="w-3.5 h-3.5 animate-spin text-primary" />
-            Transmitindo para {syncProgress.targetName}...
+            Enviando para {syncProgress.targetName}…
           </span>
           <span className="font-mono text-xs text-foreground font-semibold">
-            Lote {syncProgress.currentBatch}/{syncProgress.totalBatches} · {syncProgress.sentChunks} chunks{syncProgress.totalArticles ? ` · ${syncProgress.sentArticles || 0}/${syncProgress.totalArticles} artigos` : ''}
+            Lote {syncProgress.currentBatch}/{syncProgress.totalBatches} · {syncProgress.sentChunks} trechos{syncProgress.totalArticles ? ` · ${syncProgress.sentArticles || 0}/${syncProgress.totalArticles} documentos` : ''}
           </span>
         </div>
         <div className="w-full bg-primary/15 rounded-full h-2 overflow-hidden">
@@ -50,8 +50,8 @@ export const DocsSyncFeedback: React.FC<DocsSyncFeedbackProps> = ({ isSyncing, s
               <div className="font-bold text-foreground">{res.targetName}</div>
               <div className="text-2xs mt-0.5">
                 {res.success
-                  ? `Sincronização concluída com sucesso! ${res.totalChunksSent || 0} chunks${res.totalArticlesSent ? ` e ${res.totalArticlesSent} artigos` : ''} entregues em ${res.totalBatches} lote(s).`
-                  : `Falha: ${res.error || 'Não foi possível conectar com o endpoint remoto'}`}
+                  ? `Enviado: ${res.totalChunksSent || 0} trechos${res.totalArticlesSent ? ` e ${res.totalArticlesSent} documentos` : ''}.`
+                  : `Não enviado: ${res.error || 'o destino não respondeu'}`}
               </div>
             </div>
           </div>

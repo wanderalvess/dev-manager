@@ -1,5 +1,6 @@
 import React from 'react';
-import { ChevronDown, HelpCircle, Settings, Terminal } from 'lucide-react';
+import { ChevronDown, HelpCircle, Terminal } from 'lucide-react';
+import { getAppPage, SYSTEM_PAGES } from '../../utils/appPages';
 import type { NavThemeGroup } from './headerNavConfig';
 
 interface HeaderNavProps {
@@ -19,9 +20,8 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   setOpenMenu,
   navRef
 }) => {
-  const activeGroup = groups.find((g) => g.items.some((item) => item.id === activeTab));
-  const activeItem = activeGroup?.items.find((item) => item.id === activeTab);
-  const ActiveIcon = activeItem?.icon || (activeTab === 'help' ? HelpCircle : activeTab === 'settings' ? Settings : Terminal);
+  const activePage = getAppPage(activeTab);
+  const ActiveIcon = activePage?.icon ?? Terminal;
 
   return (
     <nav ref={navRef} className="flex items-center space-x-1 sm:space-x-1.5 shrink-0 lg:hidden">
@@ -30,17 +30,11 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
         <button
           type="button"
           onClick={() => setOpenMenu(openMenu === 'compact' ? null : 'compact')}
+          aria-expanded={openMenu === 'compact'}
           className="h-9 flex items-center space-x-2 px-2.5 sm:px-3 rounded-lg text-xs font-semibold bg-card border border-primary/40 text-foreground shadow-2xs cursor-pointer whitespace-nowrap"
         >
           <ActiveIcon className="w-3.5 h-3.5 text-primary shrink-0" />
-          <span>
-            {activeItem?.label ||
-              (activeTab === 'help'
-                ? 'Central de Ajuda'
-                : activeTab === 'settings'
-                  ? 'Configurações'
-                  : 'Módulos')}
-          </span>
+          <span>{activePage?.label ?? 'Módulos'}</span>
           <ChevronDown
             className={`w-3 h-3 text-muted-foreground transition-transform duration-200 shrink-0 ${
               openMenu === 'compact' ? 'rotate-180 text-primary' : ''
@@ -95,41 +89,27 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                 <span>Sistema &amp; Suporte</span>
               </div>
               <div className="space-y-0.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab('help');
-                    setOpenMenu(null);
-                  }}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-all cursor-pointer ${
-                    activeTab === 'help'
-                      ? 'bg-primary text-primary-foreground font-semibold'
-                      : 'hover:bg-muted text-foreground'
-                  }`}
-                >
-                  <div className="flex items-center space-x-2 min-w-0">
-                    <HelpCircle className="w-3.5 h-3.5 shrink-0" />
-                    <span className="text-xs truncate">Central de Ajuda</span>
-                  </div>
-                  <span className="text-2xs font-mono opacity-80 shrink-0 ml-2">Alt+H</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab('settings');
-                    setOpenMenu(null);
-                  }}
-                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-all cursor-pointer ${
-                    activeTab === 'settings'
-                      ? 'bg-primary text-primary-foreground font-semibold'
-                      : 'hover:bg-muted text-foreground'
-                  }`}
-                >
-                  <div className="flex items-center space-x-2 min-w-0">
-                    <Settings className="w-3.5 h-3.5 shrink-0" />
-                    <span className="text-xs truncate">Configurações</span>
-                  </div>
-                </button>
+                {SYSTEM_PAGES.map((page) => (
+                  <button
+                    key={page.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(page.id);
+                      setOpenMenu(null);
+                    }}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-all cursor-pointer ${
+                      activeTab === page.id
+                        ? 'bg-primary text-primary-foreground font-semibold'
+                        : 'hover:bg-muted text-foreground'
+                    }`}
+                  >
+                    <div className="flex items-center space-x-2 min-w-0">
+                      <page.icon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="text-xs truncate">{page.label}</span>
+                    </div>
+                    {page.shortcut && <span className="text-2xs font-mono opacity-80 shrink-0 ml-2">{page.shortcut}</span>}
+                  </button>
+                ))}
               </div>
             </div>
           </div>

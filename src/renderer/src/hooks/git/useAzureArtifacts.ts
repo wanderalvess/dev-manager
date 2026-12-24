@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type {
   AzureArtifactDownloadResult,
   AzureBuildArtifact,
@@ -26,6 +26,9 @@ export function useAzureArtifacts(currentProject: GitProjectInfo | undefined) {
   const [isLoadingArtifacts, setIsLoadingArtifacts] = useState(false);
   const [actions, setActions] = useState<Record<string, ArtifactActionState>>({});
   const [artifactsDir, setArtifactsDir] = useState('');
+  /** Só a consulta mais nova preenche a tela: a resposta de um build deixado para trás é descartada. */
+  const buildsSeq = useRef(0);
+  const artifactsSeq = useRef(0);
 
   const target: AzurePipelineTarget | null =
     currentProject?.azureOrg && currentProject.azureProject
@@ -34,18 +37,22 @@ export function useAzureArtifacts(currentProject: GitProjectInfo | undefined) {
 
   const loadBuilds = async (branch: string) => {
     if (!target) return;
+    const mine = ++buildsSeq.current;
+    artifactsSeq.current++;
     setIsLoadingBuilds(true);
+    setIsLoadingArtifacts(false);
     setError(null);
     setSelectedBuild(null);
     setArtifacts([]);
     try {
       const res = await window.electronAPI.azureListBuilds(target, { branch: branch || undefined, top: 25 });
+      if (mine !== buildsSeq.current) return;
       setBuilds(res.builds || []);
       if (!res.success) setError(res.error || 'Falha ao listar builds.');
     } catch (err: any) {
-      setError(err?.message || String(err));
+      if (mine === buildsSeq.current) setError(err?.message || String(err));
     } finally {
-      setIsLoadingBuilds(false);
+      if (mine === buildsSeq.current) setIsLoadingBuilds(false);
     }
   };
 
@@ -62,18 +69,20 @@ export function useAzureArtifacts(currentProject: GitProjectInfo | undefined) {
 
   const selectBuild = async (build: AzureBuildInfo) => {
     if (!target) return;
+    const mine = ++artifactsSeq.current;
     setSelectedBuild(build);
     setArtifacts([]);
     setIsLoadingArtifacts(true);
     setError(null);
     try {
       const res = await window.electronAPI.azureListArtifacts(target, build.id);
+      if (mine !== artifactsSeq.current) return;
       setArtifacts(res.artifacts || []);
       if (!res.success) setError(res.error || 'Falha ao listar artefatos.');
     } catch (err: any) {
-      setError(err?.message || String(err));
+      if (mine === artifactsSeq.current) setError(err?.message || String(err));
     } finally {
-      setIsLoadingArtifacts(false);
+      if (mine === artifactsSeq.current) setIsLoadingArtifacts(false);
     }
   };
 

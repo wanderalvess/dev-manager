@@ -42,6 +42,7 @@ export const GitHistoryModal: React.FC<GitHistoryModalProps> = ({
       <button
         type="button"
         onClick={onClose}
+        aria-label="Fechar"
         className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
       >
         <X className="w-4 h-4" />

@@ -1,6 +1,7 @@
 import path from 'path';
 import fs from 'fs';
 import { PomInfo } from '../../../shared/types';
+import { parsePom } from '../../../shared/pomParser';
 import type { KarafContext } from './karafContext';
 
 export function parseProjectPomOrBat(projectPath: string): PomInfo | null {
@@ -24,14 +25,13 @@ export function parseProjectPomOrBat(projectPath: string): PomInfo | null {
     const pomPath = path.join(projectPath, 'pom.xml');
     if (fs.existsSync(pomPath)) {
       const pomContent = fs.readFileSync(pomPath, 'utf-8');
-      const groupIdMatch = pomContent.match(/<groupId>([^<]+)<\/groupId>/g);
-      const artifactIdMatch = pomContent.match(/<artifactId>([^<]+)<\/artifactId>/g);
-      const versionMatch = pomContent.match(/<version>([^<]+)<\/version>/g);
+      // Coordenadas do próprio projeto (com herança do parent), nunca as de uma dependência
+      const own = parsePom(pomContent);
       const moduleMatches = Array.from(pomContent.matchAll(/<module>([^<]+)<\/module>/g)).map((m) => m[1]);
 
-      const groupId = groupIdMatch ? groupIdMatch[groupIdMatch.length > 1 ? 1 : 0].replace(/<\/?groupId>/g, '') : '';
-      const artifactId = artifactIdMatch ? artifactIdMatch[artifactIdMatch.length > 1 ? 1 : 0].replace(/<\/?artifactId>/g, '') : '';
-      const version = versionMatch ? versionMatch[versionMatch.length > 1 ? 1 : 0].replace(/<\/?version>/g, '') : '0.0.1-SNAPSHOT';
+      const groupId = own?.groupId ?? '';
+      const artifactId = own?.artifactId ?? '';
+      const version = own?.version || '0.0.1-SNAPSHOT';
 
       const featureModule =
         moduleMatches.find((m) => /features?/i.test(m)) ||

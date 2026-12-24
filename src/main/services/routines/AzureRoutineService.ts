@@ -67,7 +67,7 @@ export class AzureRoutineService {
       project: (settings.azureRoutinesProject || '').trim() || DEFAULT_AZURE_ROUTINES_PROJECT
     };
     if (!isValidAzureTarget(target)) {
-      return { ok: false, error: 'AZURE_NOT_CONFIGURED', message: 'Organização/projeto do Azure DevOps inválidos em Configurações → Azure.' };
+      return { ok: false, error: 'AZURE_NOT_CONFIGURED', message: 'Organização/projeto do Azure DevOps inválidos em Configurações › Git & Azure DevOps.' };
     }
 
     const appPath = settings.appPath;

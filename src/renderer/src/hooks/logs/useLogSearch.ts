@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import {
   LogSearchMode,
   LogContextLines,
@@ -13,6 +13,8 @@ interface UseLogSearchParams {
   lines: string[];
   levelFilter: LogLevelFilter;
   scrollToLine: (lineIndex: number) => void;
+  /** Volta o nível para "Todos", para o salto alcançar uma linha escondida por ele. */
+  onResetLevel: () => void;
 }
 
 export interface UseLogSearchResult {
@@ -39,14 +41,23 @@ export interface UseLogSearchResult {
   clearSearch: () => void;
 }
 
-export function useLogSearch({ lines, levelFilter, scrollToLine }: UseLogSearchParams): UseLogSearchResult {
-  const [filterText, setFilterText] = useState<string>('');
+export function useLogSearch({ lines, levelFilter, scrollToLine, onResetLevel }: UseLogSearchParams): UseLogSearchResult {
+  const [filterText, setFilterTextState] = useState<string>('');
   const [isRegex, setIsRegex] = useState<boolean>(false);
   const [isCaseSensitive, setIsCaseSensitive] = useState<boolean>(false);
   const [invertFilter, setInvertFilter] = useState<boolean>(false);
   const [searchMode, setSearchMode] = useState<LogSearchMode>('find');
   const [contextLines, setContextLines] = useState<LogContextLines>(1);
   const [activeOriginalIndex, setActiveOriginalIndex] = useState<number | null>(null);
+  /** Linha pedida num salto, à espera de os filtros saírem e ela aparecer na tela. */
+  const [pendingLine, setPendingLine] = useState<number | null>(null);
+  /** Linha escolhida num salto: fica marcada mesmo sem ser resultado da busca, até a próxima busca ou navegação. */
+  const jumpedLineRef = useRef<number | null>(null);
+
+  const setFilterText = useCallback((text: string) => {
+    jumpedLineRef.current = null;
+    setFilterTextState(text);
+  }, []);
 
   const searchFilter = useMemo<LogSearchFilter>(
     () => ({
@@ -68,6 +79,7 @@ export function useLogSearch({ lines, levelFilter, scrollToLine }: UseLogSearchP
 
   // Mantém o índice ativo consistente com os matches atuais
   useEffect(() => {
+    if (activeOriginalIndex !== null && activeOriginalIndex === jumpedLineRef.current && activeOriginalIndex < lines.length) return;
     if (matchIndices.length === 0) {
       setActiveOriginalIndex(null);
       return;
@@ -80,10 +92,21 @@ export function useLogSearch({ lines, levelFilter, scrollToLine }: UseLogSearchP
         scrollToLine(first);
       }
     }
-  }, [matchIndices, activeOriginalIndex, searchMode, filterText, scrollToLine]);
+  }, [matchIndices, lines.length, activeOriginalIndex, searchMode, filterText, scrollToLine]);
+
+  // Roda depois de o DOM ter a lista sem filtro, então a linha pedida já existe para rolar até ela
+  useEffect(() => {
+    if (pendingLine === null || searchMode !== 'find' || levelFilter !== 'ALL') return;
+    setPendingLine(null);
+    if (!displayLines.some((line) => line.originalIndex === pendingLine)) return;
+    jumpedLineRef.current = pendingLine;
+    setActiveOriginalIndex(pendingLine);
+    scrollToLine(pendingLine);
+  }, [pendingLine, displayLines, searchMode, levelFilter, scrollToLine]);
 
   const goToNextMatch = useCallback(() => {
     if (matchIndices.length === 0) return;
+    jumpedLineRef.current = null;
     const current = activeOriginalIndex !== null ? activeOriginalIndex : -1;
     const next = pickNextMatchIndex(matchIndices, current, 'next');
     setActiveOriginalIndex(next);
@@ -92,6 +115,7 @@ export function useLogSearch({ lines, levelFilter, scrollToLine }: UseLogSearchP
 
   const goToPrevMatch = useCallback(() => {
     if (matchIndices.length === 0) return;
+    jumpedLineRef.current = null;
     const current = activeOriginalIndex !== null ? activeOriginalIndex : matchIndices[0];
     const prev = pickNextMatchIndex(matchIndices, current, 'prev');
     setActiveOriginalIndex(prev);
@@ -101,22 +125,22 @@ export function useLogSearch({ lines, levelFilter, scrollToLine }: UseLogSearchP
   const jumpToLineInContext = useCallback(
     (originalIndex: number) => {
       setSearchMode('find');
-      setActiveOriginalIndex(originalIndex);
-      scrollToLine(originalIndex);
+      onResetLevel();
+      setPendingLine(originalIndex);
     },
-    [scrollToLine]
+    [onResetLevel]
   );
 
   const clearSearch = useCallback(() => {
     setFilterText('');
     setActiveOriginalIndex(null);
-  }, []);
+  }, [setFilterText]);
 
-  const currentMatchPosition = useMemo(() => {
-    if (matchIndices.length === 0 || activeOriginalIndex === null) return 0;
-    const pos = matchIndices.indexOf(activeOriginalIndex);
-    return pos >= 0 ? pos + 1 : 1;
-  }, [matchIndices, activeOriginalIndex]);
+  /** 0 quando a linha marcada veio de um salto e não é resultado da busca. */
+  const currentMatchPosition = useMemo(
+    () => (activeOriginalIndex === null ? 0 : matchIndices.indexOf(activeOriginalIndex) + 1),
+    [matchIndices, activeOriginalIndex]
+  );
 
   return {
     filterText,

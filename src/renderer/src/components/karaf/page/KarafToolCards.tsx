@@ -15,28 +15,28 @@ const TOOLS: ToolDef[] = [
   {
     id: 'bundles',
     title: 'Bundles OSGi',
-    description: 'Lista, instala, atualiza, reinicia e desinstala bundles, com análise de dependências e fiação.',
+    description: 'Lista, instala, atualiza, reinicia e desinstala bundles, mostrando quem depende de quem.',
     icon: ListTree,
     accent: 'text-primary'
   },
   {
     id: 'features',
-    title: 'Features & Repositórios',
-    description: 'Gerencia features Maven/Karaf e repositórios (feature:repo-list), com instalação e log.',
+    title: 'Features e repositórios',
+    description: 'Instala e desinstala features e cuida dos repositórios de onde elas vêm.',
     icon: Boxes,
     accent: 'text-info'
   },
   {
     id: 'catalog801',
     title: 'Serviços (801)',
-    description: 'Abre Rotinas → Serviços: versões, dependências e atualização dos serviços do WTA.',
+    description: 'Abre Rotinas › Serviços: versões, dependências e atualização dos serviços do WTA.',
     icon: Download,
     accent: 'text-success'
   },
   {
     id: 'jvm',
     title: 'Memória JVM',
-    description: 'Monitor de Heap, Non-Heap e GC em tempo real (JMX), com coleta de lixo sob demanda.',
+    description: 'Acompanha o uso de memória do Karaf e permite pedir uma limpeza (GC).',
     icon: Activity,
     accent: 'text-warning'
   }

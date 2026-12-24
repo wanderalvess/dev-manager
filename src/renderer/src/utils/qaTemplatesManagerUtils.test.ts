@@ -6,6 +6,7 @@ import {
   createNewAssertion,
   createNewStep,
   duplicateTemplate,
+  getTemplateSaveError,
   isValidImportedTemplate,
   parseImportedTemplates,
   replaceAssertionAt,
@@ -29,8 +30,21 @@ describe('qaTemplatesManagerUtils', () => {
   });
 
   it('createNewStep numera pelo total existente', () => {
-    expect(createNewStep(2, 5).title).toBe('Novo Passo 3');
+    expect(createNewStep(2, 5).title).toBe('Passo 3');
     expect(createNewAssertion(7).id).toBe('ass-7');
+  });
+
+  it('template novo nasce sem texto de rascunho na descrição', () => {
+    expect(createBlankTemplate(1).description).toBe('');
+  });
+
+  it('getTemplateSaveError exige nome e só aceita JSON de exemplo válido ou vazio', () => {
+    const base = createBlankTemplate(1);
+    expect(getTemplateSaveError(base)).toBeNull();
+    expect(getTemplateSaveError({ ...base, sampleJson: '  ' })).toBeNull();
+    expect(getTemplateSaveError({ ...base, sampleJson: '{"a": 1}' })).toBeNull();
+    expect(getTemplateSaveError({ ...base, sampleJson: '{a: 1' })).toContain('JSON de exemplo');
+    expect(getTemplateSaveError({ ...base, name: ' ' })).toContain('nome');
   });
 
   it('replaceStepAt e replaceAssertionAt não mutam o original', () => {

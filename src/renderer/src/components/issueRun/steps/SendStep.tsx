@@ -22,7 +22,7 @@ export const SendStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack
 
   return (
     <>
-      <div className="flex-1 min-h-0 overflow-y-auto px-8 py-5 space-y-5">
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-5">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-semibold text-foreground mr-2">Resumo do teste</h2>
           {run.version && <span className={CHIP}>Versão {run.version.version}</span>}

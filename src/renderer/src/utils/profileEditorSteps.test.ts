@@ -23,7 +23,7 @@ const makeStep = (overrides: Partial<AutomationStep> = {}): AutomationStep => ({
 describe('profileEditorSteps', () => {
   it('cria etapas com nome e defaults por tipo', () => {
     const kill = createProfileEditorStep('kill-port');
-    expect(kill.name).toBe('Liberar Porta');
+    expect(kill.name).toBe('Liberar porta');
     expect(kill.port).toBe(8080);
     const db = createProfileEditorStep('db-query');
     expect(db.sql).toBe('');
@@ -64,11 +64,21 @@ describe('profileEditorSteps', () => {
     expect(out.command).toBeUndefined();
   });
 
-  it('descreve subtítulo com porta global para karaf', () => {
-    expect(describeStepSubtitle(makeStep({ type: 'karaf', port: undefined }), 5005)).toBe('karaf • :5005');
-    expect(describeStepSubtitle(makeStep({ port: 3000 }), 5005)).toBe('command • :3000');
+  it('guarda a porta de debug da etapa Karaf e limpa a da IDE', () => {
+    const karaf = normalizeStepForSave(makeStep({ type: 'karaf', port: 5050, waitForPort: true }));
+    expect(karaf.port).toBe(5050);
+    expect(karaf.waitForPort).toBe(true);
+    expect(karaf.command).toBeUndefined();
+    const ide = normalizeStepForSave(makeStep({ type: 'ide', waitForPort: true }));
+    expect(ide.port).toBeUndefined();
+    expect(ide.waitForPort).toBe(false);
+  });
+
+  it('descreve subtítulo com o nome do tipo e a porta global para karaf', () => {
+    expect(describeStepSubtitle(makeStep({ type: 'karaf', port: undefined }), 5005)).toBe('Karaf • :5005');
+    expect(describeStepSubtitle(makeStep({ port: 3000 }), 5005)).toBe('Comando • :3000');
     expect(describeStepSubtitle(makeStep({ type: 'kill-process', port: undefined, targetName: 'node.exe' }), 5005)).toBe(
-      'kill-process • node.exe'
+      'Encerrar processo • node.exe'
     );
   });
 });

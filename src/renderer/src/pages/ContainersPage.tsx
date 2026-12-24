@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { OnboardingTour } from '../components/onboarding/OnboardingTour';
 import { usePageTour } from '../components/onboarding/usePageTour';
 import { CONTAINERS_TOUR_STEPS, CONTAINERS_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/containersTour';
@@ -42,10 +42,16 @@ export const ContainersPage: React.FC<ContainersPageProps> = ({ isActive, settin
   useContainersSettingsSync(settingsVersion, data, compose, envs.loadEnvironments);
   usePageRefresh('containers', data.loadDockerData);
 
+  // Excluir uma distro no Ambiente WinThor apaga os grupos dela: relê ao voltar para cá.
+  const { loadEnvironments } = envs;
+  useEffect(() => {
+    if (isActive) void loadEnvironments();
+  }, [isActive, loadEnvironments]);
+
   const stoppedCount = useMemo(() => data.containers.filter((c) => c.state !== 'running').length, [data.containers]);
 
   return (
-    <div className="flex flex-col h-full w-full bg-background overflow-hidden select-none">
+    <div className="h-full w-full flex flex-col gap-3 px-4 py-3 md:px-5 md:py-4">
       <ContainersHeader
         daemonStatus={data.daemonStatus}
         selectedDistro={data.selectedDistro}
@@ -58,24 +64,13 @@ export const ContainersPage: React.FC<ContainersPageProps> = ({ isActive, settin
         onTerminateDistro={wsl.handleTerminateDistro}
         onStartDockerDaemon={wsl.handleStartDockerDaemon}
         isStartingDaemon={wsl.isStartingDaemon}
-        environments={envs.environments}
-        selectedEnvId={envs.selectedEnvId}
-        onSelectEnvId={envs.setSelectedEnvId}
-        onStartEnvironment={envs.handleStartEnvironment}
-        onDeleteEnvironmentClick={(env) => envs.setEnvToDelete(env)}
         sequenceProgress={sequence.sequenceProgress}
-        containersCount={data.containers.length}
-        onOpenSaveEnvModal={() => envs.openCreateGroup()}
         isLoading={data.isLoading}
         onRefreshData={data.loadDockerData}
         onOpenTour={tour.open}
         copyWslIp={wsl.copyWslIp}
         wslIpFeedback={wsl.wslIpFeedback}
       />
-
-      <p className="mx-7 mb-1 text-xs text-muted-foreground" data-tour="containers-scope">
-        Aqui aparecem os containers do Docker escolhido em <strong className="text-foreground">Runtime</strong> (o do Windows ou o de uma distro do WSL). Para ligar, criar e atualizar o ambiente WinThor (banco Oracle, WTA e WSH), use a tela <strong className="text-foreground">Ambiente WinThor</strong>.
-      </p>
 
       <ContainersMainArea
         data={data}

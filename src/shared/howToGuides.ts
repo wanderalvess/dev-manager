@@ -50,7 +50,7 @@ function commonChecks(f: HowToFacts): HowToCheck[] {
       'JDK do build',
       f.jdkExists,
       f.jdkExists ? `Diretório do JDK: ${f.jdkPath}.` : f.jdkPath ? `O Diretório do JDK (${f.jdkPath}) não existe.` : 'Diretório do JDK não configurado: o Maven usa o JAVA_HOME de quem abriu o Hub.',
-      'Configurações › Diretórios › Diretório do JDK (ex.: C:\\Program Files\\Java\\jdk-1.8). Sem isso, projetos com Lombok antigo falham no build com JDK 21.',
+      'Configurações › Caminhos & IDE › Diretório do JDK (ex.: C:\\Program Files\\Java\\jdk-1.8). Sem isso, projetos com Lombok antigo falham no build com JDK 21.',
       'opcional'
     ),
     check(

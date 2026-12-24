@@ -1,6 +1,7 @@
 import React from 'react';
 import { Layers, Plus, Trash2, Settings, RefreshCw } from 'lucide-react';
 import type { JiraSourceConfig } from '../../../../shared/types';
+import { settingsPath } from '../../utils/settingsPath';
 
 interface DocSettingsJiraSectionProps {
   sources: JiraSourceConfig[];
@@ -35,7 +36,7 @@ export const DocSettingsJiraSection: React.FC<DocSettingsJiraSectionProps> = ({
           <Layers className="w-3.5 h-3.5 text-info" />
           <span>Projetos & Issues Jira</span>
         </h4>
-        <p className="text-2xs text-muted-foreground">Issues do Jira indexadas como documentos técnicos.</p>
+        <p className="text-2xs text-muted-foreground">As issues do projeto ou do filtro entram na busca.</p>
       </div>
       <button
         type="button"
@@ -51,9 +52,6 @@ export const DocSettingsJiraSection: React.FC<DocSettingsJiraSectionProps> = ({
       <div className="text-center py-5 border border-dashed border-border rounded-xl bg-muted/20">
         <Layers className="w-6 h-6 mx-auto text-info/50 mb-1" />
         <p className="text-xs font-semibold text-foreground">Nenhum projeto Jira configurado</p>
-        <p className="text-2xs text-muted-foreground mt-0.5">
-          Adicione projetos ou filtros JQL para transformar issues e requisitos em base de busca técnica.
-        </p>
       </div>
     ) : (
       <ul className="space-y-2">
@@ -64,6 +62,7 @@ export const DocSettingsJiraSection: React.FC<DocSettingsJiraSectionProps> = ({
                 <input
                   type="checkbox"
                   checked={source.enabled}
+                  aria-label={`Usar ${source.name}`}
                   onChange={(e) => onToggleEnabled(source, e.target.checked)}
                   className="text-primary focus:ring-0 shrink-0 accent-primary cursor-pointer"
                 />
@@ -88,6 +87,8 @@ export const DocSettingsJiraSection: React.FC<DocSettingsJiraSectionProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditing(source)}
+                  title="Editar"
+                  aria-label={`Editar ${source.name}`}
                   className="p-1 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer"
                 >
                   <Settings className="w-3.5 h-3.5" />
@@ -95,6 +96,8 @@ export const DocSettingsJiraSection: React.FC<DocSettingsJiraSectionProps> = ({
                 <button
                   type="button"
                   onClick={() => onDelete(source.id)}
+                  title="Remover"
+                  aria-label={`Remover ${source.name}`}
                   className="p-1 rounded-md hover:bg-destructive/10 text-destructive/70 hover:text-destructive transition cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -179,7 +182,7 @@ export const DocSettingsJiraSection: React.FC<DocSettingsJiraSectionProps> = ({
           <label className="text-2xs font-bold text-foreground">Token de API / PAT (opcional)</label>
           <input
             type="password"
-            placeholder="Vazio = usa o token de Configurações › Integrações & Tokens"
+            placeholder={`Vazio = usa o token de ${settingsPath('tokens')}`}
             value={editing.authToken || ''}
             onChange={(e) => setEditing({ ...editing, authToken: e.target.value })}
             className={`${INPUT_BASE} font-mono`}

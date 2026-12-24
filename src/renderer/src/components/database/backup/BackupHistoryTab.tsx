@@ -2,10 +2,12 @@ import React from 'react';
 import { History, Download, RotateCw, CheckCircle2, AlertCircle } from 'lucide-react';
 import type { BackupHistoryEntry } from '../../../../../shared/types';
 import { formatBytes, getBackupHistoryActionLabel } from '../../../utils/backupModalUtils';
+import { EmptyState, LoadState } from '../../ui/LoadState';
 
 interface BackupHistoryTabProps {
   backupHistory: BackupHistoryEntry[];
   isLoadingBackupHistory: boolean;
+  loadError: string | null;
   copyFeedback: string | null;
   onCopyHash: (text: string, key: string) => void;
   onExportCsv: () => void;
@@ -15,6 +17,7 @@ interface BackupHistoryTabProps {
 export const BackupHistoryTab: React.FC<BackupHistoryTabProps> = ({
   backupHistory,
   isLoadingBackupHistory,
+  loadError,
   copyFeedback,
   onCopyHash,
   onExportCsv,
@@ -46,13 +49,14 @@ export const BackupHistoryTab: React.FC<BackupHistoryTabProps> = ({
       </div>
     </div>
 
-    {backupHistory.length === 0 ? (
-      <div className="text-center py-10 text-muted-foreground bg-muted/20 border border-border/60 rounded-xl space-y-1">
-        <History className="w-8 h-8 mx-auto opacity-40 text-muted-foreground mb-2" />
-        <p className="font-semibold text-xs text-foreground">Nenhuma execução registrada</p>
-        <p className="text-2xs">As rotinas manuais ou agendadas serão registradas aqui.</p>
-      </div>
-    ) : (
+    <LoadState
+      loading={isLoadingBackupHistory}
+      error={loadError}
+      errorTitle="Não foi possível ler o histórico"
+      onRetry={onRefresh}
+      isEmpty={backupHistory.length === 0}
+      empty={<EmptyState icon={History} title="Nenhuma execução registrada" description="Backups, restaurações e testes desta conexão aparecem aqui." />}
+    >
       <div className="space-y-2 min-h-64 max-h-[calc(100vh-24rem)] overflow-y-auto">
         {backupHistory.map((h) => (
           <div
@@ -105,6 +109,6 @@ export const BackupHistoryTab: React.FC<BackupHistoryTabProps> = ({
           </div>
         ))}
       </div>
-    )}
+    </LoadState>
   </div>
 );

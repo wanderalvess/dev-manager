@@ -51,6 +51,7 @@ export const LogsSearchControls: React.FC<LogsSearchControlsProps> = ({
         ref={searchInputRef}
         data-tour="campo-busca-logs"
         type="text"
+        aria-label="Buscar no log"
         value={filterText}
         onChange={(e) => onFilterTextChange(e.target.value)}
         placeholder={searchMode === 'find' ? 'Localizar (Ctrl+F)' : 'Filtrar (Ctrl+F)'}
@@ -63,17 +64,17 @@ export const LogsSearchControls: React.FC<LogsSearchControlsProps> = ({
           <>
             {searchMode === 'find' ? (
               totalMatches > 0 ? (
-                <span className="text-amber-400 font-bold px-1 py-0.2 rounded bg-amber-400/10 border border-amber-400/30 tabular-nums">
+                <span className="text-warning font-bold px-1 py-0.2 rounded bg-warning/10 border border-warning/30 tabular-nums">
                   {currentMatchPosition}/{totalMatches}
                 </span>
               ) : (
-                <span className="text-rose-400 font-semibold px-1 py-0.2 rounded bg-rose-400/10 border border-rose-400/30">
+                <span className="text-danger font-semibold px-1 py-0.2 rounded bg-danger/10 border border-danger/30">
                   0/0
                 </span>
               )
             ) : (
               <span className="text-muted-foreground font-semibold px-1 py-0.2 rounded bg-muted/60 tabular-nums">
-                {totalMatches} {totalMatches === 1 ? 'lin' : 'lins'}
+                {totalMatches} {totalMatches === 1 ? 'linha' : 'linhas'}
               </span>
             )}
 
@@ -177,7 +178,9 @@ export const LogsSearchControls: React.FC<LogsSearchControlsProps> = ({
         className={`px-1.5 py-0.5 rounded font-bold transition-colors cursor-pointer ${
           isCaseSensitive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
         }`}
-        title="Diferenciar Maiúsculas / Minúsculas (Aa)"
+        aria-label="Diferenciar maiúsculas de minúsculas"
+        aria-pressed={isCaseSensitive}
+        title="Diferenciar maiúsculas de minúsculas"
       >
         Aa
       </button>
@@ -187,7 +190,9 @@ export const LogsSearchControls: React.FC<LogsSearchControlsProps> = ({
         className={`px-1.5 py-0.5 rounded font-bold transition-colors cursor-pointer ${
           isRegex ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
         }`}
-        title="Expressão Regular (.*)"
+        aria-label="Buscar com expressão regular"
+        aria-pressed={isRegex}
+        title="Buscar com expressão regular"
       >
         .*
       </button>
@@ -198,7 +203,9 @@ export const LogsSearchControls: React.FC<LogsSearchControlsProps> = ({
           className={`px-1.5 py-0.5 rounded font-bold transition-colors cursor-pointer ${
             invertFilter ? 'bg-warning text-background' : 'text-muted-foreground hover:text-foreground'
           }`}
-          title="Inverter Filtro (! - Excluir correspondências)"
+          aria-label="Esconder as linhas encontradas"
+          aria-pressed={invertFilter}
+          title="Esconder as linhas encontradas"
         >
           !
         </button>

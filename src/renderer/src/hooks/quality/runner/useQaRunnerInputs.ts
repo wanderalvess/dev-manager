@@ -3,53 +3,60 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import type { AppSettings, QaRegressionTemplate } from '../../../../../shared/types';
 import { api } from '../../../services/apiBridge';
 import { showToast } from '../../../components/ToastHost';
-import { exportTemplateAsJsonFile } from '../../../utils/qaTemplateExportUtils';
-import { mergeVariableEdits, pickDefaultConnectionId, resolveRunnerVariables, variablesFromPayload, type VariableEdits } from '../../../utils/qaRunnerUtils';
+import { errorText } from '../../../utils/issueRunView';
+import {
+  mergeVariableEdits,
+  onlyOracleConnections,
+  resolveConnectionId,
+  resolveRunnerVariables,
+  variablesFromPayload,
+  type VariableEdits
+} from '../../../utils/qaRunnerUtils';
 
-export function useQaRunnerInputs(settings: AppSettings | null, templatesVersion = 0) {
+interface QaRunnerInputsOptions {
+  settings: AppSettings | null;
+  templatesVersion: number;
+  /** Guardado na página: o gerenciador de templates também escolhe. */
+  selectedTemplateId: string;
+  onSelectTemplate: (id: string) => void;
+}
+
+const mappedMessage = (count: number) => `${count} ${count === 1 ? 'variável preenchida' : 'variáveis preenchidas'} com o payload.`;
+
+export function useQaRunnerInputs({ settings, templatesVersion, selectedTemplateId, onSelectTemplate }: QaRunnerInputsOptions) {
   const [templates, setTemplates] = useState<QaRegressionTemplate[]>([]);
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
-  const [selectedConnectionId, setSelectedConnectionId] = useState<string>('');
+  const [templatesLoading, setTemplatesLoading] = useState(true);
+  const [templatesError, setTemplatesError] = useState<string | null>(null);
+  const [chosenConnectionId, setSelectedConnectionId] = useState<string>('');
   const [rawJson, setRawJson] = useState<string>('');
   const [edits, setEdits] = useState<VariableEdits>({});
 
-  const dbConnections = useMemo(() => {
-    return settings?.databaseConnections || [];
-  }, [settings]);
-
-  const oracleConnections = useMemo(() => {
-    return dbConnections.filter((c) => c.type === 'oracle');
-  }, [dbConnections]);
+  const oracleConnections = useMemo(() => onlyOracleConnections(settings?.databaseConnections), [settings]);
+  const selectedConnectionId = resolveConnectionId(oracleConnections, chosenConnectionId);
 
   const loadTemplates = useCallback(async () => {
+    setTemplatesLoading(true);
     try {
-      if (api?.qaListTemplates) {
-        const list = await api.qaListTemplates();
-        setTemplates(list);
-        // Mantém o escolhido; se ele foi excluído, cai no primeiro
-        setSelectedTemplateId((prev) => (list.some((t) => t.id === prev) ? prev : list[0]?.id ?? ''));
-      }
-    } catch (err: any) {
-      console.warn('Falha ao listar templates de regressivo:', err);
+      setTemplates((await api.qaListTemplates()) || []);
+      setTemplatesError(null);
+    } catch (err) {
+      setTemplatesError(errorText(err));
+    } finally {
+      setTemplatesLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadTemplates();
+    void loadTemplates();
   }, [loadTemplates, templatesVersion]);
 
-  const selectedTemplate = useMemo(() => {
-    return templates.find((t) => t.id === selectedTemplateId) || null;
-  }, [templates, selectedTemplateId]);
+  // Mantém o escolhido; sem escolha, ou se ele foi excluído, usa o primeiro
+  const selectedTemplate = useMemo(
+    () => templates.find((t) => t.id === selectedTemplateId) ?? templates[0] ?? null,
+    [templates, selectedTemplateId]
+  );
 
-  useEffect(() => {
-    if (!selectedConnectionId) {
-      const id = pickDefaultConnectionId(oracleConnections, dbConnections);
-      if (id) setSelectedConnectionId(id);
-    }
-  }, [oracleConnections, dbConnections, selectedConnectionId]);
-
-  // Trocar de cenário mantém o payload colado e os binds digitados; só o exemplo de outro template é trocado
+  // Trocar de template mantém o payload colado e as variáveis digitadas; só o exemplo de outro template é trocado
   useEffect(() => {
     if (!selectedTemplate) return;
     setRawJson((prev) => (!prev.trim() || templates.some((t) => t.sampleJson === prev) ? selectedTemplate.sampleJson ?? '' : prev));
@@ -65,7 +72,7 @@ export function useQaRunnerInputs(settings: AppSettings | null, templatesVersion
     [variables]
   );
 
-  /** O valor do payload volta a valer nos binds que ele traz, mesmo nos que foram digitados. Devolve quantos são. */
+  /** O valor do payload volta a valer nas variáveis que ele traz, mesmo nas digitadas. Devolve quantas são. */
   const applyPayloadValues = (json: string): number => {
     const keys = Object.keys(variablesFromPayload(json));
     setEdits((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => !keys.includes(key))));
@@ -73,53 +80,34 @@ export function useQaRunnerInputs(settings: AppSettings | null, templatesVersion
   };
 
   const handleAutoExtractVariables = () => {
-    if (!rawJson.trim()) {
-      showToast('Cole primeiro o payload JSON da API ou PDV.', 'info');
-      return;
-    }
-    const keysCount = applyPayloadValues(rawJson);
-    if (keysCount > 0) {
-      showToast(`${keysCount} variáveis mapeadas automaticamente do JSON!`, 'success');
-    } else {
-      showToast('Nenhum parâmetro conhecido foi encontrado no JSON informado.', 'info');
-    }
+    const count = applyPayloadValues(rawJson);
+    if (count > 0) showToast(mappedMessage(count), 'success');
+    else showToast('O payload não tem nenhum campo conhecido (filial, cupom, pedido...).', 'info');
   };
 
   const handleLoadSampleJson = () => {
-    if (selectedTemplate?.sampleJson) {
-      setRawJson(selectedTemplate.sampleJson);
-      applyPayloadValues(selectedTemplate.sampleJson);
-      showToast('Payload JSON de exemplo carregado!', 'success');
-    } else {
-      showToast('Este template não possui JSON de exemplo configurado.', 'info');
-    }
+    if (!selectedTemplate?.sampleJson) return;
+    setRawJson(selectedTemplate.sampleJson);
+    applyPayloadValues(selectedTemplate.sampleJson);
   };
 
   const handleSelectIncomingPayload = (json: string) => {
     setRawJson(json);
-    const keysCount = applyPayloadValues(json);
-    if (keysCount > 0) {
-      showToast(`${keysCount} variáveis mapeadas automaticamente do JSON!`, 'success');
-    }
+    const count = applyPayloadValues(json);
+    if (count > 0) showToast(mappedMessage(count), 'success');
   };
-
-  const handleExportCurrentTemplate = useCallback(() => {
-    if (!selectedTemplate) {
-      showToast('Selecione um cenário de teste para exportar.', 'info');
-      return;
-    }
-    exportTemplateAsJsonFile(selectedTemplate);
-    showToast(`Template "${selectedTemplate.name}" exportado com sucesso!`, 'success');
-  }, [selectedTemplate]);
 
   return {
     templates,
-    selectedTemplateId,
-    setSelectedTemplateId,
+    templatesLoading,
+    templatesError,
+    loadTemplates,
+    selectedTemplateId: selectedTemplate?.id ?? '',
+    setSelectedTemplateId: onSelectTemplate,
     selectedTemplate,
     selectedConnectionId,
     setSelectedConnectionId,
-    dbConnections,
+    oracleConnections,
     rawJson,
     setRawJson,
     variables,
@@ -127,7 +115,6 @@ export function useQaRunnerInputs(settings: AppSettings | null, templatesVersion
     removedVariables: Object.keys(edits).filter((key) => edits[key] === null),
     handleAutoExtractVariables,
     handleLoadSampleJson,
-    handleSelectIncomingPayload,
-    handleExportCurrentTemplate
+    handleSelectIncomingPayload
   };
 }

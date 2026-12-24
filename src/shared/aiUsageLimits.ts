@@ -11,7 +11,7 @@ export function sanitizeLimit(value: unknown): number | undefined {
 }
 
 const HOW_TO_FIX =
-  'Como resolver: ajuste ou limpe o teto em Configurações → IA & LLM (Editar o motor → Teto de uso) ou aguarde a virada do período. ' +
+  'Como resolver: ajuste ou limpe o teto em Configurações › IA & LLM (Editar o motor › Teto de uso) ou aguarde a virada do período. ' +
   'Lembre que este contador só enxerga o que passa pelo Hub; o limite de gastos do painel do provedor continua sendo a proteção real.';
 
 /** Compara o uso do dia e do mês com os tetos do provedor. O bloqueio vence o aviso. */

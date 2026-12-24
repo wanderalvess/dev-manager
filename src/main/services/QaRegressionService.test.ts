@@ -55,6 +55,22 @@ describe('QaRegressionService', () => {
     expect(hasInut).toBe(true);
   });
 
+  it('template padrão excluído não volta ao reiniciar, e salvar o mesmo id tira da lista de excluídos', async () => {
+    const restart = () => new QaRegressionService(mockConfigService as ConfigService, mockDatabaseService as DatabaseService);
+    const id = 'wsh-movimentacao-caixa';
+    const original = await service.getTemplate(id);
+    const total = (await service.listTemplates()).length;
+
+    expect(await service.deleteTemplate(id)).toBe(true);
+    const afterRestart = await restart().listTemplates();
+    expect(afterRestart).toHaveLength(total - 1);
+    expect(afterRestart.some((t) => t.id === id)).toBe(false);
+
+    await service.saveTemplate(original!);
+    fs.unlinkSync(path.join(tempDir, `${id}.json`));
+    expect((await restart().listTemplates()).some((t) => t.id === id)).toBe(true);
+  });
+
   it('deve salvar e recuperar um template customizado', async () => {
     const newTmpl: QaRegressionTemplate = {
       id: 'template-custom-test',

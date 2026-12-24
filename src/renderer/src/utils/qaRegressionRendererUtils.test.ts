@@ -7,10 +7,10 @@ import {
 } from './qaRegressionRendererUtils';
 
 describe('getQaRunBlocker', () => {
-  it('explica primeiro a falta de conexão, depois a de cenário', () => {
+  it('explica primeiro a falta de conexão, depois a de template', () => {
     const template = { id: 't', name: 'T', steps: [] } as any;
     expect(getQaRunBlocker('', null)).toContain('conexão Oracle');
-    expect(getQaRunBlocker('conn-1', null)).toContain('cenário');
+    expect(getQaRunBlocker('conn-1', null)).toContain('template');
     expect(getQaRunBlocker('conn-1', template)).toBeNull();
   });
 });
@@ -143,7 +143,7 @@ describe('qaRegressionRendererUtils', () => {
       const out = buildJiraEvidenceClipboardText(mockResult, 'DDWMISSI-T966');
       expect(out).toContain('[DDWMISSI-T966]');
       expect(out).toContain('||Tabela / Etapa||');
-      expect(out).toContain('{color:green}PASSOU{color}');
+      expect(out).toContain('{color:green}APROVADO{color}');
     });
   });
 });

@@ -1,15 +1,19 @@
 import React from 'react';
 import { RotateCw, Play, RotateCcw, Square, Trash2, CheckSquare } from 'lucide-react';
+import { describeSelection, type KarafBatchAction } from '../../../utils/karafBundleBatch';
 
 interface KarafBundleBatchBarProps {
   selectedCount: number;
+  /** Selecionados que o filtro atual esconde: a ação também vale para eles. */
+  hiddenCount: number;
   isBatchActionLoading: boolean;
-  onBatchAction: (action: 'start' | 'stop' | 'restart' | 'refresh' | 'uninstall') => void;
+  onBatchAction: (action: KarafBatchAction) => void;
   onClearSelection: () => void;
 }
 
 export const KarafBundleBatchBar: React.FC<KarafBundleBatchBarProps> = ({
   selectedCount,
+  hiddenCount,
   isBatchActionLoading,
   onBatchAction,
   onClearSelection
@@ -17,7 +21,7 @@ export const KarafBundleBatchBar: React.FC<KarafBundleBatchBarProps> = ({
   <div className="sticky bottom-3 mx-4 z-20 bg-card/95 backdrop-blur-md border border-border shadow-xl rounded-lg p-2.5 px-4 flex flex-wrap items-center justify-between gap-3 text-xs mt-2">
     <div className="flex items-center gap-2 font-bold text-foreground pr-3">
       <CheckSquare className="w-4 h-4 text-primary" />
-      <span>{selectedCount} bundle(s) selecionado(s)</span>
+      <span className={hiddenCount > 0 ? 'text-warning' : undefined}>{describeSelection(selectedCount, hiddenCount)}</span>
     </div>
 
     <div className="flex items-center gap-2 flex-wrap">
@@ -59,10 +63,10 @@ export const KarafBundleBatchBar: React.FC<KarafBundleBatchBarProps> = ({
         onClick={() => onBatchAction('refresh')}
         disabled={isBatchActionLoading}
         className="px-3 py-1.5 rounded-xl font-bold bg-info/10 hover:bg-info/25 text-info transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
-        title="Atualizar fiações OSGi dos bundles selecionados"
+        title="Refaz as ligações entre os bundles selecionados (bundle:refresh)"
       >
         <RotateCw className="w-3.5 h-3.5" />
-        <span>Refresh</span>
+        <span>Atualizar ligações</span>
       </button>
 
       <button

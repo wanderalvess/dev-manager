@@ -17,7 +17,7 @@ export const NetworkInfoCard: React.FC<NetworkInfoCardProps> = ({ networkIps, on
   return (
     <div className="bg-card border border-border rounded-[14px] shadow-xs">
       <div className="flex items-center justify-between px-5 pt-4">
-        <h2 className="text-base font-semibold text-foreground">Rede</h2>
+        <h2 className="text-sm font-semibold text-foreground">Rede</h2>
         <button
           type="button"
           onClick={onRefresh}

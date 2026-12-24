@@ -32,8 +32,8 @@ const SECONDARY_BUTTON =
 const formatTime = (ms: number) => new Date(ms).toLocaleTimeString('pt-BR');
 
 /** Testa um endpoint qualquer e mostra o retorno; opcionalmente repete em intervalo para acompanhar. */
-export const ApiMonitorPanel: React.FC = () => {
-  const monitor = useApiMonitor();
+export const ApiMonitorPanel: React.FC<{ isActive: boolean }> = ({ isActive }) => {
+  const monitor = useApiMonitor(isActive);
   const { prefs, latest, history, checking, watching } = monitor;
   const [showHeaders, setShowHeaders] = useState(false);
   const canWatch = prefs.intervalSeconds > 0;

@@ -64,6 +64,7 @@ export const AzureArtifactsModal: React.FC<AzureArtifactsModalProps> = ({ projec
         <button
           type="button"
           onClick={state.close}
+          aria-label="Fechar"
           className="p-1.5 hover:bg-muted rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
         >
           <X className="w-4 h-4" />

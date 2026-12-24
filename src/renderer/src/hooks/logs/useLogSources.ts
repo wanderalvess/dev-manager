@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { RealtimeLogSource, AppSettings } from '../../../../shared/types';
-
-const DEFAULT_SOURCES: RealtimeLogSource[] = [];
+import { showToast } from '../../components/ToastHost';
+import { resolveActiveSourceId } from '../../utils/logTailBuffer';
 
 export const EMPTY_LOG_SOURCE: RealtimeLogSource = {
   id: '',
@@ -11,10 +11,14 @@ export const EMPTY_LOG_SOURCE: RealtimeLogSource = {
   enabled: false
 };
 
-/** Fontes de log salvas em AppSettings e a fonte atualmente selecionada. */
+const messageOf = (err: unknown) => (err as Error)?.message || String(err);
+
+/** Arquivos de log salvos em AppSettings e o que está aberto na tela. */
 export function useLogSources(settingsVersion?: number) {
-  const [sources, setSources] = useState<RealtimeLogSource[]>(DEFAULT_SOURCES);
+  const [sources, setSources] = useState<RealtimeLogSource[]>([]);
   const [activeSourceId, setActiveSourceId] = useState<string>('');
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const activeSource = useMemo(() => {
     return sources.find((s) => s.id === activeSourceId) || sources[0] || EMPTY_LOG_SOURCE;
@@ -24,16 +28,13 @@ export function useLogSources(settingsVersion?: number) {
     if (!window.electronAPI?.getSettings) return;
     try {
       const settings: AppSettings = await window.electronAPI.getSettings();
-      if (Array.isArray(settings.realtimeLogSources) && settings.realtimeLogSources.length > 0) {
-        setSources(settings.realtimeLogSources);
-        if (settings.activeLogSourceId && settings.realtimeLogSources.some((s) => s.id === settings.activeLogSourceId)) {
-          setActiveSourceId(settings.activeLogSourceId);
-        } else {
-          setActiveSourceId(settings.realtimeLogSources[0].id);
-        }
-      }
+      const saved = Array.isArray(settings.realtimeLogSources) ? settings.realtimeLogSources : [];
+      setSources(saved);
+      setActiveSourceId((current) => resolveActiveSourceId(saved, current, settings.activeLogSourceId));
+      setLoadError(null);
+      setIsLoaded(true);
     } catch (err) {
-      console.warn('[LogsPage] Erro ao carregar fontes salvas:', err);
+      setLoadError(messageOf(err));
     }
   }, []);
 
@@ -41,24 +42,30 @@ export function useLogSources(settingsVersion?: number) {
     loadSavedSources();
   }, [loadSavedSources, settingsVersion]);
 
+  /** Salva a lista e só então atualiza a tela; em falha avisa e deixa tudo como estava. */
   const persistSources = useCallback(
-    async (newSources: RealtimeLogSource[], newActiveId?: string) => {
-      setSources(newSources);
-      if (newActiveId) setActiveSourceId(newActiveId);
-
-      if (window.electronAPI?.saveSettings) {
-        try {
-          await window.electronAPI.saveSettings({
-            realtimeLogSources: newSources,
-            activeLogSourceId: newActiveId || activeSourceId
-          });
-        } catch (err) {
-          console.error('[LogsPage] Falha ao salvar fontes de log:', err);
-        }
+    async (newSources: RealtimeLogSource[], newActiveId?: string): Promise<boolean> => {
+      const nextActiveId = resolveActiveSourceId(newSources, newActiveId ?? activeSourceId);
+      try {
+        await window.electronAPI.saveSettings({ realtimeLogSources: newSources, activeLogSourceId: nextActiveId });
+      } catch (err) {
+        showToast(`Não foi possível salvar os arquivos de log: ${messageOf(err)}`, 'error');
+        return false;
       }
+      setSources(newSources);
+      setActiveSourceId(nextActiveId);
+      return true;
     },
     [activeSourceId]
   );
 
-  return { sources, activeSourceId, setActiveSourceId, activeSource, persistSources };
+  /** Abre outro arquivo e o guarda para a próxima vez que o Hub abrir. */
+  const selectSource = useCallback((id: string) => {
+    setActiveSourceId(id);
+    window.electronAPI?.saveSettings?.({ activeLogSourceId: id }).catch((err) => {
+      console.warn('[LogsPage] Não foi possível guardar o arquivo aberto:', err);
+    });
+  }, []);
+
+  return { sources, selectSource, activeSource, persistSources, isLoaded, loadError, reloadSources: loadSavedSources };
 }

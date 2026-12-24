@@ -49,9 +49,7 @@ export function getPrActionLabel(
 ): string {
   const kind = provider === 'gitlab' ? 'Merge Request' : 'Pull Request';
   const where = provider === 'github' ? 'GitHub' : provider === 'gitlab' ? 'GitLab' : 'Azure DevOps';
-  return localOnly
-    ? `Publicar Branch e Abrir ${kind} no ${where}`
-    : `Abrir Formulário de ${kind} no ${where}`;
+  return localOnly ? `Publicar e abrir ${kind} no ${where}` : `Abrir ${kind} no ${where}`;
 }
 
 export type PrStepState = 'done' | 'current' | 'pending' | 'blocked';

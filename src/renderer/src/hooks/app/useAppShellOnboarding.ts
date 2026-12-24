@@ -61,7 +61,11 @@ export function useAppShellOnboarding(setActiveTab: (tab: string) => void) {
     setIsWhatsNewOpen(true);
   }, []);
 
-  const handleCloseTour = useCallback(() => {
+  // Quem já fez o tour e só está revendo: fechar é só fechar, sem repetir a configuração do primeiro acesso.
+  const isTourReview = useRef<boolean>(false);
+
+  // Fim do primeiro acesso, com ou sem tour: detecta caminhos, aponta o que falta e oferece os tours por tela.
+  const completeFirstAccess = useCallback(() => {
     setIsTourOpen(false);
     try {
       window.localStorage.setItem(TOUR_STORAGE_KEY, JSON.stringify({ done: true, ts: Date.now() }));
@@ -118,6 +122,15 @@ export function useAppShellOnboarding(setActiveTab: (tab: string) => void) {
     })();
   }, [setActiveTab]);
 
+  const handleCloseTour = useCallback(() => {
+    if (!isTourReview.current) {
+      completeFirstAccess();
+      return;
+    }
+    isTourReview.current = false;
+    setIsTourOpen(false);
+  }, [completeFirstAccess]);
+
   const markWelcomeDone = () => {
     try {
       window.localStorage.setItem(WELCOME_STORAGE_KEY, JSON.stringify({ done: true, ts: Date.now() }));
@@ -136,8 +149,8 @@ export function useAppShellOnboarding(setActiveTab: (tab: string) => void) {
   const handleSplashExplore = useCallback(() => {
     markWelcomeDone();
     setIsSplashOpen(false);
-    handleCloseTour();
-  }, [handleCloseTour]);
+    completeFirstAccess();
+  }, [completeFirstAccess]);
 
   const handleSplashEnter = useCallback(() => {
     setIsSplashOpen(false);
@@ -147,11 +160,6 @@ export function useAppShellOnboarding(setActiveTab: (tab: string) => void) {
   const handleSplashReopen = useCallback(() => {
     setIsSplashOpen(true);
   }, []);
-
-  const handleSplashWhatsNew = useCallback(() => {
-    setIsSplashOpen(false);
-    handleOpenWhatsNew();
-  }, [handleOpenWhatsNew]);
 
   // Fim do onboarding: com tour, o tour global abre em seguida (isTourOpen); sem tour, marca o tour como visto.
   const handleFinishWelcome = useCallback(
@@ -166,36 +174,36 @@ export function useAppShellOnboarding(setActiveTab: (tab: string) => void) {
         }
         setIsTourOpen(true);
       } else {
-        handleCloseTour();
+        completeFirstAccess();
       }
     },
-    [handleCloseTour]
+    [completeFirstAccess]
   );
 
   const handleWelcomeOpenSettings = useCallback(() => {
     markWelcomeDone();
     setIsWelcomeOpen(false);
-    handleCloseTour();
+    completeFirstAccess();
     setActiveTab('settings');
-  }, [handleCloseTour, setActiveTab]);
+  }, [completeFirstAccess, setActiveTab]);
 
   // Etapa Ambiente → Começar do zero: a tela Ambiente WinThor abre o Assistente do ambiente em Primeiros passos
   const handleWelcomeOpenInfrFirstSteps = useCallback(() => {
     markWelcomeDone();
     setIsWelcomeOpen(false);
-    handleCloseTour();
+    completeFirstAccess();
     requestInfrFirstSteps();
     setActiveTab('winthor');
-  }, [handleCloseTour, setActiveTab]);
+  }, [completeFirstAccess, setActiveTab]);
 
   // O botão só promete o tour de spotlight — reabrir também a introdução (tema,
   // slides de boas-vindas) surpreendia quem só queria rever onde ficam os recursos.
   const handleRestartTour = useCallback(() => {
     try {
-      window.localStorage.removeItem(PAGE_TOURS_PREF_KEY);
-      window.localStorage.removeItem(TOUR_STORAGE_KEY);
+      isTourReview.current = !!window.localStorage.getItem(TOUR_STORAGE_KEY);
     } catch {
-      // localStorage indisponível
+      // localStorage indisponível: sem a marca não dá para saber, e o tour não pode refazer o primeiro acesso
+      isTourReview.current = true;
     }
     setIsTourOpen(true);
   }, []);
@@ -276,7 +284,6 @@ export function useAppShellOnboarding(setActiveTab: (tab: string) => void) {
     handleSplashExplore,
     handleSplashEnter,
     handleSplashReopen,
-    handleSplashWhatsNew,
     handleWelcomeOpenSettings,
     handleWelcomeOpenInfrFirstSteps,
     isTourOpen,

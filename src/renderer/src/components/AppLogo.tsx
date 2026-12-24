@@ -5,8 +5,6 @@ export interface AppLogoProps {
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   /** Classes CSS extras para personalização */
   className?: string;
-  /** Exibe indicador de status operacional ao vivo (LED verde pulsante) */
-  showStatusDot?: boolean;
   /** Título acessível */
   alt?: string;
 }
@@ -25,11 +23,11 @@ const SIZE_CLASSES = {
  * Em tamanho pequeno (xs) o cubo cresce e as juntas engrossam para continuar legível.
  * Os ícones do app (public/icon.svg, icon.png, favicon.ico, build/icon.ico) usam o mesmo desenho.
  */
-export const AppLogo: React.FC<AppLogoProps> = ({ size = 'sm', className = '', showStatusDot = false, alt = 'Hub Manager' }) => {
+export const AppLogo: React.FC<AppLogoProps> = ({ size = 'sm', className = '', alt = 'Hub Manager' }) => {
   const sizeClass = SIZE_CLASSES[size] || SIZE_CLASSES.sm;
   const small = size === 'xs';
 
-  const svgContent = (
+  return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 64 64"
@@ -50,18 +48,5 @@ export const AppLogo: React.FC<AppLogoProps> = ({ size = 'sm', className = '', s
         <path d="M55.4 18.5V45.5L32 59V32Z" fill="#000000" fillOpacity="0.4" />
       </g>
     </svg>
-  );
-
-  if (!showStatusDot) {
-    return svgContent;
-  }
-
-  return (
-    <div className="relative inline-flex shrink-0">
-      {svgContent}
-      <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-success border-2 border-card rounded-full flex items-center justify-center">
-        <span className="w-1 h-1 bg-white rounded-full animate-ping" />
-      </div>
-    </div>
   );
 };

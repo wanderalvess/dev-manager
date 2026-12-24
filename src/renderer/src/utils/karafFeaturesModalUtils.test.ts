@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { KarafFeatureInfo } from '../../../shared/types';
-import { isFeatureInstalled, countInstalledFeatures } from './karafFeaturesModalUtils';
+import { isFeatureInstalled } from './karafFeaturesModalUtils';
 
 const makeFeature = (overrides: Partial<KarafFeatureInfo> = {}): KarafFeatureInfo =>
   ({ name: 'feat', version: '1.0.0', ...overrides }) as KarafFeatureInfo;
@@ -16,17 +16,5 @@ describe('isFeatureInstalled', () => {
     expect(isFeatureInstalled(makeFeature({ state: 'INSTALLED' }))).toBe(true);
     expect(isFeatureInstalled(makeFeature({ state: 'Uninstalled' }))).toBe(false);
     expect(isFeatureInstalled(makeFeature({}))).toBe(false);
-  });
-});
-
-describe('countInstalledFeatures', () => {
-  it('conta apenas as instaladas', () => {
-    const list = [
-      makeFeature({ installed: true }),
-      makeFeature({ state: 'Started' }),
-      makeFeature({ state: 'Uninstalled' })
-    ];
-    expect(countInstalledFeatures(list)).toBe(2);
-    expect(countInstalledFeatures([])).toBe(0);
   });
 });

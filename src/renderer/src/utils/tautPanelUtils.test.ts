@@ -3,7 +3,8 @@ import {
   toggleTautTag,
   buildEffectiveTagsString,
   filterCoverageItems,
-  countSpecTests
+  countSpecTests,
+  describeTautProject
 } from './tautPanelUtils';
 
 describe('tautPanelUtils', () => {
@@ -30,6 +31,21 @@ describe('tautPanelUtils', () => {
     expect(filterCoverageItems(report, 'pedido', 'all')).toHaveLength(1);
     expect(filterCoverageItems(report, '', 'pending')[0].key).toBe('DDWMISSI-T2');
     expect(filterCoverageItems(report, 't2', 'automated')).toHaveLength(0);
+  });
+
+  it('describeTautProject diz o que falta, em vez de mostrar o padrão como se estivesse configurado', () => {
+    const base = { exists: true, projectPath: 'C:/taut', hasPackageJson: true, hasCypressConfig: true, hasEnv: true };
+    const env = { hasOracleUser: true, hasOraclePassword: true, hasOracleConnectString: true, hasBaseUrl: true };
+    expect(
+      describeTautProject({ ...base, cypressVersion: '13.0', envVariables: { ...env, oracleConnectString: 'h:1521/XE', baseUrl: 'http://wta' } }, [
+        { testCount: 2 }
+      ])
+    ).toEqual(['C:/taut', 'Cypress 13.0', 'Oracle h:1521/XE', 'WTA http://wta', '1 arquivo(s), 2 teste(s)']);
+    const missing = describeTautProject({ ...base, hasCypressConfig: false }, []).join(' ');
+    expect(missing).toContain('Cypress não detectado');
+    expect(missing).toContain('sem arquivo de configuração');
+    expect(missing).toContain('Oracle não definido');
+    expect(missing).toContain('não definido (padrão http://localhost:8889)');
   });
 
   it('countSpecTests soma testCount', () => {

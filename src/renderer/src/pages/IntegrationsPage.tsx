@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plug, RefreshCw } from 'lucide-react';
 import type { AppSettings, GitProjectInfo } from '../../../shared/types';
 import { IntegrationCard } from '../components/integrations/IntegrationCard';
 import { ApiMonitorPanel } from '../components/integrations/ApiMonitorPanel';
+import { EmptyState, LoadState } from '../components/ui/LoadState';
+import { PageHeader } from '../components/ui/PageHeader';
 import {
   buildIntegrations,
   countIntegrationsByFilter,
@@ -10,14 +11,16 @@ import {
   INTEGRATION_GROUP_TITLES,
   type IntegrationFilter,
   type IntegrationGroupId,
-  type IntegrationItem,
-  type IntegrationLiveState
+  type IntegrationLiveState,
+  type IntegrationTarget
 } from '../utils/integrationsStatus';
 import { usePageRefresh } from '../hooks/app/usePageRefresh';
 import { requestSettingsTab } from '../utils/settingsDeepLink';
 import type { SettingsTab } from '../components/settings/settingsSearchData';
 
 interface IntegrationsPageProps {
+  /** A tela está à mostra? O monitor de API pausa quando não está. */
+  isActive: boolean;
   projects: GitProjectInfo[];
   settingsVersion?: number;
   onNavigate: (tab: string) => void;
@@ -33,10 +36,11 @@ const FILTERS: { id: IntegrationFilter; label: string }[] = [
 
 const GROUP_ORDER: IntegrationGroupId[] = ['ai', 'code', 'quality'];
 
-type LoadState = 'loading' | 'ready' | 'error';
+const LOAD_ERROR = 'Não foi possível ler as configurações do Hub.';
 
-/** Tudo o que o Hub Manager conecta, num lugar só; cada cartão leva à configuração daquela integração. */
+/** Tudo o que o Hub conecta, num lugar só; cada cartão leva à configuração daquela integração. */
 export const IntegrationsPage: React.FC<IntegrationsPageProps> = ({
+  isActive,
   projects,
   settingsVersion,
   onNavigate,
@@ -44,14 +48,15 @@ export const IntegrationsPage: React.FC<IntegrationsPageProps> = ({
 }) => {
   const [settings, setSettings] = useState<Partial<AppSettings> | null>(null);
   const [live, setLive] = useState<IntegrationLiveState>({});
-  const [loadState, setLoadState] = useState<LoadState>('loading');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
   const [filter, setFilter] = useState<IntegrationFilter>('all');
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    setLoadState((prev) => (prev === 'ready' ? prev : 'loading'));
+    setLoading(true);
     const api = window.electronAPI;
     const settingsPromise = api?.getSettings ? api.getSettings() : Promise.reject(new Error('API indisponível'));
     // O receptor OTLP é o único estado que dá para conferir ao vivo sem gastar cota de API de terceiros.
@@ -60,12 +65,11 @@ export const IntegrationsPage: React.FC<IntegrationsPageProps> = ({
       if (cancelled) return;
       if (s.status === 'fulfilled') {
         setSettings(s.value);
-        setLoadState('ready');
-      } else {
-        setLoadState('error');
+        setCheckedAt(Date.now());
       }
+      setError(s.status === 'fulfilled' ? null : LOAD_ERROR);
       setLive({ apmReceiver: apm.status === 'fulfilled' ? apm.value : null });
-      setCheckedAt(Date.now());
+      setLoading(false);
     });
     return () => {
       cancelled = true;
@@ -84,8 +88,7 @@ export const IntegrationsPage: React.FC<IntegrationsPageProps> = ({
     if (filter === 'attention' && counts.attention === 0) setFilter('all');
   }, [filter, counts.attention]);
 
-  const open = (item: IntegrationItem) => {
-    const { target } = item;
+  const open = (target: IntegrationTarget) => {
     if (target.kind === 'help') onNavigateToHelp(target.search);
     else if (target.kind === 'settings') {
       requestSettingsTab(target.tab as SettingsTab);
@@ -94,75 +97,41 @@ export const IntegrationsPage: React.FC<IntegrationsPageProps> = ({
   };
 
   return (
-    <div className="h-full overflow-y-auto px-4 py-3 md:px-5 md:py-4 space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground flex items-center gap-3">
-            <Plug className="w-6 h-6 text-muted-foreground" />
-            Integrações
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Tudo o que o Hub Manager conecta, num lugar só. Cada cartão leva para a configuração daquela integração.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          {checkedAt && (
-            <span className="text-[13px] text-muted-foreground">
-              Atualizado às {new Date(checkedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={refresh}
-            disabled={loadState === 'loading'}
-            className="h-10 px-3 rounded-[10px] text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <RefreshCw className={`w-4 h-4 ${loadState === 'loading' ? 'animate-spin' : ''}`} />
-            Atualizar
-          </button>
-        </div>
-      </div>
+    <div className="h-full w-full flex flex-col gap-3 px-4 py-3 md:px-5 md:py-4">
+      <PageHeader
+        page="integrations"
+        description={
+          checkedAt
+            ? `Conferido às ${new Date(checkedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+            : undefined
+        }
+      />
 
-      {loadState === 'error' && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 px-4 py-3 rounded-[12px] bg-danger/10 text-danger text-sm">
-          Não foi possível ler as configurações; os estados abaixo podem estar incompletos.
-          <button type="button" onClick={refresh} className="font-medium underline cursor-pointer">
-            Tentar de novo
-          </button>
-        </div>
-      )}
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-3">
+        {/* Sem as configurações não há estado para mostrar: "Não configurado" em tudo seria mentira */}
+        <LoadState loading={loading} error={error} onRetry={refresh} isEmpty={!settings}>
+          <div role="group" aria-label="Filtrar integrações" className="flex flex-wrap items-center gap-2">
+            {FILTERS.filter(({ id }) => id !== 'attention' || counts.attention > 0).map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={filter === id}
+                onClick={() => setFilter(id)}
+                className={`h-8 px-3 rounded-full text-sm transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                  filter === id
+                    ? 'bg-accent text-accent-foreground font-medium'
+                    : id === 'attention'
+                      ? 'text-danger hover:bg-danger/10'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                }`}
+              >
+                {label}
+                <span className="tabular-nums opacity-70">{counts[id]}</span>
+              </button>
+            ))}
+          </div>
 
-      <div role="tablist" aria-label="Filtrar integrações" className="flex flex-wrap items-center gap-2">
-        {FILTERS.filter(({ id }) => id !== 'attention' || counts.attention > 0).map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={filter === id}
-            onClick={() => setFilter(id)}
-            className={`h-8 px-3 rounded-full text-sm transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
-              filter === id
-                ? 'bg-accent text-accent-foreground font-medium'
-                : id === 'attention'
-                  ? 'text-danger hover:bg-danger/10'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-            }`}
-          >
-            {label}
-            {loadState !== 'loading' && <span className="tabular-nums opacity-70">{counts[id]}</span>}
-          </button>
-        ))}
-      </div>
-
-      {loadState === 'loading' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-busy="true" aria-label="Carregando integrações">
-          {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="h-[168px] rounded-[14px] border border-border bg-muted/40 animate-pulse" />
-          ))}
-        </div>
-      ) : (
-        <>
-          {visible.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma integração neste filtro.</p>}
+          {visible.length === 0 && <EmptyState title="Nenhuma integração neste filtro" />}
 
           {GROUP_ORDER.map((groupId) => {
             const groupItems = visible.filter((i) => i.group === groupId);
@@ -171,8 +140,8 @@ export const IntegrationsPage: React.FC<IntegrationsPageProps> = ({
             return (
               <section key={groupId} className="space-y-3" aria-label={title}>
                 <div className="flex items-baseline gap-3">
-                  <h2 className="text-lg font-semibold text-foreground">{title}</h2>
-                  <span className="text-sm text-muted-foreground">{subtitle}</span>
+                  <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+                  <span className="text-xs text-muted-foreground">{subtitle}</span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {groupItems.map((item) => (
@@ -182,14 +151,10 @@ export const IntegrationsPage: React.FC<IntegrationsPageProps> = ({
               </section>
             );
           })}
-        </>
-      )}
+        </LoadState>
 
-      <ApiMonitorPanel />
-
-      <p className="text-[13px] text-muted-foreground pt-2">
-        Também: importação de coleções do Postman no API Studio · API REST e WebSocket no modo web/Docker.
-      </p>
+        <ApiMonitorPanel isActive={isActive} />
+      </div>
     </div>
   );
 };

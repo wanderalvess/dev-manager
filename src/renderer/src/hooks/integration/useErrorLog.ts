@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   errorLogReport,
   groupErrors,
@@ -9,6 +9,7 @@ import {
 } from '../../../../shared/integrationErrorLog';
 import { formatTraceTime } from '../../utils/integrationTraceView';
 import { showToast } from '../../components/ToastHost';
+import { copyText } from '../../utils/clipboard';
 
 export const ERROR_LOG_PERIODS = [
   { hours: 24, label: 'Últimas 24 h' },
@@ -23,14 +24,19 @@ const WSH_LIMIT = 200;
 export function useErrorLog(settingsVersion?: number) {
   const [hours, setHours] = useState<number>(ERROR_LOG_PERIODS[0].hours);
   const [entries, setEntries] = useState<ErrorLogEntry[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
 
+  // Trocando o período rápido, a resposta do anterior pode chegar por último: só o pedido mais recente vale.
+  const loadId = useRef(0);
+
   const load = useCallback(async () => {
+    const id = ++loadId.current;
     setLoading(true);
     const notes: string[] = [];
     try {
       const wsh = await window.electronAPI?.integrationWshSearch?.({ status: 'error', lookbackHours: hours, limit: WSH_LIMIT });
+      if (id !== loadId.current) return;
       if (wsh?.success) {
         setEntries((current) => current.filter((entry) => entry.source !== 'wsh').concat(wshErrorEntries(wsh.items)));
       } else {
@@ -38,6 +44,7 @@ export function useErrorLog(settingsVersion?: number) {
         setEntries((current) => current.filter((entry) => entry.source !== 'wsh'));
       }
       const traces = (await window.electronAPI?.integrationListTraces?.()) ?? [];
+      if (id !== loadId.current) return;
       const since = Date.now() - hours * 3_600_000;
       setEntries((current) =>
         current
@@ -47,8 +54,10 @@ export function useErrorLog(settingsVersion?: number) {
     } catch (err) {
       notes.push((err as Error)?.message || 'Não foi possível carregar o log de erros.');
     } finally {
-      setNotice(notes.length > 0 ? notes.join(' ') : null);
-      setLoading(false);
+      if (id === loadId.current) {
+        setNotice(notes.length > 0 ? notes.join(' ') : null);
+        setLoading(false);
+      }
     }
   }, [hours]);
 
@@ -60,12 +69,8 @@ export function useErrorLog(settingsVersion?: number) {
   const groups = useMemo(() => groupErrors(entries), [entries]);
 
   const copyReport = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(errorLogReport(sorted, formatTraceTime));
-      showToast('Log de erros copiado para colar na conversa.', 'success');
-    } catch {
-      showToast('Não foi possível copiar o log de erros.', 'error');
-    }
+    if (await copyText(errorLogReport(sorted, formatTraceTime))) showToast('Erros copiados.', 'success');
+    else showToast('Não foi possível copiar os erros.', 'error');
   }, [sorted]);
 
   return { hours, setHours, entries: sorted, groups, loading, notice, reload: load, copyReport };

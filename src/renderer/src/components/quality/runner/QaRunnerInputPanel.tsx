@@ -25,7 +25,7 @@ export const QaRunnerInputPanel: React.FC<QaRunnerInputPanelProps> = ({
   onAutoExtract
 }) => {
   const [activeInputTab, setActiveInputTab] = useState<'json' | 'vars'>('json');
-  // Rascunho do novo bind fica aqui para sobreviver à troca de aba.
+  // Rascunho da nova variável fica aqui para sobreviver à troca de aba.
   const [newVarKey, setNewVarKey] = useState<string>('');
   const [newVarVal, setNewVarVal] = useState<string>('');
 
@@ -55,7 +55,7 @@ export const QaRunnerInputPanel: React.FC<QaRunnerInputPanelProps> = ({
           }`}
         >
           <Filter className="w-3.5 h-3.5" />
-          <span>Binds &amp; Variáveis</span>
+          <span>Variáveis</span>
           <span className="font-mono text-2xs bg-muted px-1.5 py-0.2 rounded text-muted-foreground">
             {Object.keys(variables).length}
           </span>

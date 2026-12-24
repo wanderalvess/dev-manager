@@ -8,28 +8,28 @@ interface RoleOptionsProps {
   value: UserRole | undefined;
   onChange: (role: UserRole) => void;
   name: string;
+  /** Lado a lado quando há largura (Configurações); empilhado na pergunta única. */
+  columns?: boolean;
 }
 
 /** Os três papéis como opções de rádio com a explicação do que cada um muda. Usado na pergunta única e nas Configurações. */
-export const RoleOptions: React.FC<RoleOptionsProps> = ({ value, onChange, name }) => (
-  <div role="radiogroup" aria-label="Seu papel" className="grid gap-2">
+export const RoleOptions: React.FC<RoleOptionsProps> = ({ value, onChange, name, columns }) => (
+  <div role="radiogroup" aria-label="Seu papel" className={`grid gap-2 ${columns ? '@2xl:grid-cols-3' : ''}`}>
     {USER_ROLES.map((role) => {
       const Icon = ROLE_ICONS[role];
       const selected = value === role;
       return (
         <label
           key={role}
-          className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
-            selected ? 'border-primary bg-primary/10' : 'border-border/80 hover:border-border hover:bg-muted/40'
+          className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+            selected ? 'border-primary bg-accent' : 'border-border hover:bg-muted'
           }`}
         >
           <input type="radio" name={name} value={role} checked={selected} onChange={() => onChange(role)} className="sr-only" />
-          <span className="w-8 h-8 rounded-lg bg-muted text-muted-foreground flex items-center justify-center shrink-0 border border-border/60">
-            <Icon className="w-4 h-4" />
-          </span>
+          <Icon className={`mt-0.5 w-4 h-4 shrink-0 ${selected ? 'text-primary' : 'text-muted-foreground'}`} aria-hidden="true" />
           <span className="min-w-0">
-            <span className="block text-xs font-bold text-foreground">{USER_ROLE_LABELS[role]}</span>
-            <span className="block text-2xs text-muted-foreground">{USER_ROLE_HINTS[role]}</span>
+            <span className="block text-[13px] font-semibold text-foreground">{USER_ROLE_LABELS[role]}</span>
+            <span className="block text-xs leading-relaxed text-muted-foreground">{USER_ROLE_HINTS[role]}</span>
           </span>
         </label>
       );

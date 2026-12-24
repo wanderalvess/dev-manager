@@ -64,7 +64,7 @@ export const KarafUninstallModal: React.FC<KarafUninstallModalProps> = ({
 
         {/* Log ao vivo do bundle:uninstall + bundle:refresh */}
         {state.uninstallLog && (
-          <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl font-mono text-2xs text-slate-200 overflow-x-auto whitespace-pre-wrap max-h-48 overflow-y-auto selection:bg-slate-800">
+          <div className="p-3 bg-background border border-border rounded-xl font-mono text-2xs text-foreground overflow-x-auto whitespace-pre-wrap max-h-48 overflow-y-auto">
             {state.uninstallLog}
           </div>
         )}

@@ -1,4 +1,5 @@
 import type { LocalServiceInfo, LocalWinthorStatus } from '../../../shared/localWinthorEnv';
+import { getAppPage } from './appPages';
 
 export type LocalRole = 'oracle' | 'wta' | 'wsh';
 
@@ -46,7 +47,7 @@ export function localStartPlan(status: LocalWinthorStatus, opts: { wtaByBat?: bo
 
   const wtaUp = up(status.wta.service) || status.wta.httpOpen;
   if (opts.wtaByBat) {
-    if (!wtaUp) notes.push('O WTA ficou para você: suba pelo karaf.bat (tela Karaf & OSGi, modo debug). Depois ligue o WSH pelo cartão dele.');
+    if (!wtaUp) notes.push(`O WTA ficou para você: suba pelo karaf.bat (tela ${getAppPage('karaf').label}, modo debug). Depois ligue o WSH pelo cartão dele.`);
     return { steps, notes };
   }
   if (!wtaUp) {

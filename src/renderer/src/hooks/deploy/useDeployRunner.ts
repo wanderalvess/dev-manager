@@ -36,12 +36,6 @@ export function useDeployRunner({ profiles, activeProfile, setActiveProfileId }:
     setCurrentProgress(null);
   };
 
-  const clearConsole = () => {
-    streamRemainderRef.current = '';
-    setTerminalLogs([]);
-    setActiveResolutionDiag(null);
-  };
-
   const handleAbortDeploy = async () => {
     if (!isDeploying && !runningStepId && !isDiagRunning) return;
     try {
@@ -63,7 +57,7 @@ export function useDeployRunner({ profiles, activeProfile, setActiveProfileId }:
     if (isDeploying || isDiagRunning || !profileToRun) return false;
     const enabledSteps = profileToRun.steps.filter((s) => s.enabled !== false);
     if (enabledSteps.length === 0) {
-      showToast('Nenhuma etapa habilitada neste perfil. Marque ao menos uma etapa para executar.', 'info');
+      showToast('Nenhuma etapa marcada neste perfil. Marque ao menos uma.', 'info');
       return false;
     }
 
@@ -153,7 +147,7 @@ export function useDeployRunner({ profiles, activeProfile, setActiveProfileId }:
       setTerminalLogs((prev) => [...prev, `[ERRO] ${err?.message || err}\r\n`]);
       setStepStatuses((prev) => ({
         ...prev,
-        [step.id]: { status: 'failed', durationMs: dur, error: err?.message || err }
+        [step.id]: { status: 'failed', durationMs: dur, error: err?.message || String(err) }
       }));
     } finally {
       flushRemainder();
@@ -190,8 +184,8 @@ export function useDeployRunner({ profiles, activeProfile, setActiveProfileId }:
     isDeploying,
     isDiagRunning,
     resetProgress,
-    clearConsole,
     handleAbortDeploy,
+    runProfile: runProfileDirect,
     handleRunActiveProfile,
     handleRunFromStep,
     handleExecuteMatchedProfile,

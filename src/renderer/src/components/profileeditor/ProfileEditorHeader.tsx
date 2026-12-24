@@ -13,16 +13,15 @@ export const ProfileEditorHeader: React.FC<ProfileEditorHeaderProps> = ({ isEdit
         <Layers className="w-5 h-5" />
       </div>
       <div>
-        <h2 className="text-lg font-bold text-foreground">
-          {isEditing ? 'Editar Perfil de Automação' : 'Novo Perfil de Automação'}
-        </h2>
-        <p className="text-xs text-muted-foreground">
-          Defina o fluxo sequencial de projetos, scripts e serviços do seu ambiente
-        </p>
+        <h2 className="text-lg font-bold text-foreground">{isEditing ? 'Editar perfil' : 'Novo perfil'}</h2>
+        <p className="text-xs text-muted-foreground">As etapas rodam de cima para baixo ao subir o ambiente</p>
       </div>
     </div>
     <button
+      type="button"
       onClick={onClose}
+      aria-label="Fechar"
+      title="Fechar"
       className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors"
     >
       <X className="w-5 h-5" />

@@ -1,120 +1,97 @@
 import React from 'react';
-import { Terminal, Copy, Check, Zap } from 'lucide-react';
-import { ObservabilityOverview, DEFAULT_APM_OTLP_PORT } from '../../../../../shared/types';
-import { showToast } from '../../ToastHost';
-import { buildApmSetupSnippets } from '../../../utils/apmUiUtils';
+import { Activity, Check, Copy, PlugZap } from 'lucide-react';
+import type { ApmReceiverStatus } from '../../../../../shared/types';
+import type { buildApmSetupSnippets } from '../../../utils/apmUiUtils';
+import { IconButton } from '../../ui/IconButton';
+import { EmptyState, UI_BUTTON_CLASS, UI_PRIMARY_BUTTON_CLASS } from '../../ui/LoadState';
 
 interface ApmDashboardStandbyProps {
-  overview: ObservabilityOverview | null;
+  receiver: ApmReceiverStatus;
+  setupSnippets: ReturnType<typeof buildApmSetupSnippets>;
+  instrumentationEnabled: boolean;
+  isSavingInstrumentation: boolean;
+  onEnableInstrumentation: () => void;
   copyToClipboard: (text: string, key: string) => void;
   copyFeedback: string | null;
-  /** Abre "Como Conectar", onde a porta do receptor pode ser trocada */
-  onOpenSetup?: () => void;
+  /** Abre "Como conectar", onde a porta do receptor pode ser trocada. */
+  onOpenSetup: () => void;
 }
 
-/** Painel de Standby Operacional (em vez do estado vazio genérico). */
+/** APM sem nenhum trace: porta fechada (trocar) ou aberta e esperando (ligar o agente). */
 export const ApmDashboardStandby: React.FC<ApmDashboardStandbyProps> = ({
-  overview,
+  receiver,
+  setupSnippets,
+  instrumentationEnabled,
+  isSavingInstrumentation,
+  onEnableInstrumentation,
   copyToClipboard,
   copyFeedback,
   onOpenSetup
 }) => {
-  const receiver = overview?.receiverStatus;
-  const port = receiver?.port || DEFAULT_APM_OTLP_PORT;
-  const snippets = buildApmSetupSnippets(port);
-  // Sem overview ainda não se sabe o estado do receptor: não afirmar que está pronto
-  const receiverState: 'checking' | 'listening' | 'down' = !receiver ? 'checking' : receiver.listening ? 'listening' : 'down';
+  if (!receiver.listening) {
+    return (
+      <EmptyState
+        icon={PlugZap}
+        title={`Não foi possível abrir a porta ${receiver.port}`}
+        description={
+          <>
+            {receiver.error || 'Motivo não informado'}. Se outro programa já usa a porta (OTel Collector, Jaeger, SigNoz),
+            feche-o ou escolha outra.
+          </>
+        }
+        action={
+          <button type="button" onClick={onOpenSetup} className={UI_PRIMARY_BUTTON_CLASS}>
+            Trocar porta
+          </button>
+        }
+        className="flex-1"
+      />
+    );
+  }
 
   return (
-    <div className="flex-1 flex flex-col p-6 items-center justify-center select-text bg-background">
-      <div className="w-full max-w-xl flex flex-col gap-4 p-6 rounded-[14px] border border-border bg-card shadow-xs">
-        {/* Header de Instrumento */}
-        <div className="flex items-center justify-between border-b border-border pb-3">
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2.5 w-2.5">
-              {receiverState === 'listening' && (
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75" />
-              )}
-              <span
-                className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                  receiverState === 'listening' ? 'bg-success' : receiverState === 'down' ? 'bg-danger' : 'bg-muted-foreground'
-                }`}
-              />
-            </span>
-            <h3 className="text-base font-semibold text-foreground">
-              {receiverState === 'down' ? 'Receptor OTLP Inativo' : 'Receptor OTLP Standby'} • Porta :{port}
-            </h3>
-          </div>
-          <span
-            className={`text-2xs font-mono px-2 py-0.5 rounded border ${
-              receiverState === 'listening'
-                ? 'bg-success/10 text-success border-success/20'
-                : receiverState === 'down'
-                ? 'bg-danger/10 text-danger border-danger/20'
-                : 'bg-muted text-muted-foreground border-border'
-            }`}
-          >
-            {receiverState === 'listening' ? 'Pronto para Escuta' : receiverState === 'down' ? 'Indisponível' : 'Verificando…'}
-          </span>
-        </div>
-
-        {receiverState === 'down' ? (
-          <div className="flex flex-col gap-2">
-            <p className="text-xs text-foreground leading-relaxed">
-              O receptor não conseguiu abrir a porta {port}: <strong>{receiver?.error || 'erro desconhecido'}</strong>. Se
-              outro coletor OpenTelemetry (OTel Collector, Jaeger, SigNoz) estiver usando a porta, encerre-o ou escolha
-              outra porta para o receptor.
-            </p>
-            {onOpenSetup && (
+    <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center">
+      <EmptyState
+        icon={Activity}
+        title="Nenhum trace recebido ainda"
+        description={
+          instrumentationEnabled
+            ? 'O agente está ligado. Inicie o Karaf pelo Hub e use o sistema: as chamadas aparecem aqui.'
+            : 'Ligue o agente e reinicie o Karaf pelo Hub: as chamadas e o SQL de cada uma passam a aparecer aqui.'
+        }
+        action={
+          <>
+            <button type="button" onClick={onOpenSetup} className={UI_BUTTON_CLASS}>
+              Como conectar
+            </button>
+            {!instrumentationEnabled && (
               <button
                 type="button"
-                onClick={onOpenSetup}
-                className="self-start px-3 py-1.5 h-9 rounded-[10px] bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium cursor-pointer transition"
+                onClick={onEnableInstrumentation}
+                disabled={isSavingInstrumentation}
+                className={UI_PRIMARY_BUTTON_CLASS}
               >
-                Trocar porta do receptor
+                Ligar o agente do Karaf
               </button>
             )}
-          </div>
-        ) : (
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            O hub de observabilidade do Hub Manager aguarda requisições em{' '}
-            <code className="text-foreground font-mono">{snippets.endpoint}</code> vindas do Apache Karaf (CXF / Oracle)
-            ou de qualquer microserviço instrumentado via OpenTelemetry.
-          </p>
-        )}
-
-        {/* Teste Rápido / Chamada */}
-        <div className="flex flex-col gap-2 p-3 rounded-lg bg-neutral-900 border border-neutral-800 text-neutral-200 text-xs">
-          <div className="flex items-center justify-between text-2xs text-neutral-400">
-            <span className="flex items-center gap-1.5 font-mono">
-              <Terminal className="w-3.5 h-3.5 text-info" />
-              Disparo de Teste Rápido (PowerShell):
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                copyToClipboard(snippets.powershellCopy, 'ps-cmd');
-                showToast('Comando PowerShell copiado!', 'info');
-              }}
-              className="px-2 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-2xs text-neutral-300 flex items-center gap-1 cursor-pointer transition"
-            >
-              {copyFeedback === 'ps-cmd' ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3" />}
-              Copiar
-            </button>
-          </div>
-          <pre className="text-2xs font-mono text-success overflow-x-auto whitespace-pre-wrap leading-relaxed max-h-20 no-scrollbar">
-            Invoke-RestMethod -Uri "{snippets.tracesUrl}" -Method POST ...
+          </>
+        }
+      />
+      <details className="w-full max-w-xl px-6 pb-6 text-xs text-muted-foreground">
+        <summary className="cursor-pointer text-center hover:text-foreground">Testar sem o Karaf</summary>
+        <p className="mt-3 mb-2">Rode no PowerShell. Um trace de teste deve aparecer em segundos.</p>
+        <div className="flex items-start gap-2 p-3 rounded-lg bg-muted">
+          <pre className="flex-1 min-w-0 max-h-32 overflow-auto whitespace-pre-wrap break-all font-mono text-2xs text-foreground">
+            {setupSnippets.powershellCopy}
           </pre>
+          <IconButton
+            size="sm"
+            label="Copiar comando"
+            icon={copyFeedback === 'ps-cmd' ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
+            onClick={() => copyToClipboard(setupSnippets.powershellCopy, 'ps-cmd')}
+          />
         </div>
-
-        {/* Ações de Inicialização */}
-        <div className="flex items-center justify-between pt-1">
-          <div className="text-2xs text-muted-foreground flex items-center gap-1.5">
-            <Zap className="w-3.5 h-3.5 text-warning" />
-            <span>Dica: ligue "Anexar o agente automaticamente" em Como Conectar para o Karaf exportar sozinho.</span>
-          </div>
-        </div>
-      </div>
+      </details>
     </div>
   );
 };

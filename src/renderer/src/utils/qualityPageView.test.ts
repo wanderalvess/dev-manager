@@ -17,6 +17,7 @@ import {
   migrateLegacyRelease,
   migrateLegacySeedItems,
   sortValidationItems,
+  listOpenItems,
   isExampleValidationItem
 } from './qualityPageView';
 import { getDefaultValidationItems, type QualityValidationItem } from './qualityPageUtils';
@@ -29,9 +30,9 @@ describe('primeira impressão da Homologação', () => {
     expect(isExampleValidationItem({ id: 'val-123', title: seed.title })).toBe(false);
   });
 
-  it('não chama de "Bloqueado" uma matriz em que nada foi testado ainda', () => {
-    expect(getReadinessVerdict(0, 4, 4, false).title).toContain('Aguardando');
-    expect(getReadinessVerdict(0, 4, 4).title).toContain('Bloqueado');
+  it('não acusa problema numa matriz em que nada foi testado ainda', () => {
+    expect(getReadinessVerdict(0, 4, 4, false)).toMatchObject({ tone: 'neutral', title: 'Aguardando início dos testes' });
+    expect(getReadinessVerdict(0, 4, 4).tone).toBe('danger');
     expect(getReadinessSummary(0, 4, 4)).toContain('Nenhum cenário foi testado');
   });
 });
@@ -103,16 +104,18 @@ describe('qualityPageView', () => {
     expect(getReadinessVerdict(80).title).toContain('Pronta');
     expect(getReadinessVerdict(85, 1).title).toContain('Atenção');
     expect(getReadinessVerdict(50).title).toContain('Atenção');
-    expect(getReadinessVerdict(49).title).toContain('Bloqueado');
+    expect(getReadinessVerdict(49).title).toContain('Ainda não');
   });
 
   it('prioriza falhas, depois pendências no resumo', () => {
     expect(getReadinessSummary(2, 3)).toContain('2 falhas');
+    expect(getReadinessSummary(1, 3, 5)).toBe('1 falha precisa ser corrigida antes da entrega.');
     expect(getReadinessSummary(0, 3)).toContain('3 cenários');
+    expect(getReadinessSummary(0, 1, 5)).toBe('Falta testar 1 cenário.');
     expect(getReadinessSummary(0, 0)).toContain('sucesso');
     expect(getReadinessSummary(0, 0, 5, 1)).toContain('bloqueado');
     expect(getReadinessSummary(0, 0, 5, 0, 1)).toContain('em teste');
-    const metrics = { total: 10, passed: 9, failed: 0, blocked: 0, pending: 0, inProgress: 1, passRate: 90, readinessScore: 94 };
+    const metrics = { total: 10, passed: 9, failed: 0, blocked: 0, pending: 0, inProgress: 1, executed: 9, progress: 90, passRate: 100, readinessScore: 94 };
     expect(isReleaseReady(metrics)).toBe(false);
     expect(isReleaseReady({ ...metrics, passed: 10, inProgress: 0 })).toBe(true);
   });
@@ -176,6 +179,20 @@ describe('sortValidationItems / generateQualityCsv', () => {
     expect(csv).toContain(`"'=SOMA(A1)"`);
     expect(csv).toContain('"diz ""oi"" linha 2"');
     expect(csv).toContain('"Falha"');
+  });
+
+  it('só traz Responsável e Versão testada no CSV quando algum cenário antigo tem valor', () => {
+    const header = (items: QualityValidationItem[]) => generateQualityCsv(items).split('\r\n')[0];
+    expect(header([mk('1', 'passed', 'A')])).not.toMatch(/Responsável|Versão testada/);
+    const old = { ...mk('2', 'passed', 'B'), testerName: 'Ana', testedVersion: '1.0' };
+    const csv = generateQualityCsv([mk('1', 'passed', 'A'), old]);
+    expect(csv).toContain('"Responsável","Versão testada"');
+    expect(csv).toContain('"Ana","1.0"');
+  });
+
+  it('lista o que falta com as falhas primeiro e sem os aprovados', () => {
+    const items = [mk('1', 'pending', 'A'), mk('2', 'passed', 'B'), mk('3', 'failed', 'C'), mk('4', 'blocked', 'D')];
+    expect(listOpenItems(items).map((i) => i.id)).toEqual(['3', '4', '1']);
   });
 });
 

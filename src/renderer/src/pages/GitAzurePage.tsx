@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import type { GitProjectInfo } from '../../../shared/types';
 import { OnboardingTour } from '../components/onboarding/OnboardingTour';
 import { usePageTour } from '../components/onboarding/usePageTour';
@@ -12,6 +12,7 @@ import { useGitOperations } from '../hooks/git/useGitOperations';
 import { useGitPublish } from '../hooks/git/useGitPublish';
 import { useGitUnpushedCounts } from '../hooks/git/useGitUnpushedCounts';
 import { useGitRepoFilter } from '../hooks/git/useGitRepoFilter';
+import { onGitRepoRequested } from '../utils/gitDeepLink';
 import { isBranchLocalOnly } from '../utils/gitPublishViewUtils';
 import { useGitBranchModal } from '../hooks/git/useGitBranchModal';
 import { useGitCommit } from '../hooks/git/useGitCommit';
@@ -35,12 +36,13 @@ import { GitDiffModal } from '../components/git/modals/GitDiffModal';
 import { GitTaskBranchModal } from '../components/git/modals/GitTaskBranchModal';
 import { AzureArtifactsModal } from '../components/git/modals/AzureArtifactsModal';
 import { useAzureArtifacts } from '../hooks/git/useAzureArtifacts';
+import type { SettingsTab } from '../components/settings/settingsSections';
 
 interface GitAzurePageProps {
   projects: GitProjectInfo[];
   onRefreshProjects: () => void | Promise<void>;
   isRefreshing: boolean;
-  onNavigateToSettings?: () => void;
+  onNavigateToSettings?: (tab: SettingsTab) => void;
   settingsVersion?: number;
 }
 
@@ -69,7 +71,9 @@ export const GitAzurePage: React.FC<GitAzurePageProps> = ({
     currentProject,
     uncommittedCounts,
     pendingChanges,
+    pendingChangesError,
     isLoadingPendingChanges,
+    refreshPendingChanges,
     refreshUncommittedCounts,
     refreshAfterGitChange
   } = useGitProjectState({
@@ -85,6 +89,18 @@ export const GitAzurePage: React.FC<GitAzurePageProps> = ({
     uncommittedCounts,
     unpushedCounts
   });
+
+  // Pedido de outra tela (busca rápida): seleciona o repositório e tira os filtros que o esconderiam
+  const { setFilter: setRepoFilter } = repoFilter;
+  useEffect(
+    () =>
+      onGitRepoRequested((repoPath) => {
+        setSelectedPath(repoPath);
+        setSearchTerm('');
+        setRepoFilter('all');
+      }),
+    [setSelectedPath, setSearchTerm, setRepoFilter]
+  );
 
   const targetBranchOptions = useMemo(
     () =>
@@ -135,7 +151,7 @@ export const GitAzurePage: React.FC<GitAzurePageProps> = ({
   const artifacts = useAzureArtifacts(currentProject);
 
   return (
-    <div className="h-full flex flex-col px-4 py-3 md:px-5 md:py-4 space-y-3 overflow-hidden">
+    <div className="h-full w-full flex flex-col gap-3 px-4 py-3 md:px-5 md:py-4 overflow-hidden">
       <GitPageHeader
         projectCount={projects.length}
         localOnlyCount={repoFilter.filterCounts['local-only']}
@@ -177,6 +193,7 @@ export const GitAzurePage: React.FC<GitAzurePageProps> = ({
                     isPublishing={publish.isPublishing}
                     isLocalOnly={isLocalOnly}
                     hasPendingChanges={pendingChanges.length > 0}
+                    pendingUnknown={!!pendingChangesError}
                     onPublish={publish.handlePublish}
                     onOpenBranchModal={() => branchModal.setIsBranchModalOpen(true)}
                     onOpenTaskBranchModal={taskBranch.openTaskBranchModal}
@@ -188,6 +205,8 @@ export const GitAzurePage: React.FC<GitAzurePageProps> = ({
                 <GitPendingChangesPanel
                   files={pendingChanges}
                   isLoading={isLoadingPendingChanges}
+                  error={pendingChangesError}
+                  onRetry={() => void refreshPendingChanges(selectedPath)}
                   ideFeedback={ops.ideFeedback}
                   onOpenDiff={diff.handleOpenDiff}
                   onOpenFileInIde={ops.handleOpenFileInIde}
@@ -208,7 +227,7 @@ export const GitAzurePage: React.FC<GitAzurePageProps> = ({
               {gitOutput && <GitOutputConsole output={gitOutput} isError={gitOutputIsError} />}
             </>
           ) : (
-            <GitEmptyState hasProjects={projects.length > 0} onNavigateToSettings={onNavigateToSettings} />
+            <GitEmptyState hasProjects={projects.length > 0} onNavigateToSettings={onNavigateToSettings && (() => onNavigateToSettings('dirs'))} />
           )}
         </div>
       </div>
@@ -235,6 +254,8 @@ export const GitAzurePage: React.FC<GitAzurePageProps> = ({
           commitFiles={commit.commitFiles}
           alteredPoms={alteredPomsInCommit(alteredPoms, currentProject.path, commit.commitFiles.map((f) => f.path))}
           isLoadingFiles={commit.isLoadingCommitFiles}
+          filesError={commit.commitFilesError}
+          onRetryFiles={commit.openCommitModal}
           isCommitting={commit.isCommitting}
           onMessageChange={commit.setCommitMessage}
           onInspectFile={(filePath) => {
@@ -285,6 +306,7 @@ export const GitAzurePage: React.FC<GitAzurePageProps> = ({
           task={taskBranch}
           copiedKey={diff.copiedDiffKey}
           onCopy={diff.copyDiff}
+          onNavigateToSettings={onNavigateToSettings}
         />
       )}
 

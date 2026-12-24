@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GitFileStatus, GitProjectInfo } from '../../../../shared/types';
+import { ipcErrorText } from '../../utils/ipcErrorText';
 
 interface Params {
   projects: GitProjectInfo[];
@@ -73,23 +74,35 @@ export function useGitProjectState({
   }, []);
 
   const [pendingChanges, setPendingChanges] = useState<GitFileStatus[]>([]);
+  const [pendingChangesError, setPendingChangesError] = useState<string | null>(null);
   const [isLoadingPendingChanges, setIsLoadingPendingChanges] = useState<boolean>(false);
+  const pendingSeq = useRef(0);
 
   const refreshPendingChanges = useCallback(async (projectPath: string) => {
     if (!projectPath || !window.electronAPI?.getGitStatusDetails) return;
+    // Uma operação do repositório anterior pode terminar depois da troca: não é mais o que está na tela
+    if (projectPath !== selectedPathRef.current) return;
+    const mine = ++pendingSeq.current;
+    const isCurrent = () => mine === pendingSeq.current && projectPath === selectedPathRef.current;
     setIsLoadingPendingChanges(true);
     try {
       const files = await window.electronAPI.getGitStatusDetails(projectPath);
+      if (!isCurrent()) return;
       setPendingChanges(files || []);
-    } catch {
+      setPendingChangesError(null);
+    } catch (err) {
+      if (!isCurrent()) return;
       setPendingChanges([]);
+      setPendingChangesError(ipcErrorText(err));
     } finally {
-      setIsLoadingPendingChanges(false);
+      if (isCurrent()) setIsLoadingPendingChanges(false);
     }
   }, []);
 
   useEffect(() => {
     resetOutput();
+    setPendingChanges([]);
+    setPendingChangesError(null);
     if (selectedPath) {
       refreshSelectedProject(selectedPath);
       refreshPendingChanges(selectedPath);
@@ -127,7 +140,9 @@ export function useGitProjectState({
     currentProject,
     uncommittedCounts,
     pendingChanges,
+    pendingChangesError,
     isLoadingPendingChanges,
+    refreshPendingChanges,
     refreshUncommittedCounts,
     refreshAfterGitChange
   };

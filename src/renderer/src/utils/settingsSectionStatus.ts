@@ -16,14 +16,14 @@ const CHECKLIST_BY_SECTION: Partial<Record<SettingsTab, string[]>> = {
  */
 export function computeSectionStatuses(
   checklist: SetupChecklistItemStatus[],
-  settings: Pick<AppSettings, 'qualitySources' | 'tautProjectPath' | 'integrationLayers'>
+  settings: Pick<AppSettings, 'tautProjectPath' | 'integrationLayers'>
 ): Partial<Record<SettingsTab, SectionStatus>> {
   const result: Partial<Record<SettingsTab, SectionStatus>> = {};
   for (const [section, ids] of Object.entries(CHECKLIST_BY_SECTION) as [SettingsTab, string[]][]) {
     const pending = checklist.filter((item) => ids.includes(item.id) && !item.done).length;
     result[section] = pending > 0 ? { kind: 'pending', count: pending } : { kind: 'ok' };
   }
-  if (!(settings.qualitySources?.length || settings.tautProjectPath?.trim())) result.quality = { kind: 'optional' };
+  if (!settings.tautProjectPath?.trim()) result.quality = { kind: 'optional' };
   if (!settings.integrationLayers?.length) result.integration = { kind: 'optional' };
   return result;
 }

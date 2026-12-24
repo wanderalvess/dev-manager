@@ -18,13 +18,9 @@ export function resolveKarafBundleTableView(params: {
   return 'empty';
 }
 
-export function isAllVisibleSelected(filteredCount: number, selectedCount: number): boolean {
-  return filteredCount > 0 && selectedCount === filteredCount;
-}
-
-// O título compara só os tamanhos (sem checar lista vazia), como no original.
-export function getSelectAllTitle(filteredCount: number, selectedCount: number): string {
-  return selectedCount === filteredCount ? 'Desmarcar todos' : 'Selecionar todos os bundles visíveis';
+/** Compara por id: a seleção pode ter bundles que o filtro esconde. */
+export function isAllVisibleSelected(visible: readonly { id: string }[], selected: ReadonlySet<string>): boolean {
+  return visible.length > 0 && visible.every((b) => selected.has(b.id));
 }
 
 export function getBundleStateBadgeClass(state: KarafBundleInfo['state']): string {

@@ -6,7 +6,7 @@ import { runIncomplete, stageSubtitle, stepState } from '../../utils/issueRunVie
 
 /** Trilha das 5 etapas: feita (check), feita com pendência (alerta), atual (número destacado) e pendente. Só informa; a navegação é pelo rodapé. */
 export const IssueRunStepper: React.FC<{ run: IssueRun }> = ({ run }) => (
-  <nav aria-label="Etapas" className="shrink-0 mx-8 mb-4 px-5 py-3.5 rounded-2xl border border-border bg-card">
+  <nav aria-label="Etapas" className="shrink-0 px-5 py-3.5 rounded-2xl border border-border bg-card">
     <ol className="flex items-center gap-3">
       {ISSUE_RUN_STAGES.map((stage, index) => {
         const state = stepState(run.stage, stage);

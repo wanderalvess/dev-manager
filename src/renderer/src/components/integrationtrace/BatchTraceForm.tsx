@@ -83,7 +83,7 @@ export const BatchTraceForm: React.FC<BatchTraceFormProps> = ({
             <option key={option.minutes} value={option.minutes}>{option.label}</option>
           ))}
         </select>
-        <p className="text-2xs text-muted-foreground">Vira o bind :inicio e o intervalo da busca no APM.</p>
+        <p className="text-2xs text-muted-foreground">Quanto tempo para trás procurar o lote.</p>
       </div>
 
       <div className="space-y-1">

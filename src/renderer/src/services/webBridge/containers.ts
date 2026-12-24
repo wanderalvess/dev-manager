@@ -175,14 +175,10 @@ export function createContainersApi({ apiFetch, wsManager }: BridgeDeps) {
       }
     },
     dockerComposeStatus: async (composeFilePath: string, profile?: string): Promise<ComposeServiceStatus[]> => {
-      try {
-        return await apiFetch('/api/docker/compose-status', {
-          method: 'POST',
-          body: JSON.stringify({ composeFilePath, profile })
-        });
-      } catch {
-        return [];
-      }
+      return apiFetch('/api/docker/compose-status', {
+        method: 'POST',
+        body: JSON.stringify({ composeFilePath, profile })
+      });
     },
     onDockerComposeLogChunk: (callback: (chunk: string) => void) => {
       return wsManager.subscribe('docker:compose-log-chunk', callback);
