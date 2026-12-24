@@ -1,7 +1,7 @@
 import type { TableColumnInfo } from '../../../shared/types';
 import type { SqlDialect } from '../../../shared/sqlStatementUtils';
 import { quoteIdentifier, quoteTableName } from '../../../shared/sqlIdentifierUtils';
-import { columnFamily } from './sqlLiteral';
+import { columnFamily } from '../../../shared/sqlLiteral';
 
 export const FK_LOOKUP_LIMIT = 50;
 const DESCRIPTION_COLUMNS = 2;

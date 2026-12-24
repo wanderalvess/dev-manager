@@ -1,6 +1,6 @@
 import type { DbForeignKey, DbSchemaRelations } from '../../../shared/types';
 import { buildLookupSql, type ColumnExpression } from './sqlDmlBuilder';
-import { isBinaryPlaceholder, toSqlLiteral, type LiteralContext } from './sqlLiteral';
+import { isBinaryPlaceholder, toSqlLiteral, type LiteralContext } from '../../../shared/sqlLiteral';
 
 /** Ligação de um registro com outra tabela. */
 export interface RecordLink {

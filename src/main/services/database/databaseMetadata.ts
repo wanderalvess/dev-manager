@@ -37,6 +37,9 @@ export async function listTables(ctx: DatabaseContext, config: DatabaseConnectio
   }
 }
 
+/** Acima do que qualquer banco aceita (MySQL, 4096). O WinThor tem tabela com 802 colunas, e um limite menor corta sem avisar. */
+const MAX_TABLE_COLUMNS = 5000;
+
 /**
  * Lista as colunas e tipos de dados de uma tabela específica.
  */
@@ -72,7 +75,7 @@ export async function getTableColumns(
             AND c.HIDDEN_COLUMN = 'NO'
           ORDER BY c.COLUMN_ID
         `;
-      const res = await ctx.executeQuery(config, query, 300);
+      const res = await ctx.executeQuery(config, query, MAX_TABLE_COLUMNS);
       if (!res.success || !res.rows) return { columns: [], error: res.error || 'Falha ao obter as colunas.' };
 
       const columns = res.rows.map((r: any) => {
@@ -114,7 +117,7 @@ export async function getTableColumns(
           WHERE LOWER(c.table_name) = LOWER('${tablePart}') AND LOWER(c.table_schema) = LOWER('${schemaPart}')
           ORDER BY c.ordinal_position
         `;
-      const res = await ctx.executeQuery(config, query, 300);
+      const res = await ctx.executeQuery(config, query, MAX_TABLE_COLUMNS);
       if (!res.success || !res.rows) return { columns: [], error: res.error || 'Falha ao obter as colunas.' };
 
       const columns = res.rows.map((r: any) => ({
@@ -128,7 +131,7 @@ export async function getTableColumns(
       return { columns };
     } else if (config.type === 'mysql') {
       const query = `SHOW FULL COLUMNS FROM \`${cleanTable}\``;
-      const res = await ctx.executeQuery(config, query, 300);
+      const res = await ctx.executeQuery(config, query, MAX_TABLE_COLUMNS);
       if (!res.success || !res.rows) return { columns: [], error: res.error || 'Falha ao obter as colunas.' };
 
       const columns = res.rows.map((r: any) => ({

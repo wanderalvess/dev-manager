@@ -1,6 +1,6 @@
 import type { TableColumnInfo, TableConstraintDetail, TableDetails } from '../../../shared/types';
 import type { ColumnExpression } from './sqlDmlBuilder';
-import { columnFamily, isBinaryPlaceholder, isIsoUtc, isoToLocalText, parseDateText, toSqlLiteral, type LiteralContext } from './sqlLiteral';
+import { columnFamily, isBinaryPlaceholder, isIsoUtc, isoToLocalText, parseDateText, toSqlLiteral, type LiteralContext } from '../../../shared/sqlLiteral';
 
 export type RecordFormMode = 'insert' | 'duplicate' | 'edit';
 

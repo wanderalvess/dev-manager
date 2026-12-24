@@ -1,6 +1,6 @@
 import type { SqlDialect } from '../../../shared/sqlStatementUtils';
 import type { EditableTableState } from './dbPageTypes';
-import type { LiteralContext } from './sqlLiteral';
+import type { LiteralContext } from '../../../shared/sqlLiteral';
 
 /** Nome usado no INSERT quando o resultado vem de um JOIN ou cálculo e não dá para saber a tabela. */
 export const UNKNOWN_TABLE = 'NOME_DA_TABELA';

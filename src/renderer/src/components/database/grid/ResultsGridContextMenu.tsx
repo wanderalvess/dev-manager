@@ -1,5 +1,5 @@
 import React from 'react';
-import { Copy, CopyPlus, FileCode2, Filter, Maximize2, Pencil, SquarePen, Trash2 } from 'lucide-react';
+import { Copy, CopyPlus, FileCode2, Filter, GitCompareArrows, Maximize2, Pencil, SquarePen, Trash2 } from 'lucide-react';
 import { formatFilterValueLabel } from '../../../utils/resultsGridUtils';
 import type { GridRowActions } from '../../../hooks/database/useWorkspaceRecords';
 import type { GridLinks } from '../../../hooks/database/useRecordLinks';
@@ -59,10 +59,11 @@ export const ResultsGridContextMenu: React.FC<ResultsGridContextMenuProps> = ({
   if (row && links) entries.push(...linkMenuEntries(links, menu.column, row));
 
   if (row && rowActions) {
-    const { edit, duplicate, copyInsert, copyUpdate } = rowActions;
+    const { edit, duplicate, compare, copyInsert, copyUpdate } = rowActions;
     entries.push({ section: 'Linha inteira' });
     if (edit) entries.push({ label: 'Editar em formulário...', icon: SquarePen, onSelect: () => edit(row) });
     if (duplicate) entries.push({ label: 'Duplicar registro...', icon: CopyPlus, onSelect: () => duplicate(row) });
+    if (compare) entries.push({ label: 'Comparar com outra base ou filial...', icon: GitCompareArrows, onSelect: () => compare(row) });
     entries.push({ label: 'Copiar como INSERT', icon: FileCode2, onSelect: () => copyInsert(row) });
     if (copyUpdate) entries.push({ label: 'Copiar como UPDATE', icon: FileCode2, onSelect: () => copyUpdate(row) });
   }

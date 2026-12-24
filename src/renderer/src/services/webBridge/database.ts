@@ -25,6 +25,7 @@ import type {
   BackupHistoryEntry,
   BackupWebhookConfig
 } from '../../../../shared/types';
+import type { DbCompareRequest, DbCompareResult } from '../../../../shared/databaseCompareTypes';
 import type { ElectronAPI } from '../../../../preload/index';
 import type { BridgeDeps } from './core';
 
@@ -65,6 +66,10 @@ export function createDatabaseApi({ apiFetch, wsManager }: BridgeDeps) {
 
     listDbTablesWithColumn: async (config: DatabaseConnectionConfig, column: string): Promise<DbTablesResult> => {
       return apiFetch('/api/db/tables-with-column', { method: 'POST', body: JSON.stringify({ config, column }) });
+    },
+
+    compareDbTables: async (request: DbCompareRequest): Promise<DbCompareResult> => {
+      return apiFetch('/api/db/compare', { method: 'POST', body: JSON.stringify(request) });
     },
 
     getDbObjectDdl: async (config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string): Promise<ObjectDdlResult> => {

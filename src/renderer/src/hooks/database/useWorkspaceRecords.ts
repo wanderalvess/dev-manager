@@ -21,13 +21,14 @@ interface UseWorkspaceRecordsParams {
   rerunLast: () => Promise<void>;
   runStatement: (sql: string) => Promise<QueryResult>;
   execute: (sql: string, maxRows: number) => Promise<QueryResult>;
+  onCompare: (table: string, row: Row) => void;
 }
 
 const DONE = { insert: 'Registro inserido', duplicate: 'Cópia inserida', edit: 'Registro alterado' } as const;
 
 /** Formulários de registro abertos na aba e as ações da linha da grade (copiar como SQL, editar, duplicar). */
 export function useWorkspaceRecords({
-  connection, editableTable, resultColumns, keyColumns, gridPending, txMode, rerunLast, runStatement, execute
+  connection, editableTable, resultColumns, keyColumns, gridPending, txMode, rerunLast, runStatement, execute, onCompare
 }: UseWorkspaceRecordsParams) {
   // Pilha: cadastrar o registro que falta na tabela pai não pode apagar o que já foi digitado no filho
   const [stack, setStack] = useState<RecordTarget[]>([]);
@@ -68,6 +69,7 @@ export function useWorkspaceRecords({
     copyUpdate: canLocateRow ? (row: Row) => copySql(rowToUpdateSql(table!, row, resultColumns, keyColumns, types, ctx), 'UPDATE da linha') : undefined,
     edit: canLocateRow ? openRow('edit') : undefined,
     duplicate: table ? openRow('duplicate') : undefined,
+    compare: table ? (row: Row) => onCompare(table, row) : undefined,
     insert: table && editableTable ? () => open({ table, mode: 'insert', columns: editableTable.columns }) : undefined
   };
 

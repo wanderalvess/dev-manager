@@ -18,6 +18,7 @@ import { RecordUsageModal } from './record/RecordUsageModal';
 import { useRecordLinks } from '../../hooks/database/useRecordLinks';
 import { useWorkspaceRecords } from '../../hooks/database/useWorkspaceRecords';
 import { useWorkspaceRequest } from '../../hooks/database/useWorkspaceRequest';
+import type { CompareSubject } from '../../hooks/database/useTableCompare';
 import type { OpenSql, WorkspaceRequest } from '../../hooks/database/useDatabaseTableActions';
 
 export interface WorkspaceStatus {
@@ -54,6 +55,8 @@ export interface DatabaseWorkspaceProps {
   /** Uma tabela foi consultada nesta aba (entra em Recentes). */
   onTableUsed: (name: string) => void;
   onSchemaChanged: (connection: DatabaseConnectionConfig) => void;
+  /** Compara o registro da grade com o de outra conexão ou filial. */
+  onCompare: (subject: CompareSubject) => void;
 }
 
 /**
@@ -77,7 +80,8 @@ export const DatabaseWorkspace: React.FC<DatabaseWorkspaceProps> = ({
   request,
   onOpenSql,
   onTableUsed,
-  onSchemaChanged
+  onSchemaChanged,
+  onCompare
 }) => {
   const sqlRef = useRef(tab.sql);
   sqlRef.current = tab.sql;
@@ -111,7 +115,8 @@ export const DatabaseWorkspace: React.FC<DatabaseWorkspaceProps> = ({
     txMode: query.tx.mode,
     rerunLast: query.rerunLast,
     runStatement: query.runStatement,
-    execute: query.tx.execute
+    execute: query.tx.execute,
+    onCompare: (name, row) => onCompare({ table: name, row })
   });
   const { links, index, table, usage, closeUsage } = useRecordLinks({
     connection,

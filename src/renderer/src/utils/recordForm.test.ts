@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TableColumnInfo, TableDetails } from '../../../shared/types';
-import type { LiteralContext } from './sqlLiteral';
+import type { LiteralContext } from '../../../shared/sqlLiteral';
 import {
   changedExpressions,
   fieldFromValue,

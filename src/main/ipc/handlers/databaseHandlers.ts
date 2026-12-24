@@ -8,6 +8,7 @@ import {
   BackupConfig,
   BackupWebhookConfig
 } from '../../../shared/types';
+import type { DbCompareRequest } from '../../../shared/databaseCompareTypes';
 import type { IpcContext } from '../ipcContext';
 
 /** Banco de dados (Oracle, MySQL, Postgres) e backups. Canais: backup:*, db:* */
@@ -34,6 +35,10 @@ export function registerDatabaseHandlers(ctx: IpcContext): void {
 
   ipcMain.handle('db:get-schema-relations', async (_, config: DatabaseConnectionConfig) => {
     return await databaseService.getSchemaRelations(config);
+  });
+
+  ipcMain.handle('db:compare-tables', async (_, request: DbCompareRequest) => {
+    return await databaseService.compareTables(request);
   });
 
   ipcMain.handle('db:list-tables-with-column', async (_, config: DatabaseConnectionConfig, column: string) => {

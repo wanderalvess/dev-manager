@@ -67,6 +67,43 @@ export function getDatabaseFaq(onNavigate?: (tab: string) => void): FaqItem[] {
       )
     },
     {
+      id: 'database-compare',
+      question: 'Como descobrir o que é diferente entre duas bases ou entre duas filiais?',
+      category: CATEGORY,
+      tags: ['comparar', 'comparação', 'diferença', 'parâmetro', 'pcparamfilial', 'filial', 'base', 'cliente', 'homologação', 'igualar', 'copiar parâmetro', 'csv', 'tabela', 'banco'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Na lateral, botão direito na tabela e <strong className="text-foreground">Comparar com outra base ou filial...</strong>. Para um registro só, use a mesma opção no botão
+            direito da linha na grade. As duas conexões precisam ser do mesmo tipo de banco.
+          </p>
+          <ul className="list-disc space-y-1 pl-4">
+            <li>
+              <strong className="text-foreground">Duas bases:</strong> escolha a conexão de destino e clique em Comparar.
+            </li>
+            <li>
+              <strong className="text-foreground">Duas filiais:</strong> preencha <Code>CODFILIAL</Code> com um valor na origem e outro no destino. O destino pode ser a mesma conexão.
+            </li>
+            <li>
+              <strong className="text-foreground">Tabela sem chave primária:</strong> marque as colunas que identificam cada linha. Se elas se repetirem, a tela avisa e não compara.
+            </li>
+            <li>
+              <strong className="text-foreground">Tabela grande:</strong> o limite é de 50 mil linhas por lado, e menor em tabela com muitas colunas. Acima disso, use um filtro.
+            </li>
+          </ul>
+          <p>
+            Clique no nome de uma coluna que sempre muda, como a data de alteração, para ignorá-la. A escolha fica guardada para aquela tabela. Colunas que só um lado tem e colunas
+            binárias não entram na conta e aparecem listadas embaixo.
+          </p>
+          <p>
+            <strong className="text-foreground">Gerar SQL para o destino</strong> abre uma aba com UPDATE só do que mudou e INSERT do que falta nas linhas marcadas. Nada é executado:
+            confira e rode você. O que só existe no destino não vira DELETE.
+          </p>
+          {openStudio}
+        </div>
+      )
+    },
+    {
       id: 'database-ora-02291',
       question: 'O que fazer com o erro ORA-02291 (parent key not found) e outros erros do banco?',
       category: CATEGORY,

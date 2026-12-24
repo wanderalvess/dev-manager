@@ -35,6 +35,7 @@ export const TRACKED_USAGE_ACTIONS: readonly TrackedUsageAction[] = [
   { module: 'karaf', action: 'start-embedded', ipc: 'karaf:start-embedded', rest: 'POST /api/karaf/embedded/start' },
   // Banco
   { module: 'database', action: 'execute-query', ipc: 'db:execute-query', rest: 'POST /api/db/query' },
+  { module: 'database', action: 'compare-tables', ipc: 'db:compare-tables', rest: 'POST /api/db/compare' },
   { module: 'database', action: 'oracle-capture-start', ipc: 'db:start-oracle-capture', rest: 'POST /api/db/oracle-capture/start' },
   { module: 'database', action: 'backup-run', ipc: 'db:run-backup', rest: 'POST /api/db/backup' },
   { module: 'database', action: 'restore', ipc: 'db:restore-backup', rest: 'POST /api/db/restore' },
