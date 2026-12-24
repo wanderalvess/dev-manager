@@ -1,6 +1,6 @@
 # Documentação das Ferramentas MCP (Model Context Protocol)
 
-O Hub Manager expõe **199 ferramentas (tools)** através de seu servidor MCP embutido. Estas ferramentas permitem que assistentes de Inteligência Artificial (como o próprio Antigravity ou outras IAs conectadas via MCP) leiam contextos, executem automações e gerenciem o ambiente local de desenvolvimento no Windows.
+O Hub Manager expõe **205 ferramentas (tools)** através de seu servidor MCP embutido. Estas ferramentas permitem que assistentes de Inteligência Artificial (como o próprio Antigravity ou outras IAs conectadas via MCP) leiam contextos, executem automações e gerenciem o ambiente local de desenvolvimento no Windows.
 
 Abaixo, as ferramentas estão categorizadas por domínio, para ajudar você a entender o que a IA pode fazer e como você pode pedir (exemplos de prompts).
 
@@ -407,7 +407,7 @@ O servidor MCP roda via stdio com o mesmo poder do Cockpit na sua máquina, ent�
 
 *   **Anotações de risco**: toda tool declara `readOnlyHint` e `destructiveHint`. Consultas (`*_get_*`, `*_list_*`, `db_explain_plan`...) são leitura; ações que apagam dados, executam comando livre ou mudam configuração (`db_execute_query`, `db_restore_backup`, `db_run_backup`, `db_run_restore_drill`, `db_save_backup_config`, `profile_run`, `env_launch_app`, `karaf_exec_command`, `docker_remove_container`, `delphi_build`, `delphi_run_pipeline`, `settings_save`, `logs_clear_file`...) são marcadas como destrutivas, para o cliente (Claude Code, Copilot...) pedir a sua aprovação.
 *   **Modo somente leitura**: defina `HUB_MCP_MODE=readonly` no ambiente do servidor MCP e só as tools de leitura (108 das 199) são registradas. As demais nem aparecem para o cliente. No Claude Code: `claude mcp add dev-manager --scope user -e HUB_MCP_MODE=readonly -- cmd /c C:\DevManager\mcp\dev-manager-mcp.cmd`. Nos arquivos JSON, use o campo `env`.
-*   **Contagem por risco**: das 199 tools, 108 são de leitura, 57 de escrita e 34 destrutivas. Os números ficam em `src/shared/mcpCatalog.ts`, e um teste falha se divergirem das tools registradas.
+*   **Contagem por risco**: das 205 tools, 110 são de leitura, 61 de escrita e 34 destrutivas. Os números ficam em `src/shared/mcpCatalog.ts`, e um teste falha se divergirem das tools registradas.
 *   **Produção protegida**: `db_execute_query` recusa qualquer comando que não seja de leitura (`SELECT`, `EXPLAIN`, `SHOW`, `DESCRIBE`) em conexão marcada como **produção** no Database Studio, inclusive quando a conexão é informada inline e aponta para o mesmo destino de uma conexão de produção salva.
 *   **Conexão somente leitura**: em conexão marcada como **Somente leitura** (campo `readOnly`, também aceito na config inline), as tools de banco só executam consultas (`SELECT`, `WITH`, `EXPLAIN`, `SHOW`, `DESCRIBE`). A trava vale mesmo se a config inline vier sem a flag, quando aponta para o mesmo destino de uma conexão somente leitura salva.
 *   **Auditoria dos comandos no banco**: o que as tools executam no banco (consultas, comandos, commit/rollback, restauração) fica registrado em `<pasta de config>/audit/db-AAAA-MM.jsonl`, com a origem `mcp`, igual ao que é feito pela tela.
@@ -435,12 +435,28 @@ Consulta a contagem **local** de uso do Hub Manager nesta máquina: quantas veze
 
 ---
 
+## Documento de Spike
+
+Monta o rascunho do documento de **Evidências → Spikes**. O MCP não gera PDF nem publica: a pessoa revisa na tela, gera o PDF e publica no Jira de lá.
+
+*   **`spike_list`** e **`spike_get`** (só leitura): listam os Spikes e devolvem um deles, com os passos de evidência (id e número), a pasta e as pendências.
+*   **`spike_create`**: cria pela issue (título, descrição e horas vêm do Jira) ou por título. `evidenceSessionId` usa uma evidência que já existe.
+*   **`spike_update`**: altera só os campos enviados. As seções de texto são mescladas; as listas (dúvidas, decisões, achados, riscos, próximos passos) são trocadas inteiras. Recusa tudo se um achado apontar para dúvida, evidência ou anexo que não existe.
+*   **`spike_add_evidence`**: acrescenta um passo com uma chamada de API, uma consulta ou uma anotação.
+*   **`spike_generate_html`**: gera a prévia em HTML. Com pendências, sai marcada como rascunho.
+
+**Exemplo de como pedir à IA:**
+> "Monte o documento do Spike PROJETO-123. As auditorias estão na pasta docs do projeto."
+
+---
+
 ## Roteiros para o assistente (prompts MCP e skills)
 
-O servidor expõe dois **prompts MCP**, que o cliente mostra como comando (no Claude Code: `/mcp__hub-manager__evidencia_dev`). Com eles, o usuário informa só o básico e o assistente lê o resto do código e do Jira.
+O servidor expõe três **prompts MCP**, que o cliente mostra como comando (no Claude Code: `/mcp__hub-manager__evidencia_dev`). Com eles, o usuário informa só o básico e o assistente lê o resto do código e do Jira.
 
 *   **`evidencia_dev`** (`issueKey`, `projectPath`, `observacoes`, todos opcionais): lê o diff ou o commit e a issue, pergunta só o que falta numa rodada, faz o deploy ou confere o bundle, roda os cenários pela Validação de API e salva a evidência única com a tabela-resumo. Termina com o texto pronto para colar na issue, sem publicar.
 *   **`planejar_teste_jira`** (`issueKey` obrigatório, `projectPath`): lê a issue e o código e devolve contexto, cenários, pré-requisitos, SELECTs, o roteiro de tools e as perguntas em aberto. Não executa nada.
+*   **`documento_spike`** (`issueKey`, `projectPath`, `observacoes`, todos opcionais): lê a issue e o material do estudo, diz o que ficou respondido e o que falta, registra as evidências e monta o rascunho do documento. Não publica.
 *   **`help_get_how_to`** (só leitura): responde "como posso gerar evidência?" ou "como planejo o teste de uma issue?" (`topico`: `gerar_evidencia`, padrão, ou `planejar_teste`). Confere agora, nesta máquina, cada pré-requisito (Karaf rodando, JDK do build, perfil de deploy, conexão de banco, token do Jira, cenários salvos) como `ok`, `falta` ou `opcional`, com como resolver, e devolve o passo a passo e exemplos de pedido.
 *   **`workflow_get_guide`** (só leitura): devolve o mesmo texto dos prompts, para clientes que não listam prompts MCP.
 *   **`jira_get_issue`** (só leitura): resumo, tipo, status, descrição, campos customizados com texto (critérios de aceite), issue pai, subtarefas, vínculos e os últimos comentários de uma issue. Usa o token do Jira de Configurações.

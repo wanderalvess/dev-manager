@@ -38,6 +38,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { id: 'field-oracleTnsnames', tab: 'backup', label: 'Arquivo tnsnames.ora (Oracle)', keywords: 'tnsnames tnsnames.ora tns oracle rede listener conexao banco' },
   { id: 'field-ai', tab: 'ai', label: 'Chaves de API dos Provedores LLM (BYOK)', keywords: 'ia llm api key chave openai anthropic ollama chat' },
   { id: 'field-evidenceAfterCapture', tab: 'quality', label: 'Evidências: provar também com API, banco ou os dois depois de um print', keywords: 'evidencia evidencias print captura video convite prova api sql banco ambos passo sugerir perguntar qa' },
+  { id: 'field-spikeDocument', tab: 'quality', label: 'Documento de Spike: logo da capa e texto do rodapé', keywords: 'spike documento estudo logo capa rodape modelo pdf empresa' },
   { id: 'field-quality', tab: 'quality', label: 'Integrações de Testes (Zephyr, Jira, Azure)', keywords: 'qualidade qa zephyr scale squad jira test plans testes homologacao cenarios token api' },
   { id: 'field-integrationLayers', tab: 'integration', label: 'Camadas da integração (WinThor, WSH, CH, PDV)', keywords: 'integracao ponta a ponta rastreio camada winthor wsh smart hub commerce hub ch pdv url health porta servico log conexao oracle postgres' },
   { id: 'field-integrationFlows', tab: 'integration', label: 'Fluxos do WSH (tipo de lote, disparo, evidência no PDV)', keywords: 'integracao fluxo wsh lote ch venda disparo evidencia pdv postgres jolt rastreio' },

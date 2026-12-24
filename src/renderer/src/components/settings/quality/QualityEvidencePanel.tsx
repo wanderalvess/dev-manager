@@ -43,6 +43,33 @@ export const QualityEvidencePanel: React.FC<QualityEvidencePanelProps> = ({ sett
         </select>
         <p className="text-2xs text-muted-foreground">{current.hint}</p>
       </div>
+      <div id="field-spikeDocument" className="space-y-3 text-xs border-t border-border/60 pt-4">
+        <div>
+          <h4 className="text-xs font-semibold text-foreground">Documento de Spike</h4>
+          <p className="text-2xs text-muted-foreground">O logo e o texto do rodapé ficam só nesta máquina. Sem eles, o documento sai sem logo e com o rodapé "Gerado pelo Hub Manager".</p>
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="spike-logo-path" className="text-xs font-semibold text-foreground">Imagem do logo da capa (PNG ou JPG, até 1 MB)</label>
+          <input
+            id="spike-logo-path"
+            value={settings.spikeLogoPath ?? ''}
+            onChange={(e) => setSettings((prev) => ({ ...prev, spikeLogoPath: e.target.value }))}
+            placeholder="C:\Users\voce\Pictures\logo.png"
+            className="w-full bg-background border border-input rounded-[10px] px-3 py-2.5 text-sm font-mono focus:outline-hidden focus:ring-2 focus:ring-ring"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="spike-footer-text" className="text-xs font-semibold text-foreground">Texto do rodapé de cada página</label>
+          <input
+            id="spike-footer-text"
+            value={settings.spikeFooterText ?? ''}
+            maxLength={200}
+            onChange={(e) => setSettings((prev) => ({ ...prev, spikeFooterText: e.target.value }))}
+            placeholder="Este documento é propriedade da empresa. Todos os direitos reservados."
+            className="w-full bg-background border border-input rounded-[10px] px-3 py-2.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-ring"
+          />
+        </div>
+      </div>
     </div>
   );
 };

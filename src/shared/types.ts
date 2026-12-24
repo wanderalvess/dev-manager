@@ -698,6 +698,9 @@ export interface AppSettings {
   localWshInstall?: import('./localWshInstall').LocalWshSavedAnswers;
   /** Evidências: o que fazer logo depois de um print. 'ask' mostra o convite de prova (API/SQL/texto), 'api' / 'sql' abrem direto essa prova, 'both' abre a de API e depois a de SQL, 'off' não sugere nada. Padrão: 'ask' */
   evidenceAfterCapture?: 'ask' | 'api' | 'sql' | 'both' | 'off';
+  /** Documento de Spike: texto do rodapé de cada página e imagem do logo da capa (PNG ou JPG nesta máquina). */
+  spikeFooterText?: string;
+  spikeLogoPath?: string;
   /** Pastas locais dedicadas de documentação indexadas pelo RAG */
   docFolders?: DocFolderConfig[];
   /** Se verdadeiro, também vasculha e indexa os projetos Git da pasta de projetos. Padrão: false */
