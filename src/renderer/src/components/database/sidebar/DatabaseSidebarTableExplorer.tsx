@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { AlertTriangle, FileSearch, MoreHorizontal, RotateCw, Search, Table } from 'lucide-react';
+import { AlertTriangle, FileSearch, MoreHorizontal, RotateCw, Table } from 'lucide-react';
 import { DatabaseConnectionConfig, DbObjectInfo, DbObjectType, TableColumnInfo } from '../../../../../shared/types';
 import { EXPLORER_TYPE_OPTIONS, type ExplorerObjectType } from '../../../hooks/database/useDatabaseObjects';
 import type { DatabaseTableActions } from '../../../hooks/database/useDatabaseTableActions';
+import { SideListSearch } from '../../ui/SideList';
 import { DbContextMenu } from '../DbContextMenu';
 import type { TableShortcutsState } from '../../../hooks/database/useTableShortcuts';
 import { DatabaseSidebarTableList } from './DatabaseSidebarTableList';
@@ -112,17 +113,7 @@ export const DatabaseSidebarTableExplorer: React.FC<DatabaseSidebarTableExplorer
       </div>
 
       <div className="p-2 border-b border-border/40">
-        <div className="relative">
-          <Search className="w-3 h-3 absolute left-2 top-2.5 text-muted-foreground" />
-          <input
-            type="text"
-            value={tableFilter}
-            onChange={(e) => setTableFilter(e.target.value)}
-            placeholder={`Filtrar ${typeLabel.toLowerCase()}...`}
-            aria-label={`Filtrar ${typeLabel.toLowerCase()}`}
-            className="w-full bg-background border border-border/70 rounded-md pl-7 pr-2 py-1 text-xs focus:outline-hidden focus:border-primary text-foreground"
-          />
-        </div>
+        <SideListSearch value={tableFilter} onChange={setTableFilter} placeholder={`Filtrar ${typeLabel.toLowerCase()}`} />
       </div>
 
       {showingTables && tablesError && tables.length > 0 && !isLoadingTables && (

@@ -29,7 +29,7 @@ export function getModulesFaq(onNavigate?: (tab: string) => void): FaqItem[] {
             página em que está, o app abre a primeira página ligada.
           </p>
           <p>
-            Para ganhar espaço sem desligar nada, use <strong className="text-foreground">Recolher menu</strong> no pé do menu lateral:
+            Para ganhar espaço sem desligar nada, use <strong className="text-foreground">Recolher menu</strong>, no topo do menu lateral:
             ele vira uma faixa com um ícone por grupo, e clicar num deles abre o menu já naquele grupo. O botão fica sempre à vista,
             mesmo em monitor baixo (só a lista de módulos rola). A escolha fica salva nesta máquina.
           </p>

@@ -20,6 +20,8 @@ import { useGitHistory } from '../hooks/git/useGitHistory';
 import { useGitDiff } from '../hooks/git/useGitDiff';
 import { useGitTaskBranch } from '../hooks/git/useGitTaskBranch';
 import { GitPageHeader } from '../components/git/GitPageHeader';
+import { SideListRail } from '../components/ui/SideList';
+import { useSideListCollapsed } from '../hooks/app/useSideListCollapsed';
 import { GitRepoList } from '../components/git/GitRepoList';
 import { GitProjectTitleBar } from '../components/git/GitProjectTitleBar';
 import { GitBranchActionsBar } from '../components/git/GitBranchActionsBar';
@@ -55,6 +57,7 @@ export const GitAzurePage: React.FC<GitAzurePageProps> = ({
 }) => {
   const alteredPoms = useAlteredPoms();
   const tour = usePageTour(GIT_TOUR_STORAGE_KEY);
+  const [listCollapsed, setListCollapsed] = useSideListCollapsed('git');
   const { gitOutput, gitOutputIsError, setGitOutput, setGitOutputIsError, resetOutput } = useGitOutput();
   const outputControls = { setGitOutput, setGitOutputIsError };
 
@@ -157,26 +160,35 @@ export const GitAzurePage: React.FC<GitAzurePageProps> = ({
         localOnlyCount={repoFilter.filterCounts['local-only']}
         changesCount={repoFilter.filterCounts.changes}
         isBusy={isRefreshing || ops.isSyncing}
-        onOpenTour={tour.open}
+        onOpenTour={() => {
+          // O tour aponta para a lista: recolhida, não haveria o que destacar
+          setListCollapsed(false);
+          tour.open();
+        }}
         onSync={ops.handleSyncRepositories}
       />
 
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-hidden">
-        <GitRepoList
-          projects={repoFilter.visibleProjects}
-          selectedPath={currentProject?.path}
-          uncommittedCounts={uncommittedCounts}
-          unpushedCounts={unpushedCounts}
-          filter={repoFilter.filter}
-          filterCounts={repoFilter.filterCounts}
-          searchTerm={searchTerm}
-          onSearchChange={setSearchTerm}
-          onFilterChange={repoFilter.setFilter}
-          onSelect={setSelectedPath}
-        />
+      <div className={`flex-1 min-h-0 grid gap-4 overflow-hidden ${listCollapsed ? 'grid-cols-[60px_minmax(0,1fr)]' : 'grid-cols-1 lg:grid-cols-12'}`}>
+        {listCollapsed ? (
+          <SideListRail label="Repositórios" onExpand={() => setListCollapsed(false)} current={currentProject?.name} className="rounded-xl border overflow-hidden" />
+        ) : (
+          <GitRepoList
+            projects={repoFilter.visibleProjects}
+            selectedPath={currentProject?.path}
+            uncommittedCounts={uncommittedCounts}
+            unpushedCounts={unpushedCounts}
+            filter={repoFilter.filter}
+            filterCounts={repoFilter.filterCounts}
+            searchTerm={searchTerm}
+            onSearchChange={setSearchTerm}
+            onFilterChange={repoFilter.setFilter}
+            onSelect={setSelectedPath}
+            onCollapse={() => setListCollapsed(true)}
+          />
+        )}
 
         {/* Coluna Direita: Detalhes do Repositório e Criador de Pull Request */}
-        <div className="lg:col-span-8 min-w-0 min-h-0 flex flex-col gap-3 overflow-y-auto overflow-x-hidden">
+        <div className={`${listCollapsed ? '' : 'lg:col-span-8 '}min-w-0 min-h-0 flex flex-col gap-3 overflow-y-auto overflow-x-hidden`}>
           {currentProject ? (
             <>
               <div className="bg-card rounded-xl border border-border divide-y divide-border [&>*]:px-5 [&>*]:py-4">

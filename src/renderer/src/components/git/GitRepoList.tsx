@@ -1,8 +1,9 @@
 import React from 'react';
-import { Search, GitBranch } from 'lucide-react';
+import { GitBranch } from 'lucide-react';
 import type { GitProjectInfo } from '../../../../shared/types';
 import type { GitRepoFilter } from '../../utils/gitRepoFilters';
 import { isBranchLocalOnly } from '../../utils/gitPublishViewUtils';
+import { SideListHeader, SideListSearch } from '../ui/SideList';
 import { GitRepoFilterChips } from './GitRepoFilterChips';
 
 interface GitRepoListProps {
@@ -16,6 +17,7 @@ interface GitRepoListProps {
   onSearchChange: (value: string) => void;
   onFilterChange: (filter: GitRepoFilter) => void;
   onSelect: (path: string) => void;
+  onCollapse: () => void;
 }
 
 export const GitRepoList: React.FC<GitRepoListProps> = ({
@@ -28,21 +30,13 @@ export const GitRepoList: React.FC<GitRepoListProps> = ({
   searchTerm,
   onSearchChange,
   onFilterChange,
-  onSelect
+  onSelect,
+  onCollapse
 }) => (
   <div className="lg:col-span-4 min-w-0 min-h-0 flex flex-col bg-card rounded-xl overflow-hidden border border-border">
-    <div className="p-2.5 space-y-2 border-b border-border">
-      <div className="relative">
-        <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-        <input
-          type="text"
-          placeholder="Filtrar repositórios"
-          aria-label="Filtrar repositórios pelo nome"
-          value={searchTerm}
-          onChange={(e) => onSearchChange(e.target.value)}
-          className="w-full h-8 bg-card border border-input rounded-lg pl-8 pr-3 text-[13px] text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
-        />
-      </div>
+    <SideListHeader title="Repositórios" onCollapse={onCollapse} />
+    <div className="p-2 space-y-2 border-b border-border">
+      <SideListSearch value={searchTerm} onChange={onSearchChange} placeholder="Filtrar repositórios" label="Filtrar repositórios pelo nome" />
       <GitRepoFilterChips filter={filter} counts={filterCounts} onChange={onFilterChange} />
     </div>
 
