@@ -2,6 +2,7 @@ import React from 'react';
 import type { AppSettings, IntegrationCredentialKey, SharedCredential } from '../../../../../shared/types';
 import { SETTINGS_CARDS_3, SETTINGS_LINK_CLASS } from '../SettingsCard';
 import { SharedCredentialCard } from '../tokens/SharedCredentialCard';
+import { AssistantConnectCard } from '../tokens/AssistantConnectCard';
 import { McpServersCard } from '../tokens/McpServersCard';
 
 interface TokensTabProps {
@@ -56,6 +57,7 @@ export const TokensTab: React.FC<TokensTabProps> = ({ settings, setSettings, onG
         </button>
         .
       </p>
+      <AssistantConnectCard />
       <McpServersCard />
     </div>
   );

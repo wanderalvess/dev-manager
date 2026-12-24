@@ -35,6 +35,7 @@ import { createSpikeApi } from './webBridge/spike';
 import { createRecordingApi } from './webBridge/recording';
 import { createIssueRunApi } from './webBridge/issueRun';
 import { createQaMcpApi } from './webBridge/qaMcp';
+import { createAssistantConnectApi } from './webBridge/assistantConnect';
 import { createTerminalApi } from './webBridge/terminal';
 import { createWshUpdateApi } from './webBridge/wshUpdate';
 import { createLocalWtaApi } from './webBridge/localWta';
@@ -92,6 +93,7 @@ export function initApiBridge() {
     ...createRecordingApi(),
     ...createIssueRunApi(),
     ...createQaMcpApi(),
+    ...createAssistantConnectApi(),
     ...createTerminalApi(deps),
     ...createWshUpdateApi(),
     ...createLocalWtaApi(),

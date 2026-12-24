@@ -38,6 +38,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { id: 'field-karafPass', tab: 'karaf', label: 'Senha do Karaf', keywords: 'karaf senha password ssh' },
   { id: 'field-apmInstrumentation', tab: 'karaf', label: 'Telemetria do Karaf', keywords: 'telemetria apm opentelemetry otel javaagent agente traces karaf logs' },
   { id: 'field-tokens', tab: 'tokens', label: 'Jira, Confluence e Zephyr', keywords: 'jira confluence zephyr token tokens pat api email url credencial integracao cadastro unico cypress' },
+  { id: 'field-assistant-connect', tab: 'tokens', label: 'Conectar ao assistente', keywords: 'mcp assistente ia copilot claude code vscode intellij conectar registrar hub-manager ferramentas somente leitura' },
   { id: 'field-azure', tab: 'azure', label: 'Token, pull requests e artefatos', keywords: 'azure devops git token pat pull request branch artefatos pipeline pasta' },
   { id: 'field-services', tab: 'debug', label: 'Serviços Windows', keywords: 'servicos windows service monitorado parar iniciar' },
   { id: 'field-processes', tab: 'debug', label: 'Processos para encerrar', keywords: 'processos kill matar finalizar conflitante' },

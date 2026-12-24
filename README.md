@@ -377,6 +377,8 @@ Para desenvolvedores que utilizam assistentes de codificação como **Claude Cod
 #### Uso a partir do release (sem o repositório)
 O Setup já instala o MCP dentro do app, em `resources\mcp\dev-manager-mcp.cmd` (padrão: `%LOCALAPPDATA%\Programs\Hub Manager\resources\mcp`). O bundle do servidor (`dev-manager-mcp.mjs`, gerado por `npm run build:electron` em `dist-mcp/`) vai dentro do `app.asar`, onde acha `oracledb`, `fastembed` e `onnxruntime-node` do próprio app; o launcher roda esse bundle com o `Hub Manager.exe` (Electron em modo Node, via `ELECTRON_RUN_AS_NODE`), então não precisa de Node.js nem do código-fonte. A versão portátil não serve, porque é extraída numa pasta temporária a cada execução.
 
+**Jeito mais fácil:** em **Configurações › Integrações & Tokens**, cartão **Conectar ao assistente**, clique em **Conectar** no VS Code, IntelliJ (GitHub Copilot) ou Claude Code. Para registrar à mão:
+
 1. Registre no assistente (Prompt de Comando):
    ```bash
    claude mcp add hub-manager --scope user -- cmd /c "%LOCALAPPDATA%\Programs\Hub Manager\resources\mcp\dev-manager-mcp.cmd"
