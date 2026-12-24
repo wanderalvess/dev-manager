@@ -27,12 +27,12 @@ describe('formatErrorMessage', () => {
   });
   it('conexão que caiu diz isso e mantém a mensagem do banco', async () => {
     const msg = await formatErrorMessage(new Error('NJS-500: connection to Oracle Database was closed or broken'), config);
-    expect(msg).toContain('caiu no meio da consulta');
+    expect(msg).toContain('A conexão com o banco caiu');
     expect(msg).toContain('NJS-500');
   });
   it('no PostgreSQL e no MySQL a conexão que caiu também é explicada', async () => {
-    for (const text of ['Connection terminated unexpectedly', 'Connection lost: The server closed the connection.', "Can't add new command when connection is in closed state"]) {
-      expect(await formatErrorMessage(new Error(text), config)).toContain('caiu no meio da consulta');
+    for (const text of ['Connection terminated unexpectedly', 'Connection lost: The server closed the connection.', "Can't add new command when connection is in closed state", 'terminating connection due to administrator command']) {
+      expect(await formatErrorMessage(new Error(text), config)).toContain('A conexão com o banco caiu');
     }
   });
   it('MySQL 8 sem SSL ensina a marcar o SSL, em vez do aviso do driver em inglês', async () => {

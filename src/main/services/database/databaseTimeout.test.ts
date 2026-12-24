@@ -1,11 +1,11 @@
-import { createServer, type AddressInfo, type Server } from 'net';
+import { createServer, type AddressInfo, type Server, type Socket } from 'net';
 import mysql from 'mysql2';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseConnectionConfig } from '../../../shared/types';
 import type { CachedConnection, DatabaseContext } from './databaseContext';
 import { withConnection } from './databaseConnection';
 import { executeMysql, getMysqlConnection } from './databaseMysql';
-import { getPgClient } from './databasePostgres';
+import { executePostgres, getPgClient } from './databasePostgres';
 
 // O limite mínimo do cadastro é 10 segundos: aqui ele é curto para o teste não esperar
 const limit = vi.hoisted(() => ({ ms: 150 }));
@@ -17,13 +17,14 @@ vi.mock('../../../shared/dbQueryTimeout', async (original) => ({
 const config = (type: 'mysql' | 'postgres', port: number) =>
   ({ id: 'c', name: 'c', type, host: '127.0.0.1', port, database: 'd', user: 'u', password: 'p' }) as DatabaseConnectionConfig;
 
-const context = () => {
+const context = (idleMs = 50) => {
   const ctx = {
     connCache: new Map<string, Promise<CachedConnection>>(),
-    idleMs: 50,
+    idleMs,
     resolveConnectionConfig: (c: DatabaseConnectionConfig) => c,
     interpolateBinds: (sql: string) => sql,
-    getMysqlConnection
+    getMysqlConnection,
+    getPgClient
   } as unknown as DatabaseContext;
   ctx.withConnection = (...args) => withConnection(ctx, ...args);
   return ctx;
@@ -35,6 +36,8 @@ const portOf = (server: { address(): unknown }) => (server.address() as AddressI
 async function fakeMysql() {
   const clients = new Map<number, any>();
   const received: string[] = [];
+  // O servidor de mentira do mysql2 numera os pacotes de outro jeito, e o driver avisa a cada resposta
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   const server: any = (mysql as any).createServer();
   server.on('connection', (conn: any) => {
     const id = clients.size + 1;
@@ -56,9 +59,30 @@ async function fakeMysql() {
   return { listener: server._server as Server, received, port: portOf(server._server) };
 }
 
-describe('limite de tempo com os drivers de verdade', () => {
+/** Servidor PostgreSQL de mentira: aceita qualquer senha e responde "UPDATE 1" a tudo. */
+async function fakePostgres() {
+  const startups: string[] = [];
+  const sockets: Socket[] = [];
+  const ready = Buffer.from([0x5a, 0, 0, 0, 5, 0x49]);
+  const server = createServer((socket) => {
+    sockets.push(socket);
+    socket.on('error', () => {});
+    socket.once('data', (data) => {
+      startups.push(data.toString('latin1').replace(/\0/g, ' '));
+      socket.write(Buffer.concat([Buffer.from([0x52, 0, 0, 0, 8, 0, 0, 0, 0]), ready]));
+      socket.on('data', () => socket.write(Buffer.concat([Buffer.from([0x43, 0, 0, 0, 13]), Buffer.from('UPDATE 1\0'), ready])));
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return { server, startups, sockets };
+}
+
+describe('limite de tempo e queda da conexão com os drivers de verdade', () => {
   const servers: Server[] = [];
-  afterEach(() => servers.splice(0).forEach((s) => s.close()));
+  afterEach(() => {
+    servers.splice(0).forEach((s) => s.close());
+    vi.restoreAllMocks();
+  });
 
   it('MySQL: interrompe o comando no servidor, devolve o erro e atende quem estava na fila', async () => {
     const { listener, received, port } = await fakeMysql();
@@ -84,19 +108,26 @@ describe('limite de tempo com os drivers de verdade', () => {
   });
 
   it('PostgreSQL: o servidor recebe o limite da conexão', async () => {
-    let startup = '';
-    const server = createServer((socket) => {
-      socket.on('error', () => {});
-      socket.once('data', (data) => {
-        startup = data.toString('latin1').replace(/\0/g, ' ');
-        socket.write(Buffer.from([0x52, 0, 0, 0, 8, 0, 0, 0, 0, 0x5a, 0, 0, 0, 5, 0x49]));
-      });
-    });
+    const { server, startups } = await fakePostgres();
     servers.push(server);
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     limit.ms = 300_000;
     const client = await getPgClient(config('postgres', portOf(server)));
     await client.end();
-    expect(startup).toContain('statement_timeout 300000');
+    expect(startups[0]).toContain('statement_timeout 300000');
+  });
+
+  // Sem o ouvinte de erro, este teste derruba o processo inteiro: era o que acontecia com o Hub
+  it('PostgreSQL: o banco derruba a conexão parada, e a próxima consulta abre outra', async () => {
+    const { server, startups, sockets } = await fakePostgres();
+    servers.push(server);
+    const ctx = context(5000);
+    const run = () => executePostgres(ctx, config('postgres', portOf(server)), 'UPDATE t SET a = 1', 10, Date.now());
+
+    await expect(run()).resolves.toMatchObject({ success: true });
+    sockets[0].destroy();
+    await vi.waitFor(() => expect(ctx.connCache.size).toBe(0));
+    await expect(run()).resolves.toMatchObject({ success: true });
+    expect(startups).toHaveLength(2);
+    sockets.forEach((s) => s.destroy());
   });
 });

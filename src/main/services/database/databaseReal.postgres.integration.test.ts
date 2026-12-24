@@ -288,6 +288,17 @@ describe.skipIf(!enabled)('Database Studio contra PostgreSQL real', () => {
     await svc.closeSession(b.sessionId);
   }, 60000);
 
+  it('(k) o banco encerra as conexões paradas: o Hub continua de pé e a próxima consulta funciona', async () => {
+    const { sessionId } = await svc.openSession(config);
+    // Só as duas conexões deste teste: o banco pode ser compartilhado
+    const mine = [await q('SELECT pg_backend_pid() AS pid'), await svc.executeInSession(sessionId, 'SELECT pg_backend_pid() AS pid')].map((r) => Number(r.rows[0].pid));
+    const killed = await new DatabaseService().executeQuery(config, `SELECT pg_terminate_backend(${mine[0]}) AS a, pg_terminate_backend(${mine[1]}) AS b`);
+    expect(killed.rows).toEqual([{ a: true, b: true }]);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect((await q('SELECT 2 AS n')).rows).toEqual([{ n: 2 }]);
+    expect((await svc.executeInSession(sessionId, 'SELECT 3')).error).toContain('A conexão com o banco caiu');
+  }, 40000);
+
   it('(j) passou do limite da conexão: o servidor interrompe e a próxima consulta segue; a aba do editor não tem limite', async () => {
     const limited = { ...config, queryTimeoutSeconds: 10 };
     const start = Date.now();

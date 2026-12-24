@@ -1,7 +1,7 @@
 import { createHash } from 'crypto';
 import type { DatabaseConnectionConfig } from '../../../shared/types';
 import { queryTimeoutSeconds } from '../../../shared/dbQueryTimeout';
-import type { DatabaseContext } from './databaseContext';
+import type { CachedConnection, DatabaseContext } from './databaseContext';
 
 /**
  * Resolve a senha da conexão caso tenha vindo em branco/sanitizada, buscando nas
@@ -78,14 +78,24 @@ export async function withConnection<T, R>(
   const key = cacheKey(config);
   let cachedPromise = ctx.connCache.get(key);
   if (!cachedPromise) {
-    cachedPromise = getConn().then((conn) => ({
-      conn,
-      close: closeConn as (c: any) => Promise<void>,
-      timer: undefined as any,
-      queue: Promise.resolve(),
-      active: 0,
-      broken: false
-    }));
+    const opening = getConn().then((conn) => {
+      const entry: CachedConnection = {
+        conn,
+        close: closeConn as (c: any) => Promise<void>,
+        timer: undefined as any,
+        queue: Promise.resolve(),
+        active: 0,
+        broken: false
+      };
+      // Caiu parada (banco reiniciado, VPN): sai do cache, e a próxima consulta já abre outra em vez de falhar
+      (conn as any)?.on?.('error', () => {
+        clearTimeout(entry.timer);
+        entry.broken = true;
+        if (ctx.connCache.get(key) === opening) ctx.connCache.delete(key);
+      });
+      return entry;
+    });
+    cachedPromise = opening;
     // Se a conexão falhar, remove a entrada para permitir uma nova tentativa
     // (sem consumir a rejeição de quem está aguardando `cachedPromise` abaixo).
     cachedPromise.catch(() => ctx.connCache.delete(key));

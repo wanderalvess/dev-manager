@@ -20,7 +20,8 @@ No PostgreSQL e no MySQL, os 60 segundos valiam também na aba do editor, que te
 - campo **Tempo limite das consultas** no cadastro da conexão, em segundos, para os três bancos;
 - aba do editor sem limite nos três bancos;
 - no MySQL, o comando que passou do limite é interrompido no servidor. Antes ele continuava rodando e segurava a conexão;
-- no PostgreSQL, o Hub também desiste sozinho quando o servidor não responde mais.
+- no PostgreSQL, o Hub também desiste sozinho quando o servidor não responde mais;
+- conexão que o banco encerra enquanto está parada não derruba mais o processo do Hub, e a próxima consulta abre outra.
 
 **Não entra:**
 

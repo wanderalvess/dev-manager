@@ -25,6 +25,8 @@ export async function getPgClient(config: DatabaseConnectionConfig) {
     statement_timeout: queryTimeoutMs(config)
   });
 
+  // Sem ouvinte, o Node encerra o processo quando o banco derruba uma conexão parada. A próxima consulta acusa a queda
+  client.on('error', () => {});
   await client.connect();
   return client;
 }

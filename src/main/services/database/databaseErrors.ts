@@ -63,8 +63,8 @@ export async function formatErrorMessage(err: any, config: DatabaseConnectionCon
       '2. Se o erro passar a dizer que o servidor não aceita SSL, peça a quem administra o banco para ligar o SSL nele.'
     ].join('\n');
   }
-  if (/NJS-500|DPI-1080|ORA-03113|ORA-03114|ORA-03135|Connection lost|Connection terminated|in closed state/.test(msg)) {
-    return `A conexão com o banco caiu no meio da consulta. Confira a rede ou a VPN e tente de novo: o Hub abre outra conexão.\nMensagem do banco: ${msg}`;
+  if (/NJS-500|DPI-1080|ORA-03113|ORA-03114|ORA-03135|Connection lost|Connection terminated|terminating connection|in closed state|encountered a connection error/.test(msg)) {
+    return `A conexão com o banco caiu. Confira a rede ou a VPN e tente de novo: o Hub abre outra conexão.\nMensagem do banco: ${msg}`;
   }
   if (msg.includes('ETIMEDOUT') || msg.includes('timeout')) {
     return `Tempo limite esgotado ao tentar conectar ao servidor ${type.toUpperCase()}. Verifique o firewall e o endereço de host.`;
