@@ -38,6 +38,7 @@ export const KarafBundleRow: React.FC<KarafBundleRowProps> = ({
         type="checkbox"
         checked={isSelected}
         onChange={() => onToggleSelectBundle(bundle.id)}
+        aria-label={`Marcar ${bundle.name}`}
         className="rounded border-border text-primary focus:ring-primary cursor-pointer w-4 h-4"
       />
     </td>

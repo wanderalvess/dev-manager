@@ -2,13 +2,13 @@ import React from 'react';
 import { AlertTriangle, Sparkles, X } from 'lucide-react';
 
 const FIELD_LABELS: Record<string, string> = {
-  projectsPath: 'repositórios Git',
-  intellijPath: 'executável da IDE',
-  jdkPath: 'Java JDK',
+  projectsPath: 'pasta dos projetos',
+  intellijPath: 'editor de código',
+  jdkPath: 'Java (JDK)',
   karafPath: 'pasta do Karaf',
   karafScript: 'script do Karaf',
   appPath: 'pasta das rotinas',
-  tautProjectPath: 'projeto Cypress (TAUT)'
+  tautProjectPath: 'pasta do projeto de testes'
 };
 
 interface AutoDetectResultProps {
@@ -40,7 +40,7 @@ export const AutoDetectResult: React.FC<AutoDetectResultProps> = ({ result, onDi
           <>Nada novo para preencher: os caminhos que achei já estavam configurados.</>
         )}
       </div>
-      <button type="button" onClick={onDismiss} aria-label="Fechar aviso" className="text-muted-foreground hover:text-foreground cursor-pointer">
+      <button type="button" onClick={onDismiss} aria-label="Fechar aviso" className="-m-1 rounded-md p-1 text-muted-foreground hover:text-foreground cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
         <X className="w-3.5 h-3.5" />
       </button>
     </div>

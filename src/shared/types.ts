@@ -207,7 +207,6 @@ export interface DependencyChainNode {
   projectPath: string;
   projectName: string;
   skipTests?: boolean;
-  deployToKaraf?: boolean;
 }
 
 export interface DependencyChainConfig {
@@ -613,6 +612,7 @@ export interface AppSettings {
   disabledModules?: string[];
   /** Módulos favoritos: sobem para o grupo "Favoritos", no topo do menu. */
   favoriteModules?: string[];
+  /** Porta do portal web. 8889 segue a wtaUrl; outra porta vale em localhost enquanto divergir dela (shared/webPortal.ts) */
   webPort?: number;
   webPath?: string;
   karafSshPort?: number;
@@ -658,7 +658,7 @@ export interface AppSettings {
   winthorStartDefaultPayload?: string;
   /** URL base da Central de Controle WinThor (CCW) (padrão: https://centraldecontrole.pcinformatica.com.br) */
   ccwBaseUrl?: string;
-  /** Versão major padrão do WinThor para download de rotinas na CCW (padrão: "30") */
+  /** Versão do WinThor usada ao baixar rotinas da CCW; ausente = DEFAULT_CCW_WINTHOR_VERSION */
   ccwWinthorVersion?: string;
   /** Cookie de sessão / autenticação da Central de Controle para consulta de catálogo (opcional, criptografado em repouso) */
   ccwAuthCookie?: string;
@@ -1180,34 +1180,6 @@ export interface SystemAppInfo {
 }
 
 /**
- * Obtém a porta HTTP/Web do Portal Local de forma dinâmica.
- * Prioridade: settings.webPort -> primeira porta monitorada rotulada como Web/HTTP/Portal -> 8889.
- */
-export function getWebPort(
-  settings?: AppSettings | null,
-  monitoredPorts?: (MonitoredPortConfig | PortStatus)[] | null
-): number {
-  const custom = settings?.webPort;
-  if (custom && Number(custom) > 0) {
-    return Number(custom);
-  }
-  const ports = monitoredPorts || settings?.monitoredPorts;
-  if (ports && Array.isArray(ports) && ports.length > 0) {
-    const web = ports.find(
-      (p) =>
-        p &&
-        (p as any).enabled !== false &&
-        typeof p.label === 'string' &&
-        (p.label.toLowerCase().includes('web') ||
-          p.label.toLowerCase().includes('http') ||
-          p.label.toLowerCase().includes('portal'))
-    );
-    if (web && web.port > 0) return Number(web.port);
-  }
-  return 8889;
-}
-
-/**
  * Obtém a porta SSH do Karaf (usada no client.bat) de forma dinâmica.
  * Prioridade: settings.karafSshPort -> primeira porta monitorada rotulada como SSH/client.bat -> 8101.
  */
@@ -1230,20 +1202,6 @@ export function getKarafSshPort(
     if (ssh && ssh.port > 0) return Number(ssh.port);
   }
   return 8101;
-}
-
-/**
- * Monta a URL dinâmica do Portal Web Local (ex: http://localhost:8889/web)
- */
-export function getWebUrl(
-  settings?: AppSettings | null,
-  subPath: string = '',
-  monitoredPorts?: (MonitoredPortConfig | PortStatus)[] | null
-): string {
-  const port = getWebPort(settings, monitoredPorts);
-  const targetPath = subPath ? subPath : (settings?.webPath || '');
-  const normalized = targetPath ? (targetPath.startsWith('/') ? targetPath : `/${targetPath}`) : '';
-  return `http://localhost:${port}${normalized}`;
 }
 
 // ==========================================
@@ -2169,6 +2127,18 @@ export interface GitTaskItem {
   url?: string;
 }
 
+/** Por que uma fonte de tarefas ficou de fora da busca. */
+export interface GitTaskWarning {
+  source: 'jira' | 'azure';
+  kind: 'not-configured' | 'failed';
+  message?: string;
+}
+
+export interface GitTaskSearchResult {
+  tasks: GitTaskItem[];
+  warnings: GitTaskWarning[];
+}
+
 export interface CreateTaskBranchOptions {
   taskId?: string;
   title?: string;
@@ -2573,6 +2543,8 @@ export interface LlmProviderConfig {
   provider: LlmProviderType;
   /** Criptografado em repouso (AES-256-GCM, ver ConfigService.encryptSecretsForDisk); trafega em texto plano no IPC/REST/MCP local. */
   apiKey?: string;
+  /** Indicador de que a chave já está salva (apiKey trafega vazia quando sanitizada). */
+  hasApiKey?: boolean;
   baseUrl?: string;
   model: string;
   temperature?: number;
@@ -3144,6 +3116,7 @@ export interface TautEnvSyncResult {
   message: string;
 }
 
+export { getWebPort, getWebUrl } from './webPortal';
 export * from './httpClientTypes';
 export * from './usageMetricsTypes';
 export * from './userRole';

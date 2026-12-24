@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, HelpCircle } from 'lucide-react';
+import { LAYER } from './layers';
 import { Modal } from './Modal';
 import type { ConfirmOptions, ConfirmTone } from './confirmService';
 
@@ -49,6 +50,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       open={open}
       onClose={onCancel}
       size="md"
+      zIndexClass={LAYER.confirm}
       tone={style.modal}
       role="alertdialog"
       title={title}

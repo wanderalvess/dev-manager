@@ -3,6 +3,7 @@ import { Compass, CheckCircle2, ArrowRight } from 'lucide-react';
 import { AppLogo } from '../AppLogo';
 import { PAGE_TOURS_PREF_KEY } from './usePageTour';
 import { showToast } from '../ToastHost';
+import { LAYER } from '../ui/layers';
 import { Modal } from '../ui/Modal';
 
 interface PageToursPromptModalProps {
@@ -21,7 +22,7 @@ export const PageToursPromptModal: React.FC<PageToursPromptModalProps> = ({ isOp
     if (enabled) {
       showToast('Tutoriais das telas ativados! Eles aparecerão ao entrar em cada módulo.', 'success');
     } else {
-      showToast('Tutoriais das telas desativados. Você pode iniciá-los quando quiser na Central de Ajuda.', 'success');
+      showToast('Tutoriais das telas desativados. Você pode iniciá-los quando quiser na Ajuda.', 'success');
     }
 
     onSelectChoice(enabled);
@@ -33,7 +34,7 @@ export const PageToursPromptModal: React.FC<PageToursPromptModalProps> = ({ isOp
       onClose={() => undefined}
       dismissible={false}
       bare
-      zIndexClass="z-10001"
+      zIndexClass={LAYER.invite}
       panelClassName="bg-card text-card-foreground border border-border/80 rounded-xl shadow-lg max-w-md w-full p-5 sm:p-6 space-y-4 animate-in fade-in zoom-in-95 duration-200"
     >
         <div className="flex items-center space-x-3">
@@ -92,7 +93,7 @@ export const PageToursPromptModal: React.FC<PageToursPromptModalProps> = ({ isOp
                   Pular e explorar sozinho
                 </div>
                 <div className="text-2xs text-muted-foreground truncate">
-                  Sem interrupções; você pode rever na Central de Ajuda
+                  Sem interrupções; você pode rever na Ajuda
                 </div>
               </div>
             </div>

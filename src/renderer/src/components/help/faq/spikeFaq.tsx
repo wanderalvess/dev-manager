@@ -1,4 +1,5 @@
 import React from 'react';
+import { settingsPath } from '../../../utils/settingsPath';
 import type { FaqItem } from '../helpData';
 
 const strong = (text: string) => <strong className="text-foreground">{text}</strong>;
@@ -44,7 +45,7 @@ export function getSpikeFaq(): FaqItem[] {
             rascunho com o roteiro {strong('documento_spike')}; você revisa aqui, gera o PDF e publica.
           </p>
           <p>
-            O logo da capa e o texto do rodapé ficam em {strong('Configurações → Qualidade → Documento de Spike')}, só nesta máquina. Apagar o
+            O logo da capa e o texto do rodapé ficam em {strong(settingsPath('quality', 'Documento de Spike'))}, só nesta máquina. Apagar o
             Spike não apaga a sessão de evidência; apagar a sessão apaga o Spike junto.
           </p>
         </div>

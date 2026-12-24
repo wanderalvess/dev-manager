@@ -15,7 +15,7 @@ export function getAuthLockoutFaq(): FaqItem[] {
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Em {strong('Validação de Cenários → Bloqueio de Login')}, informe a URL do WTA, a API de logs (padrão{' '}
+            Em {strong('Cenários › Bloqueio de Login')}, informe a URL do WTA, a API de logs (padrão{' '}
             {code('/winthor/ferramenta/servidor/v1/logs')}), o {code('winthor.log')} (padrão: a pasta do Karaf de Configurações) e dois
             usuários de teste. {strong('Rodar teste')} faz as tentativas controladas contra {code('/winthor/autenticacao/v1/login')} e
             preenche a tabela de 12 regras com o resultado observado e as evidências de cada uma.
@@ -23,7 +23,7 @@ export function getAuthLockoutFaq(): FaqItem[] {
           <ul className="list-disc pl-4 space-y-1.5">
             <li>
               {strong('Senha:')} digite a senha normal. O login do WTA recebe o MD5 dela em hexadecimal maiúsculo (senha{' '}
-              {code('1')} → {code('C4CA4238A0B923820DCC509A6F75849B')}), e o Dev Manager faz essa conversão; o hash pronto também é
+              {code('1')} → {code('C4CA4238A0B923820DCC509A6F75849B')}), e o Hub faz essa conversão; o hash pronto também é
               aceito. Só troque para {strong('Texto puro')} se o seu WTA receber a senha sem hash.
             </li>
             <li>
@@ -48,7 +48,7 @@ export function getAuthLockoutFaq(): FaqItem[] {
               logs sem autenticação tem de responder 401 ou 403; com autenticação, usa o login do WTA de Configurações.
             </li>
             <li>
-              {strong('Destino de logs indisponível:')} o Dev Manager não derruba o log por conta própria. Torne-o indisponível por um
+              {strong('Destino de logs indisponível:')} o Hub não derruba o log por conta própria. Torne-o indisponível por um
               mecanismo autorizado (ex.: appender apontando para uma pasta sem gravação), marque a confirmação e rode só essa checagem.
             </li>
             <li>

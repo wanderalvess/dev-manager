@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Play, Settings, Terminal, X } from 'lucide-react';
+import { getAppPage } from '../../utils/appPages';
 import { LaunchFeedback, canLaunchDirect, getLaunchFeedbackTitle } from '../../utils/routinesPageUtils';
 
 interface LaunchFeedbackBannerProps {
@@ -42,7 +43,7 @@ export const LaunchFeedbackBanner: React.FC<LaunchFeedbackBannerProps> = ({
                   className="px-2.5 py-1 bg-warning/20 hover:bg-warning/30 rounded-lg text-2xs font-bold text-warning flex items-center gap-1.5 transition-all cursor-pointer"
                 >
                   <Terminal className="w-3 h-3" />
-                  <span>Ir para Ambiente Dev (Alt+1)</span>
+                  <span>Abrir {getAppPage('env').label}</span>
                 </button>
               )}
               {canLaunchDirect(feedback) && (

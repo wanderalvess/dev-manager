@@ -9,7 +9,10 @@ import {
   findActiveLlmProvider,
   formatEndpoint,
   formatTimeoutSeconds,
+  isNewLlmProvider,
+  keepsSavedKey,
   maskApiKey,
+  nextLlmProvider,
   secondsToTimeoutMs,
   switchProviderType
 } from './aiTabUtils';
@@ -39,7 +42,31 @@ describe('aiTabUtils', () => {
     expect(masked).toBe('••••••••1234');
     expect(masked).not.toContain('secret');
     expect(maskApiKey(makeProvider({ provider: 'ollama', apiKey: '' }))).toBe('Sem chave (Local)');
-    expect(maskApiKey(makeProvider({ apiKey: '' }))).toBe('Não informada');
+    expect(maskApiKey(makeProvider({ apiKey: '' }))).toBe('Chave não informada');
+  });
+
+  it('chave já gravada conta como informada, mesmo sem chegar à tela', () => {
+    const saved = makeProvider({ apiKey: '', hasApiKey: true });
+    expect(maskApiKey(saved)).toBe('Chave salva e protegida');
+    expect(llmProviderNeedsKey(saved)).toBe(false);
+  });
+
+  it('isNewLlmProvider olha a lista, não a existência do id', () => {
+    expect(isNewLlmProvider([makeProvider({ id: 'a' })], 'llm-novo')).toBe(true);
+    expect(isNewLlmProvider([makeProvider({ id: 'a' })], 'a')).toBe(false);
+  });
+
+  it('nextLlmProvider passa para outro disponível, ou para nenhum', () => {
+    const list = [makeProvider({ id: 'a' }), makeProvider({ id: 'b', enabled: false }), makeProvider({ id: 'c' })];
+    expect(nextLlmProvider(list, 'a')?.id).toBe('c');
+    expect(nextLlmProvider(list.slice(0, 2), 'a')).toBeUndefined();
+  });
+
+  it('keepsSavedKey deixa de valer ao trocar o endereço', () => {
+    const saved = makeProvider({ hasApiKey: true });
+    expect(keepsSavedKey({ ...saved }, [saved])).toBe(true);
+    expect(keepsSavedKey({ ...saved, baseUrl: 'https://outro' }, [saved])).toBe(false);
+    expect(keepsSavedKey({ ...saved, id: 'outro' }, [saved])).toBe(false);
   });
 
   it('formatEndpoint remove o esquema https', () => {

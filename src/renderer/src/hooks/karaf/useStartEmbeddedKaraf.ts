@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { showToast } from '../../components/ToastHost';
+import { settingsPath } from '../../utils/settingsPath';
 
 const POLL_INTERVAL_MS = 1000;
 const MAX_WAIT_MS = 30000;
@@ -28,7 +29,7 @@ export function useStartEmbeddedKaraf(onSettled: () => Promise<void> | void) {
       if (started) {
         await waitUntilRunning();
       } else {
-        showToast('Falha ao iniciar o console embutido do Karaf. Confira o caminho do Karaf nas Configurações.', 'error');
+        showToast(`Não foi possível iniciar o Karaf. Confira o caminho em ${settingsPath('karaf')}.`, 'error');
       }
     } catch (err) {
       showToast(`Erro ao iniciar o Karaf: ${err instanceof Error ? err.message : String(err)}`, 'error');

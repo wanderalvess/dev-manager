@@ -12,6 +12,11 @@ export function karafStopPlan(settings: AppSettings | null | undefined, install?
   if (install?.service && (install.service.state === 'RUNNING' || install.service.state === 'START_PENDING')) {
     return { kind: 'service', serviceName: install.service.name };
   }
-  const debugPort = Number(settings?.karafDebugPort) > 0 ? Number(settings?.karafDebugPort) : 5005;
-  return { kind: 'ports', ports: [...new Set([debugPort, getKarafSshPort(settings)])] };
+  return { kind: 'ports', ports: [...new Set([getKarafDebugPort(settings), getKarafSshPort(settings)])] };
+}
+
+/** Porta de debug configurada; 5005 só quando não há valor válido. */
+export function getKarafDebugPort(settings: AppSettings | null | undefined): number {
+  const port = Number(settings?.karafDebugPort);
+  return port > 0 ? port : 5005;
 }

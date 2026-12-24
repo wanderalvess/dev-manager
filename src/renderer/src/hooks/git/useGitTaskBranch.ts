@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { GitProjectInfo, GitTaskItem } from '../../../../shared/types';
+import type { GitTaskSearchOutcome } from '../../utils/gitTaskSearchView';
+import { ipcErrorText } from '../../utils/ipcErrorText';
 import { generateTaskBranchName, parseTaskInput, validateBranchName } from '../../utils/gitPageUtils';
 import { taskBranchPrefixForType } from '../../utils/gitViewUtils';
 import type { GitOutputControls } from './useGitOutput';
@@ -12,8 +14,10 @@ interface Params extends GitOutputControls {
 /** Criação de branch vinculada a uma tarefa (Azure DevOps / Jira). */
 export function useGitTaskBranch({ currentProject, setGitOutput, setGitOutputIsError, refreshAfterGitChange }: Params) {
   const [isTaskBranchModalOpen, setIsTaskBranchModalOpen] = useState<boolean>(false);
-  const [taskSearchQuery, setTaskSearchQuery] = useState<string>('');
   const [taskItems, setTaskItems] = useState<GitTaskItem[]>([]);
+  /** Como terminou a última busca; nulo antes dela e durante. */
+  const [taskSearch, setTaskSearch] = useState<GitTaskSearchOutcome | null>(null);
+  const searchSeq = useRef(0);
   const [isLoadingTasks, setIsLoadingTasks] = useState<boolean>(false);
   const [selectedTask, setSelectedTask] = useState<GitTaskItem | null>(null);
 
@@ -34,15 +38,19 @@ export function useGitTaskBranch({ currentProject, setGitOutput, setGitOutputIsE
 
   const handleSearchTasks = async (query?: string) => {
     if (!currentProject || !window.electronAPI?.fetchTasks) return;
+    const mine = ++searchSeq.current;
     setIsLoadingTasks(true);
+    setTaskItems([]);
+    setTaskSearch(null);
     try {
-      const tasks = await window.electronAPI.fetchTasks(currentProject.path, query);
-      setTaskItems(tasks || []);
+      const { tasks, warnings } = await window.electronAPI.fetchTasks(currentProject.path, query);
+      if (mine !== searchSeq.current) return;
+      setTaskItems(tasks);
+      setTaskSearch({ warnings });
     } catch (err) {
-      console.warn('[Git] Erro ao buscar tarefas integradas:', err);
-      setTaskItems([]);
+      if (mine === searchSeq.current) setTaskSearch({ warnings: [], error: ipcErrorText(err) });
     } finally {
-      setIsLoadingTasks(false);
+      if (mine === searchSeq.current) setIsLoadingTasks(false);
     }
   };
 
@@ -68,7 +76,6 @@ export function useGitTaskBranch({ currentProject, setGitOutput, setGitOutputIsE
   const closeTaskBranchModal = () => {
     setIsTaskBranchModalOpen(false);
     setTaskBranchError(null);
-    setTaskSearchQuery('');
   };
 
   const openTaskBranchModal = () => {
@@ -114,8 +121,8 @@ export function useGitTaskBranch({ currentProject, setGitOutput, setGitOutputIsE
 
   return {
     isTaskBranchModalOpen,
-    taskSearchQuery,
     taskItems,
+    taskSearch,
     isLoadingTasks,
     selectedTask,
     taskBranchPrefix,

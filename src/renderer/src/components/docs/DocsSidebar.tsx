@@ -51,7 +51,6 @@ export const DocsSidebar: React.FC<DocsSidebarProps> = ({ section, onOpenArea, s
       aria-label="Áreas da documentação"
       className="shrink-0 md:w-56 flex md:flex-col gap-1 overflow-x-auto md:overflow-visible md:border-r md:border-border md:pr-3"
     >
-      <div className="hidden md:block px-3 pb-2 text-2xs font-bold uppercase tracking-wider text-muted-foreground">Documentação</div>
       {DOCS_AREAS.filter((area) => area.id !== 'settings').map((area) => item(area))}
       {DOCS_AREAS.filter((area) => area.id === 'settings').map((area) => item(area, 'md:mt-auto'))}
       <div className="hidden md:flex items-center gap-1.5 px-3 pt-2 text-2xs text-muted-foreground border-t border-border">

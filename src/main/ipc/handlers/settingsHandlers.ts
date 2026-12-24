@@ -16,13 +16,10 @@ export function registerSettingsHandlers(ctx: IpcContext): void {
     // ConfigService.saveSettings — assim os três transportes (IPC/REST/MCP) se comportam
     // igual e um novo campo de segredo não precisa ser listado em 3 arquivos.
     const saved = configService.saveSettings(settings);
-    if ('autoReindexOnChange' in settings) {
-      if (settings.autoReindexOnChange) {
-        await docsIndexService.startWatching();
-      } else {
-        docsIndexService.stopWatching();
-      }
-    }
+    // Sem esperar: listar os projetos Git pode demorar, e o salvamento já está feito.
+    docsIndexService
+      .applySettingsToWatch(settings, Boolean(saved.autoReindexOnChange))
+      .catch((err) => console.error('[Docs] Falha ao observar as pastas de documentos:', err));
     return configService.sanitizeSecrets(saved);
   });
 

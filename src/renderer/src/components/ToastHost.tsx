@@ -56,15 +56,14 @@ export const ToastHost: React.FC = () => {
 
   const dismiss = (id: string) => setToasts((prev) => prev.filter((t) => t.id !== id));
 
-  if (toasts.length === 0) return null;
-
+  // A região fica montada mesmo vazia: o leitor de tela só anuncia o que entra numa região que já existia
   return (
-    <div className="fixed bottom-4 right-4 z-100 flex flex-col gap-2 max-w-sm">
+    <div role="status" aria-live="polite" className="flex flex-col items-end gap-2 max-w-sm">
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          role={toast.variant === 'error' ? 'alert' : 'status'}
-          className={`flex items-start gap-2 p-3 rounded-xl border border-l-4 shadow-lg text-xs text-foreground animate-fade-in ${TOAST_STYLE[toast.variant]}`}
+          role={toast.variant === 'error' ? 'alert' : undefined}
+          className={`pointer-events-auto flex items-start gap-2 p-3 rounded-xl border border-l-4 shadow-lg text-xs text-foreground animate-fade-in ${TOAST_STYLE[toast.variant]}`}
         >
           {toast.variant === 'success' ? (
             <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-success" />
@@ -77,7 +76,8 @@ export const ToastHost: React.FC = () => {
           <button
             type="button"
             onClick={() => dismiss(toast.id)}
-            className="shrink-0 text-muted-foreground hover:text-foreground"
+            aria-label="Fechar aviso"
+            className="shrink-0 text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>

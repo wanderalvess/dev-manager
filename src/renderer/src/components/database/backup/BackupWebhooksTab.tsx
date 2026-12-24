@@ -32,7 +32,7 @@ export const BackupWebhooksTab: React.FC<BackupWebhooksTabProps> = ({
       <div>
         <span className="font-bold text-foreground text-xs">Webhooks de Notificação</span>
         <p className="text-2xs text-muted-foreground mt-0.5">
-          Disparados ao concluir backups, restaurações ou drills (manual ou agendado).
+          Avisam quando um backup, uma restauração ou um teste de restauração termina.
         </p>
       </div>
       <button

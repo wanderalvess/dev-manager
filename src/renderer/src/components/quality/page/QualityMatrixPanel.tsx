@@ -1,9 +1,10 @@
 import React from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, Download, Pencil, RefreshCw, Search, ShieldCheck, Trash2 } from 'lucide-react';
-import type { QualitySourceConfig } from '../../../../../shared/types';
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, ListPlus, Pencil, Search, Trash2 } from 'lucide-react';
 import type { QualityValidationItem, ValidationItemStatus } from '../../../utils/qualityPageUtils';
-import { requestSettingsTab } from '../../../utils/settingsDeepLink';
+import { IconButton } from '../../ui/IconButton';
+import { EmptyState, UI_BUTTON_CLASS } from '../../ui/LoadState';
 import {
+  STATUS_LABELS,
   getCategoryLabel,
   getStatusSelectClass,
   isExampleValidationItem,
@@ -12,7 +13,6 @@ import {
 } from '../../../utils/qualityPageView';
 
 interface QualityMatrixPanelProps {
-  qualitySources: QualitySourceConfig[];
   filteredItems: QualityValidationItem[];
   totalCount: number;
   searchTerm: string;
@@ -21,7 +21,7 @@ interface QualityMatrixPanelProps {
   onStatusFilterChange: (value: string) => void;
   categoryFilter: string;
   onCategoryFilterChange: (value: string) => void;
-  onResetDefaults: () => void;
+  onRestoreExamples: () => void;
   onStatusChange: (id: string, status: ValidationItemStatus) => void;
   onDeleteItem: (id: string) => void;
   onEditItem: (item: QualityValidationItem) => void;
@@ -29,8 +29,19 @@ interface QualityMatrixPanelProps {
   sortKey: QualitySortKey | null;
   sortDir: QualitySortDir;
   onSort: (key: QualitySortKey) => void;
-  onNavigate?: (tab: string) => void;
 }
+
+const STATUS_ORDER: ValidationItemStatus[] = ['pending', 'in_progress', 'passed', 'failed', 'blocked'];
+
+const StatusOptions: React.FC = () => (
+  <>
+    {STATUS_ORDER.map((status) => (
+      <option key={status} value={status}>
+        {STATUS_LABELS[status]}
+      </option>
+    ))}
+  </>
+);
 
 const SortableTh: React.FC<{
   label: string;
@@ -56,7 +67,6 @@ const SortableTh: React.FC<{
 };
 
 export const QualityMatrixPanel: React.FC<QualityMatrixPanelProps> = ({
-  qualitySources,
   filteredItems,
   totalCount,
   searchTerm,
@@ -65,15 +75,14 @@ export const QualityMatrixPanel: React.FC<QualityMatrixPanelProps> = ({
   onStatusFilterChange,
   categoryFilter,
   onCategoryFilterChange,
-  onResetDefaults,
+  onRestoreExamples,
   onStatusChange,
   onDeleteItem,
   onEditItem,
   onExportCsv,
   sortKey,
   sortDir,
-  onSort,
-  onNavigate
+  onSort
 }) => {
   const isFiltered = statusFilter !== 'all' || categoryFilter !== 'all' || searchTerm.trim() !== '';
   const exampleCount = filteredItems.filter(isExampleValidationItem).length;
@@ -85,29 +94,6 @@ export const QualityMatrixPanel: React.FC<QualityMatrixPanelProps> = ({
 
   return (
   <div className="space-y-4">
-    {qualitySources.length === 0 && (
-      <div className="p-4 rounded-xl bg-accent flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
-          <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
-          <span>
-            A matriz é preenchida manualmente e fica salva só neste navegador. A sincronização com fontes de teste (<strong className="text-foreground">Zephyr Scale, Zephyr Squad, Jira ou Azure Test Plans</strong>) ainda não está implementada.
-          </span>
-        </div>
-        {onNavigate && (
-          <button
-            type="button"
-            onClick={() => {
-              requestSettingsTab('quality');
-              onNavigate('settings');
-            }}
-            className="px-3 h-9 rounded-[10px] bg-card hover:bg-muted text-foreground border border-border text-[13px] font-medium shrink-0 transition-colors cursor-pointer self-start sm:self-auto flex items-center"
-          >
-            Ver Configurações
-          </button>
-        )}
-      </div>
-    )}
-
     {/* Barra de Filtro e Busca */}
     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-card p-3 rounded-[14px] border border-border shadow-xs">
       <div className="relative flex-1 w-full">
@@ -129,12 +115,8 @@ export const QualityMatrixPanel: React.FC<QualityMatrixPanelProps> = ({
           onChange={(e) => onStatusFilterChange(e.target.value)}
           className="px-2.5 h-9 rounded-[10px] text-sm bg-card border border-input text-foreground cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-ring"
         >
-          <option value="all">Todos os Status</option>
-          <option value="pending">Pendente</option>
-          <option value="in_progress">Em Teste</option>
-          <option value="passed">Aprovado</option>
-          <option value="failed">Falha</option>
-          <option value="blocked">Bloqueado</option>
+          <option value="all">Todos os status</option>
+          <StatusOptions />
         </select>
 
         <select
@@ -143,32 +125,14 @@ export const QualityMatrixPanel: React.FC<QualityMatrixPanelProps> = ({
           onChange={(e) => onCategoryFilterChange(e.target.value)}
           className="px-2.5 h-9 rounded-[10px] text-sm bg-card border border-input text-foreground cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-ring"
         >
-          <option value="all">Todas Categorias</option>
+          <option value="all">Todas as categorias</option>
           <option value="routine">Rotinas Delphi</option>
           <option value="service">Serviços / Karaf</option>
           <option value="api">APIs REST</option>
           <option value="e2e">Fluxos E2E</option>
         </select>
 
-        <button
-          type="button"
-          onClick={onResetDefaults}
-          title="Restaurar cenários padrão de teste"
-          aria-label="Restaurar cenários padrão de teste"
-          className="h-9 w-9 flex items-center justify-center rounded-[10px] hover:bg-muted text-muted-foreground hover:text-foreground border border-border cursor-pointer transition"
-        >
-          <RefreshCw className="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          onClick={onExportCsv}
-          title="Exportar cenários exibidos em CSV"
-          aria-label="Exportar cenários exibidos em CSV"
-          className="h-9 w-9 flex items-center justify-center rounded-[10px] hover:bg-muted text-muted-foreground hover:text-foreground border border-border cursor-pointer transition"
-        >
-          <Download className="w-4 h-4" />
-        </button>
+        <IconButton label="Baixar os cenários exibidos em CSV" icon={<Download className="w-4 h-4" />} onClick={onExportCsv} />
       </div>
     </div>
 
@@ -178,8 +142,7 @@ export const QualityMatrixPanel: React.FC<QualityMatrixPanelProps> = ({
         {exampleCount > 0 && (
           <>
             {' · '}
-            {exampleCount === 1 ? '1 é exemplo' : `${exampleCount} são exemplos`}: edite com os dados da sua release
-            ou remova e cadastre os seus em <strong className="text-foreground">Novo Cenário</strong>.
+            {exampleCount === 1 ? '1 é exemplo: edite ou remova.' : `${exampleCount} são exemplos: edite ou remova.`}
           </>
         )}
       </span>
@@ -197,10 +160,10 @@ export const QualityMatrixPanel: React.FC<QualityMatrixPanelProps> = ({
           <thead className="bg-muted/50 border-b border-border text-muted-foreground text-xs font-semibold">
             <tr>
               <SortableTh label="Status" sortKey="status" active={sortKey} dir={sortDir} onSort={onSort} />
-              <SortableTh label="Cenário / Teste" sortKey="title" active={sortKey} dir={sortDir} onSort={onSort} />
-              <SortableTh label="Alvo / Componente" sortKey="targetName" active={sortKey} dir={sortDir} onSort={onSort} />
+              <SortableTh label="Cenário" sortKey="title" active={sortKey} dir={sortDir} onSort={onSort} />
+              <SortableTh label="Alvo" sortKey="targetName" active={sortKey} dir={sortDir} onSort={onSort} />
               <SortableTh label="Categoria" sortKey="category" active={sortKey} dir={sortDir} onSort={onSort} />
-              <th className="px-4 py-3">Notas &amp; Critérios</th>
+              <th className="px-4 py-3">Notas</th>
               <SortableTh label="Atualizado" sortKey="updatedAt" active={sortKey} dir={sortDir} onSort={onSort} />
               <th className="px-4 py-3 text-right">Ações</th>
             </tr>
@@ -208,8 +171,21 @@ export const QualityMatrixPanel: React.FC<QualityMatrixPanelProps> = ({
           <tbody className="divide-y divide-border/60">
             {filteredItems.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
-                  Nenhum cenário de teste encontrado com os filtros selecionados.
+                <td colSpan={7}>
+                  {totalCount === 0 ? (
+                    <EmptyState
+                      title="Nenhum cenário cadastrado"
+                      description="Cadastre o primeiro em Novo cenário, no alto da tela, ou comece pelos exemplos."
+                      action={
+                        <button type="button" onClick={onRestoreExamples} className={UI_BUTTON_CLASS}>
+                          <ListPlus className="w-4 h-4" />
+                          Restaurar exemplos
+                        </button>
+                      }
+                    />
+                  ) : (
+                    <EmptyState title="Nenhum cenário com estes filtros" />
+                  )}
                 </td>
               </tr>
             ) : (
@@ -222,11 +198,7 @@ export const QualityMatrixPanel: React.FC<QualityMatrixPanelProps> = ({
                       onChange={(e) => onStatusChange(item.id, e.target.value as ValidationItemStatus)}
                       className={`px-2 py-1 rounded text-2xs font-bold border cursor-pointer focus:outline-hidden ${getStatusSelectClass(item.status)}`}
                     >
-                      <option value="pending">⚪ Pendente</option>
-                      <option value="in_progress">⏳ Em Teste</option>
-                      <option value="passed">✅ Aprovado</option>
-                      <option value="failed">❌ Falha / Bug</option>
-                      <option value="blocked">⛔ Bloqueado</option>
+                      <StatusOptions />
                     </select>
                   </td>
 

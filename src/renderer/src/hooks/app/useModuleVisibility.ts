@@ -4,13 +4,12 @@ import { NAV_THEME_GROUPS } from '../../components/header/headerNavConfig';
 import { TOUR_STEPS } from '../../components/onboarding/tourSteps';
 import { showToast } from '../../components/ToastHost';
 import { normalizeUserRole, type UserRole } from '../../../../shared/userRole';
+import { getAppPage } from '../../utils/appPages';
+import { settingsPath } from '../../utils/settingsPath';
 import { applyFavoritesToNavGroups, applyRoleToNavGroups, filterMountedTabs, filterNavGroups, filterTourSteps, resolveFallbackTab } from '../../utils/moduleVisibility';
 
-const findModuleLabel = (tab: string): string =>
-  NAV_THEME_GROUPS.flatMap((group) => group.items).find((item) => item.id === tab)?.label ?? tab;
-
 /**
- * Módulos ligados/desligados (Configurações → Módulos): relê a lista a cada save de configurações,
+ * Módulos ligados/desligados (Configurações › Navegação & aparência): relê a lista a cada save de configurações,
  * filtra Header/tour/páginas montadas, barra a navegação para página desligada (atalhos, Ctrl+K, links
  * entre páginas) e tira o usuário da página atual se ela acabou de ser desligada.
  */
@@ -62,7 +61,7 @@ export function useModuleVisibility(
         setActiveTab(tab);
         return;
       }
-      showToast(`O módulo "${findModuleLabel(tab)}" está desligado. Ligue-o em Configurações → Módulos.`, 'info');
+      showToast(`"${getAppPage(tab)?.label ?? tab}" está desligado. Para usar, ligue em ${settingsPath('appearance')}.`, 'info');
     },
     [disabledModules, setActiveTab]
   );

@@ -4,16 +4,36 @@ import {
   categorizeSpan,
   computeLatencySpectrum,
   computeTimeBudget,
-  detectSlowSummary,
   filterTraces,
   findNextTraceId,
   formatSpanErrorForClipboard,
   getMethodBadgeClass,
   getStatusBadgeClass,
+  latencyBadgeClass,
+  latencySeverity,
+  latencyTextClass,
   mergeLiveTraces,
-  splitSqlTokens
+  shouldReloadTraceList,
+  splitSqlTokens,
+  TRACE_LIST_RESYNC_MS
 } from './apmUiUtils';
 import { TraceSummary, TraceDetails, TraceSpan } from '../../../shared/types';
+
+describe('shouldReloadTraceList', () => {
+  const reading = (totalIngestedSpans: number, bufferSize: number, at = 0) => ({ status: { totalIngestedSpans, bufferSize }, at });
+
+  it('parado, a lista inteira não é relida; com tráfego, só depois do intervalo', () => {
+    expect(shouldReloadTraceList(reading(10, 2), reading(10, 2, TRACE_LIST_RESYNC_MS * 10), true)).toBe(false);
+    expect(shouldReloadTraceList(reading(10, 2), reading(50, 9, 3000), true)).toBe(false);
+    expect(shouldReloadTraceList(reading(10, 2), reading(50, 9, TRACE_LIST_RESYNC_MS), true)).toBe(true);
+  });
+
+  it('relê na hora na primeira vez, sem aviso ao vivo ou quando os traces foram apagados', () => {
+    expect(shouldReloadTraceList(null, reading(0, 0), true)).toBe(true);
+    expect(shouldReloadTraceList(reading(10, 2), reading(10, 2, 3000), false)).toBe(true);
+    expect(shouldReloadTraceList(reading(10, 2), reading(0, 0, 3000), true)).toBe(true);
+  });
+});
 
 describe('apmUiUtils', () => {
   const makeTrace = (partial: Partial<TraceSummary>): TraceSummary => ({
@@ -52,21 +72,32 @@ describe('apmUiUtils', () => {
         makeTrace({ durationMs: 1500 })
       ];
 
-      const spectrum = computeLatencySpectrum(traces);
-      expect(spectrum.fast).toBe(1);
-      expect(spectrum.normal).toBe(1);
-      expect(spectrum.slow).toBe(1);
-      expect(spectrum.critical).toBe(1);
-      expect(spectrum.fastPct).toBe(25);
-      expect(spectrum.normalPct).toBe(25);
-      expect(spectrum.slowPct).toBe(25);
-      expect(spectrum.criticalPct).toBe(25);
+      expect(computeLatencySpectrum(traces)).toEqual({ FAST: 1, NORMAL: 1, SLOW: 1, CRITICAL: 1 });
     });
 
-    it('retorna zeros com segurança para lista vazia', () => {
-      const spectrum = computeLatencySpectrum([]);
-      expect(spectrum.fast).toBe(0);
-      expect(spectrum.fastPct).toBe(0);
+    it('retorna zeros para lista vazia', () => {
+      expect(computeLatencySpectrum([])).toEqual({ FAST: 0, NORMAL: 0, SLOW: 0, CRITICAL: 0 });
+    });
+
+    it('a contagem de cada faixa é igual à lista filtrada por ela', () => {
+      const traces = [99, 100, 399, 400, 999, 1000, 5000].map((durationMs) => makeTrace({ durationMs }));
+      const spectrum = computeLatencySpectrum(traces);
+      for (const bracket of ['FAST', 'NORMAL', 'SLOW', 'CRITICAL'] as const) {
+        expect(filterTraces(traces, { latencyBracket: bracket })).toHaveLength(spectrum[bracket]);
+      }
+    });
+  });
+
+  describe('latencySeverity', () => {
+    it('troca de faixa exatamente nos limites e só pinta o que é lento', () => {
+      expect([99, 100, 399, 400, 999, 1000].map(latencySeverity)).toEqual([
+        'FAST', 'NORMAL', 'NORMAL', 'SLOW', 'SLOW', 'CRITICAL'
+      ]);
+      expect(latencyTextClass(399)).toBe('text-foreground');
+      expect(latencyTextClass(400)).toBe('text-warning');
+      expect(latencyBadgeClass(400)).toContain('text-warning');
+      expect(latencyTextClass(1000)).toBe('text-danger');
+      expect(latencyBadgeClass(1000)).toContain('text-danger');
     });
   });
 
@@ -77,7 +108,7 @@ describe('apmUiUtils', () => {
         kind: 'CLIENT',
         dbStatement: 'SELECT * FROM PCPEDC',
         dbSystem: 'oracle',
-        durationMs: 350
+        durationMs: 450
       });
       const res = categorizeSpan(span);
       expect(res.category).toBe('jdbc');
@@ -143,11 +174,8 @@ describe('apmUiUtils', () => {
 
       const budget = computeTimeBudget(details);
       expect(budget).not.toBeNull();
-      expect(budget?.dbMs).toBe(80);
-      expect(budget?.dbPct).toBe(80);
+      expect(budget?.jdbcMs).toBe(80);
       expect(budget?.hasDbBottleneck).toBe(true);
-      expect(budget?.topBottleneck).toBe('db');
-      expect(budget?.primaryBottleneck).toBe('jdbc');
       expect(budget?.jdbcPct).toBe(80);
       expect(budget!.httpPct + budget!.javaPct + budget!.jdbcPct).toBe(100);
     });
@@ -159,7 +187,6 @@ describe('apmUiUtils', () => {
         rootTree: [],
         breakdown: { totalMs: 3, dbMs: 1, externalMs: 1, appMs: 1 }
       });
-      expect(budget!.dbPct + budget!.clientPct + budget!.appPct).toBe(100);
       expect(budget!.httpPct + budget!.javaPct + budget!.jdbcPct).toBe(100);
     });
 
@@ -173,25 +200,6 @@ describe('apmUiUtils', () => {
           breakdown: { totalMs: 0, dbMs: 0, externalMs: 0, appMs: 0 }
         })
       ).toBeNull();
-    });
-  });
-
-  describe('detectSlowSummary', () => {
-    it('agrega contagens de traces lentos, críticos e queries lentas', () => {
-      const traces = [
-        makeTrace({ traceId: 't1', durationMs: 200, httpRoute: '/api/fast' }),
-        makeTrace({ traceId: 't2', durationMs: 450, httpRoute: '/api/pedidos', hasDatabaseQuery: true }),
-        makeTrace({ traceId: 't3', durationMs: 1500, httpRoute: '/api/pedidos', hasDatabaseQuery: true }),
-        makeTrace({ traceId: 't4', durationMs: 1200, httpRoute: '/api/relatorios', hasDatabaseQuery: false })
-      ];
-
-      const res = detectSlowSummary(traces);
-      expect(res.slowTracesCount).toBe(3); // >= 400ms
-      expect(res.criticalTracesCount).toBe(2); // >= 1000ms
-      expect(res.slowDbTracesCount).toBe(2);
-      expect(res.topSlowEndpoints.length).toBeGreaterThan(0);
-      expect(res.topSlowEndpoints[0].route).toBe('/api/pedidos');
-      expect(res.topSlowEndpoints[0].maxDurationMs).toBe(1500);
     });
   });
 
@@ -275,11 +283,6 @@ describe('apmUiUtils', () => {
       expect(res[0].traceId).toBe('tr-02');
     });
 
-    it('filtra por preset SLOW (>=400ms)', () => {
-      const res = filterTraces(traces, { preset: 'SLOW' });
-      expect(res.map((t) => t.traceId)).toEqual(['tr-02', 'tr-04']);
-    });
-
     it('filtra por preset DB', () => {
       const res = filterTraces(traces, { preset: 'DB' });
       expect(res).toHaveLength(1);
@@ -307,15 +310,6 @@ describe('apmUiUtils', () => {
     it('ordena traces por duração decrescente quando sortOrder for duration', () => {
       const res = filterTraces(traces, { sortOrder: 'duration' });
       expect(res.map((t) => t.traceId)).toEqual(['tr-02', 'tr-04', 'tr-03', 'tr-01']);
-    });
-
-    it('filtra por preset SLOW_QUERIES e SLOW_ENDPOINTS', () => {
-      const slowQueries = filterTraces(traces, { preset: 'SLOW_QUERIES' });
-      expect(slowQueries).toHaveLength(1);
-      expect(slowQueries[0].traceId).toBe('tr-03');
-
-      const slowEndpoints = filterTraces(traces, { preset: 'SLOW_ENDPOINTS' });
-      expect(slowEndpoints.map((t) => t.traceId)).toEqual(['tr-02', 'tr-04']);
     });
   });
 

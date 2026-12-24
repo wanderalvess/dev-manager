@@ -15,9 +15,9 @@ export const EnvironmentDeleteConfirmModal: React.FC<EnvironmentDeleteConfirmMod
     <ConfirmDialog
       open
       tone="danger"
-      title="Excluir Ambiente"
-      message={`Tem certeza que deseja excluir o ambiente ${environment.name}? Esta ação não pode ser desfeita.`}
-      confirmLabel="Excluir Ambiente"
+      title="Excluir grupo?"
+      message={`O grupo "${environment.name}" será apagado. Os containers dele continuam como estão.`}
+      confirmLabel="Excluir grupo"
       onCancel={onClose}
       onConfirm={() => onConfirm(environment)}
     />

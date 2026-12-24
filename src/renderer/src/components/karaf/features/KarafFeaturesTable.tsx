@@ -2,10 +2,13 @@ import React from 'react';
 import { Layers, Copy, Trash2, Check, RotateCw, ShieldCheck } from 'lucide-react';
 import { KarafFeatureInfo } from '../../../../../shared/types';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
+import { EmptyState, LoadState } from '../../ui/LoadState';
 
 interface KarafFeaturesTableProps {
   features: KarafFeatureInfo[];
   isLoading: boolean;
+  loadError: string | null;
+  onRetry: () => void;
   searchQuery: string;
   actionInProgress: string | null;
   onRequestUninstall: (feature: KarafFeatureInfo) => void;
@@ -14,34 +17,34 @@ interface KarafFeaturesTableProps {
 export const KarafFeaturesTable: React.FC<KarafFeaturesTableProps> = ({
   features,
   isLoading,
+  loadError,
+  onRetry,
   searchQuery,
   actionInProgress,
   onRequestUninstall
 }) => {
   const { copiedKey, copy } = useCopyToClipboard();
 
-  if (isLoading) {
+  if (loadError || isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 gap-3 text-muted-foreground">
-        <RotateCw className="w-6 h-6 animate-spin text-primary" />
-        <span className="text-xs font-mono">Consultando runtime Karaf (feature:list -i)...</span>
-      </div>
+      <LoadState
+        loading={isLoading}
+        loadingLabel="Lendo as features do Karaf…"
+        error={loadError}
+        errorTitle="Não foi possível listar as features"
+        onRetry={onRetry}
+        className="h-64"
+      />
     );
   }
 
   if (features.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 text-center p-6 space-y-2">
-        <div className="p-3 rounded-xl bg-muted/40 border border-border text-muted-foreground mb-1">
-          <Layers className="w-8 h-8 opacity-40" />
-        </div>
-        <p className="text-sm font-bold text-foreground">Nenhuma feature encontrada</p>
-        <p className="text-xs text-muted-foreground font-mono max-w-sm">
-          {searchQuery
-            ? `Nenhum resultado corresponde à busca "${searchQuery}". Tente outro termo.`
-            : 'Nenhuma feature ativa no escopo selecionado.'}
-        </p>
-      </div>
+      <EmptyState
+        icon={Layers}
+        title={searchQuery ? `Nada encontrado para "${searchQuery}"` : 'Nenhuma feature instalada neste filtro'}
+        className="h-64"
+      />
     );
   }
 

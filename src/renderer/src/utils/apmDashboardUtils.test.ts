@@ -9,7 +9,6 @@ import {
   getMaxBucketLatency,
   getMaxBucketRequests,
   getP95BarWidthPct,
-  getSlowQuerySeverity,
   getSparklineHeightPct,
   isWinThorTable,
   sortEndpoints,
@@ -63,10 +62,7 @@ describe('apmDashboardUtils', () => {
     expect(getJavaTimePercentage(33.3)).toBe(66.7);
   });
 
-  it('classifica severidade de query e tabelas WinThor', () => {
-    expect(getSlowQuerySeverity(1000)).toBe('critical');
-    expect(getSlowQuerySeverity(300)).toBe('slow');
-    expect(getSlowQuerySeverity(299)).toBe('normal');
+  it('reconhece tabelas WinThor', () => {
     expect(isWinThorTable('PCPEDC')).toBe(true);
     expect(isWinThorTable('pcp')).toBe(false);
     expect(isWinThorTable('SELECT')).toBe(false);

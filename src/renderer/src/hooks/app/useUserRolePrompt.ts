@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { normalizeUserRole, type UserRole } from '../../../../shared/userRole';
 import { showToast } from '../../components/ToastHost';
+import { settingsPath } from '../../utils/settingsPath';
 
 /**
  * Pergunta única do papel (issue #15). `needsRole` fica `true` enquanto a configuração não tem papel; a
@@ -33,7 +34,7 @@ export function useUserRolePrompt(canAsk: boolean, settingsVersion: number, onSa
         setNeedsRole(false);
         onSaved();
       } catch {
-        showToast('Não foi possível salvar o papel. Tente de novo em Configurações → Aparência.', 'error');
+        showToast(`Não foi possível salvar o papel. Tente de novo em ${settingsPath('appearance')}.`, 'error');
       }
     },
     [onSaved]

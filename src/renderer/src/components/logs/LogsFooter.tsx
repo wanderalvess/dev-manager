@@ -16,11 +16,13 @@ interface LogsFooterProps {
   onInitialLinesChange: (count: number) => void;
 }
 
-const FONT_OPTIONS: { size: LogFontSize; label: string }[] = [
-  { size: 'xs', label: 'P' },
-  { size: 'sm', label: 'M' },
-  { size: 'base', label: 'G' }
+const FONT_OPTIONS: { size: LogFontSize; label: string; name: string }[] = [
+  { size: 'xs', label: 'P', name: 'Texto pequeno' },
+  { size: 'sm', label: 'M', name: 'Texto médio' },
+  { size: 'base', label: 'G', name: 'Texto grande' }
 ];
+
+const INITIAL_LINES_OPTIONS = [100, 300, 500, 1000, 2000];
 
 export const LogsFooter: React.FC<LogsFooterProps> = ({
   visibleCount,
@@ -35,10 +37,10 @@ export const LogsFooter: React.FC<LogsFooterProps> = ({
   onFontSizeChange,
   onInitialLinesChange
 }) => (
-  <div className="bg-card border-t border-border/80 px-3.5 py-1 flex items-center justify-between text-2xs text-muted-foreground font-mono shrink-0 select-none">
-    <div className="flex items-center space-x-3">
-      <span>
-        Linhas exibidas: <strong className="text-foreground">{visibleCount}</strong> / {totalCount}
+  <div className="bg-card border-t border-border px-3 py-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-2xs text-muted-foreground shrink-0 select-none">
+    <div className="flex items-center gap-3 min-w-0">
+      <span className="tabular-nums whitespace-nowrap">
+        <strong className="text-foreground">{visibleCount}</strong> de {totalCount} linhas
       </span>
       {filterText && (
         <span className="text-warning truncate max-w-sm">
@@ -51,16 +53,19 @@ export const LogsFooter: React.FC<LogsFooterProps> = ({
       )}
     </div>
 
-    <div className="flex items-center space-x-3">
-      {/* Tamanho da Fonte */}
-      <div className="flex items-center space-x-1">
-        <span>Fonte:</span>
-        {FONT_OPTIONS.map(({ size, label }) => (
+    <div className="flex items-center gap-3">
+      <div role="group" aria-label="Tamanho do texto" className="flex items-center gap-1">
+        <span>Tamanho do texto</span>
+        {FONT_OPTIONS.map(({ size, label, name }) => (
           <button
             key={size}
+            type="button"
+            aria-label={name}
+            aria-pressed={fontSize === size}
+            title={name}
             onClick={() => onFontSizeChange(size)}
-            className={`px-1.5 py-0.5 rounded text-2xs ${
-              fontSize === size ? 'bg-muted text-white font-bold' : 'hover:text-foreground'
+            className={`px-1.5 py-0.5 rounded cursor-pointer ${
+              fontSize === size ? 'bg-primary/15 text-primary font-bold' : 'hover:text-foreground'
             }`}
           >
             {label}
@@ -68,21 +73,20 @@ export const LogsFooter: React.FC<LogsFooterProps> = ({
         ))}
       </div>
 
-      {/* Carga Inicial de Linhas */}
-      <div className="flex items-center space-x-1 border-l border-border pl-3">
-        <span>Buffer inicial:</span>
+      <label className="flex items-center gap-1.5 border-l border-border pl-3">
+        Linhas ao abrir
         <select
           value={initialLinesCount}
           onChange={(e) => onInitialLinesChange(Number(e.target.value))}
-          className="bg-card border border-border rounded px-1.5 py-0.5 text-muted-foreground text-2xs focus:outline-hidden"
+          className="bg-card border border-border rounded px-1.5 py-0.5 text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <option value={100}>100 linhas</option>
-          <option value={300}>300 linhas</option>
-          <option value={500}>500 linhas</option>
-          <option value={1000}>1000 linhas</option>
-          <option value={2000}>2000 linhas</option>
+          {INITIAL_LINES_OPTIONS.map((count) => (
+            <option key={count} value={count}>
+              {count}
+            </option>
+          ))}
         </select>
-      </div>
+      </label>
     </div>
   </div>
 );

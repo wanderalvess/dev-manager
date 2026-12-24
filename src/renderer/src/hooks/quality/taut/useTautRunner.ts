@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo } from 'react';
 import type { TestExecutionResult } from '../../../../../shared/types';
 import { api } from '../../../services/apiBridge';
 import { showToast } from '../../../components/ToastHost';
+import { requestConfirm } from '../../../components/ui/confirmService';
+import { errorText } from '../../../utils/issueRunView';
 import { buildEffectiveTagsString, toggleTautTag } from '../../../utils/tautPanelUtils';
 
 export function useTautRunner() {
@@ -52,17 +54,17 @@ export function useTautRunner() {
         });
         setLastExecutionResult(res);
         if (res.status === 'passed') {
-          showToast(`Suíte TAUT concluída com sucesso! (${res.passedCount} testes aprovados)`, 'success');
+          showToast(`Testes aprovados: ${res.passedCount}.`, 'success');
         } else if (res.status === 'no_tests') {
           showToast(`${res.summaryMessage ?? 'Nenhum teste foi executado.'} Confira o filtro de tags e o spec.`, 'error');
         } else if (res.status === 'aborted') {
-          showToast('Execução do Cypress cancelada.', 'info');
+          showToast('Execução interrompida.', 'info');
         } else {
-          showToast(`Suíte finalizada com falhas (${res.failedCount} falhas de ${res.totalTests}).`, 'error');
+          showToast(`${res.failedCount} de ${res.totalTests} teste(s) com falha.`, 'error');
         }
       }
-    } catch (err: any) {
-      showToast(`Erro ao disparar Cypress: ${err.message}`, 'error');
+    } catch (err) {
+      showToast(`Não foi possível rodar os testes: ${errorText(err)}`, 'error');
     } finally {
       setIsRunning(false);
     }
@@ -73,16 +75,18 @@ export function useTautRunner() {
     if (isRunning) return;
     setIsRunning(true);
     setActiveOutput('');
+    setLastExecutionResult(null);
     try {
-      if (api.tautRunTests) {
-        showToast('Iniciando Cypress em modo interativo...', 'info');
-        await api.tautRunTests({
-          apiUrlMode,
-          openInteractive: true
-        });
+      showToast('Abrindo o Cypress...', 'info');
+      // Sessão interativa não gera contagem de testes: só interessa se abriu
+      const res = await api.tautRunTests({ apiUrlMode, openInteractive: true });
+      if (res.status === 'failed') {
+        showToast(`O Cypress não abriu ou fechou com erro. ${res.summaryMessage ?? 'Veja a saída no console.'}`, 'error');
+      } else if (res.status === 'aborted') {
+        showToast('Cypress encerrado.', 'info');
       }
-    } catch (err: any) {
-      showToast(`Falha ao abrir Cypress: ${err.message}`, 'error');
+    } catch (err) {
+      showToast(`Não foi possível abrir o Cypress: ${errorText(err)}`, 'error');
     } finally {
       setIsRunning(false);
     }
@@ -90,13 +94,19 @@ export function useTautRunner() {
 
   // Abortar execução
   const handleAbort = async () => {
+    const confirmed = await requestConfirm({
+      title: 'Parar o Cypress?',
+      message: 'O Cypress é encerrado agora e os testes que faltam não rodam.',
+      confirmLabel: 'Parar',
+      cancelLabel: 'Continuar rodando',
+      tone: 'warning'
+    });
+    if (!confirmed) return;
     try {
-      if (api.tautAbortTests) {
-        await api.tautAbortTests();
-        showToast('Solicitação de cancelamento enviada.', 'info');
-      }
-    } catch (err: any) {
-      showToast(err.message || 'Erro ao abortar', 'error');
+      await api.tautAbortTests();
+      showToast('Parando o Cypress...', 'info');
+    } catch (err) {
+      showToast(`Não foi possível parar o Cypress: ${errorText(err)}`, 'error');
     }
   };
 

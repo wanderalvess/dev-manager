@@ -1,4 +1,6 @@
 import React from 'react';
+import { NAV_THEME_GROUPS } from '../../header/headerNavConfig';
+import { settingsPath } from '../../../utils/settingsPath';
 import type { FaqItem } from '../helpData';
 import { requestSettingsTab } from '../../../utils/settingsDeepLink';
 
@@ -13,17 +15,17 @@ export function getModulesFaq(onNavigate?: (tab: string) => void): FaqItem[] {
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Em <strong className="text-foreground">Configurações → Módulos</strong>, ligue ou desligue cada página, agrupada pelos
+            Em <strong className="text-foreground">{settingsPath('appearance')}</strong>, ligue ou desligue cada página, agrupada pelos
             mesmos 5 grupos do menu lateral, e clique em <strong className="text-foreground">Salvar</strong>. Use{' '}
             <strong className="text-foreground">Ligar todos</strong> para voltar ao padrão.
           </p>
           <p>
-            Página desligada some do cabeçalho (o grupo inteiro some se ficar vazio), da busca rápida (Ctrl+K) e do tour inicial, e o
-            atalho Alt+N dela deixa de navegar. Com o Catálogo de Rotinas ou o Git desligados, a busca rápida também deixa de listar
+            Página desligada some do menu (o grupo inteiro some se ficar vazio), da busca rápida (Ctrl+K) e do tour inicial, e o
+            atalho Alt+N dela deixa de navegar. Com Rotinas ou Git desligados, a busca rápida também deixa de listar
             rotinas ou repositórios. Nada é apagado: configurações e dados do módulo continuam salvos para quando você religá-lo.
           </p>
           <p>
-            Pelo menos uma página fica sempre ligada; a Central de Ajuda e as Configurações não podem ser desligadas. Se você desligar a
+            Pelo menos uma página fica sempre ligada; Integrações, Ajuda e Configurações não podem ser desligadas. Se você desligar a
             página em que está, o app abre a primeira página ligada.
           </p>
           <p>
@@ -35,12 +37,12 @@ export function getModulesFaq(onNavigate?: (tab: string) => void): FaqItem[] {
             <button
               type="button"
               onClick={() => {
-                requestSettingsTab('modules');
+                requestSettingsTab('appearance');
                 onNavigate('settings');
               }}
               className="text-2xs font-semibold text-primary hover:underline cursor-pointer"
             >
-              Abrir Configurações → Módulos
+              Abrir {settingsPath('appearance')}
             </button>
           )}
         </div>
@@ -53,7 +55,7 @@ export function getModulesFaq(onNavigate?: (tab: string) => void): FaqItem[] {
       tags: ['favoritos', 'favoritar', 'estrela', 'mais usados', 'menu', 'módulos', 'atalho'],
       answer: (
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Em <strong className="text-foreground">Configurações → Navegação &amp; aparência</strong>, no quadro de módulos, clique na estrela ao lado
+          Em <strong className="text-foreground">{settingsPath('appearance')}</strong>, no quadro de módulos, clique na estrela ao lado
           de cada um e depois em <strong className="text-foreground">Salvar</strong>. Eles saem dos grupos de origem e passam para o
           grupo <strong className="text-foreground">Favoritos</strong>, no topo do menu. Os atalhos Alt+N continuam os mesmos.
         </p>
@@ -61,7 +63,7 @@ export function getModulesFaq(onNavigate?: (tab: string) => void): FaqItem[] {
     },
     {
       id: 'modules-menu-groups',
-      question: 'Onde foram parar as páginas do menu (Catálogo de Rotinas, Logs, APM)?',
+      question: 'Onde foram parar as páginas do menu (Rotinas, Logs, APM)?',
       category: 'Configurações',
       tags: ['menu', 'menu lateral', 'grupos', 'observabilidade', 'rotinas', 'logs', 'apm', 'rastreio', 'onde fica', 'mudou de lugar', 'submenu', 'abrir grupo', 'fechar grupo', 'sumiu'],
       answer: (
@@ -72,29 +74,15 @@ export function getModulesFaq(onNavigate?: (tab: string) => void): FaqItem[] {
             máquina.
           </p>
           <ul className="list-disc pl-4 space-y-1">
-            <li>
-              <strong className="text-foreground">Infraestrutura</strong>: Ambiente Dev, Containers, Ambiente WinThor, Catálogo de
-              Rotinas e Karaf &amp; OSGi.
-            </li>
-            <li>
-              <strong className="text-foreground">Observabilidade</strong>: Logs em Tempo Real, APM &amp; Traces e Rastreio de
-              Integração.
-            </li>
-            <li>
-              <strong className="text-foreground">Banco de Dados</strong>: Banco de Dados e Backups de Banco.
-            </li>
-            <li>
-              <strong className="text-foreground">Desenvolvimento</strong>: Git &amp; Azure DevOps, Deploy &amp; Esteiras, API Studio e Documentação
-              Semântica.
-            </li>
-            <li>
-              <strong className="text-foreground">Qualidade</strong>: Homologação, Validador Regressivo, Test Runners, TAUT e
-              Validação de Cenários.
-            </li>
+            {NAV_THEME_GROUPS.map((group) => (
+              <li key={group.id}>
+                <strong className="text-foreground">{group.title}</strong>: {group.items.map((page) => page.label).join(', ')}.
+              </li>
+            ))}
           </ul>
           <p>
-            Os atalhos não mudaram: Alt+6 continua abrindo o Catálogo de Rotinas, Alt+8 os Logs e Alt+0 o APM. A busca rápida
-            (Ctrl+K) encontra qualquer página pelo nome.
+            Os nomes ficaram mais curtos, e os antigos (Catálogo de Rotinas, Karaf & OSGi, Deploy & Esteiras) continuam valendo na busca
+            rápida (Ctrl+K). Os atalhos Alt+N não mudaram.
           </p>
         </div>
       )

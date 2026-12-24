@@ -58,7 +58,8 @@ export function toggleModule(disabledModules: readonly string[], id: string, ena
 
 /**
  * Destaca e sobe os módulos do papel escolhido (issue #15). Só reordena e marca: nenhum módulo some, e a
- * ordem relativa do resto é mantida. Sem papel, ou com "ambos", devolve os grupos como vieram.
+ * ordem relativa do resto é mantida. O grupo Qualidade sobe inteiro, mas guarda a ordem das próprias telas,
+ * que segue o caminho do teste (issue, evidência, publicação). Sem papel, ou com "ambos", devolve os grupos como vieram.
  */
 export function applyRoleToNavGroups(groups: NavThemeGroup[], role: UserRole | undefined): NavThemeGroup[] {
   if (!role || role === 'both') return groups;
@@ -71,7 +72,7 @@ export function applyRoleToNavGroups(groups: NavThemeGroup[], role: UserRole | u
     ...list.filter((x) => !isFocus(x))
   ];
   return byFocusFirst(
-    marked.map((group) => ({ ...group, items: byFocusFirst(group.items, (item) => !!item.recommended) })),
+    marked.map((group) => (group.id === 'qa' ? group : { ...group, items: byFocusFirst(group.items, (item) => !!item.recommended) })),
     (group) => group.items.some((item) => item.recommended)
   );
 }

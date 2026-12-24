@@ -11,7 +11,7 @@ interface HelpSearchBarProps {
   onSelectResult: (entry: HelpSearchEntry) => void;
 }
 
-/** Busca no menu da Ajuda: mesmo desenho da busca das Configurações, com a lista de resultados logo abaixo. */
+/** Busca no cabeçalho da Ajuda, com a lista de resultados logo abaixo. */
 export const HelpSearchBar: React.FC<HelpSearchBarProps> = ({
   query,
   onQueryChange,
@@ -20,11 +20,11 @@ export const HelpSearchBar: React.FC<HelpSearchBarProps> = ({
   results,
   onSelectResult
 }) => (
-  <div className="relative shrink-0">
+  <div className="relative w-72 lg:w-[28rem] max-w-full">
     <div className="relative">
       <Search className="w-4 h-4 text-primary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
       <input
-        aria-label="Buscar na Central de Ajuda"
+        aria-label="Buscar na Ajuda"
         type="text"
         value={query}
         onChange={(e) => {

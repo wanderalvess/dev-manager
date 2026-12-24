@@ -5,6 +5,9 @@ import { HttpResponseHeadersTab } from './HttpResponseHeadersTab';
 import { HttpResponseTopBar } from './HttpResponseTopBar';
 import { Globe, AlertCircle, Wand2 } from 'lucide-react';
 import { showToast } from '../ToastHost';
+import { EmptyState } from '../ui/LoadState';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
+import { getAppPage } from '../../utils/appPages';
 
 interface HttpResponseViewerProps {
   response: HttpResponseData | null;
@@ -25,7 +28,7 @@ export const HttpResponseViewer: React.FC<HttpResponseViewerProps> = ({
   onOpenVariables
 }) => {
   const [activeTab, setActiveTab] = useState<'body' | 'headers'>('body');
-  const [copied, setCopied] = useState(false);
+  const { copy, copiedKey } = useCopyToClipboard();
   const [viewMode, setViewMode] = useState<'pretty' | 'raw'>('pretty');
 
   const MAX_AUTO_PRETTY_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -80,24 +83,15 @@ export const HttpResponseViewer: React.FC<HttpResponseViewerProps> = ({
   const handleCopy = () => {
     const textToCopy = displayedBody || response?.body;
     if (!textToCopy) return;
-    navigator.clipboard.writeText(textToCopy);
-    setCopied(true);
-    showToast(
-      viewMode === 'pretty' && isValidJson
-        ? 'JSON formatado copiado para a área de transferência!'
-        : 'Resposta copiada para a área de transferência!',
-      'success'
-    );
-    setTimeout(() => setCopied(false), 2000);
+    void copy(textToCopy);
   };
 
-  const handleSendToQa = () => {
+  // A tela de destino não recebe o texto: ele vai copiado, pronto para colar lá.
+  const handleSendToQa = async () => {
     const textToSend = displayedBody || response?.body;
-    if (!textToSend) return;
-    if (onSendToQaRegression) {
-      onSendToQaRegression(textToSend);
-      showToast('Payload enviado para o Validador Regressivo!', 'success');
-    }
+    if (!textToSend || !onSendToQaRegression || !(await copy(textToSend, 'qa'))) return;
+    onSendToQaRegression(textToSend);
+    showToast(`JSON copiado. Cole no ${getAppPage('quality-regression').label}.`, 'success');
   };
 
   const handleDownloadResponse = () => {
@@ -128,13 +122,12 @@ export const HttpResponseViewer: React.FC<HttpResponseViewerProps> = ({
 
   if (!response) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-8 text-muted-foreground bg-background">
-        <Globe className="w-10 h-10 mb-3 text-muted-foreground/30" />
-        <p className="text-xs font-medium">A resposta aparece aqui.</p>
-        <p className="text-xs text-muted-foreground/60 mt-1">
-          Informe a URL e clique em &quot;Enviar&quot; ou pressione <kbd className="px-1.5 py-0.5 bg-muted rounded font-mono text-xs">Enter</kbd> no campo da URL.
-        </p>
-      </div>
+      <EmptyState
+        icon={Globe}
+        title="A resposta aparece aqui"
+        description="Informe a URL e clique em Enviar, ou pressione Enter no campo da URL."
+        className="flex-1 bg-background"
+      />
     );
   }
 
@@ -145,11 +138,11 @@ export const HttpResponseViewer: React.FC<HttpResponseViewerProps> = ({
         response={response}
         isValidJson={isValidJson}
         viewMode={viewMode}
-        copied={copied}
+        copied={copiedKey !== null && copiedKey !== 'qa'}
         extractedToken={extractedToken}
         onCopy={handleCopy}
         onDownload={handleDownloadResponse}
-        onSendToQaRegression={handleSendToQa}
+        onSendToQaRegression={() => void handleSendToQa()}
         onUpdateActiveToken={onUpdateActiveToken}
         onOpenAiDiagnostic={onOpenAiDiagnostic}
       />

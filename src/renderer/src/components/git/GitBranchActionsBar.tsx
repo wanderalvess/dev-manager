@@ -20,6 +20,8 @@ interface GitBranchActionsBarProps {
   /** A branch atual ainda não existe no origin. */
   isLocalOnly: boolean;
   hasPendingChanges: boolean;
+  /** A leitura das alterações falhou. */
+  pendingUnknown: boolean;
   onPublish: () => void;
   onOpenBranchModal: () => void;
   onOpenTaskBranchModal: () => void;
@@ -41,6 +43,7 @@ export const GitBranchActionsBar: React.FC<GitBranchActionsBarProps> = ({
   isPublishing,
   isLocalOnly,
   hasPendingChanges,
+  pendingUnknown,
   onPublish,
   onOpenBranchModal,
   onOpenTaskBranchModal,
@@ -135,21 +138,19 @@ export const GitBranchActionsBar: React.FC<GitBranchActionsBarProps> = ({
           disabled={isExecutingGit}
           className={GROUP_BUTTON}
           title="Guardar alterações locais temporariamente (git stash)"
-          aria-label="Guardar alterações locais (git stash)"
         >
           <Archive className="w-3.5 h-3.5 text-muted-foreground" />
-          <span>Stash</span>
+          <span>Guardar alterações</span>
         </button>
         <button
           type="button"
           onClick={() => onExecGit('stash-pop')}
           disabled={isExecutingGit}
           className={GROUP_BUTTON}
-          title="Restaurar alterações locais guardadas (git stash pop)"
-          aria-label="Restaurar alterações guardadas (git stash pop)"
+          title="Trazer de volta as últimas alterações guardadas (git stash pop)"
         >
           <ArchiveRestore className="w-3.5 h-3.5 text-muted-foreground" />
-          <span>Pop</span>
+          <span>Recuperar</span>
         </button>
       </div>
 
@@ -157,12 +158,14 @@ export const GitBranchActionsBar: React.FC<GitBranchActionsBarProps> = ({
         type="button"
         data-tour="commit-push"
         onClick={onOpenCommit}
-        disabled={!hasPendingChanges}
+        disabled={!hasPendingChanges || pendingUnknown}
         className="h-8 px-3 bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg text-[13px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         title={
-          hasPendingChanges
-            ? 'Fazer commit rápido e push para o repositório remoto'
-            : 'Sem alterações pendentes para commitar. Para enviar commits já feitos, use Push / Publicar.'
+          pendingUnknown
+            ? 'O Hub não conseguiu ler as alterações deste repositório'
+            : hasPendingChanges
+              ? 'Fazer commit e enviar para o repositório remoto'
+              : 'Sem alterações pendentes para commitar. Para enviar commits já feitos, use Push / Publicar.'
         }
       >
         <UploadCloud className="w-3.5 h-3.5" />

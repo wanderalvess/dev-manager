@@ -1,5 +1,5 @@
 import React from 'react';
-import { AppSettings, TestExecutionResult } from '../../../../shared/types';
+import { TestExecutionResult } from '../../../../shared/types';
 import { QualityValidationItem } from '../../utils/qualityPageUtils';
 import { useTestRunners } from '../../hooks/quality/testrunners/useTestRunners';
 import { RunnerListPanel } from './testrunners/RunnerListPanel';
@@ -7,31 +7,22 @@ import { ConsolePanel } from './testrunners/ConsolePanel';
 import { RunnerEditorModal } from './testrunners/RunnerEditorModal';
 
 interface AutomatedTestRunnersProps {
-  settings: AppSettings | null;
   validationItems: QualityValidationItem[];
   onSyncWithValidationMatrix?: (runnerId: string, result: TestExecutionResult) => void;
-  onNavigate?: (tab: string) => void;
 }
 
-export const AutomatedTestRunners: React.FC<AutomatedTestRunnersProps> = ({
-  settings: _settings,
-  validationItems,
-  onSyncWithValidationMatrix,
-  onNavigate: _onNavigate
-}) => {
+export const AutomatedTestRunners: React.FC<AutomatedTestRunnersProps> = ({ validationItems, onSyncWithValidationMatrix }) => {
   const state = useTestRunners();
-
-  const handleSyncWithMatrix = (runnerId: string, result: TestExecutionResult) => {
-    if (onSyncWithValidationMatrix) {
-      onSyncWithValidationMatrix(runnerId, result);
-    }
-  };
+  // Vendo um log do histórico, o console mostra só ele; a execução atual segue guardada em `live`
+  const shown = state.viewedHistory;
 
   return (
-    <div className="flex-1 flex flex-col md:flex-row overflow-hidden bg-background">
+    <div className="flex-1 min-h-0 flex flex-col md:flex-row gap-3 overflow-hidden">
       <RunnerListPanel
         runners={state.runners}
         loading={state.loading}
+        loadError={state.loadError}
+        onRetry={state.loadData}
         runningRunnerId={state.runningRunnerId}
         onCreate={state.openNewRunner}
         onAddPreset={state.handleAddPreset}
@@ -45,14 +36,17 @@ export const AutomatedTestRunners: React.FC<AutomatedTestRunnersProps> = ({
         onTabChange={state.setActiveRightTab}
         history={state.history}
         runningRunnerId={state.runningRunnerId}
-        activeOutput={state.activeOutput}
-        activeExecutionResult={state.activeExecutionResult}
+        output={shown ? shown.output || '' : state.liveOutput}
+        result={shown ?? state.liveResult}
+        viewedHistory={shown}
+        hasLive={!!state.runningRunnerId || !!state.liveOutput}
+        onBackToLive={state.backToLive}
         canSync={!!onSyncWithValidationMatrix}
         onAbort={state.handleAbort}
         onClearConsole={state.clearConsole}
         onClearHistory={state.handleClearHistory}
         onViewLog={state.viewHistoryLog}
-        onSync={handleSyncWithMatrix}
+        onSync={(runnerId, result) => onSyncWithValidationMatrix?.(runnerId, result)}
       />
 
       {state.isEditorModalOpen && (

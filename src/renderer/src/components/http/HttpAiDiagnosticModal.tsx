@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Modal } from '../ui/Modal';
-import { Bot, Sparkles, Copy, Check, AlertTriangle, RefreshCw } from 'lucide-react';
-import { showToast } from '../ToastHost';
+import { Bot, Copy, Check, AlertTriangle, RefreshCw } from 'lucide-react';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
+import { settingsPath } from '../../utils/settingsPath';
 import { HttpRequestItem, HttpResponseData } from '../../../../shared/types';
 import { api } from '../../services/apiBridge';
 import { parseMarkdownBlocks } from '../../utils/markdownReaderParser';
@@ -12,18 +13,20 @@ interface HttpAiDiagnosticModalProps {
   onClose: () => void;
   request: HttpRequestItem;
   response: HttpResponseData;
+  onOpenSettings?: () => void;
 }
 
 export const HttpAiDiagnosticModal: React.FC<HttpAiDiagnosticModalProps> = ({
   isOpen,
   onClose,
   request,
-  response
+  response,
+  onOpenSettings
 }) => {
   const [loading, setLoading] = useState(false);
   const [diagnostic, setDiagnostic] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const { copy, copiedKey } = useCopyToClipboard();
 
   const markdownBlocks = useMemo(() => parseMarkdownBlocks(diagnostic || ''), [diagnostic]);
 
@@ -58,13 +61,10 @@ Por favor, forneça de forma concisa e estruturada em Markdown:
       if (res && res.text) {
         setDiagnostic(res.text);
       } else {
-        setError('O modelo de IA não retornou conteúdo. Verifique se o provedor de IA está configurado em Configurações.');
+        setError(`A IA respondeu sem texto. Confira o provedor em ${settingsPath('ai')}.`);
       }
     } catch (err: any) {
-      setError(
-        err?.message ||
-          'Falha ao conectar com o provedor de IA. Configure uma chave de API (OpenAI, Anthropic, Ollama) em Configurações -> IA.'
-      );
+      setError(err?.message || `Não foi possível falar com a IA. Confira o provedor em ${settingsPath('ai')}.`);
     } finally {
       setLoading(false);
     }
@@ -75,14 +75,6 @@ Por favor, forneça de forma concisa e estruturada em Markdown:
       analyzeError();
     }
   }, [isOpen]);
-
-  const handleCopy = () => {
-    if (!diagnostic) return;
-    navigator.clipboard.writeText(diagnostic);
-    setCopied(true);
-    showToast('Diagnóstico da IA copiado!', 'success');
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   return (
     <Modal open={isOpen} onClose={onClose} title="Diagnóstico de Erro com IA" size="xl">
@@ -108,15 +100,11 @@ Por favor, forneça de forma concisa e estruturada em Markdown:
         </div>
 
         {/* Conteúdo do Diagnóstico */}
-        <div className="min-h-[240px] max-h-[460px] overflow-y-auto p-4 rounded-lg bg-[#0d1117] border border-border">
+        <div className="min-h-[240px] max-h-[460px] overflow-y-auto p-4 rounded-lg bg-background border border-border">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-16 space-y-3 text-muted-foreground">
-              <div className="relative">
-                <Bot className="w-10 h-10 text-primary animate-pulse" />
-                <Sparkles className="w-4 h-4 text-warning absolute -top-1 -right-1 animate-spin" />
-              </div>
-              <p className="font-medium text-xs">Analisando causa raiz e stacktrace com o Assistente de IA...</p>
-              <p className="text-xs text-muted-foreground/60">Cruzando com regras comuns do Karaf e WinThor REST</p>
+              <Bot className="w-10 h-10 text-primary animate-pulse" />
+              <p className="font-medium text-xs">A IA está analisando o erro…</p>
             </div>
           ) : error ? (
             <div className="p-4 rounded bg-danger/10 text-danger space-y-2">
@@ -125,27 +113,26 @@ Por favor, forneça de forma concisa e estruturada em Markdown:
                 <span>Não foi possível gerar o diagnóstico</span>
               </div>
               <p className="text-xs leading-relaxed">{error}</p>
+              {onOpenSettings && (
+                <button type="button" onClick={onOpenSettings} className="text-xs font-semibold underline underline-offset-2 cursor-pointer">
+                  Abrir {settingsPath('ai')}
+                </button>
+              )}
             </div>
           ) : diagnostic ? (
-            <div className="prose prose-invert prose-xs max-w-none text-foreground leading-relaxed">
+            <div className="text-foreground leading-relaxed">
               <MarkdownBlocks
                 blocks={markdownBlocks}
                 searchTerm=""
-                copiedCodeIndex={null}
-                onCopyCode={(code) => {
-                  navigator.clipboard.writeText(code);
-                  showToast('Código copiado!', 'success');
-                }}
+                copiedCodeIndex={copiedKey?.startsWith('code-') ? Number(copiedKey.slice(5)) : null}
+                onCopyCode={(code, index) => void copy(code, `code-${index}`)}
               />
             </div>
           ) : null}
         </div>
 
         {/* Rodapé com Ações */}
-        <div className="flex items-center justify-between pt-2 border-t border-border">
-          <span className="text-xs text-muted-foreground">
-            Diagnóstico gerado pelo modelo configurado em Configurações &rarr; IA.
-          </span>
+        <div className="flex items-center justify-end pt-2 border-t border-border">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -157,11 +144,11 @@ Por favor, forneça de forma concisa e estruturada em Markdown:
             {diagnostic && (
               <button
                 type="button"
-                onClick={handleCopy}
+                onClick={() => void copy(diagnostic, 'all')}
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors cursor-pointer"
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copied ? 'Copiado!' : 'Copiar Diagnóstico'}</span>
+                {copiedKey === 'all' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedKey === 'all' ? 'Copiado' : 'Copiar diagnóstico'}</span>
               </button>
             )}
           </div>

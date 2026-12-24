@@ -98,10 +98,7 @@ export const KbChatPanel: React.FC<KbChatPanelProps> = ({ chat, prefill, mineSou
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3">
       <div className="shrink-0 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground">Perguntar</h1>
-          <p className="text-xs text-muted-foreground">Escreva a pergunta. A IA responde com base nos documentos e mostra de onde tirou.</p>
-        </div>
+        <p className="text-xs text-muted-foreground">Escreva a pergunta. A IA responde com base nos documentos e mostra de onde tirou.</p>
         <KbChatScopePicker
           scope={scope}
           onScopeChange={chooseScope}

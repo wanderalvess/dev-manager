@@ -24,7 +24,12 @@ describe('buildSourceRows', () => {
 
   it('Git desligado aparece como desligado', () => {
     const git = buildSourceRows(base).find((r) => r.kind === 'git')!;
-    expect(git).toMatchObject({ enabled: false, indexedFiles: 0, detail: 'desligado nas configurações' });
+    expect(git).toMatchObject({ enabled: false, indexedFiles: 0, detail: 'ligue em Gerenciar fontes' });
+  });
+
+  it('com Git desligado, documento de fonte removida não conta como projeto Git', () => {
+    const git = buildSourceRows({ ...base, files: [file('1', 'pasta removida')] }).find((r) => r.kind === 'git')!;
+    expect(git).toMatchObject({ enabled: false, indexedFiles: 0 });
   });
 
   it('Jira usa o projeto como rótulo quando o nome está vazio', () => {

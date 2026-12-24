@@ -12,6 +12,7 @@ export const DocsModelHelpModal: React.FC<DocsModelHelpModalProps> = ({ onClose 
     onClose={onClose}
     bare
     panelClassName="bg-card border border-border rounded-xl shadow-lg w-full max-w-lg flex flex-col overflow-hidden animate-fade-in"
+    ariaLabel="Instalar o modelo de busca manualmente"
     closeOnBackdrop={false}
   >
     <div className="p-4 border-b border-border flex items-center justify-between bg-muted/40 shrink-0">
@@ -19,10 +20,13 @@ export const DocsModelHelpModal: React.FC<DocsModelHelpModalProps> = ({ onClose 
         <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
           <Download className="w-5 h-5" />
         </div>
-        <h4 className="text-sm font-bold text-foreground">Instalação Manual do Modelo de IA (Offline)</h4>
+        <h4 className="text-sm font-bold text-foreground">Instalar o modelo de busca manualmente</h4>
       </div>
       <button
+        type="button"
         onClick={onClose}
+        title="Fechar"
+        aria-label="Fechar"
         className="p-1.5 hover:bg-muted rounded-xl text-muted-foreground hover:text-foreground transition cursor-pointer"
       >
         <X className="w-4 h-4" />
@@ -31,7 +35,7 @@ export const DocsModelHelpModal: React.FC<DocsModelHelpModalProps> = ({ onClose 
 
     <div className="p-5 text-xs text-foreground/90 space-y-3">
       <p>
-        Em redes corporativas (com proxy, Zscaler ou firewall), o download automático do modelo de IA pelo aplicativo pode ser bloqueado. Para instalar manualmente:
+        Use quando a rede da empresa (proxy, Zscaler ou firewall) bloquear o download feito pelo Hub.
       </p>
       <ol className="list-decimal pl-4 space-y-2 text-muted-foreground">
         <li>
@@ -57,7 +61,7 @@ export const DocsModelHelpModal: React.FC<DocsModelHelpModalProps> = ({ onClose 
           Extraia todo o conteúdo do arquivo <code>.tar.gz</code> dentro dessa pasta <code>fast-all-MiniLM-L6-v2</code> (devem conter arquivos como <code>model.onnx</code>, <code>tokenizer.json</code>, etc).
         </li>
         <li>
-          Volte nesta aba e clique em <strong>Indexar Documentação</strong> para gerar os embeddings neurais!
+          Volte a esta tela e clique em <strong>Atualizar documentos</strong> (na primeira vez, o botão se chama <strong>Preparar documentos</strong>).
         </li>
       </ol>
     </div>

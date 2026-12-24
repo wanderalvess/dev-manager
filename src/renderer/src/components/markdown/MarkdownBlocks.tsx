@@ -61,7 +61,7 @@ export const MarkdownBlocks: React.FC<MarkdownBlocksProps> = ({ blocks, searchTe
         case 'table':
           return <MarkdownTable key={block.key} header={block.header} rows={block.rows} searchTerm={searchTerm} />;
         case 'list':
-          return <MarkdownList key={block.key} items={block.items} searchTerm={searchTerm} />;
+          return <MarkdownList key={block.key} items={block.items} start={block.start} searchTerm={searchTerm} />;
         case 'paragraph':
           return (
             <p key={block.key} className="my-2.5 text-foreground/90 leading-relaxed font-normal">

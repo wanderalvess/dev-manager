@@ -13,9 +13,9 @@ export interface WshRouteGroup {
   options: WshRouteOption[];
 }
 
-const OTHERS = 'Outras rotas';
+const OTHERS = 'Outros fluxos';
 
-/** Rotas do banco viram "FLUXO-09 · Produto", agrupadas por categoria na ordem do catálogo; o resto vai para "Outras rotas". */
+/** Rotas do banco viram "FLUXO-09 · Produto", agrupadas por categoria na ordem do catálogo; o resto vai para "Outros fluxos". */
 export function groupWshRoutes(routes: WshRoute[]): WshRouteGroup[] {
   const groups = new Map<string, (WshRouteOption & { order: string })[]>();
   for (const route of routes) {

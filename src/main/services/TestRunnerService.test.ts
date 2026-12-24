@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import { TestRunnerService } from './TestRunnerService';
 import { ConfigService } from './ConfigService';
 import { TestRunnerConfig, AppSettings } from '../../shared/types';
@@ -44,10 +47,12 @@ describe('TestRunnerService', () => {
   });
 
   describe('getRunners & saveRunner & deleteRunner', () => {
-    it('retorna presets padrão quando nenhum runner estiver salvo', () => {
-      const runners = service.getRunners();
-      expect(runners.length).toBeGreaterThan(0);
-      expect(runners[0].type).toBe('maven');
+    it('lista vazia fica vazia: não semeia exemplos nem os grava junto com o primeiro runner', () => {
+      expect(service.getRunners()).toEqual([]);
+      const saved = service.saveRunner({ name: 'Único', type: 'maven' });
+      expect(service.getRunners()).toEqual([saved]);
+      service.deleteRunner(saved.id);
+      expect(service.getRunners()).toEqual([]);
     });
 
     it('salva novo runner e persiste no configService', () => {
@@ -127,7 +132,7 @@ describe('TestRunnerService', () => {
     });
 
     it('recusa a segunda execução da mesma origem e a interrupção não cruza com o TAUT', async () => {
-      const script = `node -e "setTimeout(()=>{},20000)"`;
+      const script = `node -e "setTimeout(()=>{},8000)"`;
       const long = (id: string): TestRunnerConfig => ({ id, name: id, type: 'custom', workingDir: process.cwd(), customCommand: script });
       const runner = service.executeRunner(long('A'));
       await expect(service.executeRunner(long('B'))).rejects.toThrow(/Já existe uma execução em andamento: "A"/);
@@ -137,6 +142,25 @@ describe('TestRunnerService', () => {
       expect(service.abortExecution()).toBe(true);
       expect((await runner).status).toBe('aborted');
       expect(service.abortExecution()).toBe(false);
+    }, 30000);
+
+    it('interromper termina a execução mesmo quando um neto fora da árvore segura a saída', async () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hub-runner-'));
+      const GRANDCHILD_MS = 12000;
+      fs.writeFileSync(
+        path.join(dir, 'pai.cjs'),
+        `require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, ${GRANDCHILD_MS})'], { detached: true, stdio: 'inherit' }).unref(); console.log('neto no ar');`
+      );
+      const run = { chunks: '' };
+      const started = Date.now();
+      const execution = service.executeRunner(
+        { id: 'n', name: 'n', type: 'custom', workingDir: dir, customCommand: 'node pai.cjs' },
+        (chunk) => (run.chunks += chunk)
+      );
+      await vi.waitFor(() => expect(run.chunks).toContain('neto no ar'), { timeout: 8000 });
+      expect(service.abortExecution()).toBe(true);
+      expect((await execution).status).toBe('aborted');
+      expect(Date.now() - started).toBeLessThan(GRANDCHILD_MS);
     }, 20000);
 
     it('aceita runner que aponta de propósito para a pasta do app', async () => {

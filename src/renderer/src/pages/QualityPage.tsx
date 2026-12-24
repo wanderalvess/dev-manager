@@ -1,36 +1,17 @@
 import React, { useState } from 'react';
 import { QualityPageHeader } from '../components/quality/page/QualityPageHeader';
-import { QualityPageTabs } from '../components/quality/page/QualityPageTabs';
 import { QualityMetricsStrip } from '../components/quality/page/QualityMetricsStrip';
 import { QualityMatrixPanel } from '../components/quality/page/QualityMatrixPanel';
 import { QualityReadinessPanel } from '../components/quality/page/QualityReadinessPanel';
 import { QualityAddItemModal } from '../components/quality/page/QualityAddItemModal';
-import { useQualityPageSettings } from '../hooks/quality/page/useQualityPageSettings';
 import { useQualityValidation } from '../hooks/quality/page/useQualityValidation';
 import { useQualityAddItemForm } from '../hooks/quality/page/useQualityAddItemForm';
 import { isReleaseReady, type QualityTabMode } from '../utils/qualityPageView';
-import { requestSettingsTab } from '../utils/settingsDeepLink';
-
-interface QualityPageProps {
-  onNavigate?: (tab: string) => void;
-  settingsVersion?: number;
-  isActive?: boolean;
-}
 
 // Homologação: matriz de cenários e prontidão da release. TAUT, Test Runners, Validador Regressivo e Validação de
 // Cenários têm página própria (QualityTautPage, QualityRunnersPage, QualityRegressionPage, QualityScenariosPage).
-export const QualityPage: React.FC<QualityPageProps> = ({ onNavigate: navigate, settingsVersion }) => {
+export const QualityPage: React.FC = () => {
   const [tabMode, setTabMode] = useState<QualityTabMode>('matrix');
-
-  // Os atalhos para Configurações desta página são todos sobre fontes de teste: abre direto na aba Qualidade
-  const onNavigate = navigate
-    ? (tab: string) => {
-        if (tab === 'settings') requestSettingsTab('quality');
-        navigate(tab);
-      }
-    : undefined;
-
-  const { qualitySources, activeQualitySource } = useQualityPageSettings(settingsVersion);
   const validation = useQualityValidation();
   const { items, metrics } = validation;
   const addForm = useQualityAddItemForm(validation.addItem, validation.updateItem);
@@ -41,32 +22,25 @@ export const QualityPage: React.FC<QualityPageProps> = ({ onNavigate: navigate, 
   };
 
   return (
-    <div className="h-full flex flex-col overflow-hidden bg-background">
+    <div className="h-full w-full flex flex-col gap-3 px-4 py-3 md:px-5 md:py-4 overflow-hidden bg-background">
       <QualityPageHeader
-        activeQualitySource={activeQualitySource}
-        releaseVersion={validation.releaseVersion}
-        onReleaseVersionChange={validation.setReleaseVersion}
-        copiedKey={validation.copiedKey}
-        onCopyReport={validation.handleCopyReport}
-        onOpenAddModal={addForm.openCreate}
-        onNavigate={onNavigate}
-      />
-
-      <QualityPageTabs
         tabMode={tabMode}
         onTabChange={setTabMode}
         itemsCount={items.length}
         readinessScore={metrics.readinessScore}
         releaseReady={isReleaseReady(metrics)}
-        onNavigate={onNavigate}
+        releaseVersion={validation.releaseVersion}
+        onReleaseVersionChange={validation.setReleaseVersion}
+        copiedKey={validation.copiedKey}
+        onCopyReport={validation.handleCopyReport}
+        onOpenAddModal={addForm.openCreate}
       />
 
-      <div className="flex-1 overflow-y-auto px-4 py-3 md:px-5 md:py-4 space-y-3">
+      <div className="flex-1 min-h-0 overflow-y-auto space-y-3">
         <QualityMetricsStrip metrics={metrics} onFilterStatus={handleFilterByStatus} />
 
         {tabMode === 'matrix' && (
           <QualityMatrixPanel
-            qualitySources={qualitySources}
             filteredItems={validation.filteredItems}
             totalCount={items.length}
             searchTerm={validation.searchTerm}
@@ -75,7 +49,7 @@ export const QualityPage: React.FC<QualityPageProps> = ({ onNavigate: navigate, 
             onStatusFilterChange={validation.setStatusFilter}
             categoryFilter={validation.categoryFilter}
             onCategoryFilterChange={validation.setCategoryFilter}
-            onResetDefaults={validation.handleResetDefaults}
+            onRestoreExamples={validation.handleRestoreExamples}
             onStatusChange={validation.handleStatusChange}
             onDeleteItem={validation.handleDeleteItem}
             onEditItem={addForm.openEdit}
@@ -83,12 +57,10 @@ export const QualityPage: React.FC<QualityPageProps> = ({ onNavigate: navigate, 
             sortKey={validation.sortKey}
             sortDir={validation.sortDir}
             onSort={validation.handleSort}
-            onNavigate={onNavigate}
           />
         )}
 
         {tabMode === 'readiness' && <QualityReadinessPanel metrics={metrics} items={items} />}
-
       </div>
 
       {addForm.isAddModalOpen && (

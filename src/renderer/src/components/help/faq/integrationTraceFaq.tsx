@@ -1,4 +1,5 @@
 import React from 'react';
+import { settingsPath } from '../../../utils/settingsPath';
 import type { FaqItem } from '../helpData';
 
 /** Rastreio de Integração ponta a ponta (decisão 0003): configuração, pré-voo das camadas e rastreio de um lote de saída. */
@@ -61,6 +62,10 @@ export function getIntegrationTraceFaq(onNavigate?: (tab: string) => void): FaqI
             </li>
           </ul>
           <p>
+            <strong className="text-foreground">Erros mais frequentes</strong>, ao lado de Buscar, junta tudo o que o WSH recusou e os lotes
+            que pararam no rastreio, com os motivos que mais se repetem. <em>Copiar para análise</em> leva a lista inteira.
+          </p>
+          <p>
             <strong className="text-foreground">Copiar resumo (Jira)</strong> gera o resumo do item em Markdown. O assistente de IA tem a
             mesma consulta pela tool MCP <code className="font-mono text-primary">integration_check_wsh</code>.
           </p>
@@ -69,7 +74,7 @@ export function getIntegrationTraceFaq(onNavigate?: (tab: string) => void): FaqI
     },
     {
       id: 'integration-trace-config',
-      question: 'O que é a aba "Integração ponta a ponta" das Configurações e o que preencher nela?',
+      question: `O que preencher em ${settingsPath('integration')}?`,
       category: 'Segurança & Configurações',
       tags: ['integracao', 'ponta a ponta', 'rastreio', 'winthor', 'wsh', 'smart hub', 'commerce hub', 'pdvsync', 'ch', 'pdv', 'lote', 'fluxo', 'jolt', 'rac', 'client_secret'],
       answer: (
@@ -83,9 +88,9 @@ export function getIntegrationTraceFaq(onNavigate?: (tab: string) => void): FaqI
             <li>
               <strong className="text-foreground">Pré-voo das camadas:</strong> para conferir se WinThor, WSH, CH e PDV estão de pé antes
               de um teste (serviço Windows, processo, porta, health, login e log). A camada WinThor reaproveita o que já está em outras
-              telas: a URL e o login do WinThor de <em>Diretórios &amp; IDE → WinThor Start</em> e o log dos serviços na pasta do Karaf. Os
-              campos de serviço, processo, porta e log sugerem o que já está em Serviços &amp; Processos, Portas e Logs. O que ficar vazio é
-              pulado, nunca inventado.
+              telas: a URL e o login do WinThor de <em>{settingsPath('routines')}</em> e o log dos serviços na pasta do Karaf. Os campos de
+              serviço, processo, porta e log sugerem o que já está em {settingsPath('debug')} e na tela Logs. O que ficar vazio é pulado,
+              nunca inventado.
             </li>
             <li>
               <strong className="text-foreground">PDVSync na camada CH:</strong> escolha a autenticação{' '}
@@ -123,7 +128,7 @@ export function getIntegrationTraceFaq(onNavigate?: (tab: string) => void): FaqI
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
             Na aba <strong className="text-foreground">Pré-voo</strong>, o botão <strong className="text-foreground">Conferir agora</strong> verifica,
-            em paralelo, cada camada que você preencheu em <strong className="text-foreground">Configurações → Integração ponta a ponta</strong>.
+            em paralelo, cada camada que você preencheu em <strong className="text-foreground">{settingsPath('integration')}</strong>.
             Para cada uma ele testa só o que existe no cadastro:
           </p>
           <ul className="list-disc pl-4 space-y-1.5">
@@ -179,10 +184,10 @@ export function getIntegrationTraceFaq(onNavigate?: (tab: string) => void): FaqI
             (a chegada ainda pode vir do banco do PDV). Erro de SQL ou de login também deixa o passo sem evidência e a causa aparece em Observações.
           </p>
           <p>
-            O <strong className="text-foreground">Percurso do lote</strong>, acima dos passos, anima o mesmo resultado: o lote só ganha cor
+            O <strong className="text-foreground">Percurso</strong>, acima dos passos, anima o mesmo resultado: o lote só ganha cor
             onde o rastreio provou alguma coisa, cada passo aparece com nome e ícone dentro do sistema em que acontece (a legenda explica
             os ícones), trechos sem evidência ficam tracejados, o que vem depois da quebra fica como <em>não alcançado</em> e cada loja
-            pode ser clicada (ou acionada pelo teclado) para ver o status e os erros. <em>Replay</em> toca de novo. Enquanto a chegada está <em>pendente</em>, o modo ao
+            pode ser clicada (ou acionada pelo teclado) para ver o status e os erros. <em>Ver de novo</em> repete a animação. Enquanto a chegada está <em>pendente</em>, o modo ao
             vivo reconsulta o PDVSync a cada 15 s e atualiza o mesmo rastreio do histórico; ele para sozinho quando as lojas terminam, quando
             falha ou depois de 40 consultas, e o botão <em>Parar</em> encerra antes.
           </p>

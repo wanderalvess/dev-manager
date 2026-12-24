@@ -178,14 +178,14 @@ export function getKarafStatusInfo(status: KarafContainerStatus): {
         label: 'Karaf Online',
         badgeClass: 'bg-success/10 text-success',
         dotClass: 'bg-success animate-pulse',
-        description: 'Apache Karaf ativo e respondendo na porta SSH 8101'
+        description: 'O Karaf está respondendo por SSH'
       };
     case 'STARTING':
       return {
-        label: 'Karaf Inicializando...',
+        label: 'Iniciando o Karaf…',
         badgeClass: 'bg-warning/10 text-warning animate-pulse',
         dotClass: 'bg-warning',
-        description: 'Inicializando container Apache Karaf...'
+        description: 'Aguardando o Karaf responder por SSH'
       };
     case 'OFFLINE':
     default:
@@ -193,7 +193,7 @@ export function getKarafStatusInfo(status: KarafContainerStatus): {
         label: 'Karaf Offline',
         badgeClass: 'bg-danger/10 text-danger',
         dotClass: 'bg-danger',
-        description: 'Apache Karaf parado ou inacessível via SSH (:8101)'
+        description: 'O Karaf está parado ou não responde por SSH'
       };
   }
 }

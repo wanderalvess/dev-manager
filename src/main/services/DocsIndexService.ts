@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import {
+  AppSettings,
   DocChunk,
   DocFileInfo,
   DocSearchResult,
@@ -26,6 +27,8 @@ import { httpRequest } from '../utils/httpRequest';
 // reindexar uma vez por arquivo quando várias mudanças chegam em rajada (ex: git checkout,
 // save-all da IDE). reindex() em si já é barato pra arquivos inalterados (cache por mtimeMs).
 const WATCH_DEBOUNCE_MS = 2000;
+/** Configurações que mudam se observar e quais pastas observar. */
+const WATCH_SETTINGS = ['autoReindexOnChange', 'docFolders', 'indexProjectsDocs', 'projectsPath'] as const;
 
 const CHUNK_MAX_CHARS = 800;
 const CHUNK_OVERLAP_CHARS = 100;
@@ -201,6 +204,7 @@ export class DocsIndexService {
   private embedderPromise: Promise<any> | null = null;
   private watchers: FSWatcher[] = [];
   private watchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  private watchGeneration = 0;
   /** Setado externamente (main/index.ts) pra notificar o usuário quando um reindex disparado pelo watcher terminar — mesmo padrão de BackupSchedulerService.onResult, já que este serviço não tem referência à BrowserWindow. */
   public onWatchReindexComplete?: (status: DocsIndexStatus) => void;
 
@@ -236,8 +240,10 @@ export class DocsIndexService {
    */
   public async startWatching(): Promise<void> {
     if (this.isWatching()) return;
+    const generation = ++this.watchGeneration;
     const roots = await this.getWatchRoots();
-    if (roots.length === 0) return;
+    // Outro start/stop chegou enquanto as pastas eram lidas: vale o mais recente.
+    if (generation !== this.watchGeneration || roots.length === 0) return;
 
     for (const root of roots) {
       // chokidar 4+ não aceita globs em `ignored`: filtra por segmento do caminho relativo à raiz
@@ -258,7 +264,23 @@ export class DocsIndexService {
     }
   }
 
+  /** Volta a observar com as pastas atuais. Mudança de arquivo que já esperava o reindex continua valendo. */
+  public async restartWatching(): Promise<void> {
+    const hadPendingChange = this.watchDebounceTimer !== null;
+    this.stopWatching();
+    if (hadPendingChange) this.scheduleDebouncedReindex();
+    await this.startWatching();
+  }
+
+  /** Aplica à observação das pastas um salvamento de configurações: liga, desliga ou troca as pastas observadas. */
+  public async applySettingsToWatch(changes: Partial<AppSettings>, autoReindexOnChange: boolean): Promise<void> {
+    if (!WATCH_SETTINGS.some((key) => key in changes)) return;
+    if (autoReindexOnChange) await this.restartWatching();
+    else this.stopWatching();
+  }
+
   public stopWatching(): void {
+    this.watchGeneration++;
     for (const watcher of this.watchers) {
       watcher.close().catch(() => {});
     }

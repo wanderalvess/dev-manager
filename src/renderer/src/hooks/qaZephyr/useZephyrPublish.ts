@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { parseJiraIssueKey } from '../../../../shared/jiraIssueVersions';
 import {
   cycleProblems,
@@ -14,6 +14,8 @@ import {
   type ZephyrSuggestedCase
 } from '../../../../shared/zephyrCases';
 import { errorText } from '../../components/qaZephyr/styles';
+import { requestConfirm } from '../../components/ui/confirmService';
+import { cycleDraftForIssue } from '../../utils/zephyrCycleDraft';
 
 const STORE = 'qaZephyr.publish';
 type Fields = Record<string, ZephyrFieldValue>;
@@ -34,6 +36,8 @@ function load(): Partial<Saved> {
 export function useZephyrPublish(isActive: boolean) {
   const [saved] = useState(load);
   const [servers, setServers] = useState<ZephyrServerOption[] | null>(null);
+  const [serversError, setServersError] = useState<string | null>(null);
+  const [loadedIssue, setLoadedIssue] = useState('');
   const [serverId, setServerId] = useState(saved.serverId ?? '');
   const [issue, setIssue] = useState(saved.issue ?? '');
   const [workspace, setWorkspace] = useState(saved.workspace ?? '');
@@ -51,24 +55,25 @@ export function useZephyrPublish(isActive: boolean) {
 
   const issueKey = parseJiraIssueKey(issue) ?? '';
   const projectKey = issueKey ? projectKeyOf(issueKey) : '';
-  // Campos e pastas valem só para o projeto carregado: outra issue de outro projeto pede para carregar de novo
-  const ready = !!project && project.projectKey === projectKey;
+  // O que foi carregado vale só para a issue da carga: trocar de issue pede para carregar de novo antes de publicar
+  const ready = !!project && project.projectKey === projectKey && loadedIssue === issueKey;
   const usable = servers?.filter((s) => s.supported) ?? [];
 
+  const loadServers = useCallback(async () => {
+    try {
+      const list = await window.electronAPI.zephyrCasesServers();
+      setServers(list);
+      setServersError(null);
+      const ok = list.filter((s) => s.supported);
+      setServerId((prev) => (ok.some((s) => s.id === prev) ? prev : ok[0]?.id ?? ''));
+    } catch (err) {
+      setServersError(errorText(err));
+    }
+  }, []);
+
   useEffect(() => {
-    if (!isActive) return;
-    window.electronAPI
-      .zephyrCasesServers()
-      .then((list) => {
-        setServers(list);
-        const ok = list.filter((s) => s.supported);
-        setServerId((prev) => (ok.some((s) => s.id === prev) ? prev : ok[0]?.id ?? ''));
-      })
-      .catch((err) => {
-        setServers([]);
-        setMessage({ ok: false, text: errorText(err) });
-      });
-  }, [isActive]);
+    if (isActive) void loadServers();
+  }, [isActive, loadServers]);
 
   useEffect(() => {
     localStorage.setItem(STORE, JSON.stringify({ issue, workspace, serverId, folder, cases } satisfies Saved));
@@ -90,11 +95,19 @@ export function useZephyrPublish(isActive: boolean) {
   const loadProject = () =>
     run('project', async () => {
       const info = await window.electronAPI.zephyrCasesProject(target);
+      const changedIssue = loadedIssue !== issueKey;
+      // Outra issue do mesmo projeto: os campos já preenchidos continuam valendo
+      if (!(changedIssue && project?.projectKey === info.projectKey)) {
+        setCaseFields(info.caseDefaults);
+        setCycleFields(info.cycleDefaults);
+        setPriority('');
+      }
+      const cycle = cycleDraftForIssue({ issueKey: loadedIssue, name: cycleName, keys: cycleKeys }, issueKey);
       setProject(info);
-      setCaseFields(info.caseDefaults);
-      setCycleFields(info.cycleDefaults);
-      setPriority('');
-      setCycleName((prev) => prev || `Ciclo ${issueKey}`);
+      setLoadedIssue(issueKey);
+      setCycleName(cycle.name);
+      setCycleKeys(cycle.keys);
+      if (changedIssue) setFailures({});
       if (info.warnings.length) setMessage({ ok: false, text: `Projeto carregado, com ressalvas: ${info.warnings.join(' ')}` });
     });
 
@@ -135,16 +148,34 @@ export function useZephyrPublish(isActive: boolean) {
       setMessage({ ok: true, text: [`Ciclo ${res.key} criado com ${cycleInput.caseKeys.length} caso(s).`, ...res.warnings].join(' ') });
     });
 
+  const removeCase = async (id: string) => {
+    const index = cases.findIndex((c) => c.id === id);
+    if (index < 0) return;
+    if (!isBlank(cases[index])) {
+      const ok = await requestConfirm({
+        title: 'Remover este caso?',
+        message: `${cases[index].name.trim() ? `"${cases[index].name.trim()}"` : `O caso ${index + 1}`} sai do rascunho e o texto digitado é perdido.`,
+        confirmLabel: 'Remover',
+        tone: 'danger'
+      });
+      if (!ok) return;
+    }
+    setCases((p) => {
+      const rest = p.filter((c) => c.id !== id);
+      return rest.length ? rest : [newCase()];
+    });
+  };
+
   return {
-    servers, usable, serverId, issue, issueKey, projectKey, workspace, folder, priority, cases, project: ready ? project : null,
-    caseFields, cycleFields, cycleName, cycleKeys, failures, busy, message, problems, cycleIssues,
+    servers, serversError, loadServers, usable, serverId, issue, issueKey, projectKey, workspace, folder, priority, cases, project: ready ? project : null,
+    caseFields, cycleFields, cycleName, cycleKeys, failures: loadedIssue === issueKey ? failures : {}, busy, message, problems, cycleIssues,
     setServerId: (id: string) => { setServerId(id); setProject(null); },
     setWorkspace: (dir: string) => { setWorkspace(dir); setProject(null); },
     setIssue, setFolder, setPriority, setCycleName, setCycleKeys,
     setCaseField: (name: string, v: ZephyrFieldValue) => setCaseFields((p) => ({ ...p, [name]: v })),
     setCycleField: (name: string, v: ZephyrFieldValue) => setCycleFields((p) => ({ ...p, [name]: v })),
     updateCase: (next: ZephyrCaseDraft) => setCases((p) => p.map((c) => (c.id === next.id ? next : c))),
-    removeCase: (id: string) => setCases((p) => (p.length > 1 ? p.filter((c) => c.id !== id) : [newCase()])),
+    removeCase,
     addCase: () => setCases((p) => [...p, newCase()]),
     loadProject, suggest, publish, createCycle
   };

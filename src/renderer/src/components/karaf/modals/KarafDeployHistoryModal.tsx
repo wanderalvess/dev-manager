@@ -3,8 +3,8 @@ import { useKarafDeployHistory } from '../../../hooks/karaf/useKarafDeployHistor
 import { KarafDeployHistoryHeader } from '../history/KarafDeployHistoryHeader';
 import { KarafDeployHistoryStats } from '../history/KarafDeployHistoryStats';
 import { KarafDeployHistoryToolbar } from '../history/KarafDeployHistoryToolbar';
+import { LoadState } from '../../ui/LoadState';
 import {
-  KarafDeployHistoryLoading,
   KarafDeployHistoryBlueprint,
   KarafDeployHistoryNoResults
 } from '../history/KarafDeployHistoryEmptyStates';
@@ -26,6 +26,7 @@ export const KarafDeployHistoryModal: React.FC<KarafDeployHistoryModalProps> = (
   const {
     deployHistory,
     isLoadingDeployHistory,
+    loadError,
     deployHistorySearch,
     setDeployHistorySearch,
     deployHistoryFilter,
@@ -68,8 +69,14 @@ export const KarafDeployHistoryModal: React.FC<KarafDeployHistoryModalProps> = (
 
       {/* Área Principal de Conteúdo */}
       <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-        {isLoadingDeployHistory ? (
-          <KarafDeployHistoryLoading />
+        {isLoadingDeployHistory || loadError ? (
+          <LoadState
+            loading={isLoadingDeployHistory}
+            loadingLabel="Lendo o histórico…"
+            error={loadError}
+            errorTitle="Não foi possível ler o histórico"
+            onRetry={() => void fetchDeployHistory()}
+          />
         ) : deployHistory.length === 0 ? (
           <KarafDeployHistoryBlueprint
             onInstall={() => {

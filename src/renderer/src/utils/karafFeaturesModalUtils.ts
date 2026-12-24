@@ -9,7 +9,3 @@ export function isFeatureInstalled(feat: KarafFeatureInfo): boolean {
     feat.installed ?? (feat.state?.toLowerCase() === 'started' || feat.state?.toLowerCase() === 'installed')
   );
 }
-
-export function countInstalledFeatures(features: KarafFeatureInfo[]): number {
-  return features.filter((f) => isFeatureInstalled(f)).length;
-}

@@ -11,7 +11,8 @@ import { buildUpdateNotice, noticeKey, type UpdateNotice } from './updateNotice'
  */
 const RELEASES_URL = 'https://github.com/wanderalvess/dev-manager/releases/latest';
 
-export const UpdateNotifier: React.FC = () => {
+/** `hidden`: com a tela de início ou o primeiro acesso na frente, o cartão espera (cobriria os botões deles). */
+export const UpdateNotifier: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
   const [status, setStatus] = useState<UpdateStatus | null>(null);
   const [lastVersion, setLastVersion] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
@@ -28,6 +29,8 @@ export const UpdateNotifier: React.FC = () => {
 
   const notice: UpdateNotice | null = buildUpdateNotice(status, lastVersion);
 
+  if (hidden) return null;
+
   // Falha depois de o usuário pedir o download: antes o card sumia sem explicação. Agora mostra o motivo
   // e oferece baixar o instalador pela página da release.
   if (status?.status === 'error' && downloadRequested && lastVersion) {
@@ -38,7 +41,7 @@ export const UpdateNotifier: React.FC = () => {
     return (
       <div
         role="alert"
-        className="fixed bottom-4 right-4 z-101 w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-border bg-card p-5 shadow-lg animate-fade-in"
+        className="pointer-events-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-border bg-card p-5 shadow-lg animate-fade-in"
       >
         <h2 className="m-0 text-sm font-bold text-foreground">Não foi possível baixar a versão {lastVersion}</h2>
         <p className="mt-2 mb-0 text-xs leading-relaxed text-muted-foreground">{status.message}</p>
@@ -80,7 +83,7 @@ export const UpdateNotifier: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-101 w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-border bg-card p-5 shadow-lg animate-fade-in"
+      className="pointer-events-auto w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-border bg-card p-5 shadow-lg animate-fade-in"
     >
       <h2 className="m-0 text-sm font-bold text-foreground">{notice.title}</h2>
       <p className="mt-2 mb-0 text-xs leading-relaxed text-muted-foreground">{notice.description}</p>

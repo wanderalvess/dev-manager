@@ -23,7 +23,7 @@ export function filterFeatureRepos(
 
 export interface FilterFeaturesOptions {
   search?: string;
-  filterMode?: 'all' | 'installed' | 'winthor';
+  filterMode?: 'all' | 'winthor';
   scopeFilter?: 'ALL' | 'WINTHOR' | 'SYSTEM';
   statusFilter?: 'ALL' | 'INSTALLED' | 'AVAILABLE';
 }
@@ -45,11 +45,7 @@ export function filterFeatures(
     query = (searchOrOptions.search || '').trim().toLowerCase();
     if (searchOrOptions.scopeFilter) effectiveScope = searchOrOptions.scopeFilter;
     if (searchOrOptions.statusFilter) effectiveStatus = searchOrOptions.statusFilter;
-    if (searchOrOptions.filterMode === 'installed') {
-      effectiveStatus = 'INSTALLED';
-    } else if (searchOrOptions.filterMode === 'winthor') {
-      effectiveScope = 'WINTHOR';
-    }
+    if (searchOrOptions.filterMode === 'winthor') effectiveScope = 'WINTHOR';
   } else {
     query = (searchOrOptions || '').trim().toLowerCase();
   }

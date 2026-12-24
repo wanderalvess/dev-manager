@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { hasOpenEscapeLayer } from './EscapeToClose';
+import { LAYER } from './layers';
 import { FOCUSABLE_SELECTOR, nextFocusIndex } from '../../utils/focusTrapUtils';
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
@@ -33,6 +34,10 @@ const TONE_BORDER: Record<ModalTone, string> = {
 /** Pilha de modais abertos: o Esc fecha só o de cima (um modal pode abrir outro por cima). */
 const openModals: symbol[] = [];
 
+/** Quantos diálogos estão abertos, para os atalhos globais não mexerem na tela por trás deles. */
+// eslint-disable-next-line react-refresh/only-export-components
+export const countOpenModals = (): number => openModals.length;
+
 export interface ModalProps {
   open: boolean;
   onClose: () => void;
@@ -49,7 +54,7 @@ export interface ModalProps {
   dismissible?: boolean;
   /** `alertdialog` para confirmações: o leitor de tela lê a mensagem junto com o título. */
   role?: 'dialog' | 'alertdialog';
-  /** Quando o modal precisa ficar acima de outras camadas. */
+  /** Quando o modal precisa ficar acima de outras camadas: use um nível de `ui/layers`. */
   zIndexClass?: string;
   /** Esc fecha? Padrão: o mesmo de `dismissible`. Falso em editores, para não descartar o que foi digitado. */
   closeOnEscape?: boolean;
@@ -84,7 +89,7 @@ export const Modal: React.FC<ModalProps> = ({
   footer,
   dismissible = true,
   role = 'dialog',
-  zIndexClass = 'z-50',
+  zIndexClass = LAYER.modal,
   closeOnEscape = dismissible,
   closeOnBackdrop = dismissible,
   bare = false,

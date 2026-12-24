@@ -28,7 +28,7 @@ export const WinthorManualModal: React.FC<{ manual: WinthorManual | null; onClos
       size="xl"
       icon={<BookOpen className="w-4 h-4" />}
       title={manual.kind === 'local' ? 'Guia: ambiente local (Windows)' : 'Guia: ambiente Docker'}
-      description="Este guia também está na Central de Ajuda → Guias passo a passo."
+      description="Este guia também está em Ajuda → Guias."
       zIndexClass="z-[70]"
     >
       <div ref={body}>{manual.kind === 'local' ? <WinthorSetupGuide /> : <InfrDockerGuide openLink={(url) => void window.electronAPI?.openExternal?.(url)} />}</div>

@@ -12,12 +12,14 @@ export interface HelpSearchEntry {
   category: HelpCategory;
   /** Só nas perguntas: id para abrir e rolar até ela. */
   faqId?: string;
+  /** Só nos módulos: tela cujo cartão deve aparecer. */
+  moduleId?: string;
   keywords: string;
 }
 
 interface HelpSearchSources {
   faqs: { id: string; question: string; category: string; tags: string[] }[];
-  modules: { title: string; description: string }[];
+  modules: { id: string; title: string; description: string; keywords: string[] }[];
   shortcuts: { key: string; desc: string }[];
 }
 
@@ -47,12 +49,13 @@ export function buildHelpSearchIndex({ faqs, modules, shortcuts }: HelpSearchSou
       keywords: `${f.category} ${f.tags.join(' ')}`
     })),
     ...modules.map<HelpSearchEntry>((m) => ({
-      id: `module:${m.title}`,
+      id: `module:${m.id}`,
       kind: 'module',
       label: m.title,
       hint: m.description,
       category: 'modules',
-      keywords: m.description
+      moduleId: m.id,
+      keywords: `${m.description} ${m.keywords.join(' ')}`
     })),
     ...shortcuts.map<HelpSearchEntry>((s) => ({
       id: `shortcut:${s.key}`,

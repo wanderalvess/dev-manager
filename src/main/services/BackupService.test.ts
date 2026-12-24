@@ -37,6 +37,16 @@ describe('BackupService', () => {
     expect(blocked).toHaveLength(1);
   });
 
+  it('para a tela, pasta que não existe é erro e pasta vazia é lista vazia', async () => {
+    const service = new BackupService();
+    const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'backup-list-'));
+    expect(await service.listBackupsOrFail(dir)).toEqual([]);
+    await fs.promises.rm(dir, { recursive: true, force: true });
+
+    await expect(service.listBackupsOrFail(dir)).rejects.toThrow('não existe neste computador');
+    expect(await service.listBackups(dir)).toEqual([]);
+  });
+
   it('libera o lock após a execução, permitindo rodar novamente em seguida', async () => {
     const service = new BackupService();
     const config: DatabaseConnectionConfig = {

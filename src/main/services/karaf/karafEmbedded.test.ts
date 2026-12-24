@@ -90,6 +90,19 @@ describe('Karaf embutido', () => {
     expect(getEnv).toHaveBeenCalledWith(undefined);
   });
 
+  it('porta pedida pela etapa do perfil vale no lugar da configurada', () => {
+    const getEnv = vi.fn().mockReturnValue({});
+    const ctx = { ...(makeCtx(path.join('C:\\k', 'bin', 'winthor.bat')) as object), getResolvedJavaEnv: getEnv } as never as { embeddedDebugPort?: unknown };
+    const logs: string[] = [];
+
+    startEmbeddedKarafDebug(ctx as never, (chunk) => logs.push(chunk), 5050);
+
+    expect(pickPort).toHaveBeenCalledWith(5050);
+    expect(getEnv).toHaveBeenCalledWith(5050);
+    expect(ctx.embeddedDebugPort).toBeNull();
+    expect(logs.join('')).not.toContain('MUDOU');
+  });
+
   it('a regra do serviço: só RUNNING ou START_PENDING bloqueia, e sem serviço no wrapper não consulta nada', () => {
     const info = { root: 'C:\\k', found: true, service: { name: 'WinThor' } };
     expect(serviceBlockingStart(info, () => 'START_PENDING')).toContain('sc stop WinThor');

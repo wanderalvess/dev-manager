@@ -81,7 +81,7 @@ export function missingOracleHomeMessage(binary: string): string {
   const where = executable ? ` (${executable})` : '';
   return (
     `${path.basename(binary)}${where} não encontrou os arquivos de mensagem do Oracle: o ORACLE_HOME não está definido ou aponta para outra instalação. ` +
-    `Defina a variável de ambiente ORACLE_HOME com a pasta da instalação Oracle (a que contém bin\\ e rdbms\\mesg\\) e reinicie o Dev Manager, ` +
+    `Defina a variável de ambiente ORACLE_HOME com a pasta da instalação Oracle (a que contém bin\\ e rdbms\\mesg\\) e reinicie o Hub,` +
     `ou informe nas configurações o caminho completo do executável dentro dessa instalação.`
   );
 }

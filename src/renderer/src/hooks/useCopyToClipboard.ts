@@ -1,42 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { showToast } from '../components/ToastHost';
+import { copyText } from '../utils/clipboard';
 
-function fallbackCopy(text: string): boolean {
-  try {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    textarea.style.pointerEvents = 'none';
-    document.body.appendChild(textarea);
-    textarea.focus();
-    textarea.select();
-    const successful = document.execCommand('copy');
-    document.body.removeChild(textarea);
-    return successful;
-  } catch {
-    return false;
-  }
-}
+export { copyText };
 
 /**
- * Copia texto e diz se deu certo. No Electron o `navigator.clipboard` é recusado (o processo principal nega
- * todas as permissões da página), então o caminho que funciona lá é o `execCommand('copy')`.
- */
-export async function copyText(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Cai no fallback abaixo
-  }
-  return fallbackCopy(text);
-}
-
-/**
- * Copia texto para a área de transferência com fallback robusto e mantém uma "chave copiada" ativa
- * por `resetMs`, para feedback visual.
+ * Copia texto e mantém a "chave copiada" ativa por `resetMs`, para o feedback no botão. Só marca como copiado se copiou
+ * mesmo; quando falha, avisa num toast e devolve `false`.
  */
 export function useCopyToClipboard(resetMs: number = 1500) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -49,11 +19,16 @@ export function useCopyToClipboard(resetMs: number = 1500) {
   }, []);
 
   const copy = useCallback(
-    (text: string, key: string = text) => {
-      void copyText(text);
+    async (text: string, key: string = text): Promise<boolean> => {
+      const ok = await copyText(text);
+      if (!ok) {
+        showToast('Não foi possível copiar. Selecione o texto e use Ctrl+C.', 'error');
+        return false;
+      }
       setCopiedKey(key);
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => setCopiedKey(null), resetMs);
+      return true;
     },
     [resetMs]
   );

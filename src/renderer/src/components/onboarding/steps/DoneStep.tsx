@@ -10,7 +10,7 @@ const SHORTCUTS: [string, string][] = [
   ['Ctrl+K', 'Busca rápida em qualquer tela'],
   ['Alt+1 … Alt+0', 'Pule direto para cada página'],
   ['Integrações', 'MCP, LLM, Azure e outras, no fim do menu'],
-  ['Central de Ajuda', 'Refaça o tour quando quiser']
+  ['Ajuda', 'Refaça o tour quando quiser']
 ];
 
 const CARD = 'rounded-2xl border p-5 flex flex-col gap-2';
@@ -96,7 +96,7 @@ export const DoneStep: React.FC<DoneStepProps> = ({ disabledModules, checklist, 
         <PlayCircle className="w-7 h-7 shrink-0 text-primary" />
         <span className="flex-1 min-w-60 flex flex-col gap-0.5">
           <span className="font-bold">Quer um tour guiado pelas telas?</span>
-          <span className="text-sm text-muted-foreground">Mostra onde fica cada coisa. Dá para refazer pela Central de Ajuda.</span>
+          <span className="text-sm text-muted-foreground">Mostra onde fica cada coisa. Dá para refazer pela Ajuda.</span>
         </span>
         <button
           type="button"

@@ -8,6 +8,7 @@ import {
   isActiveEnvStale
 } from './infrActiveEnv';
 import type { InfrEnvironment } from './infrWinthorVersion';
+import { resolveWebPortal } from './webPortal';
 
 const c = (name: string, state: string, ports = '') => ({ name, image: 'img', state, ports });
 const WTA_PORTS = '0.0.0.0:8087->8080/tcp, [::]:8087->8080/tcp, 0.0.0.0:8187->8101/tcp, 0.0.0.0:1087->1099/tcp, 0.0.0.0:61687->61616/tcp';
@@ -144,6 +145,18 @@ describe('activeEnvSettingsPatch', () => {
   it('sem porta conhecida, não mexe nas URLs, mas aponta o Karaf para o container', () => {
     const { patch } = activeEnvSettingsPatch(describeEnvironment({ name: 'develop', wta: c('wta-develop', 'exited') }), { wtaUrl: 'http://localhost:8889' });
     expect(patch).toEqual({ activeEnvironment: 'develop', karafEnvironment: 'docker', karafDockerContainer: 'wta-develop' });
+  });
+
+  it('porta personalizada do portal passa a seguir o ambiente, e a mudança aparece na lista', () => {
+    const current = { wtaUrl: 'http://localhost:8889', webPort: 9090 };
+    const { patch, changes } = activeEnvSettingsPatch(describeEnvironment(develop), current);
+    expect(resolveWebPortal({ ...current, ...patch })).toEqual({ origin: 'http://localhost:8087', port: 8087, conflict: false });
+    expect(changes).toContainEqual({ label: 'Portal web', from: 'http://localhost:9090', to: 'http://localhost:8087' });
+  });
+
+  it('sem porta conhecida, a porta personalizada do portal fica', () => {
+    const { patch } = activeEnvSettingsPatch(describeEnvironment({ name: 'develop', wta: c('wta-develop', 'exited') }), { webPort: 9090 });
+    expect(patch).not.toHaveProperty('webPort');
   });
 
   it('não leva senha que não existe', () => {

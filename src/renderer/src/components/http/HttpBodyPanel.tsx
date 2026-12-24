@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Check, Copy, Wand2 } from 'lucide-react';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { HttpBodyMode, HttpRequestBody } from '../../../../shared/types';
 import { HttpKeyValueEditor } from './HttpKeyValueEditor';
 import { MonacoJsonViewer } from './MonacoJsonViewer';
@@ -21,7 +22,7 @@ const TOOL_BUTTON =
   'flex items-center gap-1 px-2.5 h-7 text-xs bg-card hover:bg-muted text-foreground rounded-md border border-border transition-colors cursor-pointer';
 
 export const HttpBodyPanel: React.FC<HttpBodyPanelProps> = ({ body, onChange }) => {
-  const [copied, setCopied] = useState(false);
+  const { copy, copiedKey } = useCopyToClipboard();
   const mode: HttpBodyMode = body?.mode || 'none';
 
   const handleBeautify = () => {
@@ -31,13 +32,6 @@ export const HttpBodyPanel: React.FC<HttpBodyPanelProps> = ({ body, onChange }) 
     } catch {
       showToast('JSON inválido. Confira a sintaxe antes de formatar.', 'info');
     }
-  };
-
-  const handleCopy = () => {
-    if (!body?.raw) return;
-    navigator.clipboard.writeText(body.raw);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
@@ -68,9 +62,9 @@ export const HttpBodyPanel: React.FC<HttpBodyPanelProps> = ({ body, onChange }) 
             </button>
           )}
           {(mode === 'raw-json' || mode === 'raw-text') && body?.raw && (
-            <button type="button" onClick={handleCopy} className={TOOL_BUTTON} title="Copiar o body">
-              {copied ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3 text-muted-foreground" />}
-              <span>{copied ? 'Copiado' : 'Copiar'}</span>
+            <button type="button" onClick={() => void copy(body.raw || '', 'body')} className={TOOL_BUTTON} title="Copiar o body">
+              {copiedKey ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3 text-muted-foreground" />}
+              <span>{copiedKey ? 'Copiado' : 'Copiar'}</span>
             </button>
           )}
         </div>

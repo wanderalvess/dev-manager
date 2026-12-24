@@ -68,6 +68,24 @@ describe('KarafService', () => {
       );
     });
 
+    it.each([
+      ['versão própria, sem parent', '<groupId>br.com.x</groupId><artifactId>meu-app</artifactId><version>3.2.1</version>'],
+      [
+        'versão herdada do parent',
+        '<parent><groupId>br.com.x</groupId><artifactId>base</artifactId><version>3.2.1</version></parent><artifactId>meu-app</artifactId>'
+      ]
+    ])('usa a coordenada do projeto, não a da dependência: %s', (_nome, coordenadas) => {
+      const projDir = path.join(tmpDir, 'com-dependencia');
+      fs.mkdirSync(projDir, { recursive: true });
+      const dependencia =
+        '<dependencies><dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13</version></dependency></dependencies>';
+      fs.writeFileSync(path.join(projDir, 'pom.xml'), `<project>${coordenadas}${dependencia}</project>`, 'utf-8');
+
+      const info = karafService.parseProjectPomOrBat(projDir);
+      expect(info?.suggestedRepoCommand).toBe('feature:repo-add mvn:br.com.x/meu-app/3.2.1/xml/features');
+      expect(info?.suggestedInstallCommand).toBe('feature:install -r -u meu-app/3.2.1');
+    });
+
     it('prioriza módulo com feature/features sobre domain e service para repo-add', () => {
       const projDir = path.join(tmpDir, 'meu-projeto-tributacao');
       fs.mkdirSync(projDir, { recursive: true });

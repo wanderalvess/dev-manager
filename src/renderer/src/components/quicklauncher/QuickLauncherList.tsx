@@ -1,6 +1,7 @@
 import React from 'react';
 import { Star } from 'lucide-react';
 import type { QuickLauncherItem } from '../../utils/quickLauncherActions';
+import { QUICK_LAUNCHER_LIST_ID, quickLauncherOptionId } from './quickLauncherA11y';
 
 /** Renderiza o título destacando os caracteres que casaram com a busca fuzzy. */
 const HighlightedText: React.FC<{ text: string; matchedIndices?: number[] }> = ({
@@ -39,9 +40,15 @@ export const QuickLauncherList: React.FC<QuickLauncherListProps> = ({
   listRef,
   onHover
 }) => (
-  <div ref={listRef} className="flex-1 overflow-y-auto p-2 space-y-1">
+  <div
+    ref={listRef}
+    id={QUICK_LAUNCHER_LIST_ID}
+    role={items.length > 0 ? 'listbox' : undefined}
+    aria-label={items.length > 0 ? 'Resultados' : undefined}
+    className="flex-1 overflow-y-auto p-2 space-y-1"
+  >
     {items.length === 0 ? (
-      <div className="p-8 text-center text-muted-foreground text-xs">
+      <div role="status" className="p-8 text-center text-muted-foreground text-xs">
         Nenhum resultado encontrado para <code className="font-mono text-foreground">{search}</code>
       </div>
     ) : (
@@ -51,7 +58,10 @@ export const QuickLauncherList: React.FC<QuickLauncherListProps> = ({
         return (
           <div
             key={item.id}
-            onClick={item.onSelect}
+            id={quickLauncherOptionId(idx)}
+            role="option"
+            aria-selected={isSelected}
+            onClick={() => void item.onSelect()}
             onMouseEnter={() => onHover(idx)}
             className={`flex items-center justify-between p-3 rounded-xl cursor-pointer transition-all ${
               isSelected

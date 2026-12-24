@@ -1,8 +1,11 @@
 import React from 'react';
-import { Play, Pause, RotateCcw, Copy, Check, Download, Lock, Unlock, WrapText } from 'lucide-react';
+import { ArrowDownToLine, Check, Copy, Download, Eraser, Pause, Play, WrapText } from 'lucide-react';
+import { IconButton } from '../ui/IconButton';
 
 interface LogsConsoleControlsProps {
   isPaused: boolean;
+  /** Linhas que chegaram em pausa e entram ao retomar. */
+  pendingCount: number;
   isAutoScroll: boolean;
   wordWrap: boolean;
   copyFeedback: string | null;
@@ -14,8 +17,12 @@ interface LogsConsoleControlsProps {
   onExport: () => void;
 }
 
+const ICON = 'w-3.5 h-3.5';
+const PRESSED = 'bg-primary/15! text-primary! border-primary/40!';
+
 export const LogsConsoleControls: React.FC<LogsConsoleControlsProps> = ({
   isPaused,
+  pendingCount,
   isAutoScroll,
   wordWrap,
   copyFeedback,
@@ -26,74 +33,51 @@ export const LogsConsoleControls: React.FC<LogsConsoleControlsProps> = ({
   onCopyFiltered,
   onExport
 }) => (
-  <div className="flex items-center space-x-1.5">
-    {/* Pausar / Retomar */}
+  <div className="flex items-center gap-1.5">
     <button
+      type="button"
       onClick={onTogglePause}
-      className={`px-2 py-1 rounded-lg text-xs font-semibold flex items-center space-x-1 border transition-colors ${
+      title={isPaused ? 'Mostrar as linhas que chegaram e voltar ao vivo' : 'Parar a tela para ler; o que chegar fica guardado'}
+      className={`h-7 px-2.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap ${
         isPaused
           ? 'bg-warning/15 text-warning border-warning/40 hover:bg-warning/25'
-          : 'bg-muted/80 text-foreground border-border/80 hover:bg-muted'
+          : 'bg-card text-foreground border-border hover:bg-muted'
       }`}
-      title={isPaused ? 'Retomar transmissão ao vivo' : 'Pausar fluxo na tela'}
     >
-      {isPaused ? <Play className="w-3 h-3 text-warning" /> : <Pause className="w-3 h-3 text-muted-foreground" />}
-      <span className="hidden sm:inline">{isPaused ? 'Retomar' : 'Pausar'}</span>
+      {isPaused ? <Play className={ICON} aria-hidden="true" /> : <Pause className={ICON} aria-hidden="true" />}
+      {isPaused ? `Retomar${pendingCount > 0 ? ` (${pendingCount} ${pendingCount === 1 ? 'nova' : 'novas'})` : ''}` : 'Pausar'}
     </button>
-
-    {/* Auto-scroll Lock */}
-    <button
+    <IconButton
+      size="sm"
+      label="Acompanhar o fim do log"
+      aria-pressed={isAutoScroll}
+      className={isAutoScroll ? PRESSED : ''}
+      icon={<ArrowDownToLine className={ICON} />}
       onClick={onToggleAutoScroll}
-      className={`px-2 py-1 rounded-lg text-xs font-medium flex items-center space-x-1 border transition-colors ${
-        isAutoScroll
-          ? 'bg-primary/15 text-primary border-primary/40 font-bold'
-          : 'bg-muted/70 text-muted-foreground border-border/70 hover:text-foreground'
-      }`}
-      title={isAutoScroll ? 'Auto-scroll ativado (travar no final)' : 'Auto-scroll desativado (rolagem livre)'}
-    >
-      {isAutoScroll ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-      <span className="hidden md:inline">Auto-scroll</span>
-    </button>
-
-    {/* Quebra de Linha (Wrap) */}
-    <button
+    />
+    <IconButton
+      size="sm"
+      label="Quebrar linhas longas"
+      aria-pressed={wordWrap}
+      className={wordWrap ? PRESSED : ''}
+      icon={<WrapText className={ICON} />}
       onClick={onToggleWrap}
-      className={`p-1.5 rounded-lg border transition-colors ${
-        wordWrap
-          ? 'bg-primary/15 text-primary border-primary/40'
-          : 'bg-muted/70 text-muted-foreground border-border/70 hover:text-foreground'
-      }`}
-      title={wordWrap ? 'Desativar quebra de linhas (Wrap)' : 'Ativar quebra de linhas (Wrap)'} aria-label={wordWrap ? 'Desativar quebra de linhas (Wrap)' : 'Ativar quebra de linhas (Wrap)'}
-    >
-      <WrapText className="w-3.5 h-3.5" />
-    </button>
-
-    {/* Limpar Tela */}
-    <button
+    />
+    <IconButton
+      size="sm"
+      label="Limpar a tela"
+      title="Limpar a tela (Ctrl+L). O arquivo não muda."
+      icon={<Eraser className={ICON} />}
       onClick={onClearScreen}
-      className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted border border-border/50 transition-colors"
-      title="Limpar tela atual (Ctrl+L)" aria-label="Limpar tela atual (Ctrl+L)"
-    >
-      <RotateCcw className="w-3.5 h-3.5" />
-    </button>
-
-    {/* Copiar Logs Filtrados */}
-    <button
-      data-tour="acoes-limpar-exportar"
-      onClick={onCopyFiltered}
-      className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted border border-border/50 transition-colors"
-      title="Copiar linhas filtradas"
-    >
-      {copyFeedback === 'all' ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
-    </button>
-
-    {/* Baixar TXT */}
-    <button
-      onClick={onExport}
-      className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted border border-border/50 transition-colors"
-      title="Exportar arquivo .txt com linhas filtradas" aria-label="Exportar arquivo .txt com linhas filtradas"
-    >
-      <Download className="w-3.5 h-3.5" />
-    </button>
+    />
+    <span data-tour="acoes-limpar-exportar" className="flex items-center gap-1.5">
+      <IconButton
+        size="sm"
+        label="Copiar as linhas exibidas"
+        icon={copyFeedback === 'all' ? <Check className={`${ICON} text-success`} /> : <Copy className={ICON} />}
+        onClick={onCopyFiltered}
+      />
+      <IconButton size="sm" label="Baixar as linhas exibidas em .txt" icon={<Download className={ICON} />} onClick={onExport} />
+    </span>
   </div>
 );

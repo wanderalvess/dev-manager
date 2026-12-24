@@ -32,7 +32,7 @@ describe('headerNavConfig', () => {
         }
 
         expect(item.label).toBeDefined();
-        expect(item.shortLabel).toBeDefined();
+        if (item.shortLabel) expect(item.shortLabel.length).toBeLessThan(item.label.length);
         expect(item.description).toBeDefined();
       }
     }

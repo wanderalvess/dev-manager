@@ -1,163 +1,70 @@
 import React from 'react';
-import {
-  ScrollText,
-  Trash2,
-  Copy,
-  Check,
-  AlertTriangle,
-  Clock,
-  HardDrive,
-  Sparkles,
-  SlidersHorizontal
-} from 'lucide-react';
-import { RealtimeLogSource, LogWatchStatus } from '../../../../shared/types';
-import { formatFileSize } from '../../utils/logsFilterUtils';
+import { FileCog, Trash2 } from 'lucide-react';
+import { LogWatchStatus } from '../../../../shared/types';
+import { UI_BUTTON_CLASS } from '../ui/LoadState';
+import { PageHeader } from '../ui/PageHeader';
 
 interface LogsHeaderProps {
-  sources: RealtimeLogSource[];
-  activeSource: RealtimeLogSource;
-  activeSourceId: string;
+  hasSources: boolean;
   status: LogWatchStatus | null;
   isPaused: boolean;
-  copyFeedback: string | null;
-  onSelectSource: (id: string) => void;
   onOpenManage: () => void;
   onOpenTour: () => void;
-  onCopyPath: () => void;
   onRequestClearFile: () => void;
 }
 
+const LogStatusBadge: React.FC<{ status: LogWatchStatus; isPaused: boolean }> = ({ status, isPaused }) => {
+  const [label, tone] = !status.exists
+    ? ['Arquivo não encontrado', 'bg-danger/10 text-danger']
+    : status.error
+    ? ['Falha ao ler o arquivo', 'bg-danger/10 text-danger']
+    : isPaused
+    ? ['Pausado', 'bg-warning/10 text-warning']
+    : ['Ao vivo', 'bg-success/10 text-success'];
+  return (
+    <span
+      role="status"
+      data-tour="status-conexao-live"
+      title={status.error}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-2xs font-semibold whitespace-nowrap ${tone}`}
+    >
+      <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" />
+      {label}
+    </span>
+  );
+};
+
 export const LogsHeader: React.FC<LogsHeaderProps> = ({
-  sources,
-  activeSource,
-  activeSourceId,
+  hasSources,
   status,
   isPaused,
-  copyFeedback,
-  onSelectSource,
   onOpenManage,
   onOpenTour,
-  onCopyPath,
   onRequestClearFile
 }) => (
-  <div className="bg-card border-b border-border px-5 py-3 flex flex-wrap items-center justify-between gap-2.5 shrink-0 z-10">
-    {/* Esquerda: Seletor de Fontes em Pílulas */}
-    <div className="flex items-center space-x-2">
-      <div className="p-1.5 text-muted-foreground shrink-0" title="Logs em Tempo Real (Tail -f)">
-        <ScrollText className="w-5 h-5" />
-      </div>
-      <div className="flex items-center space-x-1 bg-muted p-0.5 rounded-[10px] border border-border">
-        {sources.map((src) => {
-          const isSelected = src.id === activeSourceId;
-          return (
-            <button
-              key={src.id}
-              data-tour="selecionar-fonte-log"
-              onClick={() => onSelectSource(src.id)}
-              className={`px-3 py-1 rounded-lg text-[13px] font-medium transition-all flex items-center space-x-1.5 ${
-                isSelected
-                  ? 'bg-card text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-              title={src.filePath}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  isSelected && status?.exists ? 'bg-success' : 'bg-muted-foreground'
-                }`}
-              />
-              <span>{src.name}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      <button
-        data-tour="gerenciar-fontes"
-        onClick={onOpenManage}
-        className="p-2 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors"
-        title="Gerenciar Fontes de Log" aria-label="Gerenciar Fontes de Log"
-      >
-        <SlidersHorizontal className="w-3.5 h-3.5" />
-      </button>
-
-      <button
-        type="button"
-        onClick={onOpenTour}
-        className="p-2 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors"
-        title="Rever o tour guiado desta página" aria-label="Rever o tour guiado desta página"
-      >
-        <Sparkles className="w-3.5 h-3.5" />
-      </button>
-    </div>
-
-    {/* Centro: Telemetria do Arquivo Ativo */}
-    {sources.length > 0 && (
-      <div className="hidden lg:flex items-center space-x-3 text-xs font-mono text-muted-foreground bg-muted/60 px-3 py-1 rounded-[10px]">
-        <div className="flex items-center space-x-1.5 max-w-sm xl:max-w-md truncate">
-          <span className="truncate text-muted-foreground text-2xs" title={activeSource.filePath}>
-            {activeSource.filePath}
-          </span>
+  <PageHeader
+    page="logs"
+    status={hasSources && status && <LogStatusBadge status={status} isPaused={isPaused} />}
+    onOpenTour={hasSources ? onOpenTour : undefined}
+    actions={
+      hasSources && (
+        <>
           <button
-            onClick={onCopyPath}
-            className="p-1 text-muted-foreground hover:text-foreground rounded shrink-0 transition-colors"
-            title="Copiar caminho completo do arquivo"
+            type="button"
+            onClick={onRequestClearFile}
+            disabled={!status?.exists}
+            title={status?.exists ? 'Apaga o conteúdo do arquivo no disco' : 'O arquivo ainda não existe'}
+            className={`${UI_BUTTON_CLASS} text-danger!`}
           >
-            {copyFeedback === 'path' ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3" />}
+            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+            Zerar arquivo
           </button>
-        </div>
-
-        {status && status.exists && (
-          <div className="flex items-center space-x-2.5 text-2xs border-l border-border/60 pl-2.5 shrink-0">
-            <span className="text-muted-foreground font-bold flex items-center gap-1">
-              <HardDrive className="w-3 h-3 text-primary" />
-              {formatFileSize(status.fileSizeBytes)}
-            </span>
-            {status.lastModified && (
-              <span className="text-muted-foreground flex items-center gap-1">
-                <Clock className="w-3 h-3" />
-                {new Date(status.lastModified).toLocaleTimeString('pt-BR')}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-    )}
-
-    {/* Direita: Status da Conexão e Ações Críticas */}
-    <div className="flex items-center space-x-2" data-tour="status-conexao-live">
-      {status?.exists ? (
-        <div
-          className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-2xs font-mono font-bold border transition-colors ${
-            isPaused
-              ? 'bg-warning/10 text-warning border-warning/30'
-              : 'bg-success/10 text-success border-success/30'
-          }`}
-        >
-          <span
-            className={`w-1.5 h-1.5 rounded-full ${
-              isPaused ? 'bg-warning' : 'bg-success animate-ping'
-            }`}
-          />
-          <span>{isPaused ? 'STREAM PAUSADO' : 'LIVE TAIL'}</span>
-        </div>
-      ) : (
-        <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-2xs font-mono font-bold bg-danger/10 text-danger border border-danger/30">
-          <AlertTriangle className="w-3 h-3" />
-          <span>{sources.length > 0 ? 'ARQUIVO AUSENTE' : 'NENHUMA FONTE'}</span>
-        </div>
-      )}
-
-      {sources.length > 0 && (
-        <button
-          onClick={onRequestClearFile}
-          className="px-2 py-1 text-danger hover:text-danger text-xs font-semibold rounded-lg hover:bg-danger/10 border border-border/60 hover:border-danger/30 transition-colors flex items-center space-x-1"
-          title="Zerar o arquivo no disco (ação destrutiva para novos testes)"
-        >
-          <Trash2 className="w-3 h-3" />
-          <span className="hidden sm:inline">Zerar no Disco</span>
-        </button>
-      )}
-    </div>
-  </div>
+          <button type="button" data-tour="gerenciar-fontes" onClick={onOpenManage} className={UI_BUTTON_CLASS}>
+            <FileCog className="w-3.5 h-3.5" aria-hidden="true" />
+            Gerenciar arquivos
+          </button>
+        </>
+      )
+    }
+  />
 );

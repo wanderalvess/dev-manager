@@ -78,6 +78,7 @@ export const DeployHistoryModal: React.FC<DeployHistoryModalProps> = ({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Fechar"
             className="p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />

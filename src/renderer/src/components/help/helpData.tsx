@@ -33,6 +33,7 @@ import { getInfrVersionFaq } from './faq/infrVersionFaq';
 import { McpSafetyNote } from './modules/McpSafetyNote';
 import { MCP_TOOL_COUNT } from '../../../../shared/mcpCatalog';
 import { BUNDLED_APP_VERSION } from '../../utils/bundledVersion';
+import { settingsPath } from '../../utils/settingsPath';
 
 export type { HelpCategory } from './helpSections';
 
@@ -113,7 +114,7 @@ export function getFaqList({
             O Hub usa o Proxy da LYNN, que segue o formato da OpenAI. A busca nos dados continua no Hub; a LYNN só recebe a pergunta e os trechos escolhidos e gera a resposta.
           </p>
           <ol className="list-decimal pl-4 space-y-1">
-            <li>Em <strong>Configurações → IA</strong>, clique no preset <strong>LYNN (TOTVS)</strong>. Ele preenche a URL <code className="font-mono text-foreground">https://proxy.lynn.totvs.ai</code> (sem <code className="font-mono">/v1</code>) e o modelo <code className="font-mono">gpt-4o-mini</code>.</li>
+            <li>Em <strong>{settingsPath('ai')}</strong>, clique no preset <strong>LYNN (TOTVS)</strong>. Ele preenche a URL <code className="font-mono text-foreground">https://proxy.lynn.totvs.ai</code> (sem <code className="font-mono">/v1</code>) e o modelo <code className="font-mono">gpt-4o-mini</code>.</li>
             <li>Cole a chave do Proxy, gerada em <em>Chaves de Acesso</em> na LYNN. Ela fica criptografada no computador e nunca vai para o repositório.</li>
             <li>Confira em <em>Chaves de Modelos</em> quais modelos de chat a sua chave libera e troque o modelo, se preciso.</li>
             <li>Clique em <strong>Testar conexão</strong>. Erro 401/403 indica chave ou modelo não liberado; 400, nome de modelo errado; erro de certificado, veja a pergunta sobre certificado TLS.</li>
@@ -248,7 +249,7 @@ export function getFaqList({
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Sim. Em <em>Configurações → Karaf</em>, o cartão <em>O que a instalação diz</em> lê da pasta salva: versão e instância (<code className="font-mono text-primary font-semibold">etc/distribution.info</code>, <code className="font-mono text-primary font-semibold">system.properties</code>), porta SSH (<code className="font-mono text-primary font-semibold">org.apache.karaf.shell.cfg</code>), porta HTTP do WTA (<code className="font-mono text-primary font-semibold">org.ops4j.pax.web.cfg</code>), log principal (<code className="font-mono text-primary font-semibold">org.ops4j.pax.logging.cfg</code>), o JDK fixado no <code className="font-mono text-primary font-semibold">bin/winthor.bat</code> e o serviço Windows do wrapper yajsw com o estado. Não abre <code className="font-mono text-primary font-semibold">users.properties</code> nem arquivos com senha.
+            Sim. Em <em>{settingsPath('karaf')}</em>, o cartão <em>O que a instalação diz</em> lê da pasta salva: versão e instância (<code className="font-mono text-primary font-semibold">etc/distribution.info</code>, <code className="font-mono text-primary font-semibold">system.properties</code>), porta SSH (<code className="font-mono text-primary font-semibold">org.apache.karaf.shell.cfg</code>), porta HTTP do WTA (<code className="font-mono text-primary font-semibold">org.ops4j.pax.web.cfg</code>), log principal (<code className="font-mono text-primary font-semibold">org.ops4j.pax.logging.cfg</code>), o JDK fixado no <code className="font-mono text-primary font-semibold">bin/winthor.bat</code> e o serviço Windows do wrapper yajsw com o estado. Não abre <code className="font-mono text-primary font-semibold">users.properties</code> nem arquivos com senha.
           </p>
           <p>
             Quando o app está diferente da instalação (porta SSH, JDK ou a porta da URL do WTA), o cartão mostra os dois valores e <em>Usar os valores da instalação</em> copia para o formulário; salve para gravar. O log lido quando o buffer do Karaf está vazio passa a ser o do <code className="font-mono text-primary font-semibold">etc/</code>.
@@ -283,7 +284,7 @@ export function getFaqList({
               </li>
             </ul>
             <p className="pt-1 text-2xs">
-              Acesse o monitor pelo cartão <strong className="text-foreground">"Memória JVM"</strong> da tela <strong className="text-foreground">Karaf &amp; OSGi</strong> (menu Infra, ou Ctrl+K).
+              Acesse o monitor pelo cartão <strong className="text-foreground">"Memória JVM"</strong> da tela <strong className="text-foreground">Karaf</strong> (menu Infraestrutura, ou Ctrl+K).
             </p>
           </div>
         </div>
@@ -303,10 +304,10 @@ export function getFaqList({
             <span className="font-semibold text-foreground block text-xs text-primary">Configuração Passo a Passo:</span>
             <ul className="list-disc pl-4 space-y-1">
               <li>
-                <strong className="text-foreground">Ativar Ambiente WSL:</strong> Em <strong className="text-foreground">Configurações &gt; Apache Karaf</strong>, marque a opção <em>"WSL 2 (Linux Virtualizado)"</em> e selecione sua distro (ex: Ubuntu ou Debian).
+                <strong className="text-foreground">Ativar Ambiente WSL:</strong> Em <strong className="text-foreground">{settingsPath('karaf')}</strong>, escolha <em>WSL 2</em> em <em>Onde o Karaf roda</em> e selecione sua distro (ex: Ubuntu ou Debian).
               </li>
               <li>
-                <strong className="text-foreground">Diretório do Karaf:</strong> Informe o caminho Linux (ex: <code className="font-mono text-primary">/home/usuario/karaf</code>) ou o caminho UNC Windows (<code className="font-mono text-primary">\\wsl.localhost\Ubuntu\home\usuario\karaf</code>). O Hub Manager resolve ambos automaticamente.
+                <strong className="text-foreground">Pasta do Karaf:</strong> Informe o caminho Linux (ex: <code className="font-mono text-primary">/home/usuario/karaf</code>) ou o caminho UNC Windows (<code className="font-mono text-primary">\\wsl.localhost\Ubuntu\home\usuario\karaf</code>). O Hub Manager resolve ambos automaticamente.
               </li>
               <li>
                 <strong className="text-foreground">Rede Espelhada (Recomendado):</strong> Para máxima estabilidade nas portas SSH (<code className="font-mono text-primary">8101</code>) e Debug (<code className="font-mono text-primary">5005</code>), configure seu <code className="font-mono text-foreground">%USERPROFILE%\.wslconfig</code> com <code className="font-mono text-primary">[wsl2] networkingMode=mirrored</code>.
@@ -340,7 +341,7 @@ export function getFaqList({
               </li>
             </ul>
             <p className="pt-1 text-2xs">
-              Acesse pelo cartão <strong className="text-foreground">"Features &amp; Repositórios"</strong> da tela <strong className="text-foreground">Karaf &amp; OSGi</strong> (menu Infra, ou Ctrl+K).
+              Acesse pelo cartão <strong className="text-foreground">"Features &amp; Repositórios"</strong> da tela <strong className="text-foreground">Karaf</strong> (menu Infraestrutura, ou Ctrl+K).
             </p>
           </div>
         </div>
@@ -392,7 +393,7 @@ export function getFaqList({
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
             <span className="font-semibold text-foreground block text-xs text-primary">Portas 100% Customizáveis:</span>
             <p>
-              Você pode alterar a porta do Portal Web Local (ex: <code className="font-mono text-primary font-bold">{webPort}</code>), a porta SSH do Karaf e adicionar ou remover qualquer porta TCP na aba <strong className="text-foreground">Configurações &gt; Portas de Rede Monitoradas</strong>.
+              Adicione ou remova portas vigiadas em <strong className="text-foreground">{settingsPath('debug')}</strong>. A do portal web (hoje <code className="font-mono text-primary font-bold">{webPort}</code>) segue o endereço do WTA, em <strong className="text-foreground">{settingsPath('routines')}</strong>, e a SSH do Karaf fica em <strong className="text-foreground">{settingsPath('karaf')}</strong>.
             </p>
             <span className="font-semibold text-foreground block pt-1 text-xs text-primary">Como liberar em 1 clique:</span>
             <ul className="list-disc pl-4 space-y-1">
@@ -410,7 +411,7 @@ export function getFaqList({
     {
       id: 'git-pr-creation',
       question: 'Como funciona a abertura de Pull Request no Azure DevOps em 1 clique?',
-      category: 'Git & Azure DevOps',
+      category: 'Git',
       tags: ['git', 'azure', 'pull request', 'pr', 'branch', 'develop'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
@@ -419,10 +420,10 @@ export function getFaqList({
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-1.5 shadow-xs">
             <p>
-              Ao clicar em <strong className="text-foreground">"Abrir Formulário de Pull Request no Azure DevOps"</strong>, seu navegador padrão é aberto diretamente na URL de criação de PR já com o <em>Source Branch</em> (sua branch) e o <em>Target Branch</em> (ex: <code className="font-mono text-primary font-bold">develop</code>) pré-configurados.
+              Ao clicar em <strong className="text-foreground">"Abrir Pull Request no Azure DevOps"</strong>, seu navegador padrão é aberto diretamente na URL de criação de PR já com o <em>Source Branch</em> (sua branch) e o <em>Target Branch</em> (ex: <code className="font-mono text-primary font-bold">develop</code>) pré-configurados.
             </p>
             <p>
-              Antes de abrir, o Hub consulta o <code className="font-mono text-primary font-bold">origin</code>: se a branch ainda existe só no seu computador (selo <strong className="text-foreground">SÓ LOCAL</strong>), o botão vira <strong className="text-foreground">"Publicar Branch e Abrir Pull Request"</strong> e pede confirmação para publicá-la (<code className="font-mono text-primary font-bold">git push --set-upstream origin</code>). Sem isso o Azure DevOps responde <em>TF401175: The version descriptor ... could not be resolved</em>. Também avisa quando há commits locais ainda sem push. O botão <strong className="text-foreground">Publicar/Push</strong> da barra da branch faz o mesmo envio sem abrir o PR.
+              Antes de abrir, o Hub consulta o <code className="font-mono text-primary font-bold">origin</code>: se a branch ainda existe só no seu computador (selo <strong className="text-foreground">SÓ LOCAL</strong>), o botão vira <strong className="text-foreground">"Publicar e abrir Pull Request"</strong> e pede confirmação para publicá-la (<code className="font-mono text-primary font-bold">git push --set-upstream origin</code>). Sem isso o Azure DevOps responde <em>TF401175: The version descriptor ... could not be resolved</em>. Também avisa quando há commits locais ainda sem push. O botão <strong className="text-foreground">Publicar/Push</strong> da barra da branch faz o mesmo envio sem abrir o PR.
             </p>
           </div>
         </div>
@@ -431,12 +432,12 @@ export function getFaqList({
     {
       id: 'routines-favorites',
       question: 'Como fixar minhas rotinas favoritas e onde elas ficam salvas?',
-      category: 'Catálogo de Rotinas',
+      category: 'Rotinas',
       tags: ['rotinas', 'favoritos', 'estrelas', 'executaveis'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Na aba <strong className="text-foreground">Catálogo de Rotinas</strong>, clique no ícone de <strong className="text-warning font-semibold">estrela (★)</strong> na linha de qualquer rotina.
+            Na tela <strong className="text-foreground">Rotinas</strong>, clique no ícone de <strong className="text-warning font-semibold">estrela (★)</strong> na linha de qualquer rotina.
           </p>
           <p>
             As rotinas marcadas são exibidas no topo da lista, e o filtro <strong className="text-foreground">Favoritas</strong> mostra só elas. A lista é persistida automaticamente no seu perfil de usuário local.
@@ -458,7 +459,7 @@ export function getFaqList({
             <div className="space-y-1">
               <span className="font-semibold text-foreground block text-xs text-primary">Modelo do RAG (busca semântica):</span>
               <p>
-                O app baixa sozinho na primeira indexação da <strong className="text-foreground">Documentação Semântica</strong>. Baixe à mão só se a rede bloquear (proxy corporativo) e extraia em <code className="font-mono text-primary">%APPDATA%\\dev-manager\\models</code>, de modo que exista <code className="font-mono text-primary">models\\fast-all-MiniLM-L6-v2\\model.onnx</code>. Sem o modelo, a busca funciona em modo textual.
+                O app baixa sozinho na primeira indexação da <strong className="text-foreground">Documentação</strong>. Baixe à mão só se a rede bloquear (proxy corporativo) e extraia em <code className="font-mono text-primary">%APPDATA%\\dev-manager\\models</code>, de modo que exista <code className="font-mono text-primary">models\\fast-all-MiniLM-L6-v2\\model.onnx</code>. Sem o modelo, a busca funciona em modo textual.
               </p>
               <button
                 onClick={() => handleOpenLink(OPTIONAL_DOWNLOADS.ragModel)}
@@ -493,7 +494,7 @@ export function getFaqList({
             <div className="space-y-1 pt-2 border-t border-border/50">
               <span className="font-semibold text-foreground block text-xs text-primary">LLM para o Assistente IA:</span>
               <p>
-                Use uma chave de API sua (OpenAI, Gemini, Anthropic, OpenRouter, Groq, DeepSeek) ou rode um modelo local com o Ollama (<code className="font-mono text-primary">ollama pull llama3.2</code>). Configure em <strong className="text-foreground">Configurações → IA &amp; LLM (BYOK)</strong>.
+                Use uma chave de API sua (OpenAI, Gemini, Anthropic, OpenRouter, Groq, DeepSeek) ou rode um modelo local com o Ollama (<code className="font-mono text-primary">ollama pull llama3.2</code>). Configure em <strong className="text-foreground">{settingsPath('ai')}</strong>.
               </p>
               <button
                 onClick={() => handleOpenLink(OPTIONAL_DOWNLOADS.ollama)}
@@ -510,7 +511,7 @@ export function getFaqList({
     {
       id: 'routines-karaf-offline-auth',
       question: 'Por que a rotina apresenta erro ao iniciar quando o Apache Karaf está desligado?',
-      category: 'Catálogo de Rotinas',
+      category: 'Rotinas',
       tags: ['rotinas', 'karaf', 'wta', 'winthor start', 'autenticação', 'datasnap', '8889', '9195', 'sessão', 'erro ao iniciar'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
@@ -531,7 +532,7 @@ export function getFaqList({
               </li>
             </ol>
             <p className="pt-1.5 border-t border-border/50">
-              <strong className="text-foreground">Como resolver:</strong> No próprio Catálogo de Rotinas, observe o badge <strong className="text-foreground">Karaf (WTA)</strong> no cabeçalho ou clique em <strong className="text-foreground">"Ir para Ambiente Dev &amp; Iniciar Karaf (Alt+1)"</strong> para subir o container antes de abrir rotinas. Caso queira abrir o executável diretamente pelo Windows sem sessão do ERP, utilize a opção <em>"Tentar abrir direto (sem autenticação)"</em> no aviso de erro.
+              <strong className="text-foreground">Como resolver:</strong> Na tela Rotinas, observe o badge <strong className="text-foreground">Karaf (WTA)</strong> no cabeçalho ou clique em <strong className="text-foreground">"Ir para Ambiente Dev &amp; Iniciar Karaf (Alt+1)"</strong> para subir o container antes de abrir rotinas. Caso queira abrir o executável diretamente pelo Windows sem sessão do ERP, utilize a opção <em>"Tentar abrir direto (sem autenticação)"</em> no aviso de erro.
             </p>
           </div>
         </div>
@@ -540,7 +541,7 @@ export function getFaqList({
     {
       id: 'routines-ccw-download-and-backup',
       question: 'Como baixar e atualizar rotinas do WinThor direto da Central de Controle (CCW)?',
-      category: 'Catálogo de Rotinas',
+      category: 'Rotinas',
       tags: ['ccw', 'central de controle', 'download rotinas', 'backup', 'prod', 'atualizar rotina', 'totvs', 'pc sistemas'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
@@ -566,7 +567,7 @@ export function getFaqList({
                 <strong className="text-foreground">Suporte a ZIP e EXE:</strong> Caso a CCW retorne um pacote ZIP compactado, o Hub Manager extrai os binários transparentemente sem requerer ferramentas externas.
               </li>
               <li>
-                <strong className="text-foreground">Azure DevOps (versão liberada):</strong> A aba <strong>Azure</strong> baixa direto do Azure DevOps. Ela lista as versões liberadas pelo desenvolvedor (a CCW não informa isso): as <em>releases</em> com algum estágio da CCW concluído (Suporte, Corrente, Produção) e as builds do pipeline <code className="font-mono text-primary">PCSIS&lt;código&gt;</code>. Você escolhe uma ou digita a versão da issue. Rotinas comuns vão como <code className="font-mono text-primary">PCSIS&lt;código&gt;.PC</code> para <code className="font-mono text-primary">Prod\MOD-&lt;módulo&gt;</code>; a 2075 é extraída em <code className="font-mono text-primary">MOD-020</code> e a 2030 (PDV, pipeline <code className="font-mono text-primary">PCINF2030MG</code>) na pasta de compilados do WinVarejo. Configure o PAT (escopos Build: Read e, para as releases, Release: Read) em Configurações → Azure; a organização padrão é totvstfs.
+                <strong className="text-foreground">Azure DevOps (versão liberada):</strong> A aba <strong>Azure</strong> baixa direto do Azure DevOps. Ela lista as versões liberadas pelo desenvolvedor (a CCW não informa isso): as <em>releases</em> com algum estágio da CCW concluído (Suporte, Corrente, Produção) e as builds do pipeline <code className="font-mono text-primary">PCSIS&lt;código&gt;</code>. Você escolhe uma ou digita a versão da issue. Rotinas comuns vão como <code className="font-mono text-primary">PCSIS&lt;código&gt;.PC</code> para <code className="font-mono text-primary">Prod\MOD-&lt;módulo&gt;</code>; a 2075 é extraída em <code className="font-mono text-primary">MOD-020</code> e a 2030 (PDV, pipeline <code className="font-mono text-primary">PCINF2030MG</code>) na pasta de compilados do WinVarejo. Configure o PAT (escopos Build: Read e, para as releases, Release: Read) em {settingsPath('azure')}; organização, projeto e branches ficam em {settingsPath('routines')}.
               </li>
               <li>
                 <strong className="text-foreground">Instalação Local ou Árvore CCW:</strong> Você também pode instalar arquivos <code className="font-mono text-primary">.exe</code> ou <code className="font-mono text-primary">.zip</code> baixados manualmente ou explorar a árvore oficial com cookie de sessão.
@@ -578,21 +579,18 @@ export function getFaqList({
     },
     {
       id: 'routines-rollback-versioning-batch',
-      question: 'Como funciona o Gerenciador de Rollback (.bak), a leitura de versão PE e o download em lote de rotinas?',
-      category: 'Catálogo de Rotinas',
+      question: 'Como voltar uma rotina para a versão anterior, ver a versão instalada e atualizar várias de uma vez?',
+      category: 'Rotinas',
       tags: ['rollback', 'bak', 'backup', 'pe header', 'fileversion', 'productversion', 'batch', 'download em lote', 'versao executavel'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
-          <p>
-            O Hub Manager oferece gestão completa do ciclo de vida das rotinas WinThor no disco local:
-          </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2.5 shadow-xs">
             <div>
               <span className="font-semibold text-foreground block text-xs text-primary mb-1">
-                1. Histórico de Versões &amp; Rollback em 1 Clique (.bak)
+                1. Voltar para a versão anterior
               </span>
               <p>
-                Clique na rotina e, em <strong>Trocar a versão</strong>, escolha <strong>Histórico</strong>. O sistema lista todos os arquivos <code className="font-mono text-primary">.bak</code> encontrados com data, hora e tamanho. Ao clicar em <strong>Restaurar</strong>, uma cópia preventiva de segurança (<code className="font-mono text-primary">_pre_rollback.bak</code>) é gerada automaticamente antes da substituição do executável, garantindo reversibilidade total.
+                Clique na rotina e, em <strong>Trocar a versão</strong>, escolha <strong>Histórico</strong>. A lista mostra as cópias <code className="font-mono text-primary">.bak</code> com data, tamanho e versão. <strong>Restaurar</strong> pede confirmação e guarda uma cópia do arquivo atual (<code className="font-mono text-primary">_pre_rollback.bak</code>) antes de trocar.
               </p>
             </div>
             <div className="pt-2 border-t border-border/50">
@@ -605,10 +603,10 @@ export function getFaqList({
             </div>
             <div className="pt-2 border-t border-border/50">
               <span className="font-semibold text-foreground block text-xs text-primary mb-1">
-                3. Download e Atualização em Lote (Batch Download)
+                3. Atualizar várias rotinas
               </span>
               <p>
-                Acima da lista, clique em <strong>Atualizar em lote</strong> para atualizar de uma só vez todas as suas rotinas favoritas, um módulo funcional inteiro (ex: <code className="font-mono text-primary">MOD-001</code>) ou uma lista personalizada de códigos. O processo exibe progresso em tempo real rotina a rotina com preservação de backups.
+                Acima da lista, clique em <strong>Atualizar várias</strong> e escolha as favoritas, um módulo (ex: <code className="font-mono text-primary">MOD-001</code>) ou uma lista de códigos. O andamento aparece rotina a rotina.
               </p>
             </div>
           </div>
@@ -624,27 +622,26 @@ export function getFaqList({
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            No painel <strong className="text-foreground">Etapas</strong> da tela de Deploy (<kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-2xs text-foreground font-bold shadow-2xs">Alt+4</kbd>), cada etapa do perfil ativo agora possui uma caixa de seleção (<strong className="text-foreground">checkbox</strong>) direta para inclusão no fluxo automático:
+            Na tela de Deploy (<kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-2xs text-foreground font-bold shadow-2xs">Alt+4</kbd>), só as etapas marcadas rodam com o perfil:
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
-            <span className="font-semibold text-foreground block text-xs text-primary">Controles e Recursos:</span>
             <ul className="list-disc pl-4 space-y-1.5">
               <li>
-                <strong className="text-foreground">Checkbox por Etapa:</strong> Desmarque qualquer etapa (ex.: uma compilação <code className="font-mono text-primary">mvn clean</code> de 145 segundos que já foi feita) para pulá-la. A etapa ganha o selo visual <code className="font-mono text-muted-foreground font-bold">pulada</code>, nome riscado e será ignorada automaticamente ao clicar em Executar.
+                <strong className="text-foreground">Uma etapa:</strong> desmarque a caixa dela (ex.: um <code className="font-mono text-primary">mvn clean</code> demorado que já foi feito).
               </li>
               <li>
-                <strong className="text-foreground">Botão "Daqui em diante":</strong> Passe o mouse sobre qualquer etapa intermediária e clique no botão com ícone de avanço rápido para executar a partir daquela etapa até o final do perfil, sem precisar desmarcar manualmente as anteriores.
+                <strong className="text-foreground">Todas:</strong> use <strong className="text-foreground">Marcar todas</strong>, no topo da lista, que também mostra quantas estão marcadas.
               </li>
               <li>
-                <strong className="text-foreground">Marcar / Desmarcar Todas:</strong> No topo da lista de etapas, o checkbox mestre e o botão de ação rápida alternam todas as etapas de uma vez e exibem o contador <strong className="text-foreground">Etapas (X/Y)</strong> e o badge de quantas foram puladas.
+                <strong className="text-foreground">De um ponto até o final:</strong> passe o mouse na etapa e clique em <strong className="text-foreground">Daqui em diante</strong>.
               </li>
               <li>
-                <strong className="text-foreground">Botão Dinâmico no Cabeçalho:</strong> O botão principal atualiza seu texto para <strong className="text-foreground">"Executar Selecionadas (N)"</strong> quando houver etapas puladas, e fica desabilitado se nenhuma etapa estiver marcada, prevenindo disparos vazios.
-              </li>
-              <li>
-                <strong className="text-foreground">Execução Isolada Preservada:</strong> Mesmo se uma etapa estiver desmarcada/pulada para o fluxo em lote, você ainda pode clicar no botão individual <strong className="text-foreground">"Executar"</strong> no card dela para dispará-la isoladamente a qualquer momento.
+                <strong className="text-foreground">Só uma, mesmo desmarcada:</strong> clique no <strong className="text-foreground">Executar</strong> da própria etapa.
               </li>
             </ul>
+            <p>
+              O botão do cabeçalho mostra quantas vão rodar, como <strong className="text-foreground">Executar 2 etapas</strong>, e fica desligado se nenhuma estiver marcada.
+            </p>
           </div>
         </div>
       )
@@ -693,12 +690,12 @@ export function getFaqList({
     {
       id: 'git-diff-and-task-branches',
       question: 'Como funciona o Visualizador de Diff de Arquivos e a Criação de Branch por Tarefa (Azure DevOps / Jira)?',
-      category: 'Git & Azure DevOps',
+      category: 'Git',
       tags: ['git', 'diff', 'ide', 'intellij', 'branch', 'azure', 'jira', 'tarefa', 'uncommitted', 'work items'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            O Hub <strong className="text-foreground">Git &amp; Azure DevOps</strong> centraliza o ciclo de vida do código antes do commit e agiliza a abertura de branches padronizadas vinculadas a tarefas:
+            A tela <strong className="text-foreground">Git</strong> centraliza o ciclo de vida do código antes do commit e agiliza a abertura de branches padronizadas vinculadas a tarefas:
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2.5 shadow-xs">
             <div>
@@ -718,7 +715,7 @@ export function getFaqList({
               </p>
               <ul className="list-disc pl-4 space-y-1 mt-1">
                 <li>Colar a URL completa da tarefa (Azure DevOps ou Jira) ou texto como <code className="font-mono text-primary font-semibold">SRE-1234 Ajustes no faturamento</code>; o sistema faz o parsing automático do ID e título.</li>
-                <li>Buscar tarefas ativas no Azure DevOps ou Jira diretamente pela API REST / WIQL (usando o Personal Access Token configurado em Configurações &gt; Azure/Jira).</li>
+                <li>Buscar tarefas ativas no Azure DevOps ou Jira diretamente pela API REST / WIQL (com o PAT do Azure de {settingsPath('azure')} ou o token do Jira de {settingsPath('tokens')}).</li>
                 <li>Escolher o prefixo semântico (<code className="font-mono text-primary">feature/</code>, <code className="font-mono text-primary">bugfix/</code>, <code className="font-mono text-primary">hotfix/</code>, etc.) e a branch base (ex: <code className="font-mono text-primary">develop</code> ou <code className="font-mono text-primary">main</code>).</li>
                 <li>Gerar o slug normalizado (sem acentos e caracteres inválidos) e executar o checkout em 1 clique com validação completa de nomes de branch do Git.</li>
               </ul>
@@ -729,7 +726,7 @@ export function getFaqList({
     },
     {
       id: 'docs-rag-search',
-      question: 'O que é a aba de Documentação (RAG) e para que serve a vetorização de documentos?',
+      question: 'O que é a tela Documentação e como funciona a busca por sentido?',
       category: 'Documentação & RAG',
       tags: ['rag', 'docs', 'documentacao', 'atualizar', 'recarregar', 'arquivo novo', 'vetorizacao', 'embeddings', 'busca semantica', 'fastembed', 'offline', 'ia'],
       answer: (
@@ -738,18 +735,18 @@ export function getFaqList({
             A aba <strong className="text-foreground">Documentação</strong> é a central de busca inteligente do Hub Manager. Ela indexa manuais, diagnósticos de projetos, mapeamentos de rotinas e contratos de API REST (<code className="font-mono text-primary">.md, .txt, .pdf, .docx</code>), permitindo encontrar informações técnicas em segundos.
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
-            <span className="font-semibold text-foreground block text-xs text-primary">Busca Vetorizada (Embeddings) vs. Ctrl+F:</span>
+            <span className="font-semibold text-foreground block text-xs text-primary">Diferença para o Ctrl+F:</span>
             <ul className="list-disc pl-4 space-y-1">
               <li>
                 <strong className="text-foreground">Busca comum (Ctrl+F):</strong> Faz correspondência literal de caracteres. Se buscar por <em>"estoque"</em> e o documento falar em <em>"saldo de mercadoria"</em>, nada é encontrado.
               </li>
               <li>
-                <strong className="text-foreground">Busca Vetorizada (RAG Local):</strong> O modelo de IA local (<code className="font-mono text-primary font-semibold">FastEmbed AllMiniLML6V2</code>) converte cada trecho em um vetor matemático de 384 dimensões que representa seu significado conceitual. Ao buscar <em>"como consultar saldo disponível na filial?"</em>, o sistema traz os trechos exatos de contratos de API e rotinas correspondentes, mesmo com vocabulário diferente.
+                <strong className="text-foreground">Busca por sentido:</strong> compara o significado, não só as palavras. Ao buscar <em>"como consultar saldo disponível na filial?"</em>, aparecem os trechos sobre o assunto, mesmo escritos com outras palavras. Tudo roda no seu computador.
               </li>
             </ul>
           </div>
           <p>
-            <strong className="text-foreground">Colocou arquivos novos na pasta e eles não aparecem?</strong> Clique em <strong className="text-foreground">Atualizar</strong>, em Documentos, ou em recarregar, no topo. Só o que mudou é processado. Para não precisar clicar, ligue <strong className="text-foreground">Reindexar sozinho quando um arquivo mudar</strong>, em Configurar.
+            <strong className="text-foreground">Colocou arquivos novos na pasta e eles não aparecem?</strong> Clique em <strong className="text-foreground">Atualizar</strong>, em Documentos, ou em recarregar, no topo. Só o que mudou é processado. Para não precisar clicar, ligue <strong className="text-foreground">Atualizar sozinho quando um arquivo mudar</strong>, em Configurar.
           </p>
         </div>
       )
@@ -840,7 +837,7 @@ export function getFaqList({
               <strong className="text-foreground">Na maioria das ferramentas, não.</strong> A IDE inicia o servidor sozinha, em segundo plano, quando você abre o chat do assistente (o launcher roda o <code className="font-mono text-primary">Hub Manager.exe</code> só como motor, sem abrir janela) e o encerra junto com a IDE. Ele lê as mesmas configurações do app (<code className="font-mono text-primary">%APPDATA%\dev-manager</code>), então conexões de banco, Jira, caminhos e demais dados precisam ter sido salvos antes pelo Hub.
             </p>
             <p>
-              <strong className="text-foreground">Exceção: traces (APM) e Percurso do lote.</strong> As ferramentas <code className="font-mono text-primary">apm_*</code> e as de trace de integração consultam o receptor OpenTelemetry, que vive no app desktop (ou no <code className="font-mono text-primary">npm run server</code>). Com o Hub fechado elas respondem <em>"Nenhum receptor APM do Hub Manager está ativo"</em>: abra o Hub e deixe o receptor ligado para receber os spans.
+              <strong className="text-foreground">Exceção: traces (APM) e rastreio de lote.</strong> As ferramentas <code className="font-mono text-primary">apm_*</code> e as de trace de integração consultam o receptor OpenTelemetry, que vive no app desktop (ou no <code className="font-mono text-primary">npm run server</code>). Com o Hub fechado elas respondem <em>"Nenhum receptor APM do Hub Manager está ativo"</em>: abra o Hub e deixe o receptor ligado para receber os spans.
             </p>
           </div>
 
@@ -1111,7 +1108,7 @@ export function getFaqList({
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            A <strong className="text-foreground">Central de Backup &amp; Restauração</strong> (aba Banco de Dados) suporta os utilitários nativos de exportação do Oracle, PostgreSQL e MySQL, além de um modo flexível de <strong className="text-foreground">Comando Personalizado</strong>.
+            A tela <strong className="text-foreground">Backups</strong> suporta os utilitários nativos de exportação do Oracle, PostgreSQL e MySQL, além de um modo flexível de <strong className="text-foreground">Comando Personalizado</strong>.
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
             <span className="font-semibold text-foreground block text-xs text-primary">Destaques Oracle:</span>
@@ -1217,24 +1214,24 @@ export function getFaqList({
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            O Hub Manager traz um receptor <strong className="text-foreground">OpenTelemetry (OTLP/HTTP, JSON ou Protobuf)</strong> embutido, que escuta por padrão na porta <code className="font-mono text-primary font-semibold">4318</code>. Os spans recebidos alimentam o <strong className="text-foreground">Dashboard</strong> (vazão, latências p50/p95/p99, taxa de erros, % do tempo em banco, endpoints e queries lentas) e o <strong className="text-foreground">Traces Explorer</strong> (waterfall, atributos, SQL, stacktrace e divisão do tempo entre banco, chamadas externas e aplicação). Métricas e logs OTLP não são coletados, só traces.
+            O Hub Manager traz um receptor <strong className="text-foreground">OpenTelemetry (OTLP/HTTP, JSON ou Protobuf)</strong> embutido, que escuta por padrão na porta <code className="font-mono text-primary font-semibold">4318</code>. Os spans recebidos alimentam a <strong className="text-foreground">Visão geral</strong> (requisições, duração p50/p95/p99, taxa de erros, tempo em banco, endpoints e consultas lentas) e a aba <strong className="text-foreground">Traces</strong> (cascata, atributos, SQL, stacktrace e divisão do tempo entre banco, chamadas externas e aplicação). Métricas e logs OTLP não são coletados, só traces.
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
             <span className="font-semibold text-foreground block text-xs text-primary">Karaf iniciado pelo Hub:</span>
             <p>
-              Coloque o <code className="font-mono text-primary font-semibold">opentelemetry-javaagent.jar</code> na pasta <code className="font-mono text-primary">bin</code> do Karaf e ative a opção <strong className="text-foreground">"Ativar Telemetria APM (OpenTelemetry Java Agent) ao iniciar o Karaf"</strong> em <strong className="text-foreground">Configurações → Apache Karaf</strong> ou em <strong className="text-foreground">APM &amp; Traces → Como Conectar</strong> — desligado por padrão, para não poluir o log do Karaf nem adicionar overhead quando você não estiver inspecionando traces. Com a opção ligada, o agente é anexado e exporta para a porta configurada a cada start pelo Hub Manager. Para scripts externos (ex.: <code className="font-mono text-primary">winthor.bat</code>), copie o comando pronto na mesma tela.
+              Coloque o <code className="font-mono text-primary font-semibold">opentelemetry-javaagent.jar</code> na pasta <code className="font-mono text-primary">bin</code> do Karaf e marque <strong className="text-foreground">Anexar o agente automaticamente ao iniciar o Karaf pelo Hub</strong> em <strong className="text-foreground">APM &amp; Traces › Como conectar</strong>. Vem desligado para não poluir o log do Karaf. Com a opção ligada, o agente é anexado e exporta para a porta configurada a cada start pelo Hub Manager. Para scripts externos (ex.: <code className="font-mono text-primary">winthor.bat</code>), copie o comando pronto na mesma tela.
             </p>
             <span className="font-semibold text-foreground block pt-1 text-xs text-primary">Porta ocupada?</span>
             <p>
-              Se outro coletor (OTel Collector, Jaeger, SigNoz) já usa a 4318, o receptor fica inativo e a tela avisa. Troque a porta em <strong className="text-foreground">Como Conectar</strong>: a nova porta é aberta antes de fechar a atual, então o receptor em uso não cai se a nova estiver ocupada. O Karaf passa a exportar para ela no próximo start.
+              Se outro coletor (OTel Collector, Jaeger, SigNoz) já usa a 4318, o receptor fica inativo e a tela avisa. Troque a porta em <strong className="text-foreground">Como conectar</strong>: a nova porta é aberta antes de fechar a atual, então o receptor em uso não cai se a nova estiver ocupada. O Karaf passa a exportar para ela no próximo start.
             </p>
             <span className="font-semibold text-foreground block pt-1 text-xs text-primary">Teste rápido:</span>
             <p>
-              A aba <strong className="text-foreground">cURL</strong> de Como Conectar envia um span de exemplo para conferir se o receptor está recebendo.
+              A aba <strong className="text-foreground">cURL</strong> de Como conectar envia um span de exemplo para conferir se o receptor está recebendo.
             </p>
             <span className="font-semibold text-foreground block pt-1 text-xs text-primary">Nome do serviço:</span>
             <p>
-              O campo <strong className="text-foreground">Nome do serviço</strong> em Como Conectar define o <code className="font-mono text-primary">otel.service.name</code> anexado pelo Hub (padrão genérico <code className="font-mono text-primary">karaf-app</code>) — use o nome real da sua aplicação para identificá-la no Dashboard e nos filtros por serviço.
+              O campo <strong className="text-foreground">Nome do serviço</strong> em Como conectar define o <code className="font-mono text-primary">otel.service.name</code> anexado pelo Hub (padrão genérico <code className="font-mono text-primary">karaf-app</code>) — use o nome real da sua aplicação para identificá-la na Visão geral e no filtro por serviço.
             </p>
           </div>
           {onNavigate && (
@@ -1243,7 +1240,7 @@ export function getFaqList({
               className="px-3 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg text-xs font-semibold transition-colors flex items-center space-x-2 w-fit cursor-pointer"
             >
               <Activity className="w-3.5 h-3.5" />
-              <span>Abrir APM &amp; Traces</span>
+              <span>Abrir APM</span>
             </button>
           )}
         </div>
@@ -1251,30 +1248,30 @@ export function getFaqList({
     },
     {
       id: 'apm-waterfall-and-slow-queries',
-      question: 'Como funciona o gráfico Waterfall e a detecção de chamadas e queries lentas no APM?',
+      question: 'Como descubro no APM o que deixou uma requisição lenta?',
       category: 'APM & Traces',
-      tags: ['apm', 'waterfall', 'régua', 'http', 'java', 'jdbc', 'gargalo', 'queries lentas', 'endpoints', 'top lentos'],
+      tags: ['apm', 'waterfall', 'cascata', 'régua', 'http', 'java', 'jdbc', 'gargalo', 'queries lentas', 'endpoints', 'top lentos'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            O <strong className="text-foreground">Traces Explorer</strong> decompõe automaticamente cada requisição em uma régua de tempo visual dividida em 3 camadas semânticas essenciais:
+            Na aba <strong className="text-foreground">Traces</strong>, escolha <strong className="text-foreground">Mais lentos primeiro</strong> e abra a requisição. A <strong className="text-foreground">Cascata</strong> mostra cada etapa na ordem em que aconteceu.
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
-            <span className="font-semibold text-foreground block text-xs text-primary">Régua de Tempo Visual (Time Budget):</span>
+            <span className="font-semibold text-foreground block text-xs text-primary">Onde o tempo foi gasto (clique numa camada para destacar só ela):</span>
             <ul className="list-disc pl-4 space-y-1">
               <li>
-                <strong className="text-info">Requisição HTTP:</strong> tempo gasto em I/O de rede, filtros de servlet e recepção/despacho do servidor web.
+                <strong className="text-info">HTTP:</strong> rede e servidor web.
               </li>
               <li>
-                <strong className="text-primary">Processamento Java:</strong> tempo gasto em regras de negócio, transformações de dados e handlers OSGi dentro do Apache Karaf.
+                <strong className="text-primary">Java:</strong> o código da aplicação dentro do Karaf.
               </li>
               <li>
-                <strong className="text-warning">Queries JDBC no banco:</strong> tempo dedicado a consultas e comandos SQL executados no Oracle/PostgreSQL.
+                <strong className="text-warning">JDBC:</strong> consultas e comandos no banco.
               </li>
             </ul>
-            <span className="font-semibold text-foreground block pt-1 text-xs text-primary">Detecção de Consultas e Endpoints Lentos:</span>
+            <span className="font-semibold text-foreground block pt-1 text-xs text-primary">O que conta como lento:</span>
             <p>
-              O sistema detecta automaticamente chamadas com duração elevada (&gt;400ms ou &gt;1s) e exibe o badge <code className="font-mono text-warning font-bold">⚡ Lenta</code> diretamente nos spans do Waterfall. Na barra de filtros e no Dashboard, use os botões rápidos <strong className="text-foreground">Top Lentos</strong>, <strong className="text-foreground">🗄️ Queries Lentas</strong>, <strong className="text-foreground">🌐 Endpoints Lentos</strong> ou ordene por <strong className="text-foreground">Mais Lentos</strong> em 1 clique.
+              A partir de 400 ms a duração fica em amarelo, e a partir de 1 s em vermelho. As faixas de duração acima da lista mostram quantas requisições há em cada uma; clique numa faixa para ver só elas. A <strong className="text-foreground">Visão geral</strong> traz os endpoints e as consultas SQL mais lentas.
             </p>
           </div>
         </div>
@@ -1283,12 +1280,12 @@ export function getFaqList({
     {
       id: 'winthor-start',
       question: 'Como as rotinas do WinThor abrem já autenticadas (WinThor Start e WTA)?',
-      category: 'Catálogo de Rotinas',
+      category: 'Rotinas',
       tags: ['winthor', 'winthor start', 'wta', 'datasnap', '9195', '8889', 'rotinas', 'login', 'token'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Quando o serviço local <strong className="text-foreground">WinThor Start</strong> (<code className="font-mono text-primary">http://localhost:9195</code>) está ativo, o Catálogo de Rotinas abre executáveis (<code className="font-mono text-primary">.EXE</code>, <code className="font-mono text-primary">.PC</code>) por ele, já com contexto autenticado e sem precisar do menu do WinThor aberto. O badge no topo do Catálogo mostra se o serviço está disponível.
+            Quando o serviço local <strong className="text-foreground">WinThor Start</strong> (<code className="font-mono text-primary">http://localhost:9195</code>) está ativo, a tela Rotinas abre executáveis (<code className="font-mono text-primary">.EXE</code>, <code className="font-mono text-primary">.PC</code>) por ele, já com contexto autenticado e sem precisar do menu do WinThor aberto. O selo no topo da tela mostra se o serviço está disponível.
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
             <ul className="list-disc pl-4 space-y-1">
@@ -1303,7 +1300,7 @@ export function getFaqList({
               </li>
             </ul>
             <p>
-              Configure em <strong className="text-foreground">Configurações → Rotinas WinThor → Integração WinThor Start (DataSnap) &amp; WTA</strong>. As portas 9195 e 8889 aparecem nas portas monitoradas.
+              Configure em <strong className="text-foreground">{settingsPath('routines')}</strong>. As portas 9195 e 8889 aparecem nas portas monitoradas.
             </p>
           </div>
         </div>
@@ -1312,12 +1309,12 @@ export function getFaqList({
     {
       id: 'delphi-build-pipeline',
       question: 'Como compilar um projeto Delphi pelo Hub Manager e publicar o executável?',
-      category: 'Catálogo de Rotinas',
+      category: 'Rotinas',
       tags: ['delphi', 'build', 'msbuild', 'dproj', 'rsvars', 'compilar', 'pipeline', 'publicar', 'bak', 'rad studio'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            No <strong className="text-foreground">Catálogo de Rotinas</strong>, clique em <strong className="text-foreground">Build Delphi</strong>. O app procura as instalações do RAD Studio (cada versão do Delphi aparece pelo nome) e os arquivos <code className="font-mono text-primary">.dproj</code> dentro da <strong className="text-foreground">Pasta de projetos</strong> das Configurações.
+            Em <strong className="text-foreground">Rotinas</strong>, clique em <strong className="text-foreground">Build Delphi</strong>. O app procura as instalações do RAD Studio (cada versão do Delphi aparece pelo nome) e os arquivos <code className="font-mono text-primary">.dproj</code> dentro da <strong className="text-foreground">Pasta de projetos</strong> das Configurações.
           </p>
           <ul className="list-disc pl-5 space-y-1">
             <li><strong className="text-foreground">Compilar:</strong> roda o MSBuild com o <code className="font-mono text-primary">rsvars.bat</code> escolhido e lista os erros (clique em um erro para copiar arquivo, linha e mensagem).</li>
@@ -1332,7 +1329,7 @@ export function getFaqList({
     {
       id: 'routine-launch-eftype',
       question: 'Por que ao abrir uma rotina aparecia erro "spawn EFTYPE" e como funciona o lançamento seguro?',
-      category: 'Catálogo de Rotinas',
+      category: 'Rotinas',
       tags: ['spawn', 'eftype', 'rotina', 'delphi', 'uac', 'winthor start', 'timeout', 'execução', 'contingência'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
@@ -1395,7 +1392,7 @@ export function getFaqList({
               A verificação prévia do Hub Manager impede que você gaste tempo esperando compilações Maven lentas (<code className="font-mono text-primary">mvn clean install</code>) para depois falhar no deploy, e garante que falhas de conexão SSH não sejam mascaradas como falso sucesso.
             </p>
             <p className="pt-1">
-              <strong>Como resolver:</strong> Inicie o Karaf pelo botão <strong className="text-foreground">Iniciar Karaf Embutido</strong> no banner de alerta da tela de Deploy, pela tela de <strong className="text-foreground">Ambiente Dev</strong>, ou adicione uma etapa que inicie o serviço/script Karaf antes dos comandos no seu perfil.
+              <strong>Como resolver:</strong> Inicie o Karaf pelo botão <strong className="text-foreground">Iniciar Karaf</strong> no aviso da tela de Deploy, pela tela de <strong className="text-foreground">Ambiente Dev</strong>, ou adicione uma etapa que inicie o serviço/script Karaf antes dos comandos no seu perfil.
             </p>
           </div>
         </div>
@@ -1427,7 +1424,7 @@ export function getFaqList({
                 <strong className="text-foreground">Histórico Completo:</strong> Alterne para a opção <em>"Ver Histórico Completo"</em> para rolar por todas as versões registradas do projeto.
               </li>
               <li>
-                <strong className="text-foreground">Aba Sobre:</strong> Na Central de Ajuda → Sobre &amp; Diagnóstico, o botão <em>"Ver Changelog"</em> também abre este mesmo leitor com todas as versões estruturadas.
+                <strong className="text-foreground">Aba Sobre:</strong> Em Ajuda › Sobre &amp; diagnóstico, o botão <em>"Ver Changelog"</em> também abre este mesmo leitor com todas as versões estruturadas.
               </li>
             </ul>
           </div>
@@ -1436,16 +1433,16 @@ export function getFaqList({
     },
     {
       id: 'quality-hub-qa-po',
-      question: 'O que é o módulo de Qualidade & Homologação (QA Hub) e como ele auxilia QAs e Product Owners?',
+      question: 'Como acompanho os testes e a liberação de uma versão na tela Homologação?',
       category: 'Qualidade & Homologação',
       tags: ['qa', 'qualidade', 'testes', 'po', 'homologação', 'cenários', 'prontidão', 'checklist', 'bugs'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            O módulo <strong className="text-foreground">Qualidade &amp; Homologação (QA Hub)</strong> marca a expansão do Hub Manager além do desenvolvimento puro, fornecendo uma área dedicada para analistas de qualidade (QA) e donos de produto (PO).
+            A tela <strong className="text-foreground">Homologação</strong> acompanha os testes de uma versão. Os cenários ficam salvos só neste computador.
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
-            <span className="font-semibold text-foreground block text-xs text-primary">Principais recursos da 1ª etapa:</span>
+            <span className="font-semibold text-foreground block text-xs text-primary">O que dá para fazer:</span>
             <ul className="list-disc pl-4 space-y-1.5">
               <li>
                 <strong className="text-foreground">Matriz de Validação &amp; Homologação:</strong> Checklist interativo para registrar status de testes por rotina Delphi, serviço Karaf, APIs ou fluxos E2E com persistência local.
@@ -1454,43 +1451,7 @@ export function getFaqList({
                 <strong className="text-foreground">Prontidão (PO):</strong> Semáforo executivo com pontuação de prontidão da release (Readiness Score) e taxa de sucesso dos testes para embasar decisões de entrega.
               </li>
               <li>
-                <strong className="text-foreground">Exportação de Relatório Markdown:</strong> Crie com um clique um relatório executivo formatado para compartilhar em chats (Teams, Slack) ou tarefas (Azure DevOps, Jira).
-              </li>
-              <li>
-                <strong className="text-foreground">Integração com Ferramentas Técnicas:</strong> Atalhos diretos para inspecionar logs em tempo real, executar rotinas locais e consultar massa de dados no banco durante o teste.
-              </li>
-            </ul>
-          </div>
-        </div>
-      )
-    },
-    {
-      id: 'how-to-configure-quality-sources',
-      question: 'Como configurar as origens de dados de qualidade (Zephyr Scale, Zephyr Squad, Jira e Azure DevOps)?',
-      category: 'Qualidade & Homologação',
-      tags: ['zephyr', 'jira', 'azure test plans', 'configuração', 'token', 'qa', 'testes', 'homologação', 'api'],
-      answer: (
-        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
-          <p>
-            As fontes externas de casos de teste, planos de homologação e defeitos são configuradas na aba <strong className="text-foreground">Qualidade &amp; QA</strong> das Configurações do Hub.
-          </p>
-          <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
-            <span className="font-semibold text-foreground block text-xs text-primary">Como configurar e conectar:</span>
-            <ul className="list-disc pl-4 space-y-1.5">
-              <li>
-                <strong className="text-foreground">Onde acessar:</strong> Abra as <em>Configurações</em> e clique na aba <em>Qualidade &amp; QA</em> (ou utilize o atalho de busca <kbd className="px-1 py-0.5 rounded bg-muted border border-border font-mono text-2xs">Ctrl+K</kbd> e digite <em>"Zephyr"</em>).
-              </li>
-              <li>
-                <strong className="text-foreground">Templates em 1 Clique:</strong> Utilize os cards pré-configurados para <em>Zephyr Scale (Cloud)</em>, <em>Zephyr Squad / Jira Server</em>, <em>Jira Software</em> ou <em>Azure DevOps Test Plans</em>.
-              </li>
-              <li>
-                <strong className="text-foreground">Chaves e Credenciais:</strong> Informe a URL da instância, a chave do projeto (ex.: <code className="font-mono text-primary font-bold">WIN</code>), o usuário/e-mail e o token de autenticação (Zephyr API Token, Atlassian API Token ou Azure PAT).
-              </li>
-              <li>
-                <strong className="text-foreground">Segurança dos Segredos:</strong> Todos os tokens de QA são gravados no disco criptografados com <strong className="text-foreground">AES-256-GCM</strong> e nunca são expostos em texto plano na interface.
-              </li>
-              <li>
-                <strong className="text-foreground">Teste de Conectividade:</strong> Clique no botão <em>"Testar"</em> no card da fonte para verificar a validade dos parâmetros antes de salvar.
+                <strong className="text-foreground">Relatório em Markdown:</strong> Copie o relatório para colar no Teams, no Jira ou no Azure DevOps.
               </li>
             </ul>
           </div>
@@ -1511,16 +1472,16 @@ export function getFaqList({
             <span className="font-semibold text-foreground block text-xs text-primary">Como criar e gerenciar grupos:</span>
             <ul className="list-disc pl-4 space-y-1.5">
               <li>
-                <strong className="text-foreground">Painel Superior de Grupos:</strong> No topo da tela de Containers, visualize todos os grupos cadastrados com o status em tempo real (ex.: <code className="font-mono text-success font-bold">3/3 rodando</code> ou <code className="font-mono text-warning font-bold">1/3</code>). Clique em <strong className="text-success">Subir Grupo</strong> para iniciar todos os containers do conjunto ou em <strong className="text-foreground">Parar</strong> para interrompê-los.
+                <strong className="text-foreground">Painel de grupos:</strong> No topo da tela de Containers, clique em <strong className="text-foreground">Novo grupo</strong> para criar um. Cada grupo mostra quantos containers estão no ar (ex.: <code className="font-mono text-success font-bold">3/3 rodando</code>). <strong className="text-success">Subir grupo</strong> liga todos na ordem definida e <strong className="text-foreground">Parar</strong> desliga na ordem inversa, depois de confirmar.
               </li>
               <li>
-                <strong className="text-foreground">Criação Rápida por Seleção em Lote:</strong> Marque a caixa de seleção (checkbox) nos cards dos containers desejados. Na barra flutuante que surge no rodapé, clique em <strong className="text-foreground">"Criar Grupo (N)"</strong> para abrir o modal com os containers já pré-selecionados.
+                <strong className="text-foreground">Criar a partir da seleção:</strong> Marque os containers desejados na lista. Na barra que aparece acima dela, clique em <strong className="text-foreground">Salvar como grupo</strong> para abrir o editor com eles já escolhidos.
               </li>
               <li>
                 <strong className="text-foreground">Configuração com Delays e Ordem:</strong> No modal do grupo, você pode buscar e selecionar livremente qualquer container do Docker/WSL, reordenar a sequência de subida e definir um tempo de espera (warm-up) opcional em segundos entre eles (útil quando um serviço depende de outro já ativo, como Kafka ou Oracle).
               </li>
               <li>
-                <strong className="text-foreground">Ações em Lote Instantâneas:</strong> Com múltiplos containers selecionados, a barra de lote permite também <strong className="text-success">Subir Selecionados</strong>, <strong className="text-danger">Parar Selecionados</strong> ou <strong className="text-warning">Reiniciar Selecionados</strong> sem precisar criar um grupo fixo.
+                <strong className="text-foreground">Ações em lote:</strong> A mesma barra permite <strong className="text-success">Subir</strong>, <strong className="text-foreground">Parar</strong> ou <strong className="text-foreground">Reiniciar</strong> os selecionados sem precisar criar um grupo.
               </li>
             </ul>
           </div>
@@ -1587,7 +1548,7 @@ export function getFaqList({
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Em <strong className="text-foreground">Integração ponta a ponta</strong>, o rastreio de lote mostra cada etapa, do WinThor até o PDV. A etapa <strong className="text-foreground">Envio ao lote</strong> lê o que o WSH gravou no Oracle do WinThor (tabela <code className="font-mono text-primary">PCINTEGRACAOCORE</code>):
+            Em <strong className="text-foreground">Rastreio de Integração</strong>, o rastreio de lote mostra cada etapa, do WinThor até o PDV. A etapa <strong className="text-foreground">Envio ao lote</strong> lê o que o WSH gravou no Oracle do WinThor (tabela <code className="font-mono text-primary">PCINTEGRACAOCORE</code>):
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
             <ul className="list-disc pl-4 space-y-1.5">
@@ -1605,31 +1566,31 @@ export function getFaqList({
     },
     {
       id: 'qa-regression-suite-runner',
-      question: 'Como funciona o Validador Regressivo (QA Studio) para checagem de dados e asserções no Oracle?',
+      question: 'Como o Validador Regressivo confere os dados gravados no Oracle?',
       category: 'Qualidade & Homologação',
       tags: ['qa', 'regressivo', 'oracle', 'asserções', 'json', 'pdv', 'jira', 'validação', 'mississauga', 'winthor', 'tabelas'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            O <strong className="text-foreground">Validador Regressivo (QA Studio)</strong> automatiza a conferência de dados gravados nas tabelas do WinThor após transações via PDV ou APIs de integração:
+            O <strong className="text-foreground">Validador Regressivo</strong> automatiza a conferência de dados gravados nas tabelas do WinThor após transações via PDV ou APIs de integração:
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
             <span className="font-semibold text-foreground block text-xs text-primary">Fluxo de Trabalho:</span>
             <ul className="list-disc pl-4 space-y-1.5">
               <li>
-                <strong className="text-foreground">Seleção do Cenário &amp; Banco:</strong> Selecione a conexão Oracle desejada e o cenário de homologação (ex.: <em>Venda PDV — Integração WSH Mississauga</em>, <em>Cancelamento de Venda</em>, <em>Kits e Cestas</em>).
+                <strong className="text-foreground">Banco e template:</strong> Escolha a conexão Oracle e o template (ex.: <em>Venda PDV — Integração WSH Mississauga</em>, <em>Cancelamento de Venda</em>, <em>Kits e Cestas</em>).
               </li>
               <li>
-                <strong className="text-foreground">Entrada de Dados (JSON / Binds):</strong> Cole o payload JSON da API ou PDV: ele já preenche parâmetros como <code className="font-mono text-primary font-bold">:codFilial</code> e <code className="font-mono text-primary font-bold">:numCupom</code>.
+                <strong className="text-foreground">Payload e variáveis:</strong> Cole o payload JSON da API ou do PDV, ou use <strong className="text-foreground">"Buscar payload"</strong>: ele já preenche variáveis como <code className="font-mono text-primary font-bold">:codFilial</code> e <code className="font-mono text-primary font-bold">:numCupom</code>.
               </li>
               <li>
                 <strong className="text-foreground">Execução Automatizada:</strong> O sistema executa cada query SQL na ordem, repassa variáveis extraídas entre passos (ex.: <code className="font-mono text-primary font-bold">NUMTRANSVENDA</code>) e compara os resultados com o esperado.
               </li>
               <li>
-                <strong className="text-foreground">Regras de Asserção:</strong> Suporta validações por JSONPath (<code className="font-mono text-primary font-bold">$.vlTotal</code>), valores literais, <code className="font-mono text-primary font-bold">&lt;S&gt;</code> (preenchido), <code className="font-mono text-primary font-bold">&lt;N&gt;</code> (vazio/nulo) e <code className="font-mono text-primary font-bold">&lt;0&gt;</code> (zero).
+                <strong className="text-foreground">Verificações:</strong> A coluna pode ser igual a um campo do payload (<code className="font-mono text-primary font-bold">$.vlTotal</code>), igual a um valor, preenchida, vazia, zero ou seguir uma expressão regular.
               </li>
               <li>
-                <strong className="text-foreground">Exportação em 1 Clique para Jira:</strong> Informe o código da issue (ex.: <code className="font-mono text-primary font-bold">PROJ-123</code>; campo opcional) e clique em <strong className="text-foreground">"Copiar Markdown (Jira)"</strong> para gerar a tabela de evidências pronta para o ticket.
+                <strong className="text-foreground">Evidência para o Jira:</strong> Informe o código da issue (ex.: <code className="font-mono text-primary font-bold">PROJ-123</code>; campo opcional) e clique em <strong className="text-foreground">"Copiar tabela para o Jira"</strong> ou <strong className="text-foreground">"Copiar Markdown"</strong>.
               </li>
               <li>
                 <strong className="text-foreground">Pasta Dedicada de Templates:</strong> Novos templates podem ser criados, editados, duplicados, importados ou exportados em JSON diretamente na pasta dedicada (<code className="font-mono text-foreground font-bold">qa-templates/</code>).
@@ -1653,28 +1614,27 @@ export function getFaqList({
             <span className="font-semibold text-foreground block text-xs text-primary">Estrutura &amp; Uso Prático:</span>
             <ul className="list-disc pl-4 space-y-1.5">
               <li>
-                <strong className="text-foreground">Parâmetros de Bind no SQL:</strong> Escreva queries com parâmetros nomeados (ex.: <code className="font-mono text-primary font-bold">SELECT * FROM PCNFSAID WHERE CODFILIAL = :codFilial AND NUMNOTA = :numCupom</code>). Os valores vêm do JSON colado, e você pode digitar por cima; <strong className="text-success">"Mapear Binds"</strong> volta aos valores do JSON.
+                <strong className="text-foreground">Variáveis no SQL:</strong> Escreva consultas com variáveis (ex.: <code className="font-mono text-primary font-bold">SELECT * FROM PCNFSAID WHERE CODFILIAL = :codFilial AND NUMNOTA = :numCupom</code>). Os valores vêm do JSON colado, e você pode digitar por cima; <strong className="text-foreground">"Preencher variáveis"</strong> volta aos valores do JSON.
               </li>
               <li>
-                <strong className="text-foreground">Tipos de Asserção Disponíveis:</strong>
+                <strong className="text-foreground">Tipos de verificação:</strong>
                 <ul className="list-circle pl-4 mt-1 space-y-1">
-                  <li><strong className="text-foreground">JSONPath (jsonPath):</strong> Compara a coluna com um campo do payload JSON (ex.: <code className="font-mono text-primary font-bold">$.vlTotal</code>).</li>
-                  <li><strong className="text-foreground">Literal (literal):</strong> Compara contra um valor fixo esperado (ex.: <code className="font-mono text-primary font-bold">"1"</code>, <code className="font-mono text-primary font-bold">"S"</code>).</li>
-                  <li><strong className="text-foreground">Preenchido (&lt;S&gt;):</strong> Garante que a coluna não é nula/vazia (chaves, sequences, datas).</li>
-                  <li><strong className="text-foreground">Vazio / Nulo (&lt;N&gt;):</strong> Garante que a coluna não foi preenchida indevidamente.</li>
-                  <li><strong className="text-foreground">Zero (&lt;0&gt;):</strong> Valida se o campo numérico gravado é exatamente 0.</li>
-                  <li><strong className="text-foreground">Regex (regex):</strong> Valida máscaras e formatos (ex.: chave NFe com 44 dígitos).</li>
+                  <li><strong className="text-foreground">Igual ao campo do payload:</strong> Compara a coluna com um campo do payload JSON (ex.: <code className="font-mono text-primary font-bold">$.vlTotal</code>).</li>
+                  <li><strong className="text-foreground">Igual ao valor:</strong> Compara contra um valor fixo esperado (ex.: <code className="font-mono text-primary font-bold">"1"</code>, <code className="font-mono text-primary font-bold">"S"</code>).</li>
+                  <li><strong className="text-foreground">Preenchido:</strong> Garante que a coluna não é nula/vazia (chaves, sequences, datas).</li>
+                  <li><strong className="text-foreground">Vazio:</strong> Garante que a coluna não foi preenchida indevidamente.</li>
+                  <li><strong className="text-foreground">Zero:</strong> Valida se o campo numérico gravado é exatamente 0.</li>
+                  <li><strong className="text-foreground">Expressão regular:</strong> Valida máscaras e formatos (ex.: chave NFe com 44 dígitos).</li>
                 </ul>
               </li>
               <li>
-                <strong className="text-foreground">Exportação Individual e em Lote:</strong>
-                Na tela do Validador clique em <strong className="text-foreground">"Exportar Template"</strong> para baixar o arquivo <code className="font-mono text-primary font-bold">.json</code> pronto para versionar no Git ou compartilhar. No Gerenciador use <strong className="text-foreground">"Exportar Todos"</strong> para backup completo em lote.
+                <strong className="text-foreground">Exportar:</strong> Em <strong className="text-foreground">"Gerenciar templates"</strong>, exporte um template em <code className="font-mono text-primary font-bold">.json</code> pelo botão dele, ou todos em um arquivo só com <strong className="text-foreground">"Exportar todos"</strong>.
               </li>
               <li>
-                <strong className="text-foreground">Importação Fácil:</strong> Use o botão <strong className="text-foreground">"Importar JSON"</strong> no Gerenciador de Templates para carregar cenários compartilhados pela equipe: um template ou o arquivo do <strong className="text-foreground">"Exportar Todos"</strong>. Se já existir um com o mesmo identificador, o Hub pergunta antes de substituir.
+                <strong className="text-foreground">Importar:</strong> <strong className="text-foreground">"Importar"</strong> aceita um template ou o arquivo do <strong className="text-foreground">"Exportar todos"</strong>. Se já existir um com o mesmo identificador, o Hub pergunta antes de substituir.
               </li>
               <li>
-                <strong className="text-foreground">Guia Completo na Interface:</strong> Clique no botão <strong className="text-foreground">"Como Usar"</strong> com ícone de ajuda no topo do Validador ou Gerenciador para abrir o modal interativo com fluxo visual e exemplo de JSON pronto para copiar.
+                <strong className="text-foreground">Na própria tela:</strong> <strong className="text-foreground">"Como usar"</strong>, no topo, mostra os passos e um template de exemplo para copiar.
               </li>
             </ul>
           </div>
@@ -1689,22 +1649,22 @@ export function getFaqList({
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            O <strong className="text-foreground">Hub Manager</strong> integra com o seu projeto de testes Cypress (pasta definida em <strong className="text-foreground">Configurações &gt; Qualidade &amp; QA</strong> ou detectada automaticamente: <code className="font-mono text-primary font-bold">taut*</code>, <code className="font-mono text-primary font-bold">cypress-tests</code>, <code className="font-mono text-primary font-bold">cypress</code> ou <code className="font-mono text-primary font-bold">e2e-tests</code>) na aba <strong className="text-foreground">Qualidade (Alt+Q) &gt; Automação TAUT (Cypress)</strong>:
+            O <strong className="text-foreground">Hub Manager</strong> integra com o seu projeto de testes Cypress (pasta definida em <strong className="text-foreground">{settingsPath('quality')}</strong> ou detectada automaticamente: <code className="font-mono text-primary font-bold">taut*</code>, <code className="font-mono text-primary font-bold">cypress-tests</code>, <code className="font-mono text-primary font-bold">cypress</code> ou <code className="font-mono text-primary font-bold">e2e-tests</code>) na tela <strong className="text-foreground">TAUT</strong>:
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-2 shadow-xs">
             <span className="font-semibold text-foreground block text-xs text-primary">Recursos Integrados:</span>
             <ul className="list-disc pl-4 space-y-1.5">
               <li>
-                <strong className="text-foreground">Sincronização de .env:</strong> Botão de 1 clique que atualiza as variáveis <code className="font-mono text-primary">ORACLE_USER</code>, <code className="font-mono text-primary">ORACLE_PASSWORD</code> e <code className="font-mono text-primary">ORACLE_CONNECT_STRING</code> do TAUT com base na conexão Oracle ativa no Hub Manager.
+                <strong className="text-foreground">Atualizar .env:</strong> Grava no projeto as variáveis <code className="font-mono text-primary">ORACLE_USER</code>, <code className="font-mono text-primary">ORACLE_PASSWORD</code> e <code className="font-mono text-primary">ORACLE_CONNECT_STRING</code>, com a primeira conexão Oracle cadastrada no Hub, e o endereço do WTA.
               </li>
               <li>
                 <strong className="text-foreground">Disparador por Tags (@cypress/grep):</strong> Seleção visual de meta-tags (<code className="font-mono text-success">esteira</code>, <code className="font-mono text-danger">critico</code>, <code className="font-mono text-info">regressao</code>, <code className="font-mono text-warning">-develop</code>) e serviços WTA (<code className="font-mono text-primary">winthor-pedido-venda</code>, <code className="font-mono text-primary">winthor-tributacao</code>, etc.) com streaming dos logs do Cypress em tempo real.
               </li>
               <li>
-                <strong className="text-foreground">Auditoria de Cobertura Zephyr Scale:</strong> Cruza os cenários dos arquivos CSV da pasta <code className="font-mono text-foreground font-bold">Insumo/</code> com os testes implementados em <code className="font-mono text-foreground font-bold">cypress/e2e/api/</code>, calculando o percentual e apontando testes pendentes. Sem nenhum CSV em <code className="font-mono text-foreground font-bold">Insumo/</code> a porcentagem não é calculada (não há universo de cenários para comparar). As chaves reconhecidas seguem o padrão <code className="font-mono text-foreground font-bold">ABC-T123</code>; para restringir a um projeto, preencha o <strong className="text-foreground">Prefixo das chaves de cenário Zephyr</strong> (ex.: <code className="font-mono text-foreground font-bold">PROJ-T</code>) em Configurações &gt; Diretórios &amp; IDE.
+                <strong className="text-foreground">Auditoria de Cobertura Zephyr Scale:</strong> Cruza os cenários dos arquivos CSV da pasta <code className="font-mono text-foreground font-bold">Insumo/</code> com os testes implementados em <code className="font-mono text-foreground font-bold">cypress/e2e/api/</code>, calculando o percentual e apontando testes pendentes. Sem nenhum CSV em <code className="font-mono text-foreground font-bold">Insumo/</code> a porcentagem não é calculada (não há universo de cenários para comparar). As chaves reconhecidas seguem o padrão <code className="font-mono text-foreground font-bold">ABC-T123</code>; para restringir a um projeto, preencha o <strong className="text-foreground">Prefixo das chaves de cenário Zephyr</strong> (ex.: <code className="font-mono text-foreground font-bold">PROJ-T</code>) em {settingsPath('quality')}.
               </li>
               <li>
-                <strong className="text-foreground">Orquestrador de Intake CSV (IA):</strong> Lê o CSV do Zephyr, valida a chave do cenário, o endpoint, a coluna Serviço e a existência de cenários de contrato e negativo, e gera o bloco estruturado e o plano de implementação pronto para copiar ou passar para a IA.
+                <strong className="text-foreground">Roteiro do CSV:</strong> Lê o CSV do Zephyr, confere a chave, o endpoint, a coluna Serviço e se há casos de contrato e negativos, e gera o roteiro e a lista de arquivos a criar, prontos para copiar. Não usa IA.
               </li>
               <li>
                 <strong className="text-foreground">Tools MCP:</strong> As ferramentas <code className="font-mono text-primary">taut_*</code> permitem que assistentes de IA disparem os testes, auditem cobertura e criem novos specs sem sair do chat.
@@ -1728,7 +1688,7 @@ export function getFaqList({
             <span className="font-semibold text-foreground block text-xs text-primary">Como configurar e usar:</span>
             <ol className="list-decimal pl-4 space-y-1.5">
               <li>
-                <strong className="text-foreground">Configurações do App:</strong> Em <strong>Configurações &gt; Backup &amp; Banco de Dados</strong>, preencha o campo <em>"Arquivo de Configuração (tnsnames.ora)"</em> com o caminho do arquivo (ex.: <code className="font-mono text-primary font-semibold">C:\oracle\product\11.2.0\dbhome_1\network\admin\tnsnames.ora</code>).
+                <strong className="text-foreground">Configurações do App:</strong> Em <strong>{settingsPath('backup')}</strong>, preencha o campo <em>"Arquivo de Configuração (tnsnames.ora)"</em> com o caminho do arquivo (ex.: <code className="font-mono text-primary font-semibold">C:\oracle\product\11.2.0\dbhome_1\network\admin\tnsnames.ora</code>).
               </li>
               <li>
                 <strong className="text-foreground">Modal Nova Conexão:</strong> No DB Studio (<kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-2xs text-foreground font-bold shadow-2xs">Alt+2</kbd>), clique em <strong>+ Nova Conexão</strong> e selecione o tipo <strong>Oracle</strong>.
@@ -1809,7 +1769,7 @@ export function getFaqList({
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            O Hub Manager conta, <strong className="text-foreground">somente nesta máquina</strong>, quantas vezes você executou cada automação, quanto tempo ela levou e se terminou com sucesso. Serve para mostrar o impacto da ferramenta e decidir o que melhorar. <strong className="text-foreground">Nada sai do seu computador.</strong>
+            O Hub Manager conta, <strong className="text-foreground">somente nesta máquina</strong>, quantas vezes você executou cada automação, quanto tempo ela levou e se terminou com sucesso. Serve para mostrar o impacto da ferramenta e decidir o que melhorar. Só sai do seu PC se você ligar o envio à equipe ou mandar um feedback.
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-1.5 shadow-xs">
             <span className="font-semibold text-foreground block text-xs text-primary">O que fica de fora:</span>
@@ -1822,7 +1782,7 @@ export function getFaqList({
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-1.5 shadow-xs">
             <span className="font-semibold text-foreground block text-xs text-primary">Onde ver, desligar e apagar:</span>
             <ul className="list-disc pl-4 space-y-1">
-              <li>Abra <strong className="text-foreground">Configurações → Uso & privacidade</strong> e desça até o painel <strong className="text-foreground">Meu uso</strong> para ver as execuções por módulo, por semana e as ações mais usadas.</li>
+              <li>Abra <strong className="text-foreground">{settingsPath('usage')}</strong> e abra <strong className="text-foreground">Meu uso</strong> para ver as execuções por módulo, por semana e as ações mais usadas.</li>
               <li>O interruptor <strong className="text-foreground">Contagem de uso</strong> liga e desliga o registro; como as demais configurações, vale ao clicar em <strong className="text-foreground">Salvar</strong>.</li>
               <li><strong className="text-foreground">Apagar histórico</strong> remove todas as contagens desta máquina (o identificador aleatório é mantido).</li>
               <li>Uso pela interface, pela API REST e pelo MCP é somado no mesmo módulo. Peça a uma IA: <em>"Quantas vezes usei o pipeline nos últimos 30 dias?"</em> (tool <code className="font-mono text-primary">usage_get_summary</code>).</li>
@@ -1843,7 +1803,7 @@ export function getFaqList({
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-1.5 shadow-xs">
             <ul className="list-disc pl-4 space-y-1">
-              <li>Em <strong className="text-foreground">Configurações → Uso & privacidade → Uso de IA (tokens)</strong>: totais de 7 dias, 30 dias ou tudo, por provedor, modelo e origem. O cartão de cada motor em <strong className="text-foreground">Configurações → IA &amp; LLM</strong> mostra o resumo dos últimos 30 dias.</li>
+              <li>Em <strong className="text-foreground">{settingsPath('usage', 'Uso de IA (tokens)')}</strong>: totais de 7 dias, 30 dias ou tudo, por provedor, modelo e origem. O cartão de cada motor em <strong className="text-foreground">{settingsPath('ai')}</strong> mostra o resumo dos últimos 30 dias.</li>
               <li>Em <strong className="text-foreground">Sliders (editar motor) → Teto de uso</strong> defina tokens por dia e por mês. Vazio = sem teto. Aos 80% o Hub avisa; ao atingir, bloqueia as chamadas a esse motor com uma mensagem dizendo qual teto estourou e como ajustar.</li>
               <li>Os campos de preço por milhão de tokens são opcionais e digitados por você (o Hub não traz tabela de preços); só com eles aparece o custo estimado.</li>
               <li>Com a <strong className="text-foreground">Contagem de uso</strong> desligada nada é registrado e o teto não é aplicado.</li>
@@ -1863,7 +1823,7 @@ export function getFaqList({
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Em <strong className="text-foreground">Configurações → Uso & privacidade → Meu impacto</strong> o Hub Manager calcula:{' '}
+            Em <strong className="text-foreground">{settingsPath('usage', 'Meu impacto')}</strong> o Hub Manager calcula:{' '}
             <strong className="text-foreground">usos com sucesso × o tempo que você levava à mão − o tempo real no app</strong>. Falhas não contam e o resultado nunca é negativo. O cálculo é feito por dia e por automação; um uso lento no mesmo dia compensa parte da economia dos rápidos, então o número tende a ficar abaixo do real, nunca acima.
           </p>
           <div className="p-3 rounded-xl bg-card/80 border border-border space-y-1.5 shadow-xs">
@@ -1910,27 +1870,3 @@ export function getFaqList({
   ];
 }
 
-export function getKeyboardShortcuts(debugPort: number) {
-  return [
-    { key: 'Alt + 1', desc: 'Acessar "Ambiente Dev" (serviços e automação)', category: 'Navegação' },
-    { key: 'Alt + 2', desc: 'Acessar "Banco de Dados" (SQL Runner Oracle, MySQL, Postgres)', category: 'Navegação' },
-    { key: 'Alt + 3', desc: 'Acessar "Containers" (Gerenciador de Containers Docker)', category: 'Navegação' },
-    { key: 'Alt + 4', desc: 'Acessar "Deploy" (Perfis Karaf OSGi, Docker & Scripts)', category: 'Navegação' },
-    { key: 'Alt + 5', desc: 'Acessar "Git & Azure DevOps" (Branches, Commits e PRs)', category: 'Navegação' },
-    { key: 'Alt + 6', desc: 'Acessar "Catálogo de Rotinas" (Executáveis Delphi .exe/.pc)', category: 'Navegação' },
-    { key: 'Alt + 7', desc: 'Acessar "Documentação" (Busca Semântica RAG com IA)', category: 'Navegação' },
-    { key: 'Alt + 8', desc: 'Acessar "Logs em Tempo Real" (tail -f de logs de aplicações)', category: 'Navegação' },
-    { key: 'Alt + 9', desc: 'Acessar "API Studio" (Cliente HTTP REST estilo Postman, coleções e variáveis)', category: 'Navegação' },
-    { key: 'Alt + 0', desc: 'Acessar "APM & Traces" (Dashboard e Traces Explorer OpenTelemetry)', category: 'Navegação' },
-    { key: 'Alt + Q', desc: 'Acessar "Qualidade & Homologação" (abas agrupadas em Automação, Validação e Entrega)', category: 'Navegação' },
-    { key: 'Alt + H', desc: 'Acessar esta Central de Ajuda & Launchpad do Sistema', category: 'Navegação' },
-    { key: 'Ctrl + K', desc: 'Abrir o Quick Launcher (busca aproximada de ações, projetos e Configurações)', category: 'Navegação' },
-    { key: 'Ctrl + `', desc: 'Abrir ou fechar o painel lateral do Terminal & Console (Karaf OSGi + abas PowerShell/CMD/Git Bash/WSL/Bash/SSH)', category: 'Terminal' },
-    { key: 'Alt + ← / →', desc: 'Navegar entre versões anterior e seguinte no modal de Novidades', category: 'Navegação' },
-    { key: 'Ctrl + Enter', desc: 'Enviar requisição no API Studio / Executar SQL no Database Studio', category: 'Produtividade' },
-    { key: 'Shift + F9', desc: `Depuração Remota JVM no IntelliJ IDEA (Porta :${debugPort})`, category: 'Desenvolvimento' },
-    { key: 'Enter', desc: 'Enviar comando na aba ativa do Terminal & Console integrado', category: 'Terminal' },
-    { key: 'Ctrl + L', desc: 'Limpar o buffer de saída do terminal ativo (ou digite clear / cls)', category: 'Terminal' },
-    { key: 'Ctrl + C / Esc', desc: 'Interromper comando ou diagnóstico em execução no terminal (ou botão Interromper)', category: 'Terminal' }
-  ];
-}

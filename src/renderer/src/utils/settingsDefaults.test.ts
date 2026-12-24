@@ -9,7 +9,7 @@ import {
 
 describe('normalizeLoadedSettings', () => {
   it('preenche com os padrões o que veio vazio do disco', () => {
-    const loaded = normalizeLoadedSettings({ appPath: 'C:/app', monitoredPorts: [], trackedServices: [] } as unknown as AppSettings);
+    const loaded = normalizeLoadedSettings({ appPath: 'C:/app' } as unknown as AppSettings);
 
     expect(loaded.appPath).toBe('C:/app');
     expect(loaded.monitoredPorts).toBe(DEFAULT_PORTS);
@@ -17,6 +17,13 @@ describe('normalizeLoadedSettings', () => {
     expect(loaded.webPort).toBe(8889);
     expect(loaded.winthorStartEnabled).toBe(true);
     expect(loaded.wtaLogin).toBe('PCADMIN');
+    expect(loaded.ccwWinthorVersion).toBe('37.00');
+  });
+
+  it('mantém a lista esvaziada e a versão da CCW já gravada', () => {
+    const loaded = normalizeLoadedSettings({ monitoredPorts: [], trackedServices: [], ccwWinthorVersion: '30' } as unknown as AppSettings);
+    expect(loaded.monitoredPorts).toEqual([]);
+    expect(loaded.trackedServices).toEqual([]);
     expect(loaded.ccwWinthorVersion).toBe('30');
   });
 

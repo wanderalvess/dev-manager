@@ -1,6 +1,8 @@
-import React from 'react';
-import { Layers, Clock } from 'lucide-react';
+import React, { useId } from 'react';
+import { Layers } from 'lucide-react';
 import type { AutomationStep, DatabaseConnectionConfig } from '../../../../shared/types';
+import { STEP_TYPE_LABEL } from '../../utils/profileEditorSteps';
+import { EmptyState } from '../ui/LoadState';
 import { STEP_TYPE_OPTIONS } from './stepTypeOptions';
 import { StepCommandFields } from './StepCommandFields';
 import { StepKarafFields } from './StepKarafFields';
@@ -17,6 +19,10 @@ interface ProfileEditorStepDetailsProps {
   onSelectDirectory: () => void;
 }
 
+const LABEL = 'block text-xs font-semibold text-muted-foreground mb-1';
+const INPUT =
+  'w-full bg-input/50 border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary';
+
 export const ProfileEditorStepDetails: React.FC<ProfileEditorStepDetailsProps> = ({
   step,
   stepIndex,
@@ -25,37 +31,40 @@ export const ProfileEditorStepDetails: React.FC<ProfileEditorStepDetailsProps> =
   onUpdate,
   onSelectFile,
   onSelectDirectory
-}) => (
-  <div className="flex-1 overflow-y-auto p-6 bg-background">
-    {step ? (
-      <div className="space-y-5 max-w-2xl">
-        <div className="flex items-center justify-between border-b border-border pb-3">
-          <div>
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-              <span>Configurar Passo #{stepIndex! + 1}:</span>
-              <span className="text-primary">{step.name}</span>
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              Ajuste o comando, pasta, porta e tempo de espera deste passo
-            </p>
-          </div>
-          <label className="flex items-center gap-2 cursor-pointer text-xs">
+}) => {
+  const id = useId();
+
+  if (!step) {
+    return (
+      <div className="flex-1 overflow-y-auto p-6 bg-background">
+        <EmptyState icon={Layers} title="Nenhuma etapa selecionada" description="Escolha uma etapa à esquerda ou adicione uma nova." />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 overflow-y-auto p-6 bg-background">
+      <div className="space-y-5">
+        <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+          <h3 className="text-sm font-bold text-foreground truncate">
+            Etapa {(stepIndex ?? 0) + 1}: <span className="text-primary">{step.name}</span>
+          </h3>
+          <label className="flex items-center gap-2 cursor-pointer text-xs shrink-0">
             <input
               type="checkbox"
               checked={step.enabled !== false}
               onChange={(e) => onUpdate({ enabled: e.target.checked })}
               className="rounded border-border text-primary focus:ring-primary"
             />
-            <span className="text-foreground font-medium">Habilitado</span>
+            <span className="text-foreground font-medium">Ativa</span>
           </label>
         </div>
 
-        {/* Tipo de Ação */}
-        <div>
-          <label className="block text-xs font-semibold text-muted-foreground mb-1.5">
-            Tipo de Ação
-          </label>
-          <div className="grid grid-cols-2 gap-2">
+        <div role="group" aria-labelledby={`${id}-type`}>
+          <span id={`${id}-type`} className={LABEL}>
+            O que a etapa faz
+          </span>
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
             {STEP_TYPE_OPTIONS.map((opt) => {
               const Icon = opt.icon;
               const isChosen = step.type === opt.type;
@@ -63,6 +72,7 @@ export const ProfileEditorStepDetails: React.FC<ProfileEditorStepDetailsProps> =
                 <button
                   key={opt.type}
                   type="button"
+                  aria-pressed={isChosen}
                   onClick={() => onUpdate({ type: opt.type })}
                   className={`flex items-start gap-2.5 p-2.5 rounded-lg border text-left transition-all ${
                     isChosen
@@ -72,7 +82,7 @@ export const ProfileEditorStepDetails: React.FC<ProfileEditorStepDetailsProps> =
                 >
                   <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${isChosen ? 'text-primary' : ''}`} />
                   <div>
-                    <p className="text-xs font-semibold text-foreground">{opt.label.split('(')[0]}</p>
+                    <p className="text-xs font-semibold text-foreground">{STEP_TYPE_LABEL[opt.type]}</p>
                     <p className="text-2xs text-muted-foreground leading-tight">{opt.desc}</p>
                   </div>
                 </button>
@@ -81,58 +91,44 @@ export const ProfileEditorStepDetails: React.FC<ProfileEditorStepDetailsProps> =
           </div>
         </div>
 
-        {/* Nome do Passo */}
         <div>
-          <label className="block text-xs font-semibold text-muted-foreground mb-1">
-            Nome da Etapa / Título do Serviço
+          <label htmlFor={`${id}-name`} className={LABEL}>
+            Nome da etapa
           </label>
           <input
+            id={`${id}-name`}
             type="text"
             value={step.name}
             onChange={(e) => onUpdate({ name: e.target.value })}
             placeholder="Ex: Docker Postgres, SSO Auth, Gateway, API Backend..."
-            className="w-full bg-input/50 border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+            className={INPUT}
           />
         </div>
 
         {step.type === 'command' && (
-          <StepCommandFields
-            step={step}
-            onUpdate={onUpdate}
-            onSelectFile={onSelectFile}
-            onSelectDirectory={onSelectDirectory}
-          />
+          <StepCommandFields step={step} onUpdate={onUpdate} onSelectFile={onSelectFile} onSelectDirectory={onSelectDirectory} />
         )}
-        {step.type === 'karaf' && (
-          <StepKarafFields step={step} globalDebugPort={globalDebugPort} onUpdate={onUpdate} />
-        )}
+        {step.type === 'karaf' && <StepKarafFields step={step} globalDebugPort={globalDebugPort} onUpdate={onUpdate} />}
         <StepTargetFields step={step} onUpdate={onUpdate} />
-        {step.type === 'db-query' && (
-          <StepDbQueryFields step={step} dbConnections={dbConnections} onUpdate={onUpdate} />
-        )}
+        {step.type === 'db-query' && <StepDbQueryFields step={step} dbConnections={dbConnections} onUpdate={onUpdate} />}
 
-        {/* Regras de Sequenciamento / Delay */}
         <div className="pt-3 border-t border-border/60 grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5" /> Delay após execução (segundos)
+            <label htmlFor={`${id}-delay`} className={LABEL}>
+              Espera antes da próxima etapa (segundos)
             </label>
             <input
+              id={`${id}-delay`}
               type="number"
               min={0}
               max={60}
               value={step.delayAfterSeconds ?? 2}
-              onChange={(e) =>
-                onUpdate({ delayAfterSeconds: parseInt(e.target.value || '0', 10) })
-              }
-              className="w-full bg-input/50 border border-border rounded-lg px-3 py-2 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary"
+              onChange={(e) => onUpdate({ delayAfterSeconds: parseInt(e.target.value || '0', 10) })}
+              className={INPUT}
             />
-            <p className="text-2xs text-muted-foreground mt-1">
-              Tempo de espera antes de chamar o próximo passo na esteira.
-            </p>
           </div>
 
-          {step.port ? (
+          {step.port && step.type !== 'kill-port' ? (
             <div className="flex flex-col justify-center">
               <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-foreground">
                 <input
@@ -141,21 +137,13 @@ export const ProfileEditorStepDetails: React.FC<ProfileEditorStepDetailsProps> =
                   onChange={(e) => onUpdate({ waitForPort: e.target.checked })}
                   className="rounded border-border text-primary focus:ring-primary"
                 />
-                <span>Aguardar porta :{step.port} responder antes do próximo</span>
+                <span>Só seguir quando a porta {step.port} responder</span>
               </label>
-              <p className="text-2xs text-muted-foreground mt-1 ml-6">
-                Pausa a esteira até o serviço abrir a porta (timeout 30s).
-              </p>
+              <p className="text-2xs text-muted-foreground mt-1 ml-6">Espera até 30 segundos.</p>
             </div>
           ) : null}
         </div>
       </div>
-    ) : (
-      <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground py-20">
-        <Layers className="w-12 h-12 text-muted-foreground/30 mb-3" />
-        <p className="text-sm font-semibold">Nenhuma etapa selecionada</p>
-        <p className="text-xs">Selecione uma etapa à esquerda ou adicione uma nova para editar.</p>
-      </div>
-    )}
-  </div>
-);
+    </div>
+  );
+};
