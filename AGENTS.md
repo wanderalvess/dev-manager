@@ -1,4 +1,4 @@
-# dev-manager — Spec para IA
+# Hub Manager — Spec para IA
 
 Aplicativo desktop (Electron + React + TypeScript + Tailwind) que automatiza o dia a dia de
 desenvolvedores que trabalham com Apache Karaf/OSGi: pipeline de ambiente (parar serviços →

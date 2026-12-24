@@ -1,5 +1,5 @@
 /**
- * Tipos compartilhados para o módulo de HTTP Client / API Studio do WinThor Dev Manager.
+ * Tipos compartilhados para o módulo de HTTP Client / API Studio do Hub Manager.
  */
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'HEAD' | 'OPTIONS';

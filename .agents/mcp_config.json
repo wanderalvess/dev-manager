@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "dev-manager": {
+    "hub-manager": {
       "command": "npx",
       "args": ["tsx", "src/mcp/index.ts"]
     }

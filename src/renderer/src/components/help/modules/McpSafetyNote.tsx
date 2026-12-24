@@ -3,7 +3,7 @@ import { ShieldCheck, Copy, Check } from 'lucide-react';
 import { MCP_TOOL_COUNT, MCP_READ_TOOL_COUNT, MCP_DESTRUCTIVE_TOOL_COUNT } from '../../../../../shared/mcpCatalog';
 
 export const MCP_ADD_READONLY_COMMAND =
-  'claude mcp add dev-manager --scope user -e HUB_MCP_MODE=readonly -- cmd /c "%LOCALAPPDATA%\\Programs\\Hub Manager\\resources\\mcp\\dev-manager-mcp.cmd"';
+  'claude mcp add hub-manager --scope user -e HUB_MCP_MODE=readonly -- cmd /c "%LOCALAPPDATA%\\Programs\\Hub Manager\\resources\\mcp\\dev-manager-mcp.cmd"';
 
 interface McpSafetyNoteProps {
   copyToClipboard: (text: string, key?: string) => void;

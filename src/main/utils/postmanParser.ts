@@ -142,7 +142,7 @@ function parseExamples(rawResponses?: any[]): HttpResponseExample[] {
 }
 
 /**
- * Converte recursivamente os itens de uma coleção do Postman v2.1/v2.0 em coleções do WinThor Dev Manager.
+ * Converte recursivamente os itens de uma coleção do Postman v2.1/v2.0 em coleções do Hub Manager.
  */
 export function parsePostmanCollection(jsonString: string): PostmanImportResult {
   try {
