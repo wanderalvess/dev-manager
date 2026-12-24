@@ -2,7 +2,7 @@
 
 ## Rotina 814 (WTA) + atualização de dependências
 
-**Status: implementado e testado com um WTA simulado** (botão "Rotina 814" em Rotinas → `RoutineDependenciesModal`; lógica em `services/routines/RoutineDependenciesService`). A consulta foi conferida no WTA real; **falta validar a atualização**.
+**Status: implementado e testado com um WTA simulado** (aba "Objetos de banco (814)" em Rotinas → `WtaObjectsArea`; lógica em `services/routines/RoutineDependenciesService`). A consulta foi conferida no WTA real; **falta validar a atualização**.
 
 No aviso "É necessário atualizar as rotinas abaixo" (PCINF000), "Rotina : 814 (WTA)" é onde os objetos são atualizados;
 quem os exige é a rotina que está sendo aberta. A lista vem do `.DEP` dela (XML; `shared/routineRequirements`):
