@@ -1746,7 +1746,7 @@ export function getFaqList({
             <span className="font-semibold text-foreground block text-xs text-primary">Recursos do API Studio:</span>
             <ul className="list-disc pl-4 space-y-1.5">
               <li>
-                <strong className="text-foreground">Importação do Postman (.json):</strong> Clique em <em>"Postman"</em> na barra lateral para importar coleções completas (v2.1 e v2.0) com pastas, rotas, corpos JSON, query params e exemplos em 1 clique.
+                <strong className="text-foreground">Importação do Postman (.json):</strong> Clique no ícone <em>Importar coleção do Postman</em>, no topo da lista, para importar coleções completas (v2.1 e v2.0) com pastas, rotas, corpos JSON, query params e exemplos em 1 clique.
               </li>
               <li>
                 <strong className="text-foreground">Autenticação WinThor Nativa:</strong> Configure o seu usuário e senha no seletor de Ambiente (<kbd className="px-1 py-0.5 rounded bg-muted font-mono text-2xs">LOGIN</kbd> e <kbd className="px-1 py-0.5 rounded bg-muted font-mono text-2xs">SENHA</kbd>) e clique em <strong>"Autenticar no WinThor"</strong>. O sistema realiza o login contra <code className="font-mono text-primary">/winthor/autenticacao/v1/login</code>, extrai o <code className="font-mono text-primary font-bold">accessToken</code> e injeta automaticamente nas requisições da coleção.

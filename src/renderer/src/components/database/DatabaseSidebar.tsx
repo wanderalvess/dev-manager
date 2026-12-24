@@ -1,9 +1,9 @@
 import React from 'react';
+import { Compass } from 'lucide-react';
 import { DatabaseConnectionConfig, DatabaseType, DbObjectInfo, DbObjectType, TableColumnInfo } from '../../../../shared/types';
 import type { ExplorerObjectType } from '../../hooks/database/useDatabaseObjects';
 import { useDatabaseSidebarRenderLimit } from '../../hooks/database/useDatabaseSidebarRenderLimit';
-import { DatabaseSidebarCollapsed } from './sidebar/DatabaseSidebarCollapsed';
-import { DatabaseSidebarHeader } from './sidebar/DatabaseSidebarHeader';
+import { SideListAction, SideListHeader, SideListRail } from '../ui/SideList';
 import { DatabaseSidebarConnectionList } from './sidebar/DatabaseSidebarConnectionList';
 import { DatabaseSidebarTableExplorer } from './sidebar/DatabaseSidebarTableExplorer';
 import { DatabaseSidebarResizer } from './sidebar/DatabaseSidebarResizer';
@@ -85,16 +85,24 @@ export const DatabaseSidebar: React.FC<DatabaseSidebarProps> = ({
   const pagination = useDatabaseSidebarRenderLimit(filteredTables);
 
   if (isCollapsed) {
-    return <DatabaseSidebarCollapsed activeConnection={activeConnection} onToggleCollapse={onToggleCollapse} />;
+    return (
+      <SideListRail
+        label="Conexões e tabelas"
+        onExpand={() => onToggleCollapse?.()}
+        onNew={{ label: 'Nova conexão', onClick: onOpenCreateModal }}
+        current={activeConnection?.name}
+      />
+    );
   }
 
   return (
     <aside style={{ width }} className="relative bg-card border-r border-border flex flex-col shrink-0" data-tour="connections-sidebar">
       <DatabaseSidebarResizer width={width} onResize={onResize} />
-      <DatabaseSidebarHeader
-        onOpenCreateModal={onOpenCreateModal}
-        onOpenTour={onOpenTour}
-        onToggleCollapse={onToggleCollapse}
+      <SideListHeader
+        title="Conexões"
+        onNew={{ label: 'Nova conexão', onClick: onOpenCreateModal, tourId: 'new-connection-button' }}
+        actions={<SideListAction label="Ver o tour desta tela" icon={<Compass />} onClick={onOpenTour} />}
+        onCollapse={onToggleCollapse}
       />
       <DatabaseSidebarConnectionList
         connections={connections}

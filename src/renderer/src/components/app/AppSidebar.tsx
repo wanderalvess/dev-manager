@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronsLeft, ChevronsRight, Home, MessageSquareText } from 'lucide-react';
+import { Home, MessageSquareText } from 'lucide-react';
 import { AppLogo } from '../AppLogo';
 import type { NavThemeGroup } from '../header/headerNavConfig';
 import { requestSupportModal } from '../support/supportBus';
 import { SYSTEM_PAGES } from '../../utils/appPages';
 import { useSidebarGroups } from '../../hooks/app/useSidebarGroups';
+import { SideListCollapseButton, SideListExpandButton } from '../ui/SideList';
 import { SidebarGroup } from './sidebar/SidebarGroup';
 import { SidebarItem } from './sidebar/SidebarItem';
 
@@ -32,7 +33,8 @@ function readCollapsed(): boolean {
 /**
  * Menu lateral com os módulos visíveis em grupos que abrem e fecham (só a partir de lg).
  * Recolhível numa faixa com um ícone por grupo, para devolver espaço às telas largas; a escolha fica salva nesta máquina.
- * Integrações, Configurações, Ajuda, Suporte e o botão de recolher ficam presos embaixo, fora da área que rola.
+ * Integrações, Configurações, Ajuda e Suporte ficam presos embaixo, fora da área que rola;
+ * recolher fica no topo, no mesmo canto das listas laterais das telas (`SideListHeader`).
  */
 export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab, onOpenInBackground, navGroups, onOpenWhatsNew, onOpenHome }) => {
   const [appVersion, setAppVersion] = useState<string | null>(null);
@@ -73,11 +75,11 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab,
       }`}
     >
       <div
-        className={`flex items-center gap-2.5 h-14 shrink-0 border-b border-border/80 ${collapsed ? 'justify-center px-0' : 'px-4'}`}
+        className={`flex items-center gap-2.5 h-14 shrink-0 border-b border-border/80 ${collapsed ? 'justify-center px-0' : 'pl-4 pr-2'}`}
       >
         <AppLogo size="sm" />
         {!collapsed && (
-          <div className="flex flex-col min-w-0">
+          <div className="flex flex-col min-w-0 mr-auto">
             <span className="text-sm font-extrabold tracking-tight text-foreground leading-tight">
               Hub <span className="text-primary">Manager</span>
             </span>
@@ -91,7 +93,13 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab,
             </button>
           </div>
         )}
+        {!collapsed && <SideListCollapseButton label="Recolher menu" onClick={() => toggle(true)} />}
       </div>
+      {collapsed && (
+        <div className="py-1.5 shrink-0 flex justify-center border-b border-border/80">
+          <SideListExpandButton label="Expandir menu" onClick={() => toggle(false)} />
+        </div>
+      )}
 
       {/* Só a lista de módulos rola: em monitor baixo, o logo e o rodapé continuam sempre à vista */}
       <nav className="flex-1 min-h-0 overflow-y-auto px-2.5 py-3 space-y-0.5">
@@ -136,17 +144,6 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab,
           collapsed={collapsed}
           onClick={() => requestSupportModal({ page: activeTab })}
         />
-        <button
-          type="button"
-          onClick={() => toggle()}
-          aria-expanded={!collapsed}
-          aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
-          title={collapsed ? 'Expandir menu' : 'Recolher menu'}
-          className="w-full h-8 flex items-center justify-center gap-2 rounded-lg border border-border/80 text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-        >
-          {collapsed ? <ChevronsRight className="w-4 h-4" /> : <ChevronsLeft className="w-4 h-4" />}
-          {!collapsed && <span>Recolher menu</span>}
-        </button>
       </div>
     </aside>
   );

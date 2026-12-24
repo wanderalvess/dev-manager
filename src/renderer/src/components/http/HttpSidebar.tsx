@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Plus,
   Upload,
-  Search,
   Clock,
   Layers,
   Trash2
@@ -14,6 +12,8 @@ import {
 } from '../../../../shared/types';
 import { HttpCollectionTreeItem } from './HttpCollectionTreeItem';
 import { HttpBadge } from './HttpBadge';
+import { SideListAction, SideListHeader, SideListRail, SideListSearch } from '../ui/SideList';
+import { useSideListCollapsed } from '../../hooks/app/useSideListCollapsed';
 import { LoadState } from '../ui/LoadState';
 import { filterHttpCollection, filterHttpHistory } from '../../utils/httpCollectionFilter';
 
@@ -48,6 +48,7 @@ export const HttpSidebar: React.FC<HttpSidebarProps> = ({
   history
 }) => {
   const [activeTab, setActiveTab] = useState<'collections' | 'history'>('collections');
+  const [railed, setRailed] = useSideListCollapsed('http');
   const [search, setSearch] = useState('');
   const [openFolders, setOpenFolders] = useState<Record<string, boolean>>({});
 
@@ -63,41 +64,28 @@ export const HttpSidebar: React.FC<HttpSidebarProps> = ({
     setOpenFolders((prev) => ({ ...prev, [folderId]: !(prev[folderId] ?? true) }));
   };
 
+  if (railed) {
+    const active = collections.flatMap((c) => c.requests).find((r) => r.id === activeRequestId);
+    return (
+      <SideListRail
+        label="Requisições"
+        onExpand={() => setRailed(false)}
+        onNew={{ label: 'Nova requisição', onClick: () => onNewRequest() }}
+        current={active?.name}
+      />
+    );
+  }
+
   return (
-    <div className="w-72 border-r border-border bg-card flex flex-col h-full overflow-hidden text-xs">
-      {/* Botões de Ação Rápida */}
-      <div className="p-3 border-b border-border flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => onNewRequest()}
-          className="flex-1 flex items-center justify-center gap-1 px-2 h-8 bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg text-[13px] font-medium transition-colors"
-        >
-          <Plus className="w-3 h-3" />
-          <span>Requisição</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onOpenImportModal}
-          className="flex items-center gap-1 px-2 h-8 bg-card hover:bg-muted text-foreground border border-border rounded-lg text-[13px] font-medium transition-colors"
-          title="Importar coleção do Postman"
-        >
-          <Upload className="w-3 h-3 text-muted-foreground" />
-          <span>Postman</span>
-        </button>
-      </div>
-
-      {/* Campo de Busca */}
-      <div className="p-2 border-b border-border relative">
-        <Search className="w-3.5 h-3.5 absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Filtrar por nome ou URL"
-          aria-label="Filtrar por nome ou URL"
-          className="w-full pl-7 pr-2 h-8 bg-background border border-input rounded-lg text-[13px] text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-        />
+    <div className="w-72 shrink-0 border-r border-border bg-card flex flex-col h-full overflow-hidden text-xs">
+      <SideListHeader
+        title="Requisições"
+        onNew={{ label: 'Nova requisição', onClick: () => onNewRequest() }}
+        actions={<SideListAction label="Importar coleção do Postman" icon={<Upload />} onClick={onOpenImportModal} />}
+        onCollapse={() => setRailed(true)}
+      />
+      <div className="p-2 shrink-0 border-b border-border">
+        <SideListSearch value={search} onChange={setSearch} placeholder="Filtrar por nome ou URL" />
       </div>
 
       {/* Abas Coleções vs Histórico */}

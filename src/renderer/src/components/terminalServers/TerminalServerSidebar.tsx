@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, ChevronsLeft, FileUp, FolderPlus, Pencil, Plus, Search, Trash2, Zap } from 'lucide-react';
+import { ChevronDown, ChevronRight, FileUp, FolderPlus, Pencil, Plus, Trash2, Zap } from 'lucide-react';
 import type { RdpSessionStatus, TerminalServer, TerminalServerGroup } from '../../../../shared/types';
 import type { ServerGroupView } from '../../../../shared/terminalServers';
 import { TerminalServerItem } from './TerminalServerItem';
 import { TerminalServerRail } from './TerminalServerRail';
 import { LoadState } from '../ui/LoadState';
-import { useRdpListCollapsed } from '../../hooks/terminalServers/useRdpListCollapsed';
+import { SideListAction, SideListHeader, SideListSearch } from '../ui/SideList';
+import { useSideListCollapsed } from '../../hooks/app/useSideListCollapsed';
 
 interface TerminalServerSidebarProps {
   views: ServerGroupView[];
@@ -41,7 +42,7 @@ export const TerminalServerSidebar: React.FC<TerminalServerSidebarProps> = ({
   views, hasAny, loading, loadError, onRetryLoad, query, onQuery, statusOf, selectedId, launchingId, onSelect, onConnect, onEdit, onDelete, onNewServer, onNewGroup, onQuickConnect, onImport, onEditGroup, onDeleteGroup
 }) => {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const [railed, setRailed] = useRdpListCollapsed();
+  const [railed, setRailed] = useSideListCollapsed('rdp');
   const searching = query.trim() !== '';
   const toggle = (key: string) =>
     setCollapsed((prev) => {
@@ -66,37 +67,25 @@ export const TerminalServerSidebar: React.FC<TerminalServerSidebarProps> = ({
   }
 
   return (
-    <aside className="w-72 shrink-0 flex flex-col min-h-0 border-r border-border bg-card/50" aria-label="Conexões RDP">
-      <div className="px-3 pt-3 pb-2 space-y-2.5">
-        <div className="flex items-center gap-2">
-          <h2 className="mr-auto text-sm font-bold text-foreground">Conexões</h2>
-          <button type="button" onClick={() => onNewServer()} className="px-2.5 py-1.5 bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer">
-            <Plus className="w-3.5 h-3.5" /> Nova
-          </button>
-          {onQuickConnect && (
-            <button type="button" onClick={onQuickConnect} className={iconButton} aria-label="Conexão rápida" title="Conexão rápida: abre um servidor sem cadastrar">
-              <Zap className="w-4 h-4" />
-            </button>
-          )}
-          {onImport && (
-            <button type="button" onClick={onImport} className={iconButton} aria-label="Importar conexão de um arquivo .rdp" title="Importar conexão de um arquivo .rdp">
-              <FileUp className="w-4 h-4" />
-            </button>
-          )}
-          <button type="button" onClick={onNewGroup} className={iconButton} aria-label="Novo grupo de servidores" title="Novo grupo de servidores">
-            <FolderPlus className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input
-            value={query}
-            onChange={(e) => onQuery(e.target.value)}
-            placeholder="Buscar conexões"
-            aria-label="Buscar conexões"
-            className="w-full pl-8 pr-2.5 py-1.5 bg-background border border-input rounded-lg text-xs text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
-          />
-        </div>
+    <aside className="w-72 shrink-0 flex flex-col min-h-0 border-r border-border bg-card" aria-label="Conexões RDP">
+      <SideListHeader
+        title="Conexões"
+        onNew={{ label: 'Nova conexão', onClick: () => onNewServer() }}
+        actions={
+          <>
+            {onQuickConnect && <SideListAction label="Conexão rápida" title="Conexão rápida: abre um servidor sem cadastrar" icon={<Zap />} onClick={onQuickConnect} />}
+            {onImport && <SideListAction label="Importar conexão de um arquivo .rdp" icon={<FileUp />} onClick={onImport} />}
+            <SideListAction label="Novo grupo de servidores" icon={<FolderPlus />} onClick={onNewGroup} />
+          </>
+        }
+        onCollapse={() => {
+          // A faixa não tem busca: sem limpar, ela mostraria só o que foi filtrado
+          onQuery('');
+          setRailed(true);
+        }}
+      />
+      <div className="p-2 shrink-0 border-b border-border">
+        <SideListSearch value={query} onChange={onQuery} placeholder="Buscar conexões" />
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto pb-3">
@@ -151,22 +140,6 @@ export const TerminalServerSidebar: React.FC<TerminalServerSidebarProps> = ({
             </section>
           );
         })}
-      </div>
-
-      <div className="px-2.5 py-2 shrink-0 border-t border-border">
-        <button
-          type="button"
-          onClick={() => {
-            // A faixa não tem busca: sem limpar, ela mostraria só o que foi filtrado
-            onQuery('');
-            setRailed(true);
-          }}
-          aria-expanded
-          className="w-full h-8 flex items-center justify-center gap-2 rounded-lg border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ChevronsLeft className="w-4 h-4" />
-          <span>Recolher lista</span>
-        </button>
       </div>
     </aside>
   );
