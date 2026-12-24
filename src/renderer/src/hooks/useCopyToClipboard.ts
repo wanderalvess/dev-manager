@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { showToast } from '../components/ToastHost';
 
 function fallbackCopy(text: string): boolean {
   try {
@@ -19,8 +20,8 @@ function fallbackCopy(text: string): boolean {
 }
 
 /**
- * Copia texto e diz se deu certo. No Electron o `navigator.clipboard` é recusado (o processo principal nega
- * todas as permissões da página), então o caminho que funciona lá é o `execCommand('copy')`.
+ * Copia texto e diz se deu certo. O `navigator.clipboard` depende de permissão (no Electron, ver pagePermissions.ts) e não
+ * existe no modo web por http fora do localhost; nesses casos o caminho é o `execCommand('copy')`.
  */
 export async function copyText(text: string): Promise<boolean> {
   try {
@@ -50,10 +51,16 @@ export function useCopyToClipboard(resetMs: number = 1500) {
 
   const copy = useCallback(
     (text: string, key: string = text) => {
-      void copyText(text);
-      setCopiedKey(key);
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => setCopiedKey(null), resetMs);
+      return copyText(text).then((ok) => {
+        if (!ok) {
+          showToast('Não foi possível copiar. Selecione o texto e use Ctrl+C.', 'error');
+          return false;
+        }
+        setCopiedKey(key);
+        if (timerRef.current) clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(() => setCopiedKey(null), resetMs);
+        return true;
+      });
     },
     [resetMs]
   );

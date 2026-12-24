@@ -48,6 +48,7 @@ import { createRemoteBackend } from './services/remoteControl/remoteBackend';
 import { registerIpcHandlers } from './ipc/registerIpc';
 import { notifyUser } from './services/NotificationService';
 import { trustSystemCertificates } from './utils/systemCa';
+import { isPagePermissionAllowed } from './utils/pagePermissions';
 
 // Proxy corporativo com inspeção SSL: o Node só confia nas CAs embutidas, o Windows confia na CA da empresa.
 trustSystemCertificates();
@@ -418,10 +419,8 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  // Rejeitar solicitações de permissões não autorizadas do SO (câmera, microfone, geolocalização).
-  // No Electron <= 44, getDisplayMedia reporta 'media' (só no Electron 45+ mudou para 'display-capture');
-  // aceitamos 'media' apenas para a janela principal e sem áudio, pois a fonte real é escolhida no main em setDisplayMediaRequestHandler.
-  const isScreenCaptureAllowed = (
+  // Só a janela principal pede permissões, e só as da lista de pagePermissions
+  const isPermissionAllowed = (
     webContents: Electron.WebContents | null,
     permission: string,
     mediaTypes?: ReadonlyArray<'video' | 'audio'>
@@ -429,21 +428,17 @@ app.whenReady().then(() => {
     if (webContents && mainWindow && !mainWindow.isDestroyed() && webContents !== mainWindow.webContents) {
       return false;
     }
-    if (permission === 'display-capture') return true;
-    if (permission === 'media') {
-      return !mediaTypes || mediaTypes.length === 0 || (mediaTypes.includes('video') && !mediaTypes.includes('audio'));
-    }
-    return false;
+    return isPagePermissionAllowed(permission, mediaTypes);
   };
 
   session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
     const mediaTypes = (details as Electron.MediaAccessPermissionRequest | undefined)?.mediaTypes;
-    callback(isScreenCaptureAllowed(webContents, permission, mediaTypes));
+    callback(isPermissionAllowed(webContents, permission, mediaTypes));
   });
   session.defaultSession.setPermissionCheckHandler((webContents, permission, _requestingOrigin, details) => {
     const mediaType = (details as Electron.PermissionCheckHandlerHandlerDetails | undefined)?.mediaType;
     const mediaTypes = mediaType === 'video' || mediaType === 'audio' ? [mediaType] : undefined;
-    return isScreenCaptureAllowed(webContents, permission, mediaTypes);
+    return isPermissionAllowed(webContents, permission, mediaTypes);
   });
 
   createWindow();
