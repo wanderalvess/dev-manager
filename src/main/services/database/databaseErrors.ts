@@ -45,6 +45,18 @@ export async function formatErrorMessage(err: any, config: DatabaseConnectionCon
   if (msg.includes('ECONNREFUSED')) {
     return `Conexão recusada no servidor ${type.toUpperCase()}. Verifique se o banco de dados está ativo e a porta correta.`;
   }
+  if (/NJS-123|DPI-1067|statement timeout/i.test(msg)) {
+    return [
+      'A consulta passou do limite de 60 segundos e foi interrompida.',
+      'Como resolver:',
+      '1. Se a rede ou a VPN caiu, reconecte e tente de novo: o Hub abre outra conexão.',
+      '2. Se a consulta é demorada mesmo, restrinja com um filtro.',
+      `3. Para rodar sem esse limite, use ${type === 'oracle' ? 'a aba do editor SQL, que tem o botão Cancelar' : 'um cliente do próprio banco'}.`
+    ].join('\n');
+  }
+  if (/NJS-500|DPI-1080|ORA-03113|ORA-03114|ORA-03135/.test(msg)) {
+    return `A conexão com o banco caiu no meio da consulta. Confira a rede ou a VPN e tente de novo: o Hub abre outra conexão.\nMensagem do banco: ${msg}`;
+  }
   if (msg.includes('ETIMEDOUT') || msg.includes('timeout')) {
     return `Tempo limite esgotado ao tentar conectar ao servidor ${type.toUpperCase()}. Verifique o firewall e o endereço de host.`;
   }

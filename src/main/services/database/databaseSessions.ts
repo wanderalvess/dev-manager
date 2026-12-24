@@ -3,7 +3,7 @@ import type { DatabaseConnectionConfig, DbSessionState, QueryResult } from '../.
 import { classifySqlStatement, normalizeSqlForExecution } from '../../../shared/sqlStatementUtils';
 import { readOnlyRefusal } from '../../../shared/connectionGuard';
 import type { DatabaseContext } from './databaseContext';
-import { runOracleStatement } from './databaseOracle';
+import { runOracleStatement, setOracleCallTimeout } from './databaseOracle';
 import { runPostgresStatement } from './databasePostgres';
 import { runMysqlStatement } from './databaseMysql';
 
@@ -96,6 +96,8 @@ export class DatabaseSessionManager {
     switch (resolved.type) {
       case 'oracle':
         handle = await this.ctx.getOracleConnection(resolved);
+        // Na aba do editor quem decide a hora de parar é a pessoa, pelo botão Cancelar
+        setOracleCallTimeout(handle.conn, 0);
         break;
       case 'postgres': {
         handle = await this.ctx.getPgClient(resolved);

@@ -48,6 +48,14 @@ function makeManager(handles: { oracle?: any; pg?: any; mysql?: any }) {
 }
 
 describe('sessão Oracle: modo manual', () => {
+  it('a aba do editor abre sem limite de tempo: quem para a consulta é o botão Cancelar', async () => {
+    const h = oracleHandle();
+    (h.conn as any).callTimeout = 60_000;
+    const { manager } = makeManager({ oracle: h });
+    await manager.open(cfg('oracle'));
+    expect((h.conn as any).callTimeout).toBe(0);
+  });
+
   it('DML fica pendente (sem auto-commit) e commit zera o contador', async () => {
     const h = oracleHandle();
     const { manager } = makeManager({ oracle: h });
