@@ -1,4 +1,4 @@
-import { KarafWtaStatusResult, MappedProgram, RoutineItem } from '../../../shared/types';
+import { KarafWtaStatusResult, MappedProgram, RoutineItem, RoutineLaunchResult } from '../../../shared/types';
 
 export const DEFAULT_WTA_URL = 'http://localhost:8889';
 
@@ -19,6 +19,9 @@ export interface LaunchFeedback {
   winthorStartOffline?: boolean;
   /** Código do erro do main (ex.: PACKAGE_NEEDS_WINTHOR_START), para esconder ações que não resolvem. */
   error?: string;
+  outcome?: RoutineLaunchResult['outcome'];
+  elapsedMs?: number;
+  fallbackDirect?: boolean;
 }
 
 /** Pacote .PC sem .EXE ao lado só abre pelo menu do WinThor: "abrir direto" falharia de novo. */
@@ -86,6 +89,7 @@ export function buildKarafOfflineStatus(
   message?: string
 ): KarafWtaStatusResult {
   return {
+    ...(prev?.winthorStart ? { winthorStart: prev.winthorStart } : {}),
     online: false,
     wtaUrl: prev?.wtaUrl || DEFAULT_WTA_URL,
     message: message || 'O WTA não está respondendo.'

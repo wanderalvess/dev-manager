@@ -1,9 +1,10 @@
 /**
  * Conferência do ambiente WinThor local (Assistente do ambiente no modo Local, decisão 0006): o que está instalado,
- * o que falta e o que fazer, na ordem em que se monta (banco → WTA → WSH → configuração). Lógica pura sobre o estado
+ * o que falta e o que fazer, na ordem em que se monta (banco → WTA → WinThor → WSH → configuração). Lógica pura sobre o estado
  * já lido. Cada etapa diz quem faz e em que seção do guia "Montagem do ambiente WinThor" está o passo a passo.
  */
 
+import { desktopInstalled, WINTHOR_DESKTOP_DIR, type LocalDesktopStatus } from './localWinthorDesktop';
 import type { LocalServiceInfo, LocalWinthorStatus } from './localWinthorEnv';
 
 export type LocalCheckState = 'ok' | 'warn' | 'fail' | 'info';
@@ -26,7 +27,7 @@ export interface LocalCheckItem {
 export type LocalCheckOwner = 'hub' | 'infra' | 'person';
 
 export interface LocalCheckGroup {
-  id: 'oracle' | 'wta' | 'wsh' | 'after';
+  id: 'oracle' | 'wta' | 'desktop' | 'wsh' | 'after';
   title: string;
   owner: LocalCheckOwner;
   /** Seção do guia "Montagem do ambiente WinThor" */
@@ -47,7 +48,8 @@ function serviceItem(id: string, what: string, service: LocalServiceInfo | undef
     : { id, state: 'warn', title: `${what}: serviço ${service.name} parado`, detail: 'Instalado, mas parado. Ligue pelo cartão ou por Subir WinThor.' };
 }
 
-export function buildLocalChecklist(status: LocalWinthorStatus): LocalCheckGroup[] {
+/** `desktop` é lido à parte, só com o assistente aberto. */
+export function buildLocalChecklist(status: LocalWinthorStatus, desktop?: LocalDesktopStatus): LocalCheckGroup[] {
   const { oracle, wta, wsh } = status;
 
   const external = oracle.service ? undefined : oracle.external;
@@ -72,7 +74,6 @@ export function buildLocalChecklist(status: LocalWinthorStatus): LocalCheckGroup
         ? { id: 'tnsnames', state: 'ok', title: 'tnsnames.ora encontrado', detail: oracle.tnsnamesPath }
         : { id: 'tnsnames', state: 'warn', title: 'tnsnames.ora não está no caminho informado', detail: `${oracle.tnsnamesPath} · corrija em Configurações (busque por tnsnames).` }
   );
-  oracleItems.push({ id: 'winthor-client', state: 'info', title: 'WinThor (cliente desktop): confira você', detail: 'Também é instalado por chamado. O Hub não procura por ele, mas as rotinas 528, 529 e 530 usadas na configuração são abertas nele.' });
 
   const wtaItems: LocalCheckItem[] = [
     serviceItem('wta-service', 'WTA', wta.service, {
@@ -124,11 +125,41 @@ export function buildLocalChecklist(status: LocalWinthorStatus): LocalCheckGroup
   wshItems.push(...routineServicesItems(status));
 
   return [
-    { id: 'oracle', title: '1 · Banco Oracle e WinThor', owner: 'infra', manual: 'oracle', items: oracleItems },
+    { id: 'oracle', title: '1 · Banco Oracle', owner: 'infra', manual: 'oracle', items: oracleItems },
     { id: 'wta', title: '2 · Servidor WTA (WinThor Anywhere)', owner: 'hub', manual: 'wta-hub', items: wtaItems },
-    { id: 'wsh', title: '3 · Integração (WSH)', owner: 'hub', manual: 'wsh', items: wshItems },
-    { id: 'after', title: '4 · Configurar a integração', owner: 'person', manual: '2650', items: [AFTER_2650, certificateItem(status), ...AFTER_ITEMS] }
+    { id: 'desktop', title: '3 · WinThor (menu no Windows)', owner: 'hub', manual: 'winthor-hub', items: desktopItems(desktop) },
+    { id: 'wsh', title: '4 · Integração (WSH)', owner: 'hub', manual: 'wsh', items: wshItems },
+    { id: 'after', title: '5 · Configurar a integração', owner: 'person', manual: '2650', items: [AFTER_2650, certificateItem(status), ...AFTER_ITEMS] }
   ];
+}
+
+/** O WinThor desktop: as rotinas 528, 529 e 530, usadas na configuração, são abertas nele. */
+function desktopItems(desktop?: LocalDesktopStatus): LocalCheckItem[] {
+  if (!desktop) return [{ id: 'desktop-files', state: 'info', title: 'WinThor: confira você', detail: `O Hub só confere ${WINTHOR_DESKTOP_DIR} no aplicativo desktop. As rotinas 528, 529 e 530 usadas na configuração são abertas nele.` }];
+  const missing = [!desktop.menu && 'o menu (PCINF000.EXE)', !desktop.lib && 'as bibliotecas (Prod\\Lib)', !desktop.ini && 'o Winthor.ini'].filter(Boolean);
+  const items: LocalCheckItem[] = [
+    desktopInstalled(desktop)
+      ? { id: 'desktop-files', state: 'ok', title: `WinThor encontrado em ${WINTHOR_DESKTOP_DIR}`, detail: 'Menu, bibliotecas e Winthor.ini no lugar.' }
+      : {
+          id: 'desktop-files',
+          state: 'warn',
+          title: missing.length === 3 ? `WinThor não está em ${WINTHOR_DESKTOP_DIR}` : 'WinThor incompleto',
+          detail: `${missing.length === 3 ? '' : `Falta: ${missing.join(' e ')}. `}Use "Instalar o WinThor", nesta tela, com a pasta que o time compartilha.`
+        }
+  ];
+  if (!desktop.menu) return items;
+  if (desktop.oracleClient !== 'found') {
+    items.push({ id: 'desktop-oci', state: 'warn', title: 'Falta o Oracle Client de 32 bits', detail: 'O menu do WinThor é de 32 bits e não abre sem ele. O client de 64 bits não serve. Peça por chamado.' });
+  }
+  items.push(
+    desktop.startRunning
+      ? { id: 'desktop-start', state: 'ok', title: 'WinThor Start em execução', detail: '' }
+      : { id: 'desktop-start', state: 'warn', title: 'WinThor Start não respondeu', detail: 'É ele que abre as rotinas pelo Hub e pelo WTA. Instale pelo botão "Baixar do WTA" ou abra-o, se já está instalado.' },
+    desktop.activatedAt
+      ? { id: 'desktop-activation', state: 'ok', title: 'WinThor marcado como ativado', detail: '' }
+      : { id: 'desktop-activation', state: 'info', title: 'Ativação do WinThor: por chamado', detail: 'Copie o texto do chamado em "Instalar o WinThor" e marque quando a infraestrutura avisar.' }
+  );
+  return items;
 }
 
 /** O que vem depois de instalar e o Hub não faz nem confere (só o certificado é conferido). */

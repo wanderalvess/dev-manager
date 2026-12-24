@@ -441,6 +441,9 @@ export interface RoutineLaunchResult {
   authFailed?: boolean;
   winthorStartOffline?: boolean;
   fallbackDirect?: boolean;
+  /** O que o log do WinThor Start disse da abertura; sem ele, `success` só garante que o pedido foi enviado */
+  outcome?: import('./winthorStartLog').RoutineLaunchOutcome;
+  elapsedMs?: number;
 }
 
 export interface RoutineDownloadRequest {
@@ -496,6 +499,8 @@ export interface KarafWtaStatusResult {
   wtaUrl: string;
   isEmbedded?: boolean;
   message: string;
+  /** Quem abre a rotina nesta máquina (ausente: desativado nas Configurações) */
+  winthorStart?: { running: boolean; port: number };
 }
 
 /** Objeto de banco (migration) do WTA: tabela, pacote, permissão etc. que as rotinas exigem. */
@@ -692,6 +697,8 @@ export interface AppSettings {
   backupWebhooks?: BackupWebhookConfig[];
   /** Perfis de conexão com bancos de dados (Oracle, MySQL, PostgreSQL) */
   databaseConnections?: DatabaseConnectionConfig[];
+  /** Quando a pessoa marcou que a infraestrutura ativou o WinThor desktop (ISO); vazio: falta ativar */
+  winthorDesktopActivatedAt?: string;
   /** Respostas da última instalação do WTA pelo assistente local (sem a senha; ela vem da conexão salva) */
   localWtaInstall?: import('./localWtaInstall').LocalWtaSavedAnswers;
   /** Respostas da última instalação do WSH pelo assistente local (sem a senha) */

@@ -19,6 +19,7 @@ import { registerSettingsHandlers } from './handlers/settingsHandlers';
 import { registerDatabaseHandlers } from './handlers/databaseHandlers';
 import { registerWslHandlers } from './handlers/wslHandlers';
 import { registerWshUpdateHandlers } from './handlers/wshUpdateHandlers';
+import { registerLocalDesktopHandlers } from './handlers/localDesktopHandlers';
 import { registerLocalWtaHandlers } from './handlers/localWtaHandlers';
 import { registerLocalExtrasHandlers } from './handlers/localExtrasHandlers';
 import { registerContainerHandlers } from './handlers/containersHandlers';
@@ -65,6 +66,7 @@ export function registerIpcHandlers(ctx: IpcContext): void {
     registerWslHandlers(ctx);
     registerWshUpdateHandlers(ctx);
     registerLocalWtaHandlers(ctx);
+    registerLocalDesktopHandlers(ctx);
     registerLocalExtrasHandlers(ctx);
     registerContainerHandlers(ctx);
     registerNetworkHandlers(ctx);

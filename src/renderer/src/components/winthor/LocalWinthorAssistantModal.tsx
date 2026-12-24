@@ -8,6 +8,8 @@ import { useLocalWshUpdate } from '../../hooks/containers/useLocalWshUpdate';
 import { LocalWshUpdatePanel } from './LocalWshUpdatePanel';
 import { useLocalWtaInstall } from '../../hooks/containers/useLocalWtaInstall';
 import { LocalWtaInstallPanel } from './LocalWtaInstallPanel';
+import { useLocalDesktopInstall } from '../../hooks/containers/useLocalDesktopInstall';
+import { LocalDesktopInstallPanel } from './LocalDesktopInstallPanel';
 import { useLocalExtras } from '../../hooks/containers/useLocalExtras';
 import { LocalExtrasPanel } from './LocalExtrasPanel';
 import { buildLocalChecklist, localChecklistSummary, LOCAL_DOWNLOADS_URL, LOCAL_WSH_UPDATE_STEPS, type LocalCheckItem, type LocalCheckOwner, type LocalCheckState } from '../../../../shared/localWinthorChecklist';
@@ -38,12 +40,14 @@ interface LocalWinthorAssistantModalProps {
 }
 
 /**
- * Assistente do ambiente no modo Local: confere o que está instalado no Windows (banco, WTA e WSH), diz o que falta
+ * Assistente do ambiente no modo Local: confere o que está instalado no Windows (banco, WTA, WinThor e WSH), diz o que falta
  * e quem faz cada etapa, com o link para o guia. À direita, instala o WTA e o WSH pelos instaladores oficiais (sem telas
- * ou guiado), atualiza o WSH e instala os complementos do PDV. O banco é da infraestrutura.
+ * ou guiado), copia o WinThor, atualiza o WSH e instala os complementos do PDV. O banco é da infraestrutura.
  */
 export const LocalWinthorAssistantModal: React.FC<LocalWinthorAssistantModalProps> = ({ open, onClose, local, onOpenManual }) => {
-  const groups = useMemo(() => (local.status?.supported ? buildLocalChecklist(local.status) : []), [local.status]);
+  const desktop = useLocalDesktopInstall(open && Boolean(local.status?.supported));
+  const desktopStatus = desktop.info?.status;
+  const groups = useMemo(() => (local.status?.supported ? buildLocalChecklist(local.status, desktopStatus) : []), [local.status, desktopStatus]);
   const summary = useMemo(() => localChecklistSummary(groups), [groups]);
   const { refresh } = local;
   const wsh = useLocalWshUpdate(open && Boolean(local.status?.supported), () => void refresh());
@@ -67,10 +71,10 @@ export const LocalWinthorAssistantModal: React.FC<LocalWinthorAssistantModalProp
       size="full"
       icon={<Sliders className="w-4 h-4" />}
       title="Assistente do ambiente local (Windows)"
-      description="Siga as etapas da esquerda, em ordem. O que o Hub instala por você fica à direita. O banco Oracle e o WinThor desktop são por chamado."
+      description="Siga as etapas da esquerda, em ordem. O que o Hub instala por você fica à direita. O banco Oracle e a ativação do WinThor são por chamado."
       footer={
         <div className="flex items-center justify-between gap-2 w-full">
-          <button type="button" onClick={() => { void local.refresh(); void wsh.reload(); void wta.reload(); void extras.reload(); }} disabled={local.loading} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-sm font-medium text-foreground cursor-pointer disabled:opacity-50">
+          <button type="button" onClick={() => { void local.refresh(); void wsh.reload(); void wta.reload(); void desktop.reload(); void extras.reload(); }} disabled={local.loading} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-sm font-medium text-foreground cursor-pointer disabled:opacity-50">
             <RefreshCw className={`w-3.5 h-3.5 ${local.loading ? 'animate-spin' : ''}`} /> Conferir de novo
           </button>
           <button type="button" onClick={onClose} className="h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-semibold cursor-pointer">
@@ -124,6 +128,8 @@ export const LocalWinthorAssistantModal: React.FC<LocalWinthorAssistantModalProp
               </div>
               <div className="space-y-4 min-w-0">
                 {showWtaInstall && <LocalWtaInstallPanel wta={wta} />}
+
+                {desktop.available && <LocalDesktopInstallPanel desktop={desktop} wtaUrl={wtaUrl} wtaReady={local.status.wta.loginReady === true} />}
 
                 {wsh.available ? (
                   <LocalWshUpdatePanel wsh={wsh} />

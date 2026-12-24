@@ -385,7 +385,11 @@ telas próprias pedindo dados, o modo silencioso usa os valores padrão.
 - **Certificado `sp01-ZEUS-CA`.** O Hub lê o `cacerts` do Java que está no `<executable>` do serviço do WSH, sem rodar o
   `keytool` nem usar senha (no JKS os certificados ficam às claras). Procura "zeus" no apelido e no nome. Se falta ou
   venceu, mostra o comando para copiar; quem importa é a pessoa, que confere a impressão digital.
-- **O que falta para a instalação completa:** Oracle e WinThor desktop (chamado), cadastro e layouts da 2650,
+- **WinThor desktop.** O time compartilha a pasta pronta e a infraestrutura só ativa. O Hub copia menu e bibliotecas (e as
+  rotinas, se a pessoa quiser) para `C:\Winthor`, sem apagar nada e com `.bak` do que troca. O `Winthor.ini` é codificado:
+  vem do pacote ou de um arquivo escolhido. A ativação é marcada pela pessoa. Detalhes na
+  [spec](../specs/instalar-winthor-local.md).
+- **O que falta para a instalação completa:** Oracle e ativação do WinThor (chamado), cadastro e layouts da 2650,
   importar o certificado e PDV Omni (BUS). O `artemis-service` é só conferido e o `WinthorASD` continua fora.
 
 ## Teste no WTA real (2026-12-23)

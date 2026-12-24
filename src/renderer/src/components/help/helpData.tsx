@@ -1347,10 +1347,10 @@ export function getFaqList({
                 <strong className="text-foreground">Lançador Seguro Windows:</strong> Todas as rotinas e aplicativos agora utilizam delegação ao Shell do Windows (<code className="font-mono text-primary">cmd /c start</code>), respeitando o diretório de trabalho (<code className="font-mono text-primary">cwd</code>) indispensável para carregar DLLs e arquivos INI das rotinas Delphi, além de suportar elevação UAC e scripts transparentemente.
               </li>
               <li>
-                <strong className="text-foreground">Timeouts Estendidos &amp; Sem Concorrência:</strong> O tempo limite de espera pelo WinThor Start foi ampliado de 3s para 8s. Se a requisição expirar ou o serviço responder com erro, o Hub Manager não dispara um processo concorrente às cegas, prevenindo contenção e travamento de arquivos.
+                <strong className="text-foreground">Timeouts Estendidos &amp; Sem Concorrência:</strong> O Hub espera o WinThor Start por até 55 segundos e lê o log dele para saber se a rotina abriu. Se a requisição expirar ou o serviço responder com erro, o Hub Manager não dispara um processo concorrente às cegas, prevenindo contenção e travamento de arquivos.
               </li>
               <li>
-                <strong className="text-foreground">Contingência com 1 Clique:</strong> Caso o WinThor Start demore ou retorne erro, o botão <strong className="text-foreground">"Tentar abrir direto (sem autenticação)"</strong> surge instantaneamente no banner de feedback para abrir a rotina localmente de forma isolada.
+                <strong className="text-foreground">Contingência com 1 Clique:</strong> Caso o WinThor Start demore ou retorne erro, o botão <strong className="text-foreground">"Abrir direto, sem sessão"</strong> aparece em "Como resolver" quando a rotina é um .EXE, para abri-la sem o login do WTA.
               </li>
             </ul>
           </div>

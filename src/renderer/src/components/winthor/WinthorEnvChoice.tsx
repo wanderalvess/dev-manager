@@ -11,7 +11,7 @@ const OPTIONS: { kind: WinthorEnvKind; icon: LucideIcon; title: string; text: st
     facts: [
       ['Bom para', 'depurar o WTA, usar o WinThor desktop e testar com PDV, SiTef e 2099.'],
       ['Precisa de', 'um banco Oracle respondendo e o Hub aberto como administrador.'],
-      ['O Hub', 'instala o WTA e o WSH. O Oracle e o WinThor desktop são por chamado.']
+      ['O Hub', 'instala o WTA e o WSH e copia o WinThor. O Oracle e a ativação do WinThor são por chamado.']
     ]
   },
   {

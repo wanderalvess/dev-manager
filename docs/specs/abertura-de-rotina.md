@@ -1,0 +1,71 @@
+# Abrir a rotina e saber se ela abriu
+
+- **Issue:** a criar (o arquivo ganha o número dela no nome)
+- **Estado:** Em andamento; falta validar com WTA, banco e WinThor Start ligados
+- **Autor:** a definir
+- **Módulos:** Catálogo de Rotinas
+- **Decisões relacionadas:** [0006](../decisions/0006-ambiente-winthor-local-no-windows.md)
+
+## Problema
+
+O Hub pede ao WinThor Start para abrir a rotina e mostra a resposta do pedido, não o que aconteceu depois. Num
+`WStart.log` real (2024 a 2026), com 201 pedidos:
+
+| Desfecho | Pedidos |
+| :--- | ---: |
+| Abriu | 64 |
+| Dependências do banco desatualizadas | 71 |
+| Sem desfecho no log | 26 |
+| Erro interno do WinThor Start (access violation) | 17 |
+| Parâmetros de sessão faltando | 14 |
+| Conexão com o Oracle caiu | 5 |
+| Diretório de rede inválido | 4 |
+
+- Sem o WinThor Start, um `.PC` sem `.EXE` ao lado não abre, e a tela não oferece a instalação.
+- O pedido expira em 8 segundos; 6 das 64 aberturas do log passaram disso.
+- `RoutinesService` escreve no console o payload da sessão, que leva token e senha do banco, e a resposta inteira.
+
+## Escopo
+
+**Entra:** trilha de etapas no detalhe da rotina, conferência do WinThor Start, leitura do `WStart.log`, "Como resolver"
+por tipo de falha, instalador do WinThor Start pelo WTA e a retirada dos segredos do log.
+
+**Não entra:** instalar a pasta do WinThor (outra spec), abrir pelo `PCINF000.EXE` (não foi achado parâmetro para
+isso) e corrigir as falhas internas do WinThor Start.
+
+## Como vai funcionar
+
+**Trilha.** O detalhe mostra quatro etapas: Sessão no WTA, Banco, WinThor Start e Rotina. A etapa que falhou fica marcada
+e o "Como resolver" aparece logo abaixo, no lugar da faixa no topo da página.
+
+**WinThor Start.** `GET http://localhost:9195/datasnap/rest/TServicos/GetVersao` diz se ele responde. Sem resposta, a tela
+oferece `<WTA>/winthor/launcher/v1/winthor-start.exe`, que abre no navegador. A pessoa baixa e segue as telas do instalador.
+
+**Desfecho.** O Hub guarda o tamanho do `C:\WinThor\Spool\WStart\WStart.log` antes do pedido e lê só o que entrou depois
+para aquela rotina. O arquivo está em Latin-1. Sem o log ou sem desfecho, a tela diz "pedido enviado", nunca "aberta".
+
+| No log | O que a tela sugere |
+| :--- | :--- |
+| `Rotina foi carregada` | Aberta, com o tempo |
+| `dependências desatualizadas` | Ir para Objetos de banco (814) com os itens |
+| `Não é possível utilizar o arquivo` | Fechar a rotina e tentar de novo; se repetir, trocar a versão |
+| `Parâmetros necessários faltando` | Entrar de novo no WTA |
+| `diretório de rede é inválido` | Conferir a pasta do WinThor configurada no WTA |
+| `ORA-` | Conferir se o banco responde |
+| `Access violation` | Reiniciar o WinThor Start e tentar de novo |
+
+**Tempo.** A espera passa a acompanhar o log, com limite de 55 segundos (abaixo dos 60 do cliente MCP). Enquanto espera, a tela não repete o pedido.
+
+## Como saber que está pronto
+
+- [x] Nenhum log do Hub contém token, senha ou o payload da sessão (teste automatizado).
+- [x] Cada linha da tabela acima tem teste com trecho de log sem dados reais.
+- [x] Sem o WinThor Start, a tela explica e oferece o instalador.
+- [x] A trilha foi conferida no claro, no escuro e em cerca de 1660x930.
+- [ ] Uma rotina real abriu pelo Hub com WTA, banco e WinThor Start ligados.
+
+## A confirmar numa máquina com tudo ligado
+
+- O formato da resposta do `GetVersao`.
+- Se o link do instalador funciona sem sessão do WTA.
+- Se o WinThor Start responde ao pedido antes ou depois de carregar a rotina.

@@ -31,6 +31,8 @@ Spec entregue não é reescrita para acompanhar o código: mudança posterior é
 | a criar | [Achar e consertar o código que está dentro do banco](codigo-do-banco.md) | Banco de Dados | Entregue; falta o Oracle 11g |
 | a criar | [Ver quem está travando quem no banco](travas-do-banco.md) | Banco de Dados | Entregue; falta o Oracle 11g |
 | a criar | [Importar CSV ou Excel para uma tabela](importar-planilha-para-tabela.md) | Banco de Dados | Entregue; falta o Oracle 11g |
+| a criar | [Abrir a rotina e saber se ela abriu](abertura-de-rotina.md) | Catálogo de Rotinas | Em andamento; falta validar com tudo ligado |
+| a criar | [Instalar o WinThor pelo assistente do ambiente local](instalar-winthor-local.md) | Ambiente WinThor | Em andamento; falta validar numa máquina limpa |
 | a criar | [Revisão geral das telas](revisao-geral-telas.md) | Todos | Entregue, exceto Banco de Dados e Evidências; falta validar com sistemas reais |
 | a criar | [Conectar o assistente de IA ao Hub com um clique](conectar-ao-assistente.md) | Configurações, MCP | Entregue; falta validar no VS Code e no IntelliJ reais |
 | [#303](https://github.com/wanderalvess/dev-manager/issues/303) | [Documento de Spike com a conclusão na frente](303-documento-de-spike.md) | Evidências | Entregue; falta validar no Jira real |

@@ -24,6 +24,7 @@ import { supportTicketApi } from './supportTicketApi';
 import { issueRunApi } from './issueRunApi';
 import { terminalApi } from './terminalApi';
 import { wshUpdateApi } from './wshUpdateApi';
+import { localDesktopApi } from './localDesktopApi';
 import { localWtaApi } from './localWtaApi';
 import { localExtrasApi } from './localExtrasApi';
 import { testCompleteApi } from './testCompleteApi';
@@ -442,6 +443,7 @@ const electronAPI = {
   ...terminalApi,
   ...wshUpdateApi,
   ...localWtaApi,
+  ...localDesktopApi,
   ...localExtrasApi,
   ...testCompleteApi,
 
