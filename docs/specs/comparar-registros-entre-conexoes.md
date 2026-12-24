@@ -1,7 +1,7 @@
 # Ver o que muda num registro ou parâmetro entre dois bancos
 
 - **Issue:** a criar (o arquivo ganha o número dela no nome)
-- **Estado:** Em andamento
+- **Estado:** Entregue; falta validar entre duas bases WinThor e em PostgreSQL e MySQL reais
 - **Autor:** @wanderalvess
 - **Módulos:** Banco de Dados
 - **Decisões relacionadas:** nenhuma
@@ -38,7 +38,7 @@ No olho não dá. Num Oracle 11g de teste do WinThor, em 2026-12-23:
 
 ## Como vai funcionar
 
-**Abrir.** Na grade, botão direito na linha, **Comparar com outra conexão...**. Na lateral, o mesmo item no menu da tabela. A
+**Abrir.** Na grade, botão direito na linha, **Comparar com outra base ou filial...**. Na lateral, o mesmo item no menu da tabela. A
 janela ocupa quase toda a tela. À esquerda fica a origem, que é a conexão atual; à direita, o destino. Conexão de produção
 aparece marcada.
 
@@ -55,8 +55,8 @@ busca por chave, coluna e valor.
 
 **Resultado de um registro.** Uma linha por coluna, com os dois valores e as diferentes primeiro. **Mostrar iguais** traz o resto.
 
-**Ignorar coluna.** Data de alteração e usuário mudam sempre. A pessoa ignora a coluna pelo cabeçalho, os números são refeitos,
-e a escolha fica guardada por tabela nesta máquina.
+**Ignorar coluna.** Data de alteração e usuário mudam sempre. A tela lista as colunas que mudaram, com a
+quantidade de linhas; um clique ignora a coluna, os números são refeitos, e a escolha fica guardada por tabela nesta máquina.
 
 **Gerar SQL.** A pessoa marca as linhas e clica em **Gerar SQL para o destino**. Abre uma aba na conexão de destino com UPDATE só das
 colunas que mudaram e INSERT do que falta. Nada é executado. Em conexão de produção, a aba começa em commit manual, como hoje.
@@ -68,22 +68,22 @@ colunas que mudaram e INSERT do que falta. Nada é executado. Em conexão de pro
 | Um dos bancos não responde | Mostra qual lado falhou, o erro e como resolver; o outro lado não é descartado |
 | A tabela não existe no destino | Diz isso, em vez de mostrar tudo como "só na origem" |
 | As colunas não são as mesmas (versões diferentes) | Compara as comuns e lista as que só um lado tem |
-| Passa do limite de linhas | Não compara um pedaço: pede um filtro e diz quantas linhas há |
+| Passa do limite de linhas | Não compara um pedaço: diz o limite e pede um filtro |
 | Coluna binária | Não é comparada, e a tela diz quais ficaram de fora |
 | O destino é somente leitura | A comparação funciona; **Gerar SQL** explica que a conexão recusa gravação |
 
 ## Critérios de aceite
 
-- [ ] Dado um registro que difere em 3 de 600 colunas, quando comparo, então vejo as 3 primeiro, com os dois valores.
-- [ ] Dada uma tabela com linhas diferentes, só na origem, só no destino e iguais, então os quatro números batem com a contagem feita por SQL.
-- [ ] Dado `CODFILIAL` 1 na origem e 2 no destino, então o mesmo parâmetro casa entre as duas filiais.
-- [ ] Dada uma tabela sem chave primária e colunas escolhidas que se repetem, então a tela não compara e diz quais repetem.
-- [ ] Dada uma tabela acima do limite, então nenhum resultado parcial aparece.
-- [ ] Dada uma coluna que só existe num lado, então ela não conta como diferença e aparece na lista à parte.
-- [ ] Dada uma coluna ignorada, então os números mudam e a escolha continua ao reabrir a mesma tabela.
-- [ ] Dado o SQL gerado e executado no destino, quando comparo de novo, então as linhas marcadas aparecem como iguais.
-- [ ] Em nenhum momento a comparação envia ao banco um comando que não seja de leitura.
-- [ ] A tela ocupa a largura toda em 1660x930 e cabe em 1024x768, no claro e no escuro.
+- [x] Dado um registro que difere em 3 de 600 colunas, quando comparo, então vejo as 3 primeiro, com os dois valores.
+- [x] Dada uma tabela com linhas diferentes, só na origem, só no destino e iguais, então os quatro números batem com a contagem feita por SQL.
+- [x] Dado `CODFILIAL` 1 na origem e 2 no destino, então o mesmo parâmetro casa entre as duas filiais.
+- [x] Dada uma tabela sem chave primária e colunas escolhidas que se repetem, então a tela não compara e diz quais repetem.
+- [x] Dada uma tabela acima do limite, então nenhum resultado parcial aparece.
+- [x] Dada uma coluna que só existe num lado, então ela não conta como diferença e aparece na lista à parte.
+- [x] Dada uma coluna ignorada, então os números mudam e a escolha continua ao reabrir a mesma tabela.
+- [x] Dado o SQL gerado e executado no destino, quando comparo de novo, então as linhas marcadas aparecem como iguais.
+- [x] Em nenhum momento a comparação envia ao banco um comando que não seja de leitura.
+- [x] A tela ocupa a largura toda em 1660x930 e cabe em 1024x768, no claro e no escuro.
 
 ## Impacto
 
@@ -91,13 +91,14 @@ colunas que mudaram e INSERT do que falta. Nada é executado. Em conexão de pro
 | :--- | :--- |
 | Contratos | Um canal IPC e uma rota REST novos, só leitura, em arquivos próprios (`databaseCompareApi`, `databaseCompareRoutes`). `config.json` não muda |
 | Modo Web/Docker | Disponível, pela mesma rota |
-| Segurança | Nome de tabela e de coluna conferidos no catálogo antes de entrar no SQL; valores do filtro vão como parâmetro. As conexões vão pelo id |
+| Segurança | Nome de coluna conferido no catálogo antes de entrar no SQL; valor de filtro conferido pelo tipo da coluna e escapado. Senha resolvida no serviço, pelo id da conexão |
 | Sistemas externos em que grava | Nenhum |
 | Métrica de uso | Conta comparações feitas, sem tabela, coluna ou valor |
 | Central de Ajuda | Card e FAQ do Banco de Dados e o tour da página |
 
-A comparação roda no serviço, não na tela: ele lê os dois lados ao mesmo tempo e devolve só as diferenças. O limite inicial é de
-50 mil linhas por lado, a confirmar medindo a memória na entrega 1 com tabelas largas.
+A comparação roda no serviço, não na tela: ele lê os dois lados ao mesmo tempo e devolve só as diferenças. O limite é de 50 mil
+linhas ou 2 milhões de valores por lado, o que vier antes: medido com 800 colunas, 2 milhões ocuparam uns 600 MB, e o dobro
+passou de 1 GB. Numa tabela de 800 colunas isso dá 2.500 linhas.
 
 ## Entregas
 
@@ -108,8 +109,9 @@ A comparação roda no serviço, não na tela: ele lê os dois lados ao mesmo te
 ## Validação
 
 Os testes cobrem casar linhas, chave repetida, colunas diferentes, limite, valores nulos e o SQL gerado. A tela é conferida no
-aplicativo com dois bancos simulados. **No sistema real**, dá para comparar duas filiais da mesma base no Oracle 11g de teste, só
-leitura. Comparar duas bases WinThor precisa de um segundo Oracle, e PostgreSQL e MySQL precisam de um banco local ligado.
+aplicativo com dois bancos simulados. **No sistema real**, em 2026-12-23, os números de duas filiais de
+`PCPARAMFILIAL` no Oracle 11g de teste bateram com a contagem feita por SQL (159 diferentes, 707 só na origem, 398 iguais). Falta
+comparar duas bases WinThor, que precisa de um segundo Oracle, e PostgreSQL e MySQL, que precisam de um banco local ligado.
 
 ## Perguntas em aberto
 
