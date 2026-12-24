@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { ToastHost } from '../ToastHost';
 import { ConfirmHost } from '../ui/ConfirmHost';
+import { CornerStack } from '../ui/CornerStack';
 import { McpElicitationHost } from '../mcp/McpElicitationHost';
 import { UpdateNotifier } from './UpdateNotifier';
 import { OnboardingTour } from '../onboarding/OnboardingTour';
@@ -74,10 +75,12 @@ export const AppGlobalModals: React.FC<AppGlobalModalsProps> = ({
   onSelectRole
 }) => (
   <>
-    <ToastHost />
+    <CornerStack>
+      <ToastHost />
+      <UpdateNotifier hidden={isSplashOpen || isWelcomeOpen} />
+    </CornerStack>
     <ConfirmHost />
     <McpElicitationHost />
-    <UpdateNotifier />
 
     <SplashScreen
       isOpen={isSplashOpen}

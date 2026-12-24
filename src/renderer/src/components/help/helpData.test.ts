@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
-  getKeyboardShortcuts,
   getFaqList,
   OPTIONAL_DOWNLOADS,
   MCP_ADD_COMMAND
@@ -19,41 +18,6 @@ describe('helpData', () => {
     it('should provide the standard MCP command for Claude Code', () => {
       expect(MCP_ADD_COMMAND).toContain('claude mcp add dev-manager');
       expect(MCP_ADD_COMMAND).toContain('dev-manager-mcp.cmd');
-    });
-  });
-
-  describe('getKeyboardShortcuts', () => {
-    it('should generate shortcuts with the custom debugPort', () => {
-      const shortcuts = getKeyboardShortcuts(5005);
-      // Alt+1..0 (10) + Alt+Q + Alt+H + Ctrl+K + Ctrl+` + Alt+←/→ + Ctrl+C/Esc + Ctrl+Enter + Shift+F9 + Enter + Ctrl+L
-      expect(shortcuts.length).toBe(20);
-
-      const debugShortcut = shortcuts.find((s) => s.key === 'Shift + F9');
-      expect(debugShortcut).toBeDefined();
-      expect(debugShortcut?.desc).toContain(':5005');
-
-      const customShortcuts = getKeyboardShortcuts(8888);
-      const customDebug = customShortcuts.find((s) => s.key === 'Shift + F9');
-      expect(customDebug?.desc).toContain(':8888');
-    });
-
-    it('should include navigation shortcuts from Alt+1 to Alt+0 and Ctrl+K', () => {
-      const shortcuts = getKeyboardShortcuts(5005);
-      const keys = shortcuts.map((s) => s.key);
-
-      expect(keys).toContain('Alt + 1');
-      expect(keys).toContain('Alt + 2');
-      expect(keys).toContain('Alt + 3');
-      expect(keys).toContain('Alt + 4');
-      expect(keys).toContain('Alt + 5');
-      expect(keys).toContain('Alt + 6');
-      expect(keys).toContain('Alt + 7');
-      expect(keys).toContain('Alt + 8');
-      expect(keys).toContain('Alt + 9');
-      expect(keys).toContain('Alt + 0');
-      expect(keys).toContain('Alt + Q');
-      expect(keys).toContain('Ctrl + K');
-      expect(keys).toContain('Alt + ← / →');
     });
   });
 

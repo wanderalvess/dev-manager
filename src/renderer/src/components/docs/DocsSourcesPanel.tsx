@@ -20,7 +20,6 @@ interface DocsSourcesPanelProps {
   onOpenSettings: () => void;
   onOpenSync: () => void;
   onOpenModelHelp: () => void;
-  onOpenTour: () => void;
   onOpenAiSettings?: () => void;
 }
 
@@ -52,7 +51,6 @@ export const DocsSourcesPanel: React.FC<DocsSourcesPanelProps> = ({
   onOpenSettings,
   onOpenSync,
   onOpenModelHelp,
-  onOpenTour,
   onOpenAiSettings
 }) => {
   const [kb, setKb] = useState<KbStatus | null>(null);
@@ -85,15 +83,7 @@ export const DocsSourcesPanel: React.FC<DocsSourcesPanelProps> = ({
   return (
     <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-[260px] flex-1">
-          <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground flex items-center gap-2">
-            Configurar
-            <button type="button" onClick={onOpenTour} className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer" title="Rever o tour guiado desta página" aria-label="Rever o tour guiado desta página">
-              <Sparkles className="w-4 h-4" />
-            </button>
-          </h1>
-          <p className="text-xs text-muted-foreground">De onde vêm os documentos, como a busca funciona e qual IA responde.</p>
-        </div>
+        <p className="min-w-[260px] flex-1 text-xs text-muted-foreground">De onde vêm os documentos, como a busca funciona e qual IA responde.</p>
         <button type="button" data-tour="reindex-button" onClick={onReindex} disabled={isIndexing} className="inline-flex items-center gap-1.5 rounded-[10px] bg-primary text-primary-foreground px-4 h-10 text-sm font-medium disabled:opacity-60 cursor-pointer" title="Procurar arquivos novos, alterados ou apagados em todas as fontes">
           <RefreshCw className={`w-4 h-4 ${isIndexing ? 'animate-spin' : ''}`} />
           {isIndexing ? 'Atualizando…' : hasIndex ? 'Atualizar documentos' : 'Preparar documentos'}

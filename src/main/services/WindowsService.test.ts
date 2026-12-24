@@ -356,6 +356,20 @@ describe('WindowsService.runProfileStep / stopProfileStep — serviços e proces
     expect(stopped).toBe(true);
     expect(killSpy).not.toHaveBeenCalled();
   });
+
+  it('stopProfile diz qual etapa não parou e não conta como falha a que não tem o que parar', async () => {
+    vi.spyOn(service, 'getServiceStatus').mockResolvedValue('RUNNING');
+    const stopSpy = vi.spyOn(service, 'stopService').mockResolvedValue(false);
+    const ide: AutomationStep = { id: 'ide', name: 'IDE', type: 'ide', enabled: true };
+    const profile = { id: 'p', name: 'P', steps: [startStep, ide] };
+
+    const failed = await service.stopProfile(profile);
+    expect(failed.success).toBe(false);
+    expect(failed.logs.at(-1)?.message).toBe('Não foi possível parar: Iniciar Serviço.');
+
+    stopSpy.mockResolvedValue(true);
+    expect((await service.stopProfile(profile)).success).toBe(true);
+  });
 });
 
 describe('WindowsService — resolveWorkingDir inteligente', () => {

@@ -94,29 +94,21 @@ export function useQualityValidationItems() {
   }, []);
 
   const handleDeleteItem = useCallback(async (id: string) => {
+    const title = items.find((item) => item.id === id)?.title ?? '';
     const confirmed = await requestConfirm({
       title: 'Remover cenário?',
-      message: 'Remover este cenário da matriz? Esta ação não pode ser desfeita.',
+      message: `"${title}" sai da matriz, com o resultado e as notas. Não dá para desfazer.`,
       confirmLabel: 'Remover',
       tone: 'danger'
     });
     if (!confirmed) return;
     setItems((prev) => prev.filter((item) => item.id !== id));
-    showToast('Cenário removido com sucesso.', 'info');
-  }, []);
+    showToast('Cenário removido.', 'info');
+  }, [items]);
 
-  const handleResetDefaults = useCallback(async () => {
-    const confirmed = await requestConfirm({
-      title: 'Restaurar cenários padrão?',
-      message: 'Deseja restaurar os cenários de teste padrão de exemplo? Os cenários atuais serão substituídos.',
-      confirmLabel: 'Restaurar',
-      tone: 'warning'
-    });
-    if (confirmed) {
-      const defaults = getDefaultValidationItems();
-      setItems(defaults);
-      showToast('Cenários restaurados para o padrão.', 'info');
-    }
+  /** Oferecido só com a matriz vazia: nunca substitui cenários da pessoa. */
+  const handleRestoreExamples = useCallback(() => {
+    setItems((prev) => (prev.length === 0 ? getDefaultValidationItems() : prev));
   }, []);
 
   const addItem = useCallback((newItem: QualityValidationItem) => {
@@ -124,14 +116,14 @@ export function useQualityValidationItems() {
     showToast('Novo cenário de validação adicionado.', 'success');
   }, []);
 
-  const handleCopyReport = () => {
+  const handleCopyReport = async () => {
     const report = generateQualityMarkdownReport({
       releaseVersion,
       metrics,
       items
     });
-    copy(report, 'report');
-    showToast('Relatório de homologação copiado em Markdown!', 'success');
+    // Em falha, o próprio copy avisa
+    if (await copy(report, 'report')) showToast('Relatório copiado em Markdown.', 'success');
   };
 
   const handleSyncWithValidationMatrix = useCallback(
@@ -180,7 +172,7 @@ export function useQualityValidationItems() {
     handleExportCsv,
     handleStatusChange,
     handleDeleteItem,
-    handleResetDefaults,
+    handleRestoreExamples,
     addItem,
     handleCopyReport,
     handleSyncWithValidationMatrix

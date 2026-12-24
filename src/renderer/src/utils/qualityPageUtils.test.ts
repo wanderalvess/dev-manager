@@ -12,7 +12,8 @@ describe('qualityPageUtils', () => {
     const metrics = calculateQualityMetrics([]);
     expect(metrics.total).toBe(0);
     expect(metrics.passed).toBe(0);
-    expect(metrics.passRate).toBe(0);
+    expect(metrics.passRate).toBeNull();
+    expect(metrics.progress).toBe(0);
     expect(metrics.readinessScore).toBe(0);
   });
 
@@ -51,8 +52,20 @@ describe('qualityPageUtils', () => {
     expect(metrics.passed).toBe(2);
     expect(metrics.inProgress).toBe(1);
     expect(metrics.failed).toBe(1);
-    expect(metrics.passRate).toBe(50); // 2/4 = 50%
+    expect(metrics.passRate).toBe(67); // 2 aprovados de 3 executados
+    expect(metrics.progress).toBe(75); // 3 executados de 4
     expect(metrics.readinessScore).toBeGreaterThan(0);
+  });
+
+  it('separa progresso de sucesso: 5 falhas em 10 dá 50% concluído e 0% de sucesso', () => {
+    const items = Array.from({ length: 10 }, (_, i): QualityValidationItem => ({
+      id: String(i),
+      title: 'T',
+      category: 'api',
+      status: i < 5 ? 'failed' : 'pending',
+      targetName: 'X'
+    }));
+    expect(calculateQualityMetrics(items)).toMatchObject({ executed: 5, progress: 50, passRate: 0 });
   });
 
   it('filtra itens por busca, status e categoria', () => {
@@ -83,7 +96,18 @@ describe('qualityPageUtils', () => {
 
     expect(report).toContain('Relatório de Homologação e Qualidade (QA)');
     expect(report).toContain('v1.24.0');
-    expect(report).toContain('Taxa de Aprovação');
+    expect(report).toContain('**Taxa de Sucesso:** - (0/0 aprovados)');
     expect(report).toContain('Matriz de Validação');
+    expect(report).toContain('| Cenário | Alvo | Categoria | Status | Notas |\n| :--- | :--- | :--- | :--- | :--- |');
+    expect(report).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+
+  it('mantém Responsável e Versão testada no relatório quando um cenário antigo tem valor', () => {
+    const [first, second] = getDefaultValidationItems();
+    const items = [{ ...first, testerName: 'Ana', testedVersion: '1.0' }, second];
+    const report = generateQualityMarkdownReport({ releaseVersion: '', metrics: calculateQualityMetrics(items), items });
+    expect(report).toContain('| Status | Responsável | Versão testada | Notas |');
+    expect(report).toContain('| Pendente | Ana | 1.0 |');
+    expect(report).toContain('| Pendente | - | - |');
   });
 });

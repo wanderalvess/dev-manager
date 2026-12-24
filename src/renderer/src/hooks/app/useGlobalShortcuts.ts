@@ -1,28 +1,40 @@
-import { useEffect } from 'react';
-import { isQuickLauncherToggle, resolveAltShortcutTab } from '../../utils/appShellNavigation';
+import { useEffect, useRef } from 'react';
+import { countOpenModals } from '../../components/ui/Modal';
+import { resolveGlobalShortcut } from '../../utils/appShellNavigation';
 
-// Atalhos globais (Alt+0..9, Alt+Q e Ctrl+K). Tabela em utils/appShellNavigation.ts.
-export function useGlobalShortcuts(
-  setActiveTab: (tab: string) => void,
-  setIsQuickLauncherOpen: React.Dispatch<React.SetStateAction<boolean>>,
-  openHome?: () => void
-): void {
+interface GlobalShortcutParams {
+  navigate: (tab: string) => void;
+  /** Sai da tela de início para um módulo. */
+  leaveHomeTo: (tab: string) => void;
+  openHome: () => void;
+  toggleLauncher: () => void;
+  isLauncherOpen: boolean;
+  isSplashOpen: boolean;
+  isNewUser: boolean;
+}
+
+/** As telas visitadas ficam montadas e escondidas: só conta o tour que está mesmo na tela. */
+const isTourVisible = (): boolean =>
+  Array.from(document.querySelectorAll('[data-tour-overlay]')).some((el) => el.getClientRects().length > 0);
+
+// Atalhos globais (Alt+0..9, Alt+Q, Alt+H, Alt+I e Ctrl+K). Regras em utils/appShellNavigation.ts.
+export function useGlobalShortcuts(params: GlobalShortcutParams): void {
+  const paramsRef = useRef(params);
+  useEffect(() => {
+    paramsRef.current = params;
+  });
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isQuickLauncherToggle(e)) {
-        e.preventDefault();
-        setIsQuickLauncherOpen((prev) => !prev);
-        return;
-      }
-      if (openHome && e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'i') {
-        e.preventDefault();
-        openHome();
-        return;
-      }
-      const tab = resolveAltShortcutTab(e);
-      if (tab) setActiveTab(tab);
+      const { navigate, leaveHomeTo, openHome, toggleLauncher, ...state } = paramsRef.current;
+      const action = resolveGlobalShortcut(e, { ...state, openModals: countOpenModals(), isTourVisible: isTourVisible() });
+      if (!action) return;
+      e.preventDefault();
+      if (action.kind === 'launcher') toggleLauncher();
+      else if (action.kind === 'home') openHome();
+      else if (state.isSplashOpen) leaveHomeTo(action.tab);
+      else navigate(action.tab);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [setActiveTab, setIsQuickLauncherOpen, openHome]);
+  }, []);
 }

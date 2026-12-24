@@ -1,4 +1,5 @@
 import React from 'react';
+import { settingsPath } from '../../../utils/settingsPath';
 import type { FaqItem } from '../helpData';
 
 export function getStartScreenFaq(): FaqItem[] {
@@ -26,7 +27,7 @@ export function getStartScreenFaq(): FaqItem[] {
             <strong className="text-foreground">Este PC</strong> e, embaixo, as novidades da versão.
           </p>
           <p>
-            O Jira usa a credencial cadastrada em <strong className="text-foreground">Configurações › Integrações &amp; Tokens</strong> (o cadastro único,
+            O Jira usa a credencial cadastrada em <strong className="text-foreground">{settingsPath('tokens')}</strong> (o cadastro único,
             Jira ativa, com URL e token). Com ela, a tela mostra:
           </p>
           <ul className="list-disc pl-4 space-y-1">
@@ -60,7 +61,7 @@ export function getStartScreenFaq(): FaqItem[] {
           </p>
           <p>
             <strong className="text-foreground">Para onde o Entrar no Hub leva:</strong> a aba escolhida em{' '}
-            <strong className="text-foreground">Configurações › Aparência › Tela ao entrar</strong>; sem escolha, a última aba que você usou.
+            <strong className="text-foreground">{settingsPath('appearance', 'Tela ao entrar')}</strong>; sem escolha, a última aba que você usou.
           </p>
         </div>
       )

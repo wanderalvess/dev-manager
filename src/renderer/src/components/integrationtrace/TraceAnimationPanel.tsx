@@ -80,7 +80,7 @@ export const TraceAnimationPanel: React.FC<TraceAnimationPanelProps> = ({ trace,
   return (
     <section className="bg-card border border-border rounded-xl p-4 space-y-3" data-testid="trace-animation">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-foreground">Percurso do lote</h3>
+        <h3 className="text-sm font-semibold text-foreground">Percurso</h3>
         <div className="flex items-center gap-2">
           {playing ? (
             <button type="button" onClick={skip} className={BUTTON}>
@@ -88,7 +88,7 @@ export const TraceAnimationPanel: React.FC<TraceAnimationPanelProps> = ({ trace,
             </button>
           ) : (
             <button type="button" onClick={replay} className={BUTTON} disabled={reducedMotion} title={reducedMotion ? 'Movimento reduzido ativo no sistema' : undefined}>
-              <RotateCcw className="w-3.5 h-3.5" /> Replay
+              <RotateCcw className="w-3.5 h-3.5" /> Ver de novo
             </button>
           )}
           {collapsible && (

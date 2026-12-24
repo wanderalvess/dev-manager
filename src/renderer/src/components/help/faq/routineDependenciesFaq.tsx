@@ -12,7 +12,7 @@ export function getRoutineDependenciesFaq(): FaqItem[] {
     {
       id: 'routine-814-dependencies',
       question: 'Uma rotina não abre e pede "É necessário atualizar as rotinas abaixo". Como resolvo pelo Hub?',
-      category: 'Catálogo de Rotinas',
+      category: 'Rotinas',
       tags: ['rotina 814', '814', 'pcinf000', 'atualizar dependencias', 'objetos de banco', 'pkg_dadosbancarios', 'migrations', 'wta', 'banco', 'versao minima'],
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
@@ -21,7 +21,7 @@ export function getRoutineDependenciesFaq(): FaqItem[] {
             é onde eles são atualizados.
           </p>
           <p>
-            <B>Pelo Hub é automático:</B> ao abrir a rotina no <B>Catálogo de Rotinas</B>, o Hub lê o que ela exige (o arquivo <C>.DEP</C>), compara com o
+            <B>Pelo Hub é automático:</B> ao abrir a rotina na tela <B>Rotinas</B>, o Hub lê o que ela exige (o arquivo <C>.DEP</C>), compara com o
             banco e, se faltar algo, mostra só esses objetos com o botão <B>Atualizar e abrir</B>. Numa rotina recém-instalada, a lista só existe depois que
             o WinThor a abre pela primeira vez: aí a tela aparece alguns segundos depois do aviso dele.
           </p>
@@ -30,7 +30,7 @@ export function getRoutineDependenciesFaq(): FaqItem[] {
           </p>
           <ol className="list-decimal pl-4 space-y-1.5">
             <li>
-              No <B>Catálogo de Rotinas</B> (<kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-2xs text-foreground font-bold">Alt+6</kbd>),
+              Em <B>Rotinas</B> (<kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono text-2xs text-foreground font-bold">Alt+6</kbd>),
               abra a aba <B>Objetos de banco (814)</B>.
             </li>
             <li>

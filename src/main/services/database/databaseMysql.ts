@@ -1,6 +1,7 @@
 import type { DatabaseConnectionConfig, QueryResult } from '../../../shared/types';
 import { sanitizeRows } from '../../utils/databaseValueUtils';
 import { applyRowLimit } from '../../../shared/sqlStatementUtils';
+import { queryTimeoutMs } from '../../../shared/dbQueryTimeout';
 import type { DatabaseContext } from './databaseContext';
 
 export async function getMysqlConnection(config: DatabaseConnectionConfig) {
@@ -36,18 +37,18 @@ export async function testMysql(ctx: DatabaseContext, config: DatabaseConnection
   );
 }
 
-/** Executa um comando numa conexão MySQL já aberta. */
+/** Executa um comando numa conexão MySQL já aberta. `timeoutMs` zero deixa sem limite. */
 export async function runMysqlStatement(
   ctx: DatabaseContext,
   conn: any,
   sql: string,
   maxRows: number,
   startTime: number,
+  timeoutMs: number,
   binds?: Record<string, any>
 ): Promise<QueryResult> {
   const finalSql = applyRowLimit(ctx.interpolateBinds(sql, binds), 'mysql', maxRows);
-  // timeout (ms) por consulta: sem ele uma query travada ocupa a conexão compartilhada indefinidamente
-  const [result, fields] = await conn.query({ sql: finalSql, timeout: 60000 });
+  const [result, fields] = await conn.query({ sql: finalSql, timeout: timeoutMs });
   const executionTimeMs = Date.now() - startTime;
 
   if (Array.isArray(result) && fields) {
@@ -78,6 +79,25 @@ export async function runMysqlStatement(
   };
 }
 
+const KILL_TIMEOUT_MS = 7000;
+
+/**
+ * No mysql2 o limite só avisa: o comando segue no servidor e a conexão espera por ele até para fechar. Aqui ele é
+ * interrompido por outra conexão, como no botão Cancelar. Se o servidor não atende, a conexão é derrubada.
+ */
+async function stopTimedOutQuery(ctx: DatabaseContext, config: DatabaseConnectionConfig, conn: any): Promise<void> {
+  try {
+    const killer = await ctx.getMysqlConnection(config);
+    try {
+      await killer.query({ sql: `KILL QUERY ${Number(conn.threadId)}`, timeout: KILL_TIMEOUT_MS });
+    } finally {
+      killer.destroy();
+    }
+  } catch {
+    conn.destroy();
+  }
+}
+
 export async function executeMysql(
   ctx: DatabaseContext,
   config: DatabaseConnectionConfig,
@@ -90,7 +110,14 @@ export async function executeMysql(
     config,
     () => ctx.getMysqlConnection(config),
     (conn) => conn.end(),
-    (conn) => runMysqlStatement(ctx, conn, sql, maxRows, startTime, binds),
+    async (conn) => {
+      try {
+        return await runMysqlStatement(ctx, conn, sql, maxRows, startTime, queryTimeoutMs(config), binds);
+      } catch (err: any) {
+        if (err?.code === 'PROTOCOL_SEQUENCE_TIMEOUT') await stopTimedOutQuery(ctx, config, conn);
+        throw err;
+      }
+    },
     true
   );
 }

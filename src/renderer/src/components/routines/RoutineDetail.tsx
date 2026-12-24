@@ -15,6 +15,7 @@ interface RoutineDetailProps {
   /** A pasta mudou (instalou ou restaurou): reler. */
   onChanged: () => void;
   onBusyChange: (busy: boolean) => void;
+  onNavigateToSettings?: () => void;
 }
 
 type Source = Extract<CcwModalTab, 'download' | 'azure' | 'file' | 'rollback'>;
@@ -27,7 +28,7 @@ const SOURCES: { id: Source; label: string }[] = [
 ];
 
 /** Uma rotina: abrir, conferir o que exige do banco e trocar a versão pelas mesmas telas da janela de download. */
-export const RoutineDetail: React.FC<RoutineDetailProps> = ({ routine, appPath, running, onLaunch, onInspect, onChanged, onBusyChange }) => {
+export const RoutineDetail: React.FC<RoutineDetailProps> = ({ routine, appPath, running, onLaunch, onInspect, onChanged, onBusyChange, onNavigateToSettings }) => {
   // A origem só consulta a rede depois de escolhida: passear pela lista não dispara chamadas
   const [source, setSource] = useState<Source | null>(null);
   const [busy, setBusy] = useState(false);
@@ -62,7 +63,7 @@ export const RoutineDetail: React.FC<RoutineDetailProps> = ({ routine, appPath, 
         <h3 className="font-semibold">Trocar a versão</h3>
         <Segmented<Source | ''> label="De onde" value={source ?? ''} options={sources} onChange={(v) => v && setSource(v)} disabled={busy} />
         {source ? (
-          <CcwRoutinePanel activeTab={source} initialRoutineName={routine.name} appPath={appPath} onSuccess={onChanged} onBusyChange={changeBusy} />
+          <CcwRoutinePanel activeTab={source} initialRoutineName={routine.name} appPath={appPath} onSuccess={onChanged} onBusyChange={changeBusy} onNavigateToSettings={onNavigateToSettings} />
         ) : (
           <p className="text-muted-foreground">Escolha de onde vem a versão nova. Em Histórico ficam as cópias .bak guardadas a cada troca.</p>
         )}

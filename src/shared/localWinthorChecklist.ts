@@ -84,7 +84,7 @@ export function buildLocalChecklist(status: LocalWinthorStatus): LocalCheckGroup
     wtaItems.push(
       wta.root
         ? { id: 'wta-root', state: 'ok', title: 'Pasta da instalação encontrada', detail: `${wta.root}${wta.httpPort ? ` · HTTP ${wta.httpPort}` : ''}${wta.sshPort ? ` · SSH ${wta.sshPort}` : ''}` }
-        : { id: 'wta-root', state: 'warn', title: 'Pasta da instalação não encontrada', detail: 'Sem a pasta o Hub não sabe as portas do WTA. Informe a pasta do Karaf em Configurações → Karaf.' }
+        : { id: 'wta-root', state: 'warn', title: 'Pasta da instalação não encontrada', detail: 'Sem a pasta o Hub não sabe as portas do WTA. Informe a pasta do Karaf em Configurações › Karaf.' }
     );
     if (wta.root && !wta.httpPort) wtaItems.push({ id: 'wta-port', state: 'warn', title: 'Porta HTTP não identificada', detail: 'Não achei a porta no etc/ da instalação; o Hub não consegue esperar o portal responder nem abrir o portal.' });
     if (wta.artemis) {

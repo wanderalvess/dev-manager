@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Play, RefreshCw, Square, Terminal } from 'lucide-react';
 import { GitProjectInfo } from '../../../shared/types';
+import { PageHeader } from '../components/ui/PageHeader';
+import { UI_BUTTON_CLASS, UI_PRIMARY_BUTTON_CLASS } from '../components/ui/LoadState';
 import { OnboardingTour } from '../components/onboarding/OnboardingTour';
 import { usePageTour } from '../components/onboarding/usePageTour';
 import { KARAF_TOUR_STEPS, KARAF_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/karafTour';
@@ -10,6 +12,7 @@ import { KarafBundleManagerModal } from '../components/KarafBundleManagerModal';
 import { KarafFeaturesModal } from '../components/karaf/modals/KarafFeaturesModal';
 import { KarafJvmMemoryModal } from '../components/KarafJvmMemoryModal';
 import { requestRoutinesArea } from '../utils/routinesDeepLink';
+import { usePageRefresh } from '../hooks/app/usePageRefresh';
 import { useKarafStatus } from '../hooks/deploy/useKarafStatus';
 import { useKarafDiagnostics } from '../hooks/deploy/useKarafDiagnostics';
 import { useKarafConsole } from '../hooks/karafConsole/KarafConsoleContext';
@@ -28,8 +31,9 @@ const STATUS_STYLE: Record<'online' | 'offline' | 'checking', { label: string; c
 export const KarafPage: React.FC<KarafPageProps> = ({ projects }) => {
   const tour = usePageTour(KARAF_TOUR_STORAGE_KEY);
   const karaf = useKarafStatus();
+  usePageRefresh('karaf', karaf.checkKaraf);
   const diagnostics = useKarafDiagnostics(false);
-  const { setOpen: setConsoleOpen } = useKarafConsole();
+  const { isOpen: isConsoleOpen, setOpen: setConsoleOpen } = useKarafConsole();
   const [openTool, setOpenTool] = useState<KarafTool | null>(null);
 
   const statusKey = karaf.isKarafOnline === null ? 'checking' : karaf.isKarafOnline ? 'online' : 'offline';
@@ -37,63 +41,50 @@ export const KarafPage: React.FC<KarafPageProps> = ({ projects }) => {
   const closeTool = () => setOpenTool(null);
 
   return (
-    <div className="h-full flex flex-col px-4 py-3 md:px-5 md:py-4 space-y-3 overflow-y-auto max-w-full">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="min-w-0">
-            <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground flex items-center gap-3">
-              Karaf
-              <span className={`text-[13px] font-medium px-2.5 py-0.5 rounded-full ${status.className}`}>
-                {status.label}
-              </span>
-            </h1>
-            <p className="sr-only">
-              Bundles, features, memória da JVM e diagnósticos do servidor OSGi.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {diagnostics.isDiagRunning !== null && (
-            <button
-              type="button"
-              onClick={() => void diagnostics.abortDiagnostic()}
-              className="px-3 h-10 rounded-[10px] bg-danger/10 hover:bg-danger/20 text-danger text-sm font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Square className="w-3 h-3" />
-              Interromper diagnóstico
-            </button>
-          )}
-          {karaf.isKarafOnline === false && (
-            <button
-              type="button"
-              onClick={() => void karaf.handleStartEmbeddedKaraf()}
-              disabled={karaf.isStartingKaraf}
-              className="px-4 h-10 rounded-[10px] bg-primary hover:bg-primary/90 text-primary-foreground text-sm font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {karaf.isStartingKaraf ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
-              Iniciar Karaf embedded
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setConsoleOpen(true)}
-            className="px-3 h-10 rounded-[10px] bg-card hover:bg-muted text-foreground border border-border text-sm font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-            title="Abrir o Console Karaf (Ctrl+`)"
-          >
-            <Terminal className="w-4 h-4 text-muted-foreground" />
-            Console
-          </button>
-          <button
-            type="button"
-            onClick={tour.open}
-            className="px-3 h-10 rounded-[10px] text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-            title="Rever o tour guiado desta tela"
-          >
-            Tour
-          </button>
-        </div>
-      </div>
+    <div className="h-full w-full flex flex-col gap-3 px-4 py-3 md:px-5 md:py-4 overflow-y-auto">
+      <PageHeader
+        page="karaf"
+        status={
+          <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${status.className}`}>{status.label}</span>
+        }
+        onOpenTour={tour.open}
+        actions={
+          <>
+            {diagnostics.isDiagRunning !== null && (
+              <button
+                type="button"
+                onClick={() => void diagnostics.abortDiagnostic()}
+                className="h-9 px-3 rounded-lg bg-danger/10 hover:bg-danger/20 text-danger text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Square className="w-3 h-3" />
+                Interromper diagnóstico
+              </button>
+            )}
+            {!isConsoleOpen && (
+              <button
+                type="button"
+                onClick={() => setConsoleOpen(true)}
+                className={UI_BUTTON_CLASS}
+                title="Abrir o console do Karaf no rodapé (Ctrl+`)"
+              >
+                <Terminal className="w-4 h-4 text-muted-foreground" />
+                Console
+              </button>
+            )}
+            {karaf.isKarafOnline === false && (
+              <button
+                type="button"
+                onClick={() => void karaf.handleStartEmbeddedKaraf()}
+                disabled={karaf.isStartingKaraf}
+                className={UI_PRIMARY_BUTTON_CLASS}
+              >
+                {karaf.isStartingKaraf ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+                {karaf.isStartingKaraf ? 'Iniciando…' : 'Iniciar Karaf'}
+              </button>
+            )}
+          </>
+        }
+      />
 
       <KarafToolCards onOpen={(tool) => (tool === 'catalog801' ? requestRoutinesArea('services') : setOpenTool(tool))} />
 

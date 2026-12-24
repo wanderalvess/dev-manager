@@ -232,7 +232,7 @@ export function explainPostgresFailure(output: string, ctx: PostgresFailureConte
     return result({
       message: 'O arquivo é um dump em SQL puro, que o pg_restore não lê.',
       help: {
-        steps: ['Renomeie o arquivo para .sql: o Dev Manager restaura .sql com o psql e .dump com o pg_restore.']
+        steps: ['Renomeie o arquivo para .sql: o Hub restaura .sql com o psql e .dump com o pg_restore.']
       }
     });
   }
@@ -255,7 +255,7 @@ export function explainPostgresFailure(output: string, ctx: PostgresFailureConte
       message: `Objetos do backup já existem no banco ${ctx.database}.`,
       help: {
         steps: [
-          'Backups recentes do Dev Manager apagam os objetos antes de recriá-los; este arquivo não traz essa limpeza (backup antigo ou feito fora do app).',
+          'Backups recentes do Hub apagam os objetos antes de recriá-los; este arquivo não traz essa limpeza (backup antigo ou feito fora do app).',
           `Restaure num banco vazio: crie um banco novo ou apague e recrie ${ctx.database}.`
         ],
         snippets: [

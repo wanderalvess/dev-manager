@@ -1,12 +1,10 @@
 import React, { useCallback, useState } from 'react';
-import { ChevronDown, ChevronUp, ListTree, Package, Terminal, Zap } from 'lucide-react';
+import { ChevronDown, ChevronUp, ListTree, Zap } from 'lucide-react';
 import { KarafDiagQuickTab } from './KarafDiagQuickTab';
 import { KarafDiagFeatureTab } from './KarafDiagFeatureTab';
-import { KarafDiagBundleTab } from './KarafDiagBundleTab';
-import { useKarafConsole } from '../../../hooks/karafConsole/KarafConsoleContext';
 import { confirmKarafCommand } from '../../../hooks/karafConsole/useKarafQuickCommands';
 
-type DiagTab = 'quick' | 'feature' | 'bundle';
+type DiagTab = 'quick' | 'feature';
 
 const COLLAPSED_KEY = 'devManager.deploy.diagnosticsCollapsed';
 
@@ -25,13 +23,13 @@ interface KarafDiagnosticsPanelProps {
 }
 
 const tabClass = (active: boolean) =>
-  `flex-1 py-1.5 px-2 rounded-md font-medium transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+  `-mb-px py-1.5 border-b-2 transition-colors flex items-center gap-1.5 cursor-pointer ${
     active
-      ? 'bg-card text-foreground font-semibold shadow-2xs border border-border/60'
-      : 'text-muted-foreground hover:text-foreground'
+      ? 'border-primary text-foreground font-semibold'
+      : 'border-transparent text-muted-foreground font-medium hover:text-foreground'
   }`;
 
-/** Ferramentas de diagnóstico rápido do Karaf (abas + prompt de comando). */
+/** Atalhos de comandos do Karaf; a saída vai para o console do rodapé. Ações sobre um bundle ficam em Bundles OSGi. */
 export const KarafDiagnosticsPanel: React.FC<KarafDiagnosticsPanelProps> = ({
   isDeploying,
   isDiagRunning,
@@ -40,9 +38,7 @@ export const KarafDiagnosticsPanel: React.FC<KarafDiagnosticsPanelProps> = ({
   const [diagTab, setDiagTab] = useState<DiagTab>('quick');
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [diagFeatureName, setDiagFeatureName] = useState('');
-  const [diagBundleId, setDiagBundleId] = useState('');
   const disabled = isDeploying || isDiagRunning !== null;
-  const { isOpen: isConsoleOpen, setOpen: setConsoleOpen } = useKarafConsole();
 
   // Botões prontos pedem confirmação nos comandos que apagam estado; o que o usuário digita no console roda direto.
   const guardedRun = useCallback(
@@ -68,11 +64,10 @@ export const KarafDiagnosticsPanel: React.FC<KarafDiagnosticsPanelProps> = ({
         type="button"
         onClick={toggleCollapsed}
         aria-expanded={!collapsed}
-        title={collapsed ? 'Mostrar os diagnósticos' : 'Recolher os diagnósticos'}
         className="w-full flex items-center justify-between gap-2 cursor-pointer group"
       >
         <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-          <Zap className="w-3.5 h-3.5 text-warning" /> Diagnósticos Rápidos OSGi (client.bat)
+          <Zap className="w-3.5 h-3.5 text-warning" /> Diagnósticos rápidos
           {isDiagRunning !== null && <span className="text-2xs font-normal normal-case text-primary">executando…</span>}
         </span>
         <span className="flex items-center gap-1 text-2xs text-muted-foreground group-hover:text-foreground transition">
@@ -83,24 +78,20 @@ export const KarafDiagnosticsPanel: React.FC<KarafDiagnosticsPanelProps> = ({
 
       {!collapsed && (
         <>
-          {/* Abas de Escopo: Rápidos | Features | Bundles */}
-          <div className="flex items-center gap-1 p-0.5 bg-muted/40 border border-border/70 rounded-lg text-xs">
-            <button type="button" onClick={() => setDiagTab('quick')} className={tabClass(diagTab === 'quick')}>
+          <div className="flex items-center gap-4 border-b border-border text-xs">
+            <button type="button" aria-pressed={diagTab === 'quick'} onClick={() => setDiagTab('quick')} className={tabClass(diagTab === 'quick')}>
               <Zap className="w-3.5 h-3.5 text-warning" />
-              <span>Rápidos</span>
+              <span>Comandos</span>
             </button>
-            <button type="button" onClick={() => setDiagTab('feature')} className={tabClass(diagTab === 'feature')}>
+            <button type="button" aria-pressed={diagTab === 'feature'} onClick={() => setDiagTab('feature')} className={tabClass(diagTab === 'feature')}>
               <ListTree className="w-3.5 h-3.5 text-primary" />
-              <span>Features</span>
-            </button>
-            <button type="button" onClick={() => setDiagTab('bundle')} className={tabClass(diagTab === 'bundle')}>
-              <Package className="w-3.5 h-3.5 text-primary" />
-              <span>Bundles</span>
+              <span>Por feature</span>
             </button>
           </div>
 
-          {diagTab === 'quick' && <KarafDiagQuickTab disabled={disabled} onRun={guardedRun} />}
-          {diagTab === 'feature' && (
+          {diagTab === 'quick' ? (
+            <KarafDiagQuickTab disabled={disabled} onRun={guardedRun} />
+          ) : (
             <KarafDiagFeatureTab
               disabled={disabled}
               onRun={guardedRun}
@@ -108,31 +99,6 @@ export const KarafDiagnosticsPanel: React.FC<KarafDiagnosticsPanelProps> = ({
               onFeatureNameChange={setDiagFeatureName}
             />
           )}
-          {diagTab === 'bundle' && (
-            <KarafDiagBundleTab
-              disabled={disabled}
-              onRun={guardedRun}
-              bundleId={diagBundleId}
-              onBundleIdChange={setDiagBundleId}
-            />
-          )}
-
-          {/* Comando livre: o campo único fica no console (histórico ↑/↓ e Ctrl+C), aqui só o atalho para abri-lo. */}
-          <div className="pt-2.5 border-t border-border/70 flex items-center justify-between gap-2 text-2xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <Terminal className="w-3 h-3 text-primary" />
-              Comando livre: digite no campo do Console Karaf (Ctrl+`).
-            </span>
-            {!isConsoleOpen && (
-              <button
-                type="button"
-                onClick={() => setConsoleOpen(true)}
-                className="text-primary hover:underline cursor-pointer shrink-0"
-              >
-                Abrir console
-              </button>
-            )}
-          </div>
         </>
       )}
     </div>

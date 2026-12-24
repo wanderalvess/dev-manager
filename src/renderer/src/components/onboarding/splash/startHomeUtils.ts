@@ -2,8 +2,8 @@
 import { isoDay, mondayOf, type JiraTodayReport } from '../../../../../shared/jiraToday';
 import type { UsageDays, UsageSummary } from '../../../../../shared/usageMetricsTypes';
 import type { UserRole } from '../../../../../shared/userRole';
-import { USAGE_MODULE_LABELS } from '../../../../../shared/usageActions';
 import type { InfrEnvironment } from '../../../../../shared/infrWinthorVersion';
+import { getAppPage } from '../../../utils/appPages';
 import { envState } from './startScreenUtils';
 
 const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -131,7 +131,7 @@ export function hiveShortcuts(
   const toItem = (module: string, runs: number): StartShortcut | null => {
     const tab = USAGE_MODULE_TO_TAB[module];
     if (!tab || disabledModules.includes(tab)) return null;
-    return { tab, label: USAGE_MODULE_LABELS[module] ?? module, runs };
+    return { tab, label: getAppPage(tab)?.label ?? tab, runs };
   };
   const used = (summary?.byModule ?? [])
     .filter((m) => m.runs > 0)

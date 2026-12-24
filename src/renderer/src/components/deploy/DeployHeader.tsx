@@ -1,15 +1,11 @@
 import React from 'react';
-import {
-  Cpu,
-  GitMerge,
-  History,
-  Pencil,
-  Play,
-  Sparkles,
-  Square
-} from 'lucide-react';
+import { GitMerge, History, Pencil, Play, Square } from 'lucide-react';
 import type { DeployProfile } from '../../../../shared/types';
-import { countEnabledSteps } from '../../utils/deployProfileUtils';
+import { countEnabledSteps, runProfileButtonLabel } from '../../utils/deployProfileUtils';
+import { getAppPage } from '../../utils/appPages';
+import { IconButton } from '../ui/IconButton';
+import { PageHeader } from '../ui/PageHeader';
+import { UI_BUTTON_CLASS, UI_PRIMARY_BUTTON_CLASS } from '../ui/LoadState';
 import { DeployProfileMenu } from './DeployProfileMenu';
 
 interface DeployHeaderProps {
@@ -28,13 +24,10 @@ interface DeployHeaderProps {
   onImportProfile: () => void;
   onOpenHistory: () => void;
   onOpenKaraf: () => void;
-  onOpenChainModal?: () => void;
+  onOpenChainModal: () => void;
   onAbort: () => void;
   onRun: () => void;
 }
-
-const toolbarBtn =
-  'h-10 px-3 rounded-[10px] font-medium text-sm flex items-center gap-1.5 transition-colors bg-card hover:bg-muted border text-foreground cursor-pointer';
 
 export const DeployHeader: React.FC<DeployHeaderProps> = ({
   profiles,
@@ -58,34 +51,21 @@ export const DeployHeader: React.FC<DeployHeaderProps> = ({
 }) => {
   const { enabledCount, totalCount } = countEnabledSteps(activeProfile);
   const isBusy = isDeploying || !!runningStepId || !!isDiagRunning;
+  const { label: karafLabel, icon: KarafIcon } = getAppPage('karaf');
 
   return (
-    <div className="shrink-0">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground flex items-center gap-3">
-            Deploy
-            <button
-              type="button"
-              onClick={onOpenTour}
-              className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition cursor-pointer"
-              title="Rever o tour guiado desta página"
-              aria-label="Rever o tour guiado desta página"
-            >
-              <Sparkles className="w-4 h-4" />
-            </button>
-          </h1>
-          <p className="sr-only">
-            {activeProfile?.description || 'Monte etapas sequenciais de build e publicação para qualquer alvo (Karaf, Docker ou genérico).'}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2" data-tour="select-deploy-profile">
+    <PageHeader
+      page="deploy"
+      onOpenTour={onOpenTour}
+      tabs={
+        <div className="flex flex-wrap items-center gap-2">
           <select
+            data-tour="select-deploy-profile"
+            aria-label="Perfil de deploy"
             value={activeProfileId}
             onChange={(e) => onSelectProfile(e.target.value)}
             disabled={isBusy}
-            className="h-10 bg-card border border-input rounded-[10px] px-3 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring transition-colors max-w-[240px]"
+            className="h-9 bg-card border border-input rounded-lg px-3 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring transition-colors max-w-[240px]"
           >
             {profiles.map((p) => (
               <option key={p.id} value={p.id}>
@@ -95,14 +75,14 @@ export const DeployHeader: React.FC<DeployHeaderProps> = ({
           </select>
 
           <button
+            type="button"
             data-tour="edit-deploy-profile"
             onClick={onEditProfile}
             disabled={!activeProfile || isBusy}
-            className="h-10 w-10 flex items-center justify-center bg-card hover:bg-muted border border-border rounded-[10px] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 cursor-pointer"
-            title="Editar Perfil"
-            aria-label="Editar Perfil"
+            className={UI_BUTTON_CLASS}
           >
-            <Pencil className="w-3.5 h-3.5" />
+            <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
+            Editar perfil
           </button>
 
           <DeployProfileMenu
@@ -112,81 +92,56 @@ export const DeployHeader: React.FC<DeployHeaderProps> = ({
             onExport={onExportProfile}
             onImport={onImportProfile}
           />
-
-          <button
-            type="button"
+        </div>
+      }
+      actions={
+        <>
+          <IconButton
+            label="Histórico"
+            title="Histórico: últimas execuções dos perfis"
+            icon={<History className="w-4 h-4" />}
             onClick={onOpenHistory}
-            className={`${toolbarBtn} border-border`}
-            title="Ver histórico completo das últimas execuções de deploy"
-          >
-            <History className="w-4 h-4 text-muted-foreground" />
-            <span className="hidden sm:inline">Histórico</span>
-          </button>
+          />
+          <IconButton label={`Abrir a tela ${karafLabel}`} icon={<KarafIcon className="w-4 h-4" />} onClick={onOpenKaraf} />
 
           <button
             type="button"
-            onClick={onOpenKaraf}
-            className={`${toolbarBtn} border-border`}
-            title="Bundles, features, memória da JVM e diagnósticos do Karaf"
+            onClick={onOpenChainModal}
+            disabled={isBusy}
+            className={UI_BUTTON_CLASS}
+            title="Compilar vários projetos em ordem, levando a versão de um para o pom.xml do próximo"
           >
-            <Cpu className="w-4 h-4 text-muted-foreground" />
-            <span>Karaf</span>
+            <GitMerge className="w-4 h-4 text-muted-foreground" />
+            Cadeia multi-módulos
           </button>
-
-          {onOpenChainModal && (
-            <button
-              type="button"
-              onClick={onOpenChainModal}
-              className={`${toolbarBtn} border-border`}
-              title="Criar e executar esteira automatizada de compilação multi-camadas (ex: Venda -> Pedido -> Varejo)"
-            >
-              <GitMerge className="w-4 h-4 text-muted-foreground" />
-              <span>Cadeia multi-módulos</span>
-            </button>
-          )}
 
           {isBusy ? (
             <button
               type="button"
               onClick={onAbort}
-              className="h-10 px-4 rounded-[10px] font-medium text-sm flex items-center gap-1.5 transition-colors bg-destructive hover:bg-destructive/90 text-destructive-foreground cursor-pointer"
-              title={
-                isDeploying
-                  ? 'Interromper execução do perfil imediatamente'
-                  : isDiagRunning
-                  ? 'Interromper diagnóstico em execução'
-                  : 'Interromper etapa em execução'
-              }
+              className="h-9 px-3 rounded-lg font-semibold text-sm inline-flex items-center gap-1.5 transition-colors bg-destructive hover:bg-destructive/90 text-destructive-foreground cursor-pointer"
+              title={isDeploying ? 'Interromper o perfil' : isDiagRunning ? 'Interromper o diagnóstico' : 'Interromper a etapa'}
             >
               <Square className="w-3.5 h-3.5 fill-current" />
-              <span>Cancelar</span>
+              Cancelar
             </button>
           ) : (
-            <button
-              data-tour="run-active-profile"
-              onClick={onRun}
-              disabled={isBusy || !activeProfile || enabledCount === 0}
-              className="h-10 px-4 rounded-[10px] font-medium text-sm flex items-center gap-2 transition-colors bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer disabled:opacity-50"
-              title={
-                enabledCount === 0
-                  ? 'Selecione ao menos uma etapa para executar'
-                  : enabledCount < totalCount
-                  ? `Executar ${enabledCount} etapa(s) selecionada(s) automaticamente`
-                  : 'Executar todas as etapas do perfil em sequência'
-              }
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>
-                {enabledCount === 0
-                  ? 'Nenhuma selecionada'
-                  : enabledCount < totalCount
-                  ? `Executar selecionadas (${enabledCount})`
-                  : 'Executar perfil'}
-              </span>
-            </button>
+            // Botão desativado não mostra dica: por isso o title fica em volta dele.
+            <span title={enabledCount === 0 ? 'Marque ao menos uma etapa' : undefined}>
+              <button
+                type="button"
+                data-tour="run-active-profile"
+                onClick={onRun}
+                disabled={!activeProfile || enabledCount === 0}
+                className={UI_PRIMARY_BUTTON_CLASS}
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                {runProfileButtonLabel(enabledCount, totalCount)}
+              </button>
+            </span>
           )}
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 };

@@ -12,6 +12,7 @@ import {
   StatusFilter
 } from '../utils/karafBundleUtils';
 import { useKarafBundleData } from '../hooks/karaf/useKarafBundleData';
+import { useKarafDebugPort } from '../hooks/karaf/useKarafDebugPort';
 import { useKarafBundleActions } from '../hooks/karaf/useKarafBundleActions';
 import { useKarafBundleSubmodals } from '../hooks/karaf/useKarafBundleSubmodals';
 import { useKarafBundleShortcuts } from '../hooks/karaf/useKarafBundleShortcuts';
@@ -20,7 +21,6 @@ import { KarafBundleScopeBar } from './karaf/KarafBundleScopeBar';
 import { KarafBundleTable } from './karaf/KarafBundleTable';
 import { KarafBundleErrorBanner } from './karaf/KarafBundleErrorBanner';
 import { KarafBundleSubmodals } from './karaf/KarafBundleSubmodals';
-import { requestRoutinesArea } from '../utils/routinesDeepLink';
 import { Modal } from './ui/Modal';
 
 interface KarafBundleManagerModalProps {
@@ -42,6 +42,7 @@ export const KarafBundleManagerModal: React.FC<KarafBundleManagerModalProps> = (
   const { requestConsole } = useKarafConsole();
   const data = useKarafBundleData(isOpen);
   const { bundles, fetchBundles } = data;
+  const debugPort = useKarafDebugPort(isOpen);
   const submodals = useKarafBundleSubmodals();
 
   const stats = useMemo(() => computeBundleStats(bundles), [bundles]);
@@ -52,11 +53,12 @@ export const KarafBundleManagerModal: React.FC<KarafBundleManagerModalProps> = (
   );
 
   const actions = useKarafBundleActions({
+    bundles,
     filteredBundles,
     scopeFilter,
     projects,
     fetchBundles,
-    setErrorBanner: data.setErrorBanner
+    setActionError: data.setActionError
   });
 
   const hasOpenSubmodal = Boolean(
@@ -99,42 +101,35 @@ export const KarafBundleManagerModal: React.FC<KarafBundleManagerModalProps> = (
       panelClassName="bg-card border border-border/80 rounded-xl shadow-lg w-full max-w-[97vw] 2xl:max-w-[1720px] h-[94vh] flex flex-col overflow-hidden animate-fade-in"
       closeOnBackdrop={false}
       closeOnEscape={false}
-      ariaLabel="Gerenciador de bundles"
+      ariaLabel="Bundles OSGi"
     >
       {/* Cabeçalho */}
       <KarafBundleHeader
         karafStatus={data.karafStatus}
+        debugPort={debugPort}
         stats={stats}
         snapshotsCount={submodals.snapshots.length}
         isLoading={data.isLoading}
         isStartingKaraf={data.isStartingKaraf}
         isStoppingKaraf={data.isStoppingKaraf}
-        onLaunchKarafDebug={data.handleLaunchKarafDebug}
-        onStartEmbeddedKaraf={data.handleStartEmbeddedKaraf}
+        onStartKaraf={data.handleStartKaraf}
+        onStartKarafInWindow={data.handleStartKarafInWindow}
         onStopKaraf={data.handleStopKaraf}
         onExportBundles={actions.handleExportBundles}
         onOpenLog={() => submodals.setIsLogModalOpen(true)}
         onOpenSnapshots={() => submodals.setIsSnapshotModalOpen(true)}
         onOpenFeatures={() => submodals.setIsFeaturesModalOpen(true)}
         onOpenDeployHistory={() => submodals.setIsDeployHistoryModalOpen(true)}
-        onOpenCatalog801={() => {
-          onClose();
-          requestRoutinesArea('services');
-        }}
         onOpenInstall={() => submodals.handleOpenInstall()}
         onRefresh={() => fetchBundles()}
         onClose={onClose}
       />
 
-      {/* Erro de conexão / aviso */}
-      {data.errorBanner && (
-        <KarafBundleErrorBanner
-          message={data.errorBanner}
-          karafStatus={data.karafStatus}
-          isStartingKaraf={data.isStartingKaraf}
-          onLaunchKarafDebug={data.handleLaunchKarafDebug}
-          onDismiss={() => data.setErrorBanner(null)}
-        />
+      {data.actionError && (
+        <KarafBundleErrorBanner message={data.actionError} onDismiss={() => data.setActionError(null)} />
+      )}
+      {data.connectionError && (
+        <KarafBundleErrorBanner message={data.connectionError} onDismiss={data.dismissConnectionError} />
       )}
 
       {/* Barra de Escopos Inteligentes (Smart Scope Tabs) */}
@@ -155,17 +150,17 @@ export const KarafBundleManagerModal: React.FC<KarafBundleManagerModalProps> = (
         onSearchChange={setSearch}
         searchRef={searchRef}
         selectedBundleIds={actions.selectedBundleIds}
+        hiddenSelectedCount={actions.hiddenSelectedCount}
         onToggleSelectBundle={actions.handleToggleSelectBundle}
         onSelectAllVisible={actions.handleSelectAllVisible}
         onClearSelection={actions.handleClearSelection}
         karafStatus={data.karafStatus}
         isLoading={data.isLoading}
-        isStartingKaraf={data.isStartingKaraf}
         actionLoading={actions.actionLoading}
         rebuildingBundleId={actions.rebuildingBundleId}
         isBatchActionLoading={actions.isBatchActionLoading}
-        onLaunchKarafDebug={data.handleLaunchKarafDebug}
-        onFetchBundles={fetchBundles}
+        onStartKaraf={data.handleStartKaraf}
+        onFetchBundles={() => void fetchBundles()}
         onOneClickRebuild={actions.handleOneClickRebuild}
         onBasicAction={actions.handleBasicAction}
         onOpenInlineDiag={actions.handleOpenInlineDiag}

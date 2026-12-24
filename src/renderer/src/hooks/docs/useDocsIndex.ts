@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DocsIndexProgress, DocsIndexStatus } from '../../../../shared/types';
+import { ipcErrorText } from '../../utils/ipcErrorText';
 
 /** Estado do índice RAG: status, indexação e progresso emitido pelo main. */
 export function useDocsIndex() {
@@ -26,8 +27,9 @@ export function useDocsIndex() {
     };
   }, []);
 
-  const handleReindex = async () => {
-    if (!window.electronAPI || isIndexingRef.current) return;
+  /** Devolve `false` se não atualizou: já havia uma atualização em andamento, ou deu erro. */
+  const handleReindex = async (): Promise<boolean> => {
+    if (!window.electronAPI || isIndexingRef.current) return false;
     isIndexingRef.current = true;
     setIsIndexing(true);
     setProgress(null);
@@ -35,9 +37,11 @@ export function useDocsIndex() {
     try {
       const updated = await window.electronAPI.reindexDocs();
       setStatus(updated);
-    } catch (err: any) {
+      return true;
+    } catch (err) {
       console.error('Erro ao indexar documentação:', err);
-      setIndexError(err?.message || 'Falha ao indexar documentação.');
+      setIndexError(ipcErrorText(err));
+      return false;
     } finally {
       isIndexingRef.current = false;
       setIsIndexing(false);

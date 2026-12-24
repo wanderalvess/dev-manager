@@ -1,5 +1,4 @@
 import React from 'react';
-import { Activity, CheckCircle2, Clock3 } from 'lucide-react';
 import type { UsageSummary } from '../../../../../shared/types';
 import { usageModuleLabel } from '../../../../../shared/usageActions';
 import {
@@ -12,6 +11,9 @@ import {
   successRate,
   type UsageRange
 } from '../../../utils/usageViewUtils';
+import { SETTINGS_GRID_2, SettingsDisclosure } from '../SettingsCard';
+import { SettingsSegmented, SettingsStat } from '../SettingsControls';
+import { UsageBar } from './UsageBar';
 
 interface UsageSummaryPanelProps {
   summary: UsageSummary | null;
@@ -23,22 +25,8 @@ interface UsageSummaryPanelProps {
 
 const ORIGIN_LABEL = { ui: 'Interface', rest: 'API REST', mcp: 'IA (MCP)' } as const;
 const WEEKS_SHOWN = 8;
-
-const StatCard: React.FC<{ icon: React.ReactNode; label: string; value: string; hint?: string }> = ({
-  icon,
-  label,
-  value,
-  hint
-}) => (
-  <div className="bg-card/70 border border-border/80 rounded-xl p-3 space-y-1">
-    <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold">
-      {icon}
-      {label}
-    </div>
-    <div className="text-xl font-bold text-foreground font-mono">{value}</div>
-    {hint && <div className="text-2xs text-muted-foreground">{hint}</div>}
-  </div>
-);
+const TH = 'py-2 pr-4 font-medium';
+const TD = 'py-2 pr-4';
 
 /** Totais, uso por módulo, semanas e as ações mais usadas, a partir do resumo local. */
 export const UsageSummaryPanel: React.FC<UsageSummaryPanelProps> = ({ summary, loading, error, range, onRangeChange }) => {
@@ -50,34 +38,13 @@ export const UsageSummaryPanel: React.FC<UsageSummaryPanelProps> = ({ summary, l
   const topRows = summary?.rows.slice(0, 8) ?? [];
 
   return (
-    <div className="cockpit-panel rounded-xl p-5 space-y-4 border border-border" id="field-usageSummary">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border/60">
-        <div>
-          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-            <Activity className="w-4 h-4 text-primary" /> Meu uso
-          </h3>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            O que você executou no Hub Manager nesta máquina, pela interface, pela API REST e pela IA (MCP).
-          </p>
-        </div>
-        <div className="flex items-center gap-1" role="group" aria-label="Período">
-          {USAGE_RANGES.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onRangeChange(id)}
-              aria-pressed={range === id}
-              className={`px-2.5 py-1 rounded-lg text-2xs font-bold border transition-colors ${
-                range === id
-                  ? 'bg-primary text-primary-foreground border-primary'
-                  : 'bg-muted/60 text-muted-foreground border-border/60 hover:text-foreground'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+    <SettingsDisclosure
+      id="field-usageSummary"
+      title="Meu uso"
+      description="O que você executou neste PC, pela interface, pela API REST e pela IA (MCP)."
+      summary={summary ? (summary.totalRuns === 1 ? '1 execução' : `${summary.totalRuns} execuções`) : undefined}
+    >
+      <SettingsSegmented label="Período" options={USAGE_RANGES} value={range} onChange={onRangeChange} />
 
       {error && <p className="text-xs text-danger">{error}</p>}
       {loading && !summary && <p className="text-xs text-muted-foreground">Carregando…</p>}
@@ -85,86 +52,73 @@ export const UsageSummaryPanel: React.FC<UsageSummaryPanelProps> = ({ summary, l
       {summary && !hasUsage(summary) && !error && (
         <p className="text-xs text-muted-foreground">
           {summary.enabled
-            ? 'Nenhum uso registrado neste período. Execute uma automação (pipeline, deploy, backup, testes…) e volte aqui.'
+            ? 'Nenhum uso registrado neste período. Execute uma automação (deploy, backup, testes…) e volte aqui.'
             : 'A contagem está desligada, então nada é registrado.'}
         </p>
       )}
 
       {summary && hasUsage(summary) && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <StatCard icon={<Activity className="w-3 h-3" />} label="Execuções" value={String(summary.totalRuns)} />
-            <StatCard
-              icon={<CheckCircle2 className="w-3 h-3" />}
+          <div className="grid grid-cols-1 @md:grid-cols-3 gap-5">
+            <SettingsStat label="Execuções" value={String(summary.totalRuns)} />
+            <SettingsStat
               label="Sucesso"
               value={rate === null ? '—' : `${rate}%`}
               hint={summary.totalFailed > 0 ? `${summary.totalFailed} com falha` : 'nenhuma falha'}
             />
-            <StatCard icon={<Clock3 className="w-3 h-3" />} label="Tempo executando" value={formatDuration(totalMs)} />
+            <SettingsStat label="Tempo executando" value={formatDuration(totalMs)} />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <section aria-label="Uso por módulo" className="space-y-2">
-              <h4 className="text-xs text-muted-foreground font-semibold">Por módulo</h4>
+          <div className={SETTINGS_GRID_2}>
+            <section aria-label="Uso por módulo" className="space-y-2.5">
+              <h4 className="text-[13px] font-semibold text-foreground">Por módulo</h4>
               {summary.byModule.map((m) => (
-                <div key={m.module} className="space-y-0.5">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-foreground font-medium">{usageModuleLabel(m.module)}</span>
-                    <span className="font-mono text-muted-foreground">{m.runs}</span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                    <div className="h-full bg-primary rounded-full" style={{ width: `${barPercent(m.runs, maxModule)}%` }} />
-                  </div>
-                </div>
+                <UsageBar key={m.module} label={usageModuleLabel(m.module)} value={m.runs} percent={barPercent(m.runs, maxModule)} />
               ))}
             </section>
 
-            <section aria-label="Uso por semana" className="space-y-2">
-              <h4 className="text-xs text-muted-foreground font-semibold">
-                Por semana (últimas {WEEKS_SHOWN})
-              </h4>
-              <div className="flex items-end gap-1.5 h-28">
+            <section aria-label="Uso por semana" className="space-y-2.5">
+              <h4 className="text-[13px] font-semibold text-foreground">Últimas {WEEKS_SHOWN} semanas</h4>
+              <div className="flex h-32 items-end gap-1.5">
                 {weeks.map((w) => (
-                  <div key={w.weekStart} className="flex-1 flex flex-col items-center justify-end gap-1 h-full">
-                    <span className="text-2xs font-mono text-muted-foreground">{w.runs || ''}</span>
+                  <div key={w.weekStart} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                    <span className="text-xs tabular-nums text-muted-foreground">{w.runs || ''}</span>
                     <div
-                      className="w-full bg-primary/80 rounded-t"
+                      className="w-full rounded-t bg-primary"
                       style={{ height: `${barPercent(w.runs, maxWeek)}%` }}
                       title={`Semana de ${formatWeekLabel(w.weekStart)}: ${w.runs} execuções`}
                     />
-                    <span className="text-[9px] text-muted-foreground font-mono">{formatWeekLabel(w.weekStart)}</span>
+                    <span className="text-xs tabular-nums text-muted-foreground">{formatWeekLabel(w.weekStart)}</span>
                   </div>
                 ))}
               </div>
             </section>
           </div>
 
-          <section aria-label="Ações mais usadas" className="space-y-2">
-            <h4 className="text-xs text-muted-foreground font-semibold">Ações mais usadas</h4>
+          <section aria-label="Ações mais usadas" className="space-y-1">
+            <h4 className="text-[13px] font-semibold text-foreground">Ações mais usadas</h4>
             <div className="overflow-x-auto">
-              <table className="w-full text-xs">
+              <table className="w-full text-[13px]">
                 <thead>
-                  <tr className="text-left text-xs text-muted-foreground border-b border-border/60">
-                    <th className="py-1 pr-2 font-bold">Ação</th>
-                    <th className="py-1 pr-2 font-bold">Origem</th>
-                    <th className="py-1 pr-2 font-bold text-right">Execuções</th>
-                    <th className="py-1 pr-2 font-bold text-right">Falhas</th>
-                    <th className="py-1 font-bold text-right">Média</th>
+                  <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                    <th className={TH}>Ação</th>
+                    <th className={TH}>Origem</th>
+                    <th className={`${TH} text-right`}>Execuções</th>
+                    <th className={`${TH} text-right`}>Falhas</th>
+                    <th className="py-2 text-right font-medium">Média</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-border">
                   {topRows.map((r) => (
-                    <tr key={`${r.module}/${r.action}/${r.origin}`} className="border-b border-border/30">
-                      <td className="py-1 pr-2">
+                    <tr key={`${r.module}/${r.action}/${r.origin}`}>
+                      <td className={TD}>
                         <span className="text-foreground">{usageModuleLabel(r.module)}</span>{' '}
-                        <span className="font-mono text-muted-foreground">{r.action}</span>
+                        <span className="font-mono text-xs text-muted-foreground">{r.action}</span>
                       </td>
-                      <td className="py-1 pr-2 text-muted-foreground">{ORIGIN_LABEL[r.origin]}</td>
-                      <td className="py-1 pr-2 text-right font-mono">{r.runs}</td>
-                      <td className={`py-1 pr-2 text-right font-mono ${r.failed > 0 ? 'text-danger' : 'text-muted-foreground'}`}>
-                        {r.failed}
-                      </td>
-                      <td className="py-1 text-right font-mono text-muted-foreground">{formatDuration(r.avgMs)}</td>
+                      <td className={`${TD} text-muted-foreground`}>{ORIGIN_LABEL[r.origin]}</td>
+                      <td className={`${TD} text-right tabular-nums`}>{r.runs}</td>
+                      <td className={`${TD} text-right tabular-nums ${r.failed > 0 ? 'text-danger' : 'text-muted-foreground'}`}>{r.failed}</td>
+                      <td className="py-2 text-right tabular-nums text-muted-foreground">{formatDuration(r.avgMs)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -173,6 +127,6 @@ export const UsageSummaryPanel: React.FC<UsageSummaryPanelProps> = ({ summary, l
           </section>
         </>
       )}
-    </div>
+    </SettingsDisclosure>
   );
 };

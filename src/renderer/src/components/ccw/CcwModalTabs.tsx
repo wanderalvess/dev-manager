@@ -17,8 +17,8 @@ const TABS: {
   { id: 'azure', label: 'Azure (versão liberada)', Icon: Cloud, activeIconClass: 'text-info' },
   { id: 'file', label: 'Arquivo Local', Icon: FileUp, activeIconClass: 'text-primary' },
   { id: 'catalog', label: 'Árvore CCW', Icon: Globe, activeIconClass: 'text-primary' },
-  { id: 'rollback', label: 'Histórico & Rollback', Icon: RotateCcw, activeIconClass: 'text-warning' },
-  { id: 'batch', label: 'Atualização em Lote', Icon: Layers, activeIconClass: 'text-primary' }
+  { id: 'rollback', label: 'Histórico', Icon: RotateCcw, activeIconClass: 'text-warning' },
+  { id: 'batch', label: 'Atualizar várias', Icon: Layers, activeIconClass: 'text-primary' }
 ];
 
 /** Dock de abas - Segmented Console Switch. */

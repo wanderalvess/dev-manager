@@ -19,7 +19,7 @@ export const BackupDestinationSection: React.FC<BackupDestinationSectionProps> =
   return (
     <div className="p-4 bg-background/70 border border-border/70 rounded-xl space-y-2.5">
       <div className="flex items-center justify-between">
-        <label className="font-bold text-foreground flex items-center gap-1.5 text-xs">
+        <label htmlFor="backup-destination" className="font-bold text-foreground flex items-center gap-1.5 text-xs">
           <FolderOpen className="w-4 h-4 text-primary" />
           <span>
             {activeConnection.type === 'oracle' && !useCustomBackupCommand
@@ -27,13 +27,11 @@ export const BackupDestinationSection: React.FC<BackupDestinationSectionProps> =
               : 'Pasta de Destino do Backup'}
           </span>
         </label>
-        <span className="text-2xs text-muted-foreground font-mono">
-          {backupFolder ? 'Destino selecionado' : 'Pasta pendente'}
-        </span>
       </div>
 
       <div className="flex items-center gap-2">
         <input
+          id="backup-destination"
           type="text"
           value={backupFolder}
           onChange={(e) => setBackupFolder(e.target.value)}

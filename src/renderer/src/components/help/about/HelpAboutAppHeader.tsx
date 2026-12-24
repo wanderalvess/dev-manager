@@ -25,9 +25,6 @@ export const HelpAboutAppHeader: React.FC<HelpAboutAppHeaderProps> = ({
             v{appInfo?.appVersion || BUNDLED_APP_VERSION}
           </span>
         </h3>
-        <p className="text-2xs text-muted-foreground">
-          Central Integrada de Operação, Desenvolvimento e Qualidade
-        </p>
         <p className="text-2xs text-muted-foreground/80 font-mono mt-0.5">
           Desenvolvido por <strong>Wanderson Alves</strong>
         </p>

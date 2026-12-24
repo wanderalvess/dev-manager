@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Table } from 'lucide-react';
 import type { QaRegressionAssertion, QaRegressionStep } from '../../../../../shared/types';
 import { extractBindsFromSql } from '../../../utils/qaRegressionRendererUtils';
@@ -19,16 +19,18 @@ export const QaTemplateStepEditor: React.FC<QaTemplateStepEditorProps> = ({
   onUpdateAssertion,
   onRemoveAssertion
 }) => {
+  const id = useId();
   const detectedBinds = extractBindsFromSql(step.query);
 
   return (
     <div className="flex-1 p-4 overflow-y-auto space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div>
-          <label className="text-2xs font-semibold text-muted-foreground block mb-1">
-            Título do Passo:
+          <label htmlFor={`${id}-title`} className="text-xs font-semibold text-muted-foreground block mb-1">
+            Título do passo
           </label>
           <input
+            id={`${id}-title`}
             type="text"
             value={step.title}
             onChange={(e) => onChange({ ...step, title: e.target.value })}
@@ -36,10 +38,11 @@ export const QaTemplateStepEditor: React.FC<QaTemplateStepEditorProps> = ({
           />
         </div>
         <div>
-          <label className="text-2xs font-semibold text-muted-foreground block mb-1">
-            Tabela Principal WinThor:
+          <label htmlFor={`${id}-table`} className="text-xs font-semibold text-muted-foreground block mb-1">
+            Tabela principal
           </label>
           <input
+            id={`${id}-table`}
             type="text"
             value={step.tableName || ''}
             onChange={(e) => onChange({ ...step, tableName: e.target.value.toUpperCase() })}
@@ -52,16 +55,17 @@ export const QaTemplateStepEditor: React.FC<QaTemplateStepEditorProps> = ({
       {/* Editor SQL da Query */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="text-2xs font-semibold text-muted-foreground">
-            Comando SQL (suporta :binds como :codFilial, :numCupom):
+          <label htmlFor={`${id}-query`} className="text-xs font-semibold text-muted-foreground">
+            Consulta SQL (aceita variáveis como :codFilial)
           </label>
           {detectedBinds.length > 0 && (
-            <span className="text-2xs text-primary font-mono font-semibold">
-              Binds detectados: {detectedBinds.map((b) => `:${b}`).join(', ')}
+            <span className="text-xs text-muted-foreground">
+              Variáveis: {detectedBinds.map((b) => `:${b}`).join(', ')}
             </span>
           )}
         </div>
         <textarea
+          id={`${id}-query`}
           value={step.query}
           onChange={(e) => onChange({ ...step, query: e.target.value })}
           rows={6}
@@ -75,20 +79,20 @@ export const QaTemplateStepEditor: React.FC<QaTemplateStepEditorProps> = ({
         <div className="flex items-center justify-between border-b border-border pb-2">
           <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
             <Table className="w-3.5 h-3.5 text-primary" />
-            <span>Regras de Asserção de Colunas</span>
+            <span>Verificações</span>
           </span>
           <button
             type="button"
             onClick={onAddAssertion}
             className="text-xs text-primary font-semibold hover:underline cursor-pointer"
           >
-            + Adicionar Coluna
+            + Verificação
           </button>
         </div>
 
         {step.assertions.length === 0 ? (
-          <p className="text-xs text-muted-foreground py-3 italic text-center font-mono">
-            Nenhuma asserção configurada. O passo apenas executará a query e retornará as linhas.
+          <p className="text-xs text-muted-foreground py-3 text-center">
+            Sem verificações, o passo só mostra as linhas da consulta.
           </p>
         ) : (
           <div className="space-y-1.5">

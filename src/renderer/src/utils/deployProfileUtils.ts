@@ -106,6 +106,26 @@ export function countEnabledSteps(profile: DeployProfile | null | undefined): En
   };
 }
 
+/** Texto do botão principal: diz quantas etapas rodam só quando não são todas. */
+export function runProfileButtonLabel(enabledCount: number, totalCount: number): string {
+  if (enabledCount === 0 || enabledCount >= totalCount) return 'Executar perfil';
+  return `Executar ${enabledCount} ${enabledCount === 1 ? 'etapa' : 'etapas'}`;
+}
+
+/** Texto e porcentagem da barra. `current` é a etapa em andamento (1-based) e ainda não conta como concluída. */
+export function describeDeployProgress(progress: { current: number; total: number }): { label: string; percent: number } {
+  const { current, total } = progress;
+  if (current <= 0 || total <= 0) return { label: 'Preparando…', percent: 0 };
+  return { label: `Etapa ${current} de ${total}`, percent: Math.max(0, Math.round(((current - 1) / total) * 100)) };
+}
+
+/** Primeira linha útil do erro, para caber embaixo do nome da etapa (o texto inteiro fica na dica). */
+export function summarizeStepError(error: string): string {
+  // eslint-disable-next-line no-control-regex
+  const lines = error.replace(/\u001b\[[0-9;]*m/g, '').split(/\r?\n/).map((l) => l.trim());
+  return lines.find((l) => l !== '') ?? '';
+}
+
 /** Inverte o estado enabled de uma etapa no perfil. */
 export function toggleProfileStep(profile: DeployProfile, stepId: string): DeployProfile {
   return {

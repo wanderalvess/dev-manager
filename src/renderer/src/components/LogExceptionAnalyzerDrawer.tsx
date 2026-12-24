@@ -1,16 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import {
-  Bug,
-  Check,
-  ChevronRight,
-  Copy,
-  Search,
-  Terminal,
-  X,
-  Zap
-} from 'lucide-react';
+import { Bug, Check, ChevronRight, CheckCircle2, Copy, Search, SearchX, Terminal, X } from 'lucide-react';
 import { LogAnalysisSummary, LogExceptionType } from '../../../shared/types';
 import { analyzeLogText } from '../../../shared/logAnalyzerUtils';
+import { IconButton } from './ui/IconButton';
+import { EmptyState, UI_BUTTON_CLASS } from './ui/LoadState';
 import { Modal } from './ui/Modal';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
 
@@ -21,54 +14,54 @@ interface LogExceptionAnalyzerDrawerProps {
   onScrollToLine?: (lineIndex: number) => void;
 }
 
+type ExceptionFilter = LogExceptionType | 'ALL';
+
+const DANGER = 'bg-danger/10 text-danger border-danger/30';
+const WARNING = 'bg-warning/10 text-warning border-warning/30';
+const INFO = 'bg-info/10 text-info border-info/30';
+
+const TYPE_BADGES: Partial<Record<LogExceptionType, { label: string; tone: string }>> = {
+  ORA: { label: 'Oracle', tone: DANGER },
+  OOM: { label: 'Memória', tone: DANGER },
+  NPE: { label: 'NullPointer', tone: WARNING },
+  BUNDLE: { label: 'OSGi', tone: WARNING },
+  CLASS_NOT_FOUND: { label: 'Classe ausente', tone: WARNING },
+  LINK_COMM: { label: 'Rede', tone: INFO }
+};
+const DEFAULT_BADGE = { label: 'Exceção', tone: 'bg-muted text-muted-foreground border-border' };
+
 export const LogExceptionAnalyzerDrawer: React.FC<LogExceptionAnalyzerDrawerProps> = ({
   isOpen,
   onClose,
   lines,
   onScrollToLine
 }) => {
-  const [filterType, setFilterType] = useState<LogExceptionType | 'ALL'>('ALL');
+  const [filterType, setFilterType] = useState<ExceptionFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const { copy: copyToClipboard, copiedKey: copyFeedback } = useCopyToClipboard(2000);
 
-  // Analisa as linhas de log em memória de forma contínua e memoizada
-  const summary: LogAnalysisSummary = useMemo(() => {
-    return analyzeLogText(lines);
-  }, [lines]);
+  const summary: LogAnalysisSummary = useMemo(() => analyzeLogText(lines), [lines]);
 
-  // Filtra as ocorrências
   const filteredMatches = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return summary.matches.filter((m) => {
-      const matchType = filterType === 'ALL' || m.type === filterType;
-      if (!matchType) return false;
-      if (!searchQuery.trim()) return true;
-      const q = searchQuery.toLowerCase();
-      return (
-        (m.code && m.code.toLowerCase().includes(q)) ||
-        m.title.toLowerCase().includes(q) ||
-        m.message.toLowerCase().includes(q) ||
-        m.explanation.toLowerCase().includes(q)
-      );
+      if (filterType !== 'ALL' && m.type !== filterType) return false;
+      if (!q) return true;
+      return [m.code, m.title, m.message, m.explanation].some((text) => text?.toLowerCase().includes(q));
     });
   }, [summary, filterType, searchQuery]);
 
-  const getTypeBadge = (type: LogExceptionType) => {
-    switch (type) {
-      case 'ORA':
-        return { label: 'Oracle SQL', bg: 'bg-danger/15 text-danger border-danger/40' };
-      case 'OOM':
-        return { label: 'JVM Memória', bg: 'bg-danger/20 text-danger border-danger/40' };
-      case 'NPE':
-        return { label: 'NullPointer', bg: 'bg-warning/15 text-warning border-warning/40' };
-      case 'BUNDLE':
-        return { label: 'OSGi Bundle', bg: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/40' };
-      case 'CLASS_NOT_FOUND':
-        return { label: 'Classe Ausente', bg: 'bg-purple-500/15 text-purple-400 border-purple-500/40' };
-      case 'LINK_COMM':
-        return { label: 'Rede / Link', bg: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/40' };
-      default:
-        return { label: 'Exceção', bg: 'bg-muted text-muted-foreground border-border' };
-    }
+  const filters: { type: ExceptionFilter; label: string; count: number }[] = [
+    { type: 'ALL', label: 'Todas', count: summary.totalErrors },
+    { type: 'ORA', label: 'Oracle', count: summary.oraErrorsCount },
+    { type: 'OOM', label: 'Memória', count: summary.oomCount },
+    { type: 'NPE', label: 'NullPointer', count: summary.npeCount },
+    { type: 'BUNDLE', label: 'OSGi', count: summary.bundleErrorsCount }
+  ];
+
+  const clearFilter = () => {
+    setFilterType('ALL');
+    setSearchQuery('');
   };
 
   return (
@@ -78,220 +71,134 @@ export const LogExceptionAnalyzerDrawer: React.FC<LogExceptionAnalyzerDrawerProp
       bare
       placement="right"
       closeOnBackdrop={false}
-      ariaLabel="Diagnóstico de Exceções e Logs"
+      ariaLabel="Exceções no log"
       panelClassName="relative w-full max-w-xl h-full bg-card border-l border-border shadow-lg flex flex-col animate-in slide-in-from-right duration-200"
     >
-        {/* Header do Drawer */}
-        <div className="p-3.5 border-b border-border bg-muted/20 flex items-center justify-between shrink-0">
-          <div className="flex items-center space-x-2.5">
-            <Bug className="w-5 h-5 text-danger shrink-0" />
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-xs font-semibold tracking-tight text-foreground">
-                  Diagnóstico de Exceções & Logs
-                </h3>
-                <span className="text-2xs font-mono px-2 py-0.2 rounded bg-danger/10 text-danger font-bold tabular-nums">
-                  {summary.totalErrors} DETECTADAS
-                </span>
-              </div>
-              <p className="text-2xs text-muted-foreground font-mono mt-0.5">
-                Classificação automática de falhas WinThor, Oracle ORA, JVM e OSGi.
-              </p>
-            </div>
+      <div className="p-3.5 border-b border-border flex items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Bug className="w-5 h-5 text-danger shrink-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-foreground">Exceções no log</h3>
+            <p className="text-xs text-muted-foreground">O que o Hub reconheceu nas linhas carregadas.</p>
           </div>
-
-          <button
-            onClick={onClose}
-            className="p-1 text-muted-foreground hover:text-foreground rounded-md hover:bg-muted transition-colors cursor-pointer"
-            title="Fechar painel"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
+        <IconButton size="sm" label="Fechar exceções" icon={<X className="w-4 h-4" />} onClick={onClose} />
+      </div>
 
-        {/* Segmented Controls de Contagem por Categoria */}
-        <div className="p-2.5 bg-muted/10 border-b border-border/60 flex flex-wrap gap-1 shrink-0 text-xs font-mono">
-          <button
-            onClick={() => setFilterType('ALL')}
-            className={`px-2 py-1 rounded text-2xs font-semibold transition-colors cursor-pointer ${
-              filterType === 'ALL'
-                ? 'bg-card text-foreground border border-border shadow-2xs'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            TODOS ({summary.totalErrors})
-          </button>
-
-          {summary.oraErrorsCount > 0 && (
+      <div role="group" aria-label="Tipo de exceção" className="p-2.5 border-b border-border flex flex-wrap gap-1 shrink-0">
+        {filters
+          .filter(({ type, count }) => type === 'ALL' || type === filterType || count > 0)
+          .map(({ type, label, count }) => (
             <button
-              onClick={() => setFilterType('ORA')}
-              className={`px-2 py-1 rounded text-2xs font-semibold transition-colors cursor-pointer ${
-                filterType === 'ORA'
-                  ? 'bg-danger/20 text-danger shadow-2xs'
-                  : 'text-danger hover:text-danger'
+              key={type}
+              type="button"
+              aria-pressed={filterType === type}
+              onClick={() => setFilterType(type)}
+              className={`px-2 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer tabular-nums ${
+                filterType === type ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:text-foreground hover:bg-muted'
               }`}
             >
-              ORACLE ({summary.oraErrorsCount})
+              {label} ({count})
             </button>
-          )}
+          ))}
+      </div>
 
-          {summary.oomCount > 0 && (
-            <button
-              onClick={() => setFilterType('OOM')}
-              className={`px-2 py-1 rounded text-2xs font-semibold transition-colors cursor-pointer ${
-                filterType === 'OOM'
-                  ? 'bg-danger/20 text-danger shadow-2xs'
-                  : 'text-danger hover:text-danger'
-              }`}
-            >
-              MEMÓRIA OOM ({summary.oomCount})
-            </button>
-          )}
-
-          {summary.npeCount > 0 && (
-            <button
-              onClick={() => setFilterType('NPE')}
-              className={`px-2 py-1 rounded text-2xs font-semibold transition-colors cursor-pointer ${
-                filterType === 'NPE'
-                  ? 'bg-warning/20 text-warning shadow-2xs'
-                  : 'text-warning hover:text-warning'
-              }`}
-            >
-              NULLPOINTER ({summary.npeCount})
-            </button>
-          )}
-
-          {summary.bundleErrorsCount > 0 && (
-            <button
-              onClick={() => setFilterType('BUNDLE')}
-              className={`px-2 py-1 rounded text-2xs font-semibold transition-colors cursor-pointer ${
-                filterType === 'BUNDLE'
-                  ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 shadow-2xs'
-                  : 'text-indigo-400 hover:text-indigo-300'
-              }`}
-            >
-              OSGi BUNDLE ({summary.bundleErrorsCount})
-            </button>
-          )}
+      <div className="p-2.5 border-b border-border shrink-0">
+        <div className="relative">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+          <input
+            type="text"
+            aria-label="Buscar nas exceções"
+            placeholder="Código (ORA-00942) ou texto"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full h-8 bg-background border border-input rounded-lg pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+          />
         </div>
+      </div>
 
-        {/* Busca */}
-        <div className="p-2.5 border-b border-border/60 bg-background shrink-0">
-          <div className="relative">
-            <Search className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Buscar por código (ex: ORA-00942), texto ou diagnóstico..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-muted/20 border border-border rounded-md pl-8 pr-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-hidden focus:border-primary transition-colors font-mono"
+      <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5">
+        {filteredMatches.length === 0 ? (
+          summary.totalErrors > 0 ? (
+            <EmptyState
+              icon={SearchX}
+              title="Nenhuma exceção com esse filtro"
+              action={
+                <button type="button" onClick={clearFilter} className={UI_BUTTON_CLASS}>
+                  Limpar filtro
+                </button>
+              }
             />
-          </div>
-        </div>
-
-        {/* Lista de Erros Encontrados */}
-        <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5">
-          {filteredMatches.length === 0 ? (
-            <div className="h-64 flex flex-col items-center justify-center text-center p-6 text-muted-foreground text-xs font-mono">
-              <Zap className="w-7 h-7 mb-2 text-success opacity-80" />
-              <span className="font-bold text-foreground">Nenhuma anomalia crítica detectada</span>
-              <span className="text-2xs text-muted-foreground/80 mt-1 max-w-xs">
-                As linhas analisadas não contêm padrões conhecidos de ORA, NullPointer, BundleException ou OutOfMemory.
-              </span>
-            </div>
           ) : (
-            filteredMatches.map((err) => {
-              const badge = getTypeBadge(err.type);
-
-              return (
-                <div
-                  key={err.id}
-                  className="p-3 bg-background border border-border rounded-lg space-y-2 hover:border-border/90 transition-colors"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center space-x-2">
-                      <span
-                        className={`text-xs font-semibold px-1.5 py-0.2 rounded border ${badge.bg}`}
-                      >
-                        {badge.label}
-                      </span>
-                      <span className="text-xs font-bold text-foreground font-mono">{err.code}</span>
-                    </div>
-
-                    {onScrollToLine && (
-                      <button
-                        onClick={() => {
-                          onScrollToLine(err.lineIndex);
-                          onClose();
-                        }}
-                        className="text-2xs text-primary hover:underline flex items-center space-x-0.5 cursor-pointer font-mono"
-                        title="Ir para esta linha no console de log"
-                      >
-                        <span>L:{err.lineIndex + 1}</span>
-                        <ChevronRight className="w-3 h-3" />
-                      </button>
-                    )}
+            <EmptyState
+              icon={CheckCircle2}
+              title="Nenhuma exceção reconhecida"
+              description="Não há erro conhecido de Oracle, Java, OSGi ou memória nas linhas carregadas."
+            />
+          )
+        ) : (
+          filteredMatches.map((err) => {
+            const badge = TYPE_BADGES[err.type] ?? DEFAULT_BADGE;
+            return (
+              <div key={err.id} className="p-3 bg-background border border-border rounded-lg space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className={`text-xs font-semibold px-1.5 rounded border ${badge.tone}`}>{badge.label}</span>
+                    <span className="text-xs font-bold text-foreground font-mono">{err.code}</span>
                   </div>
-
-                  <div>
-                    <h4 className="text-xs font-bold text-foreground font-mono">{err.title}</h4>
-                    <p className="text-2xs text-muted-foreground mt-0.5 leading-relaxed font-sans">{err.explanation}</p>
-                  </div>
-
-                  {/* Linha Bruta de Log */}
-                  <div className="p-2 bg-muted/30 rounded text-2xs font-mono text-muted-foreground break-all border border-border/40 select-all">
-                    {err.rawLine}
-                  </div>
-
-                  {/* Comandos Sugeridos */}
-                  {err.suggestedCommands && err.suggestedCommands.length > 0 && (
-                    <div className="pt-1.5 border-t border-border/40 space-y-1">
-                      <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
-                        <Terminal className="w-3 h-3 text-primary" /> Diagnóstico sugerido:
-                      </span>
-                      {err.suggestedCommands.map((cmd, cIdx) => {
-                        const isCopied = copyFeedback === `${err.id}_${cIdx}`;
-                        return (
-                          <div
-                            key={cIdx}
-                            className="flex items-center justify-between p-1.5 bg-muted/20 border border-border/40 rounded text-2xs font-mono group"
-                          >
-                            <span className="text-foreground/90 select-all truncate pr-2">
-                              <span className="text-muted-foreground mr-1.5 select-none">$</span>
-                              {cmd}
-                            </span>
-                            <button
-                              onClick={() => copyToClipboard(cmd, `${err.id}_${cIdx}`)}
-                              className="text-muted-foreground hover:text-foreground shrink-0 p-1 rounded hover:bg-muted transition-colors cursor-pointer"
-                              title="Copiar comando"
-                            >
-                              {isCopied ? (
-                                <Check className="w-3 h-3 text-success" />
-                              ) : (
-                                <Copy className="w-3 h-3" />
-                              )}
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
+                  {onScrollToLine && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onScrollToLine(err.lineIndex);
+                        onClose();
+                      }}
+                      className="text-xs text-primary hover:underline flex items-center gap-0.5 cursor-pointer whitespace-nowrap"
+                    >
+                      Ir para a linha {err.lineIndex + 1}
+                      <ChevronRight className="w-3 h-3" aria-hidden="true" />
+                    </button>
                   )}
                 </div>
-              );
-            })
-          )}
-        </div>
 
-        {/* Footer do Drawer */}
-        <div className="p-2.5 border-t border-border bg-muted/20 flex items-center justify-between text-xs font-mono text-muted-foreground shrink-0">
-          <span>EXIBINDO: {filteredMatches.length} / {summary.totalErrors}</span>
-          <button
-            onClick={onClose}
-            className="px-3 py-1 rounded-md bg-muted hover:bg-muted/80 text-foreground font-semibold cursor-pointer"
-          >
-            Fechar
-          </button>
-        </div>
+                <div>
+                  <h4 className="text-xs font-bold text-foreground">{err.title}</h4>
+                  <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{err.explanation}</p>
+                </div>
+
+                <div className="p-2 bg-muted rounded text-2xs font-mono text-foreground break-all select-all">{err.rawLine}</div>
+
+                {err.suggestedCommands && err.suggestedCommands.length > 0 && (
+                  <div className="pt-1.5 border-t border-border space-y-1">
+                    <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
+                      <Terminal className="w-3 h-3" aria-hidden="true" /> Para investigar
+                    </span>
+                    {err.suggestedCommands.map((cmd, index) => {
+                      const key = `${err.id}_${index}`;
+                      return (
+                        <div
+                          key={key}
+                          className="flex items-center justify-between gap-2 p-1.5 bg-muted/50 border border-border rounded text-2xs font-mono"
+                        >
+                          <span className="text-foreground select-all break-all">{cmd}</span>
+                          <IconButton
+                            size="sm"
+                            label="Copiar comando"
+                            icon={
+                              copyFeedback === key ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3" />
+                            }
+                            onClick={() => copyToClipboard(cmd, key)}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
     </Modal>
   );
 };

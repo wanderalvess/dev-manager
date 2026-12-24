@@ -1,4 +1,4 @@
-// Seções da Central de Ajuda: rótulo, grupo do menu lateral e a frase que abre cada uma.
+// Seções da Ajuda: rótulo, grupo do menu lateral e a frase que abre cada uma.
 
 export type HelpCategory = 'overview' | 'modules' | 'guides' | 'faq' | 'shortcuts' | 'about';
 
@@ -18,7 +18,7 @@ export const HELP_SECTIONS: Record<HelpCategory, HelpSectionDef> = {
   overview: {
     id: 'overview',
     label: 'Visão geral',
-    description: 'Por onde começar, o fluxo do dia a dia, os módulos e as portas que o Hub usa neste PC.'
+    description: 'Os problemas mais comuns, o que cada tela faz e por onde começar.'
   },
   modules: {
     id: 'modules',
@@ -54,7 +54,7 @@ export const HELP_SECTION_GROUPS: HelpSectionGroup[] = [
   { title: 'Referência', sections: ['shortcuts', 'about'] }
 ];
 
-/** Grupo da seção, para o rótulo "Aprender · Guia dos módulos" do cabeçalho. */
+/** Grupo da seção, escrito acima do título dela. */
 export function helpSectionGroupTitle(id: HelpCategory): string | null {
   return HELP_SECTION_GROUPS.find((g) => g.sections.includes(id))?.title ?? null;
 }

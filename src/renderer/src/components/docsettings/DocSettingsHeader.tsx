@@ -14,7 +14,7 @@ export const DocSettingsHeader: React.FC<DocSettingsHeaderProps> = ({ onClose })
       <div>
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-bold text-foreground tracking-tight">
-            Fontes dos documentos
+            Gerenciar fontes
           </h3>
         </div>
         <p className="text-2xs text-muted-foreground mt-0.5">
@@ -25,7 +25,7 @@ export const DocSettingsHeader: React.FC<DocSettingsHeaderProps> = ({ onClose })
     <button
       onClick={onClose}
       className="p-1.5 hover:bg-muted rounded-xl text-muted-foreground hover:text-foreground transition cursor-pointer"
-      title="Fechar (Esc)" aria-label="Fechar (Esc)"
+      title="Fechar" aria-label="Fechar"
     >
       <X className="w-4 h-4" />
     </button>

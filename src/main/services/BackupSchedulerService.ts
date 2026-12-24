@@ -38,7 +38,7 @@ export interface WebhookContext {
 const ACTION_LABELS: Record<WebhookContext['action'], string> = {
   backup: 'Backup',
   restore: 'Restauração',
-  'restore-drill': 'Restore Drill'
+  'restore-drill': 'Teste de restauração'
 };
 
 /**

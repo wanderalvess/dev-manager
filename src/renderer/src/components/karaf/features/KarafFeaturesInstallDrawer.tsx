@@ -48,7 +48,7 @@ export const KarafFeaturesInstallDrawer: React.FC<KarafFeaturesInstallDrawerProp
           <div className="flex items-center space-x-2">
             <Sparkles className="w-4 h-4 text-primary" />
             <h4 className="text-xs font-semibold text-foreground">
-              Instalação Manual de Feature OSGi
+              Instalar feature pelo nome
             </h4>
           </div>
           <button

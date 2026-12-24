@@ -20,7 +20,7 @@ export const QuickLauncherFooter: React.FC<{ resultCount: number }> = ({ resultC
     </div>
     <div className="flex items-center space-x-1 font-mono text-2xs">
       <Zap className="w-3 h-3 text-warning" />
-      <span>{resultCount} resultados</span>
+      <span>{resultCount} {resultCount === 1 ? 'resultado' : 'resultados'}</span>
     </div>
   </div>
 );

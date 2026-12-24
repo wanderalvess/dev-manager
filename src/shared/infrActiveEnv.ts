@@ -4,6 +4,7 @@
  * a URL do WTA, a da Rotina 801 e a porta SSH do Karaf das Configurações para ele.
  */
 import type { ContainerEnvironment } from './types';
+import { DEFAULT_WEB_PORT, resolveWebPortal } from './webPortal';
 import { isValidWinthorVersion, winthorVersionPorts, type InfrContainerInfo, type InfrEnvironment } from './infrWinthorVersion';
 
 export interface ActiveEnvPorts {
@@ -120,6 +121,7 @@ export function activeEnvGroup(info: ActiveEnvInfo, distro?: string): ContainerE
 
 export interface ActiveEnvSettingsView {
   wtaUrl?: string;
+  webPort?: number;
   routine801Url?: string;
   karafSshPort?: number;
   wtaPassword?: string;
@@ -150,6 +152,12 @@ export function activeEnvSettingsPatch(
     if (current.wtaUrl !== info.wtaUrl) changes.push({ label: 'URL do WTA', from: current.wtaUrl, to: info.wtaUrl });
     if (current.routine801Url !== info.wtaUrl) changes.push({ label: 'URL da Rotina 801', from: current.routine801Url, to: info.wtaUrl });
     if (current.wtaPassword) patch.wtaPassword = current.wtaPassword;
+    // Porta personalizada do portal: escolher o ambiente é pedir o portal dele, então volta a seguir a URL do WTA
+    if (current.webPort && current.webPort !== DEFAULT_WEB_PORT) {
+      patch.webPort = DEFAULT_WEB_PORT;
+      const portal = resolveWebPortal(current).origin;
+      if (portal !== info.wtaUrl) changes.push({ label: 'Portal web', from: portal, to: info.wtaUrl });
+    }
   }
   if (info.ports.ssh) {
     patch.karafSshPort = info.ports.ssh;

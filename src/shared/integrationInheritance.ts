@@ -3,7 +3,7 @@ import type { AppSettings } from './types';
 
 /**
  * O que a camada WinThor herda de outras telas das Configurações, para ninguém digitar duas vezes:
- * a URL e o login do WinThor (Diretórios & IDE → WinThor Start) e o log dos serviços no Karaf (pasta do Karaf).
+ * a URL e o login do WinThor (seção WinThor & CCW) e o log dos serviços no Karaf (pasta do Karaf).
  * O que a camada preenche à mão sempre vence o herdado.
  */
 
@@ -17,9 +17,9 @@ export interface HubDefaults {
 
 /** De onde vem cada valor herdado, para a tela explicar o placeholder. */
 export const INHERITED_FROM = {
-  baseUrl: 'Diretórios & IDE → WinThor Start',
-  auth: 'Diretórios & IDE → WinThor Start',
-  logFilePath: 'pasta do Karaf (Diretórios & IDE)'
+  baseUrl: 'da seção WinThor & CCW',
+  auth: 'da seção WinThor & CCW',
+  logFilePath: 'da pasta da seção Karaf'
 } as const;
 
 export type InheritedField = keyof typeof INHERITED_FROM;

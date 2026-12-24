@@ -276,18 +276,16 @@ em `HELP_SECTIONS` e `HELP_SECTION_GROUPS`; o `Ctrl+K` é do Quick Launcher, nã
 Checklist ao entregar uma funcionalidade:
 
 - **Guia dos Módulos** (seção `modules`): adicione um bullet no card do módulo afetado ou crie um
-  card novo para página nova.
-- **Visão Geral → Ecossistema & Módulos**: página nova ganha um card de acesso rápido com o
-  atalho correspondente.
+  card novo (`ModuleCardShell page="id"`) para página nova; `HelpModulesTab.test.tsx` cobra um card por tela do menu.
+- **Visão Geral**: a lista de módulos sai de `appPages.ts`; página nova aparece sozinha.
 - **FAQ** (`faqList`): se o uso não for óbvio (pré-requisito, configuração, permissão,
   porta, troubleshooting), adicione uma pergunta com `tags` pesquisáveis.
-- **Atalhos** (`keyboardShortcuts`): os atalhos `Alt+N` são definidos em 4 lugares que
-  precisam bater: o mapa Alt+tecla → aba em
-  [appShellNavigation.ts](src/renderer/src/utils/appShellNavigation.ts) (consumido pelo
-  `useGlobalShortcuts` em [App.tsx](src/renderer/src/App.tsx)), os `shortcut` do Header em
-  [headerNavConfig.ts](src/renderer/src/components/header/headerNavConfig.ts), os `badge` do
-  QuickLauncher em [quickLauncherActions.ts](src/renderer/src/utils/quickLauncherActions.ts) e a
-  tabela da Ajuda (mais a tabela do README).
+- **Atalhos** (`keyboardShortcuts`): o `shortcut` de cada tela fica em
+  [headerNavConfig.ts](src/renderer/src/components/header/headerNavConfig.ts) (módulos) ou em
+  [appPages.ts](src/renderer/src/utils/appPages.ts) (Integrações, Configurações e Ajuda); menu, busca rápida,
+  teclado e a tabela da Ajuda leem daí. Atualize à mão só a tabela do README.
+- **Nome da tela**: um só, em `appPages.ts`. Menu, aba, busca e título usam `getAppPage(id).label`; o nome antigo vira
+  `keywords`. Caminho até uma seção das Configurações se escreve com `settingsPath()`.
 - **Números citados** (quantidade de tools MCP, portas padrão, limites): confira contra o
   código ou contra [docs/MCP_TOOLS.md](docs/MCP_TOOLS.md) em vez de copiar o texto antigo.
 - Use os nomes exatos da UI (rótulos de abas e botões) para o usuário achar o que o texto
@@ -434,6 +432,15 @@ Além de ser servidor MCP, o Hub é **cliente** dos servidores cadastrados em In
 Página ocupa a janela inteira: nada de `max-w-*xl mx-auto` na raiz. Use [PageHeader](src/renderer/src/components/ui/PageHeader.tsx), raiz
 `h-full w-full flex flex-col px-4 py-3 md:px-5 md:py-4` e o conteúdo em colunas com rolagem própria a partir de `lg`. Limite de largura
 só em texto corrido (guias, parágrafos). Confira a tela em cerca de 1660x930 e em 1024x768.
+
+### Cabeçalho e estados da página
+
+- Toda página começa com `<PageHeader page="id">`: título e ícone vêm de `appPages.ts`. Estado vai em `status`, abas em `tabs` e ações em
+  `actions`; o que está no cabeçalho não se repete no corpo. O botão do tour só existe ali (`onOpenTour`, [PageTourButton](src/renderer/src/components/ui/PageTourButton.tsx)).
+- Carregando, erro e vazio usam `LoadState`/`EmptyState` ([LoadState.tsx](src/renderer/src/components/ui/LoadState.tsx)). Falha de leitura nunca aparece como lista vazia.
+- Página que lê dados registra a recarga com `usePageRefresh('id', recarregar)`: é o que o botão Atualizar do topo chama. Não registre nada que descarte rascunho.
+- `z-index` de camada (confirmação, tour, avisos) vem de [layers.ts](src/renderer/src/components/ui/layers.ts); copiar texto é `copyText`/`useCopyToClipboard`.
+- Texto que cita uma seção das Configurações é conferido pelo teste `settingsPath.test.ts`: seção que não existe quebra o teste.
 
 ### Diálogos e feedback
 

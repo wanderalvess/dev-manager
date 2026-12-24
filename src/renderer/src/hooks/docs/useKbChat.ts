@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import type { KbChatResponse, KbSearchResponse, KbSource } from '../../../../shared/knowledgeBaseTypes';
 import type { DocSearchResult } from '../../../../shared/types';
 import { friendlyKbError } from '../../utils/knowledgeBaseView';
+import { settingsPath } from '../../utils/settingsPath';
 import { recordUnanswered } from '../../utils/unansweredQuestions';
 
 export interface KbChatMessage {
@@ -137,7 +138,7 @@ export function buildLocalSearchMessage(id: number, query: string, results: DocS
 }
 
 const NO_LLM_NOTICE =
-  '> Sem motor de IA ativo: mostrei só os trechos encontrados. Para respostas escritas, configure um provedor em Configurações → IA & LLM.';
+  `> Sem motor de IA ativo: mostrei só os trechos encontrados. Para respostas escritas, configure um provedor em ${settingsPath('ai')}.`;
 
 /** Conversa com a documentação (locais ou Base de Conhecimento): guarda o histórico e escolhe a origem a cada pergunta. */
 export function useKbChat(initialScope: ChatScope = loadChatScope()) {

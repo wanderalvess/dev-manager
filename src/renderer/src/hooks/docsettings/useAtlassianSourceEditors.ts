@@ -5,9 +5,10 @@ import { buildConfluenceSource, buildJiraSource } from '../../utils/docSettingsU
 type TestResult = { success: boolean; message: string };
 
 interface Params {
-  onSaveConfluenceSource: (source: ConfluenceSourceConfig) => Promise<void>;
+  /** Devolvem `false` quando não salvou: o formulário continua aberto com o que foi digitado. */
+  onSaveConfluenceSource: (source: ConfluenceSourceConfig) => Promise<boolean>;
   onTestConfluenceConnection: (source: ConfluenceSourceConfig) => Promise<TestResult>;
-  onSaveJiraSource: (source: JiraSourceConfig) => Promise<void>;
+  onSaveJiraSource: (source: JiraSourceConfig) => Promise<boolean>;
   onTestJiraConnection: (source: JiraSourceConfig) => Promise<TestResult>;
 }
 
@@ -29,8 +30,7 @@ export function useAtlassianSourceEditors({
     e.preventDefault();
     const sourceToSave = buildConfluenceSource(editingConfluenceSource);
     if (!sourceToSave) return;
-    await onSaveConfluenceSource(sourceToSave);
-    setEditingConfluenceSource(null);
+    if (await onSaveConfluenceSource(sourceToSave)) setEditingConfluenceSource(null);
   };
 
   const handleTestConfluence = async (source: ConfluenceSourceConfig) => {
@@ -52,8 +52,7 @@ export function useAtlassianSourceEditors({
     e.preventDefault();
     const sourceToSave = buildJiraSource(editingJiraSource);
     if (!sourceToSave) return;
-    await onSaveJiraSource(sourceToSave);
-    setEditingJiraSource(null);
+    if (await onSaveJiraSource(sourceToSave)) setEditingJiraSource(null);
   };
 
   const handleTestJira = async (source: JiraSourceConfig) => {

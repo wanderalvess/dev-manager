@@ -47,10 +47,10 @@ describe('describePublishPrompt', () => {
 
 describe('getPrActionLabel', () => {
   it('troca o rótulo conforme a branch precise ser publicada', () => {
-    expect(getPrActionLabel('azure', false)).toBe('Abrir Formulário de Pull Request no Azure DevOps');
-    expect(getPrActionLabel('azure', true)).toBe('Publicar Branch e Abrir Pull Request no Azure DevOps');
-    expect(getPrActionLabel('gitlab', false)).toBe('Abrir Formulário de Merge Request no GitLab');
-    expect(getPrActionLabel('github', true)).toBe('Publicar Branch e Abrir Pull Request no GitHub');
+    expect(getPrActionLabel('azure', false)).toBe('Abrir Pull Request no Azure DevOps');
+    expect(getPrActionLabel('azure', true)).toBe('Publicar e abrir Pull Request no Azure DevOps');
+    expect(getPrActionLabel('gitlab', false)).toBe('Abrir Merge Request no GitLab');
+    expect(getPrActionLabel('github', true)).toBe('Publicar e abrir Pull Request no GitHub');
   });
 });
 

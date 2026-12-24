@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ThemeProvider } from './context/ThemeContext';
 import { initApiBridge } from './services/apiBridge';
+import { copyText } from './utils/clipboard';
 import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource-variable/jetbrains-mono';
 import './index.css';
@@ -18,6 +19,8 @@ interface ErrorBoundaryState {
   hasError: boolean;
   error: Error | null;
   errorInfo: ErrorInfo | null;
+  /** O ToastHost caiu junto com o app: o retorno da cópia aparece no próprio botão. */
+  copyFeedback?: string;
 }
 
 class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
@@ -78,12 +81,12 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
                 <button
                   type="button"
                   onClick={() => {
-                    navigator.clipboard.writeText(errorMessage);
+                    void copyText(errorMessage).then((ok) => this.setState({ copyFeedback: ok ? 'Copiado' : 'Não copiou: selecione o texto' }));
                   }}
                   className="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-xl font-medium border border-slate-600 transition-colors"
                   title="Copiar mensagem de erro"
                 >
-                  Copiar Erro
+                  {this.state.copyFeedback ?? 'Copiar erro'}
                 </button>
 
                 <button

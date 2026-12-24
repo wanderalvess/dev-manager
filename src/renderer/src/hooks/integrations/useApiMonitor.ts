@@ -8,6 +8,7 @@ import {
   pushProbeHistory,
   type ApiMonitorPrefs
 } from '../../utils/apiMonitorUtils';
+import { startMonitorLoop } from '../../utils/monitorLoop';
 
 const STORAGE_KEY = 'hub.integrations.apiMonitor';
 
@@ -31,7 +32,7 @@ function savePrefs(prefs: ApiMonitorPrefs): void {
  * Estado do monitor de API da tela Integrações: checagem manual ou em intervalo, com histórico.
  * O intervalo só roda com a tela aberta e pula as checagens enquanto a janela está oculta.
  */
-export function useApiMonitor() {
+export function useApiMonitor(isActive: boolean) {
   const [prefs, setPrefs] = useState<ApiMonitorPrefs>(loadPrefs);
   const [headersText, setHeadersText] = useState('');
   const [history, setHistory] = useState<HttpProbeResult[]>([]);
@@ -89,14 +90,21 @@ export function useApiMonitor() {
     }
   }, []);
 
+  // A tela fica montada quando a pessoa troca de aba: escondida, o monitor pausa e retoma na volta
+  const wasPaused = useRef(false);
   useEffect(() => {
-    if (!watching || prefs.intervalSeconds <= 0) return;
-    const timer = setInterval(() => {
-      if (typeof document !== 'undefined' && document.hidden) return;
-      void check();
-    }, prefs.intervalSeconds * 1000);
-    return () => clearInterval(timer);
-  }, [watching, prefs.intervalSeconds, check]);
+    if (!watching || prefs.intervalSeconds <= 0) {
+      wasPaused.current = false;
+      return;
+    }
+    if (!isActive) {
+      wasPaused.current = true;
+      return;
+    }
+    const checkNow = wasPaused.current;
+    wasPaused.current = false;
+    return startMonitorLoop(check, prefs.intervalSeconds, { checkNow, isHidden: () => document.hidden });
+  }, [watching, isActive, prefs.intervalSeconds, check]);
 
   /** Trocar URL ou método começa um histórico novo: misturar endpoints distorce a disponibilidade. */
   const setUrl = useCallback((url: string) => {

@@ -96,39 +96,54 @@ export function isExampleValidationItem(item: Pick<QualityValidationItem, 'id' |
 }
 
 // openIssues = falhas + bloqueios + pendências: com qualquer um deles a release nunca é dada como pronta.
-// started = algum cenário já saiu de "pendente"; antes disso não há o que avaliar (e "Bloqueado" assustaria à toa)
+// started = algum cenário já saiu de "pendente"; antes disso não há o que avaliar
 export function getReadinessVerdict(score: number, openIssues = 0, total = 1, started = true): {
+  tone: 'neutral' | 'success' | 'warning' | 'danger';
   ringClass: string;
   title: string;
 } {
   if (total === 0) {
     return {
+      tone: 'neutral',
       ringClass: 'border-border bg-muted text-muted-foreground',
       title: 'Sem cenários para avaliar'
     };
   }
   if (!started) {
     return {
+      tone: 'neutral',
       ringClass: 'border-border bg-muted text-muted-foreground',
       title: 'Aguardando início dos testes'
     };
   }
   if (score >= 80 && openIssues === 0) {
     return {
+      tone: 'success',
       ringClass: 'border-success bg-success/10 text-success',
-      title: 'Release Pronta para Produção 🚀'
+      title: 'Pronta para produção'
     };
   }
-  if (score >= 50 || (score >= 80 && openIssues > 0)) {
+  if (score >= 50) {
     return {
+      tone: 'warning',
       ringClass: 'border-warning bg-warning/10 text-warning',
-      title: 'Atenção: Testes em Andamento ⚠️'
+      title: 'Atenção: testes em andamento'
     };
   }
   return {
+    tone: 'danger',
     ringClass: 'border-danger bg-danger/10 text-danger',
-    title: 'Bloqueado: Correções Necessárias ⛔'
+    title: 'Ainda não está pronta'
   };
+}
+
+/** O que falta para liberar a versão: tudo que não está aprovado, do mais grave ao pendente. */
+export function listOpenItems(items: QualityValidationItem[]): QualityValidationItem[] {
+  return sortValidationItems(
+    items.filter((item) => item.status !== 'passed'),
+    'status',
+    'asc'
+  );
 }
 
 /** Cenários que ainda impedem dar a release como pronta: falha, bloqueio, pendência ou teste em andamento. */
@@ -160,7 +175,7 @@ export function getReadinessSummary(failed: number, pending: number, total = 1, 
     return 'Nenhum cenário foi testado ainda. Mude o status na Matriz conforme a equipe de QA avança.';
   }
   if (failed > 0) {
-    return `Existem ${failed} falhas registradas que precisam de resolução pela equipe de desenvolvimento antes da entrega.`;
+    return `${failed} ${failed === 1 ? 'falha precisa ser corrigida' : 'falhas precisam ser corrigidas'} antes da entrega.`;
   }
   if (blocked > 0) {
     return `${blocked} ${blocked === 1 ? 'cenário está bloqueado' : 'cenários estão bloqueados'} e ainda não ${blocked === 1 ? 'pôde' : 'puderam'} ser validado${blocked === 1 ? '' : 's'}.`;
@@ -169,7 +184,7 @@ export function getReadinessSummary(failed: number, pending: number, total = 1, 
     return `${inProgress} ${inProgress === 1 ? 'cenário ainda está' : 'cenários ainda estão'} em teste${pending > 0 ? ` e ${pending} ${pending === 1 ? 'pendente' : 'pendentes'}` : ''}.`;
   }
   if (pending > 0) {
-    return `Restam ${pending} cenários pendentes de execução pela equipe de QA.`;
+    return pending === 1 ? 'Falta testar 1 cenário.' : `Falta testar ${pending} cenários.`;
   }
   return 'Todos os testes foram executados com sucesso sem impedimentos técnicos.';
 }
@@ -278,9 +293,9 @@ export function sortValidationItems(
   });
 }
 
-const STATUS_LABELS: Record<ValidationItemStatus, string> = {
+export const STATUS_LABELS: Record<ValidationItemStatus, string> = {
   pending: 'Pendente',
-  in_progress: 'Em Teste',
+  in_progress: 'Em teste',
   passed: 'Aprovado',
   failed: 'Falha',
   blocked: 'Bloqueado'
@@ -293,15 +308,17 @@ function csvCell(value: string): string {
 }
 
 export function generateQualityCsv(items: QualityValidationItem[]): string {
-  const header = ['Cenário', 'Alvo', 'Categoria', 'Status', 'Responsável', 'Versão testada', 'Notas', 'Atualizado em'];
+  const hasTester = items.some((item) => item.testerName);
+  const hasVersion = items.some((item) => item.testedVersion);
+  const header = ['Cenário', 'Alvo', 'Categoria', 'Status', ...(hasTester ? ['Responsável'] : []), ...(hasVersion ? ['Versão testada'] : []), 'Notas', 'Atualizado em'];
   const rows = items.map((item) =>
     [
       item.title,
       item.targetName,
       getCategoryLabel(item.category),
       STATUS_LABELS[item.status] ?? item.status,
-      item.testerName ?? '',
-      item.testedVersion ?? '',
+      ...(hasTester ? [item.testerName ?? ''] : []),
+      ...(hasVersion ? [item.testedVersion ?? ''] : []),
       (item.notes ?? '').replace(/\r?\n/g, ' '),
       item.updatedAt ?? ''
     ].map(csvCell).join(',')

@@ -1,29 +1,41 @@
-import { useState, useCallback } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { RoutineItem } from '../../../../shared/types';
+import { showToast } from '../../components/ToastHost';
+import { ipcErrorText } from '../../utils/ipcErrorText';
 import { toggleRoutineFavorite } from '../../utils/routinesPageUtils';
 
-export function useRoutinesCatalog(checkKaraf: () => Promise<void>) {
+export function useRoutinesCatalog() {
   const [routines, setRoutines] = useState<RoutineItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // Só a leitura mais nova vale
+  const seq = useRef(0);
 
   const loadRoutines = useCallback(async () => {
+    if (!window.electronAPI) return;
+    const mine = ++seq.current;
     setIsLoading(true);
     try {
-      if (window.electronAPI) {
-        const [data] = await Promise.all([window.electronAPI.listRoutines(), checkKaraf()]);
-        setRoutines(data || []);
-      }
+      const data = await window.electronAPI.listRoutines();
+      if (mine !== seq.current) return;
+      setRoutines(data || []);
+      setLoadError(null);
+    } catch (err) {
+      if (mine === seq.current) setLoadError(ipcErrorText(err));
     } finally {
-      setIsLoading(false);
+      if (mine === seq.current) setIsLoading(false);
     }
-  }, [checkKaraf]);
+  }, []);
 
   const handleToggleFavorite = async (id: string) => {
-    if (window.electronAPI) {
+    if (!window.electronAPI) return;
+    try {
       await window.electronAPI.toggleFavoriteRoutine(id);
       setRoutines((prev) => toggleRoutineFavorite(prev, id));
+    } catch (err) {
+      showToast(`Não foi possível salvar a favorita: ${ipcErrorText(err)}`, 'error');
     }
   };
 
-  return { routines, isLoading, loadRoutines, handleToggleFavorite };
+  return { routines, isLoading, loadError, loadRoutines, handleToggleFavorite };
 }

@@ -35,6 +35,7 @@ import { checkPortOpen } from '../utils/network';
 import { launchProcessSafely } from '../utils/routineLaunchUtils';
 import { isWslKaraf, launchWslServerDebug, killWslKarafProcesses } from '../utils/karafWslUtils';
 import { wtArg } from '../utils/windowsTerminal';
+import { activeProfileSteps, isStoppableStep, parseTasklistPids, withStepProcesses, withStepServices } from '../utils/profileStepTargets';
 
 export class WindowsService {
   private configService: ConfigService;
@@ -150,8 +151,9 @@ export class WindowsService {
 
     const runCheck = async () => {
       const settings = this.configService.getSettings();
-      const serviceList = (customServices || settings.trackedServices || DEFAULT_TRACKED_SERVICES).filter(
-        (s) => s.enabled !== false
+      const serviceList = withStepServices(
+        customServices || settings.trackedServices || DEFAULT_TRACKED_SERVICES,
+        customServices ? [] : activeProfileSteps(settings)
       );
       const results = await Promise.all(
         serviceList.map(async (srv) => ({
@@ -186,31 +188,25 @@ export class WindowsService {
 
     const runCheck = async () => {
       const settings = this.configService.getSettings();
-      const processList = (customProcesses || settings.trackedProcesses || DEFAULT_TRACKED_PROCESSES).filter(
-        (p) => p.enabled !== false
+      const processList = withStepProcesses(
+        customProcesses || settings.trackedProcesses || DEFAULT_TRACKED_PROCESSES,
+        customProcesses ? [] : activeProfileSteps(settings)
       );
 
       if (process.platform === 'win32') {
         // Otimização: Uma única chamada ao tasklist.exe obtém todos os processos em execução
-        const runningImages = new Set<string>();
+        let runningPids = new Map<string, string[]>();
         try {
           const { stdout } = await execFileAsync('tasklist.exe', ['/FO', 'CSV', '/NH']);
-          const lines = stdout.split(/\r?\n/);
-          for (const line of lines) {
-            const match = line.match(/^"([^"]+)"/);
-            if (match) {
-              runningImages.add(match[1].toLowerCase());
-            }
-          }
+          runningPids = parseTasklistPids(stdout);
         } catch {
           // fallback silencioso
         }
 
-        const results = processList.map((proc) => ({
-          name: proc.name,
-          displayName: proc.displayName,
-          isRunning: runningImages.has(proc.name.toLowerCase())
-        }));
+        const results = processList.map((proc) => {
+          const pids = runningPids.get(proc.name.toLowerCase());
+          return { name: proc.name, displayName: proc.displayName, isRunning: !!pids, pid: pids?.join(', ') };
+        });
 
         if (!customProcesses) {
           this.cachedProcessesStatus = { data: results, timestamp: Date.now() };
@@ -453,10 +449,7 @@ export class WindowsService {
     this.inFlightPortsCheck = (async () => {
       try {
         const settings = this.configService.getSettings();
-        const basePorts = (settings.monitoredPorts && settings.monitoredPorts.length > 0
-          ? settings.monitoredPorts
-          : DEFAULT_MONITORED_PORTS
-        ).filter((p) => p.enabled !== false);
+        const basePorts = (settings.monitoredPorts ?? DEFAULT_MONITORED_PORTS).filter((p) => p.enabled !== false);
 
         const monitoredPorts = [...basePorts];
         const kDebugPort = settings.karafDebugPort || 5005;
@@ -960,7 +953,7 @@ export class WindowsService {
           pushLog('info', `Iniciando Karaf OSGi Debug Server no Console Embutido (porta debug :${debugPort})...`);
           const ok = this.karafService.startEmbeddedKarafDebug((chunk) => {
             pushLog('info', chunk);
-          });
+          }, step.port);
           pushLog(ok ? 'success' : 'error', `Karaf Debug: ${ok ? 'Acionado no console embutido.' : 'Falha ao acionar console embutido.'}`);
           return ok;
         }
@@ -1048,7 +1041,7 @@ export class WindowsService {
     if (step.port) {
       pushLog('info', `Encerrando processos na porta ${step.port} (${step.name})...`);
       stopped = await this.killPortProcess(step.port);
-      pushLog(stopped ? 'success' : 'info', `Porta ${step.port} liberada.`);
+      pushLog(stopped ? 'success' : 'warning', stopped ? `Porta ${step.port} liberada.` : `Não foi possível liberar a porta ${step.port}.`);
     }
 
     if (step.type === 'karaf') {
@@ -1060,42 +1053,34 @@ export class WindowsService {
         // segue para liberação de porta
       }
       const portKilled = await this.killPortProcess(debugPort);
-      stopped = portKilled || stopped;
-      pushLog('success', `Karaf OSGi finalizado e porta :${debugPort} liberada.`);
+      stopped = portKilled;
+      if (portKilled) pushLog('success', `Karaf OSGi finalizado e porta :${debugPort} liberada.`);
+      else pushLog('warning', `Não foi possível liberar a porta :${debugPort} do Karaf.`);
     }
 
-    if (step.type === 'service-start' && step.targetName) {
-      const currentState = await this.getServiceStatus(step.targetName);
-      if (currentState === 'STOPPED' || currentState === 'NOT_INSTALLED') {
-        pushLog('success', `Serviço ${step.targetName}: já está parado, nada a fazer.`);
-      } else {
-        pushLog('info', `Parando serviço ${step.targetName}...`);
-        await this.stopService(step.targetName);
-      }
-      stopped = true;
-    }
-
-    if (step.type === 'service-stop' && (step.targetName || step.name)) {
+    if ((step.type === 'service-start' || step.type === 'service-stop') && (step.targetName || step.name)) {
       const srv = step.targetName || step.name;
       const currentState = await this.getServiceStatus(srv);
       if (currentState === 'STOPPED' || currentState === 'NOT_INSTALLED') {
         pushLog('success', `Serviço ${srv}: já está parado, nada a fazer.`);
+        stopped = true;
       } else {
-        pushLog('info', `Garantindo parada do serviço ${srv}...`);
-        await this.stopService(srv);
+        pushLog('info', `Parando serviço ${srv}...`);
+        stopped = await this.stopService(srv);
+        if (!stopped) pushLog('warning', `Serviço ${srv}: o Windows recusou a parada.`);
       }
-      stopped = true;
     }
 
     if (step.type === 'kill-process' && (step.targetName || step.name)) {
       const proc = step.targetName || step.name;
       if (!(await this.isProcessRunning(proc))) {
         pushLog('success', `Processo ${proc}: já não está em execução, nada a fazer.`);
+        stopped = true;
       } else {
         pushLog('info', `Encerrando processo ${proc}...`);
-        await this.killProcess(proc);
+        stopped = await this.killProcess(proc);
+        if (!stopped) pushLog('warning', `Processo ${proc}: não foi possível encerrar.`);
       }
-      stopped = true;
     }
 
     if (step.command && step.command.toLowerCase().includes('docker start')) {
@@ -1109,6 +1094,7 @@ export class WindowsService {
           stopped = true;
         } catch (err) {
           pushLog('warning', `Falha ao parar container ${container}: ${(err as Error).message}`);
+          stopped = false;
         }
       }
     }
@@ -1142,7 +1128,7 @@ export class WindowsService {
       const total = enabledSteps.length;
 
       if (total === 0) {
-        pushLog('warning', 'Nenhum passo ativo encontrado para este perfil.');
+        pushLog('warning', 'Nenhuma etapa ativa neste perfil.');
         return { success: true, logs };
       }
 
@@ -1187,7 +1173,7 @@ export class WindowsService {
         return { success: false, logs, error };
       }
 
-      pushLog('success', `🎉 Perfil "${profile.name}" executado com sucesso! Todos os passos disparados.`);
+      pushLog('success', `🎉 Perfil "${profile.name}" executado com sucesso! Todas as etapas disparadas.`);
 
       await this.showNativeNotification('Hub Manager', `Perfil "${profile.name}" iniciado com sucesso!`);
 
@@ -1208,10 +1194,17 @@ export class WindowsService {
     pushLog('info', `⏹ Parando serviços do perfil "${profile.name}"...`);
     const steps = (profile.steps || []).filter((s) => s.enabled !== false);
 
+    // stopProfileStep também devolve false quando a etapa não deixa nada rodando (IDE, navegador, SQL): isso não é falha
+    const failedSteps: string[] = [];
     for (const step of steps) {
-      await this.stopProfileStep(step, onLog);
+      const stopped = await this.stopProfileStep(step, onLog);
+      if (!stopped && isStoppableStep(step)) failedSteps.push(step.name);
     }
 
+    if (failedSteps.length > 0) {
+      pushLog('error', `Não foi possível parar: ${failedSteps.join(', ')}.`);
+      return { success: false, logs };
+    }
     pushLog('success', `Todos os processos e portas do perfil "${profile.name}" foram liberados.`);
     return { success: true, logs };
   }

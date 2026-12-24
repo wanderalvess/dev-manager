@@ -15,7 +15,8 @@ export type MarkdownBlock =
   | { kind: 'heading'; key: string; level: number; text: string; id: string; isFirst: boolean }
   | { kind: 'hr'; key: string }
   | { kind: 'table'; key: string; header: string[]; rows: string[][] }
-  | { kind: 'list'; key: string; items: MarkdownListItem[] }
+  /** `start`: número do primeiro item ordenado no texto ("3. ..." separado do item 2 por um código continua no 3). */
+  | { kind: 'list'; key: string; items: MarkdownListItem[]; start?: number }
   | { kind: 'paragraph'; key: string; text: string };
 
 const LIST_ITEM_RE = /^[-*+]\s+/;
@@ -140,10 +141,12 @@ export const parseMarkdownBlocks = (content: string): MarkdownBlock[] => {
     // 7. Listas (ordenadas, não ordenadas e checklists)
     if (LIST_ITEM_RE.test(trimmed) || ORDERED_ITEM_RE.test(trimmed)) {
       const items: MarkdownListItem[] = [];
+      let start: number | undefined;
 
       while (i < lines.length && (LIST_ITEM_RE.test(lines[i].trim()) || ORDERED_ITEM_RE.test(lines[i].trim()))) {
         const curTrim = lines[i].trim();
         const isOrdered = ORDERED_ITEM_RE.test(curTrim);
+        if (isOrdered && start === undefined) start = parseInt(curTrim, 10);
         const itemText = curTrim.replace(LIST_ITEM_RE, '').replace(ORDERED_ITEM_RE, '');
 
         const taskMatch = itemText.match(/^\[([ xX])\]\s+(.*)$/);
@@ -154,7 +157,7 @@ export const parseMarkdownBlocks = (content: string): MarkdownBlock[] => {
         }
         i++;
       }
-      blocks.push({ kind: 'list', key: `list-${i}`, items });
+      blocks.push({ kind: 'list', key: `list-${i}`, items, start });
       continue;
     }
 

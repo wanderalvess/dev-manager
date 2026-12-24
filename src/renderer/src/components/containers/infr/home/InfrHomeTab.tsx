@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Activity, Bot, GitBranchPlus, Plus, RotateCw, type LucideIcon } from 'lucide-react';
 import type { InfrEnvironmentsResult } from '../../../../../../shared/infrWinthorVersion';
 import type { InfrBootstrapTab } from '../../../../utils/infrBootstrapModalUtils';
+import { settingsPath } from '../../../../utils/settingsPath';
 import { showToast } from '../../../ToastHost';
 import { describeCapture } from '../../../../../../shared/infrStartCapture';
 import { InfrHomeEnvRow } from './InfrHomeEnvRow';
@@ -80,7 +81,7 @@ export const InfrHomeTab: React.FC<{
               <Bot className="w-4 h-4" /> Conduzir
             </button>
           </div>
-          <p className="text-2xs text-muted-foreground">Usa a chave de Configurações → IA &amp; LLM. Senhas e tokens são mascarados antes de ir ao modelo.</p>
+          <p className="text-2xs text-muted-foreground">Usa a chave de {settingsPath('ai')}. Senhas e tokens são mascarados antes de ir ao modelo.</p>
         </section>
 
         {/* Tela larga: ambientes na área principal e tarefas ao lado */}

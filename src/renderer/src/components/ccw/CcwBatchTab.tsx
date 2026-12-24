@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { ShieldCheck, Loader2, DownloadCloud, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { DEFAULT_CCW_WINTHOR_VERSION } from '../../../../shared/ccwRoutineCommon';
 import type { BatchRoutineItemProgress, BatchRoutineDownloadResult } from '../../../../shared/types';
 import { CcwBatchTargetSelector } from './CcwBatchTargetSelector';
 import { CcwBatchProgress } from './CcwBatchProgress';
@@ -47,24 +48,17 @@ export const CcwBatchTab: React.FC<CcwBatchTabProps> = ({
   const summaryOk = !!summary?.success && total > 0;
   const nothingToRun =
     (targetType === 'custom' && !customCodes.trim()) || (targetType === 'module' && !moduleFolder);
+  const uid = useId();
   return (
   <div className="space-y-4">
-    <div className="space-y-1">
-      <span className="text-xs font-bold text-foreground block">
-        Atualização em Lote de Rotinas (Batch Download)
-      </span>
-      <span className="text-2xs text-muted-foreground block">
-        Baixe e atualize automaticamente um grupo de rotinas com criação prévia de cópias .bak.
-      </span>
-    </div>
-
     <CcwBatchTargetSelector value={targetType} onChange={onTargetTypeChange} />
 
     {/* Campos dinâmicos conforme alvo */}
     {targetType === 'module' && (
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-foreground">Módulo Funcional de Destino</label>
+        <label htmlFor={`${uid}-module`} className="text-xs font-bold text-foreground">Módulo</label>
         <select
+          id={`${uid}-module`}
           value={moduleFolder}
           onChange={(e) => onModuleFolderChange(e.target.value)}
           className="w-full bg-card border border-border rounded-xl px-3 py-1.5 text-xs text-foreground font-mono cursor-pointer shadow-2xs"
@@ -81,10 +75,11 @@ export const CcwBatchTab: React.FC<CcwBatchTabProps> = ({
 
     {targetType === 'custom' && (
       <div className="space-y-1.5">
-        <label className="text-xs font-bold text-foreground">Códigos ou Nomes das Rotinas</label>
+        <label htmlFor={`${uid}-codes`} className="text-xs font-bold text-foreground">Códigos ou nomes, separados por vírgula ou espaço</label>
         <textarea
+          id={`${uid}-codes`}
           rows={2}
-          placeholder="Digite os códigos separados por vírgula ou espaço (ex: 132, 529, 1406, PCSIS1700)..."
+          placeholder="132, 529, 1406, PCSIS1700"
           value={customCodes}
           onChange={(e) => onCustomCodesChange(e.target.value)}
           className="w-full bg-card border border-border rounded-xl p-2.5 text-xs text-foreground font-mono resize-none shadow-2xs"
@@ -95,26 +90,26 @@ export const CcwBatchTab: React.FC<CcwBatchTabProps> = ({
     {/* Configurações do Lote */}
     <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3 p-3 rounded-xl bg-card border border-border/80">
       <div className="space-y-1">
-        <label className="text-xs font-bold text-foreground">Versão do WinThor na CCW</label>
+        <label htmlFor={`${uid}-version`} className="text-xs font-bold text-foreground">Versão do WinThor</label>
         <input
+          id={`${uid}-version`}
           type="text"
           value={winthorVersion}
           onChange={(e) => onWinthorVersionChange(e.target.value)}
-          placeholder="37.00"
+          placeholder={DEFAULT_CCW_WINTHOR_VERSION}
           className="w-full bg-background border border-border rounded-lg px-2.5 py-1 text-xs text-foreground font-mono"
         />
-        <span className="text-2xs text-muted-foreground block font-mono">Padrão TOTVS: 37.00 (ou 38.00, 36.00)</span>
       </div>
 
       <div className="flex items-center space-x-2 pt-4">
         <input
           type="checkbox"
-          id="batchBackupExisting"
+          id={`${uid}-backup`}
           checked={backupExisting}
           onChange={(e) => onBackupExistingChange(e.target.checked)}
           className="rounded border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer"
         />
-        <label htmlFor="batchBackupExisting" className="text-xs font-medium text-foreground cursor-pointer flex items-center gap-1.5">
+        <label htmlFor={`${uid}-backup`} className="text-xs font-medium text-foreground cursor-pointer flex items-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-success" />
           <span>Gerar cópias .bak antes de substituir</span>
         </label>
@@ -131,12 +126,12 @@ export const CcwBatchTab: React.FC<CcwBatchTabProps> = ({
       {isRunning ? (
         <>
           <Loader2 className="w-4 h-4 animate-spin" />
-          <span>Executando Download em Lote...</span>
+          <span>Atualizando…</span>
         </>
       ) : (
         <>
           <DownloadCloud className="w-4 h-4" />
-          <span>Iniciar Atualização em Lote</span>
+          <span>Atualizar rotinas</span>
         </>
       )}
     </button>

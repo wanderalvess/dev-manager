@@ -12,6 +12,7 @@ import {
 } from '../../../utils/usageImpactViewUtils';
 import { requestConfirm } from '../../ui/confirmService';
 import { showToast } from '../../ToastHost';
+import { SETTINGS_CARDS_2 } from '../SettingsCard';
 import { UsageReportCard } from '../usage/UsageReportCard';
 import { FeedbackSettingsCard } from '../usage/FeedbackSettingsCard';
 import { AiUsagePanel } from '../usage/AiUsagePanel';
@@ -63,17 +64,21 @@ export const UsageTab: React.FC<UsageTabProps> = ({ settings, setSettings }) => 
   };
 
   return (
-    <div className="space-y-4 flex flex-col flex-1" id="field-usage">
-      <UsageControlsPanel
-        enabled={enabled}
-        onToggle={(next) => setSettings((prev) => ({ ...prev, usageMetricsEnabled: next }))}
-        installId={summary?.installId ?? ''}
-        hasHistory={Boolean(summary && summary.totalRuns > 0)}
-        onClear={() => void handleClear()}
-      />
-      <PiiMaskingCard settings={settings} setSettings={setSettings} />
+    <div className="space-y-4" id="field-usage">
+      <div className={SETTINGS_CARDS_2}>
+        <UsageControlsPanel
+          enabled={enabled}
+          onToggle={(next) => setSettings((prev) => ({ ...prev, usageMetricsEnabled: next }))}
+          installId={summary?.installId ?? ''}
+          hasHistory={Boolean(summary && summary.totalRuns > 0)}
+          onClear={() => void handleClear()}
+        />
+        <PiiMaskingCard settings={settings} setSettings={setSettings} />
+      </div>
       <UsageReportCard settings={settings} setSettings={setSettings} />
       <FeedbackSettingsCard settings={settings} setSettings={setSettings} />
+
+      {/* Relatórios recolhidos: os ajustes vêm primeiro, os números só para quem abrir */}
       <UsageImpactPanel
         impact={impactState.impact}
         loading={impactState.loading}

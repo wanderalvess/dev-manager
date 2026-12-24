@@ -90,7 +90,7 @@ Se algum valor puder ter senha, token ou dado de cliente, não traga: descreva.
 homologação ou uma cópia local), o código do inquilino e se o lote devolvido bate com o que o WSH registrou.
 
 **O Hub já tem o cliente do PDVSync.** Se o Hub da branch rodar na máquina, o caminho mais curto é preencher a camada CH em
-**Configurações → Integração ponta a ponta** (autenticação *Login do PDVSync (RAC)*, inquilino e os endereços; o atalho de ambiente
+**Configurações → Integração** (autenticação *Login do PDVSync (RAC)*, inquilino e os endereços; o atalho de ambiente
 preenche produção ou homologação), clicar em *Conferir agora* no pré-voo (o item *Login PDVSync* confirma as credenciais) e rastrear
 um lote. Os valores de usuário, senha, `client_id` e `client_secret` estão nas variáveis do WSH.
 
@@ -156,7 +156,7 @@ npm run server      # um terminal
 npm run dev         # outro terminal; abra http://localhost:5173
 ```
 
-1. Em **Configurações → Integração ponta a ponta**, preencha as camadas e **um fluxo de saída** (produto, por exemplo; a venda não
+1. Em **Configurações → Integração**, preencha as camadas e **um fluxo de saída** (produto, por exemplo; a venda não
    usa lote) com o que descobriu acima.
 2. Em **Rastreio de Integração → Pré-voo**, clique em *Conferir agora*. Tire um print.
 3. Em **Rastrear lote**, rastreie um lote **que desceu** e outro **que não desceu**. Use *Copiar relatório (Jira)* e traga os dois.

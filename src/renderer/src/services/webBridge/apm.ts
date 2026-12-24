@@ -15,51 +15,22 @@ export function createApmApi({ apiFetch, wsManager }: BridgeDeps) {
   return {
     // APM & Observabilidade (OpenTelemetry / SigNoz)
     getApmOverview: async (filter?: ApmFilter): Promise<ObservabilityOverview> => {
-      try {
-        const query = filter?.serviceName ? `?serviceName=${encodeURIComponent(filter.serviceName)}` : '';
-        return await apiFetch<ObservabilityOverview>(`/api/apm/overview${query}`);
-      } catch (err: any) {
-        return {
-          totalTraces: 0,
-          totalSpans: 0,
-          requestsPerSecond: 0,
-          errorRate: 0,
-          avgLatencyMs: 0,
-          p50LatencyMs: 0,
-          p95LatencyMs: 0,
-          p99LatencyMs: 0,
-          services: [],
-          topEndpoints: [],
-          slowQueries: [],
-          timeSeries: [],
-          dbTimePercentage: 0,
-          receiverStatus: {
-            listening: false,
-            port: 4318,
-            error: err.message,
-            totalIngestedSpans: 0,
-            totalIngestedTraces: 0,
-            bufferSize: 0,
-            maxBufferSize: 5000
-          }
-        };
-      }
+      const query = filter?.serviceName ? `?serviceName=${encodeURIComponent(filter.serviceName)}` : '';
+      return apiFetch<ObservabilityOverview>(`/api/apm/overview${query}`);
     },
     getApmTraces: async (filter?: ApmFilter): Promise<TraceSummary[]> => {
-      try {
-        return await apiFetch<TraceSummary[]>('/api/apm/traces', {
-          method: 'POST',
-          body: JSON.stringify(filter || {})
-        });
-      } catch {
-        return [];
-      }
+      return apiFetch<TraceSummary[]>('/api/apm/traces', {
+        method: 'POST',
+        body: JSON.stringify(filter || {})
+      });
     },
     getApmTraceDetails: async (traceId: string): Promise<TraceDetails | null> => {
       try {
         return await apiFetch<TraceDetails>(`/api/apm/traces/${encodeURIComponent(traceId)}`);
-      } catch {
-        return null;
+      } catch (err) {
+        // 404 do servidor: o trace já saiu da memória, igual ao null do app desktop
+        if ((err as Error)?.message === 'Trace não encontrado') return null;
+        throw err;
       }
     },
     getApmServices: async (): Promise<ServiceMetricsSummary[]> => {

@@ -75,14 +75,6 @@ export function getJavaTimePercentage(dbTimePercentage: number): number {
   return Math.round((100 - dbTimePercentage) * 10) / 10;
 }
 
-export type SlowQuerySeverity = 'critical' | 'slow' | 'normal';
-
-export function getSlowQuerySeverity(maxDurationMs: number): SlowQuerySeverity {
-  if (maxDurationMs >= 1000) return 'critical';
-  if (maxDurationMs >= 300) return 'slow';
-  return 'normal';
-}
-
 /** Heurística de tabela WinThor: começa com PC e tem ao menos 4 caracteres. */
 export function isWinThorTable(token: string): boolean {
   return token.toUpperCase().startsWith('PC') && token.length >= 4;

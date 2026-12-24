@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Search, RefreshCw, Clock, User, Tag, Key, Layers } from 'lucide-react';
 import { QaCorePayloadItem, QaCoreSearchMode } from '../../../../../shared/types';
 import { api } from '../../../services/apiBridge';
+import { errorText } from '../../../utils/issueRunView';
 import { validateSearchTerm } from '../../../utils/qaPayloadFetchUtils';
 import { QaPayloadResultsList } from './QaPayloadResultsList';
 
@@ -84,8 +85,8 @@ export const QaOraclePayloadTab: React.FC<QaOraclePayloadTabProps> = ({
         onSelectItem(null);
         setError('Nenhum registro encontrado em PCINTEGRACAOCORE para os filtros informados.');
       }
-    } catch (err: any) {
-      setError(err?.message || 'Erro inesperado ao consultar o banco Oracle.');
+    } catch (err) {
+      setError(errorText(err));
     } finally {
       setIsSearching(false);
     }

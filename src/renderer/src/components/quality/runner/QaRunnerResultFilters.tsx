@@ -48,12 +48,12 @@ export const QaRunnerResultFilters: React.FC<QaRunnerResultFiltersProps> = ({
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
-          Com Divergências ({count('failed')})
+          Reprovados ({count('failed')})
         </button>
         {(count('unverified') > 0 || resultFilter === 'unverified') && (
           <button
             type="button"
-            title="Passos com alguma regra que não pôde ser conferida"
+            title="Passos com alguma verificação que não pôde ser feita"
             onClick={() => onChangeFilter('unverified')}
             className={`px-2 py-0.5 rounded text-xs font-semibold transition-colors cursor-pointer ${
               resultFilter === 'unverified' ? 'bg-warning text-background' : 'text-muted-foreground hover:text-foreground'

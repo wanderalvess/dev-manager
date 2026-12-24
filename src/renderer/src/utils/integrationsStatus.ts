@@ -1,5 +1,5 @@
 import { MCP_TOOL_COUNT } from '../../../shared/mcpCatalog';
-import type { ApmReceiverStatus, AppSettings, GitProjectInfo } from '../../../shared/types';
+import type { ApmReceiverStatus, AppSettings, GitProjectInfo, SharedCredential } from '../../../shared/types';
 
 /** `error`: configurada, mas a checagem ao vivo falhou (ex.: porta do OTLP ocupada). */
 export type IntegrationStatus = 'active' | 'unconfigured' | 'detected' | 'error' | 'none';
@@ -21,6 +21,8 @@ export interface IntegrationItem {
   statusLabel: string;
   actionLabel: string;
   target: IntegrationTarget;
+  /** Segundo lugar que cuida desta integração, quando há um. */
+  secondary?: { label: string; target: IntegrationTarget };
   /** Detalhe do problema quando `status` é `error`. */
   detail?: string;
 }
@@ -28,7 +30,7 @@ export interface IntegrationItem {
 export const INTEGRATION_GROUP_TITLES: Record<IntegrationGroupId, { title: string; subtitle: string }> = {
   ai: { title: 'Inteligência artificial', subtitle: 'Assistentes e respostas da IA' },
   code: { title: 'Código e entrega', subtitle: 'Git, pull requests e pipelines' },
-  quality: { title: 'Qualidade, observabilidade e avisos', subtitle: 'Testes, traces e notificações' }
+  quality: { title: 'Observabilidade e avisos', subtitle: 'Traces e notificações' }
 };
 
 export type IntegrationFilter = 'all' | 'active' | 'attention' | 'unconfigured';
@@ -56,7 +58,6 @@ export function buildIntegrations(
   const hasAzureToken = Boolean(s.azureDevOpsToken || s.hasAzureDevOpsToken);
   const hasCcwCookie = Boolean(s.ccwAuthCookie || s.hasCcwAuthCookie);
   const webhooks = count(s.backupWebhooks);
-  const qualitySources = count(s.qualitySources);
 
   return [
     {
@@ -85,20 +86,20 @@ export function buildIntegrations(
       group: 'ai',
       title: 'Confluence',
       description: 'Páginas do Confluence entram no índice da busca de documentação.',
-      status: count(s.confluenceSources) > 0 ? 'active' : 'unconfigured',
-      statusLabel: count(s.confluenceSources) > 0 ? `${count(s.confluenceSources)} fonte(s)` : 'Não configurado',
+      ...sharedTokenStatus(s.integrationCredentials?.confluence, s.confluenceSources),
       actionLabel: 'Configurar',
-      target: { kind: 'page', tab: 'docs' }
+      target: { kind: 'settings', tab: 'tokens' },
+      secondary: { label: 'Fontes na Documentação', target: { kind: 'page', tab: 'docs' } }
     },
     {
       id: 'jira',
       group: 'ai',
       title: 'Jira',
-      description: 'Issues do Jira na busca de documentação e como fonte de cenários de teste.',
-      status: count(s.jiraSources) > 0 ? 'active' : 'unconfigured',
-      statusLabel: count(s.jiraSources) > 0 ? `${count(s.jiraSources)} fonte(s)` : 'Não configurado',
+      description: 'Lê issues no Git, nas Rotinas e nas telas de Qualidade, e entra na busca de documentação.',
+      ...sharedTokenStatus(s.integrationCredentials?.jira, s.jiraSources),
       actionLabel: 'Configurar',
-      target: { kind: 'page', tab: 'docs' }
+      target: { kind: 'settings', tab: 'tokens' },
+      secondary: { label: 'Fontes na Documentação', target: { kind: 'page', tab: 'docs' } }
     },
     {
       id: 'azure',
@@ -131,16 +132,6 @@ export function buildIntegrations(
       target: { kind: 'settings', tab: 'routines' }
     },
     {
-      id: 'quality-sources',
-      group: 'quality',
-      title: 'Fontes de teste',
-      description: 'Zephyr Scale, Zephyr Squad, Jira, Azure Test Plans ou webhook próprio.',
-      status: qualitySources > 0 ? 'active' : 'unconfigured',
-      statusLabel: qualitySources > 0 ? `${qualitySources} fonte(s)` : 'Não configurado',
-      actionLabel: 'Configurar',
-      target: { kind: 'settings', tab: 'quality' }
-    },
-    {
       id: 'otlp',
       group: 'quality',
       title: 'OpenTelemetry',
@@ -161,6 +152,26 @@ export function buildIntegrations(
       target: { kind: 'page', tab: 'db-backups' }
     }
   ];
+}
+
+/**
+ * Jira e Confluence usam o token único das Configurações. O valor chega vazio na tela; `hasToken` diz se existe um salvo.
+ * Uma fonte antiga, com servidor próprio, continua valendo sem ele.
+ */
+function sharedTokenStatus(
+  credential: SharedCredential | undefined,
+  sources: readonly { baseUrl?: string }[] | undefined
+): Pick<IntegrationItem, 'status' | 'statusLabel'> {
+  const total = count(sources);
+  const hasServer = Boolean(credential?.baseUrl?.trim());
+  const hasToken = Boolean(credential?.hasToken || credential?.token?.trim());
+  if (hasServer && hasToken) {
+    return { status: 'active', statusLabel: total > 0 ? `Token salvo · ${total} fonte(s)` : 'Token salvo, sem fonte na Documentação' };
+  }
+  const withOwnServer = (sources ?? []).filter((source) => source.baseUrl?.trim()).length;
+  if (withOwnServer > 0) return { status: 'active', statusLabel: `${withOwnServer} fonte(s)` };
+  if (hasToken) return { status: 'unconfigured', statusLabel: 'Falta a URL do servidor' };
+  return { status: 'unconfigured', statusLabel: hasServer || total > 0 ? 'Falta o token' : 'Não configurado' };
 }
 
 /** Receptor OTLP: só diz "recebendo" quando o app confirmou que a porta está escutando. */

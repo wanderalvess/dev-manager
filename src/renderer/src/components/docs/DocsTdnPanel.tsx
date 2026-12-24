@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { AlertCircle, Check, Copy, ExternalLink, Loader2 } from 'lucide-react';
 import type { SettingsTab } from '../settings/settingsSearchData';
 import type { TdnDraft, useTdnDoc } from '../../hooks/docs/useTdnDoc';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
+import { SECTION_TITLE_CLASS } from '../ui/PageHeader';
 
 type Field = 'title' | 'situation' | 'solution' | 'labels';
 
@@ -18,25 +20,17 @@ const secondary =
   'inline-flex items-center gap-1.5 h-8 px-3 rounded-[10px] border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted cursor-pointer disabled:opacity-50 disabled:cursor-default';
 
 const Block: React.FC<{ block: (typeof BLOCKS)[number]; draft: TdnDraft; aiFailed: boolean; onChange: (value: string) => void }> = ({ block, draft, aiFailed, onChange }) => {
-  const [copied, setCopied] = useState<'ok' | 'fail' | null>(null);
+  const { copy, copiedKey } = useCopyToClipboard();
   const value = draft[block.id];
-  const copy = async () => {
-    const ok = await navigator.clipboard.writeText(value).then(
-      () => true,
-      () => false
-    );
-    setCopied(ok ? 'ok' : 'fail');
-    setTimeout(() => setCopied(null), 2000);
-  };
   return (
     <section className="rounded-2xl border border-border bg-card p-4">
       <div className="flex items-center justify-between gap-3 mb-2">
         <label htmlFor={`tdn-${block.id}`} className="text-sm font-semibold text-foreground">
           {block.label}
         </label>
-        <button type="button" className={secondary} disabled={!value.trim()} onClick={() => void copy()} aria-label={`Copiar ${block.label}`}>
-          {copied === 'ok' ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
-          <span aria-live="polite">{copied === 'ok' ? 'Copiado' : copied === 'fail' ? 'Não copiou' : 'Copiar'}</span>
+        <button type="button" className={secondary} disabled={!value.trim()} onClick={() => void copy(value, block.id)} aria-label={`Copiar ${block.label}`}>
+          {copiedKey ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
+          <span aria-live="polite">{copiedKey ? 'Copiado' : 'Copiar'}</span>
         </button>
       </div>
       <textarea id={`tdn-${block.id}`} rows={block.rows} value={value} placeholder={aiFailed ? 'Não gerado. Escreva aqui.' : block.empty} onChange={(e) => onChange(e.target.value)} className={`${input} resize-y`} />
@@ -57,7 +51,7 @@ export const DocsTdnPanel: React.FC<DocsTdnPanelProps> = ({ tdn, onOpenSettings 
     <div className="flex-1 min-h-0 overflow-y-auto pr-1">
       <div className="space-y-3">
         <header>
-          <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground">Documentar uma issue no TDN</h1>
+          <h2 className={SECTION_TITLE_CLASS}>Documentar uma issue no TDN</h2>
           <p className="text-xs text-muted-foreground">Informe a issue. O Hub lê o Jira e escreve os blocos para você revisar e colar no TDN.</p>
         </header>
 

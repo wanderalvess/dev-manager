@@ -24,7 +24,7 @@ export const Routine801ListView: React.FC<{ services: Routine801ServicesState; d
       );
     }
     // Mesmo com o aviso dispensado: sem resposta do WTA, a lista vazia não quer dizer "tudo em dia"
-    if (!catalog.connectionHealth?.ok || (list !== 'current' && catalog.missing[list])) return <EmptyState>Sem dados do WTA.</EmptyState>;
+    if (!catalog.hasData ||(list !== 'current' && catalog.missing[list])) return <EmptyState>Sem dados do WTA.</EmptyState>;
     if (st.search || st.onlyReleased) {
       const { elsewhere } = st;
       return (

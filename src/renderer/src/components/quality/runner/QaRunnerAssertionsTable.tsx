@@ -14,15 +14,15 @@ export const QaRunnerAssertionsTable: React.FC<QaRunnerAssertionsTableProps> = (
   if (step.error) {
     return (
       <div className="p-3 rounded-md bg-danger/10 text-danger text-xs font-mono">
-        <b className="font-bold">Erro na Execução da Query:</b> {step.error}
+        <b className="font-bold">A consulta falhou:</b> {step.error}
       </div>
     );
   }
 
   if (step.assertions.length === 0) {
     return (
-      <p className="text-xs text-muted-foreground font-mono italic">
-        Nenhuma asserção configurada para este passo. {step.rowCount} registro(s) obtido(s).
+      <p className="text-xs text-muted-foreground">
+        Este passo não tem verificações. {step.rowCount} registro(s) retornado(s).
       </p>
     );
   }
@@ -32,11 +32,11 @@ export const QaRunnerAssertionsTable: React.FC<QaRunnerAssertionsTableProps> = (
       <table className="w-full text-left text-xs border-collapse">
         <thead>
           <tr className="border-b border-border text-[13px] text-muted-foreground">
-            <th className="py-1 px-2 w-48">Coluna / Campo</th>
+            <th className="py-1 px-2 w-48">Coluna</th>
             <th className="py-1 px-2 w-40">Esperado</th>
-            <th className="py-1 px-2 w-40">Retornado no Banco</th>
-            <th className="py-1 px-2 w-24 text-center">Status</th>
-            <th className="py-1 px-2">Detalhes / Motivo</th>
+            <th className="py-1 px-2 w-40">No banco</th>
+            <th className="py-1 px-2 w-24 text-center">Resultado</th>
+            <th className="py-1 px-2">Motivo</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border/40 font-mono text-2xs">

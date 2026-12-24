@@ -65,7 +65,7 @@ export const WtaObjectsArea: React.FC<WtaObjectsAreaProps> = ({ open, routine, o
         <ul className="font-mono text-xs space-y-0.5 max-h-60 overflow-y-auto">
           {chosen.map((m) => (
             <li key={m.nome}>
-              {m.nome}: {m.versaoAtual} → {m.versao}
+              {m.nome}: {isMigrationMissing(m) ? 'não instalado' : m.versaoAtual} → {m.versao}
             </li>
           ))}
         </ul>
