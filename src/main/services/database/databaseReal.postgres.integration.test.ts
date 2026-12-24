@@ -287,4 +287,22 @@ describe.skipIf(!enabled)('Database Studio contra PostgreSQL real', () => {
     await svc.closeSession(a.sessionId);
     await svc.closeSession(b.sessionId);
   }, 60000);
+
+  it('(j) passou do limite da conexão: o servidor interrompe e a próxima consulta segue; a aba do editor não tem limite', async () => {
+    const limited = { ...config, queryTimeoutSeconds: 10 };
+    const start = Date.now();
+    const { sessionId } = await svc.openSession(limited);
+    const [slow, queued, editor] = await Promise.all([
+      svc.executeQuery(limited, 'SELECT pg_sleep(40)'),
+      svc.executeQuery(limited, 'SELECT 1 AS n'),
+      svc.executeInSession(sessionId, 'SELECT pg_sleep(12), 7 AS n')
+    ]);
+    expect(slow.error).toContain('passou do limite de 10 segundos');
+    expect(queued.rows).toEqual([{ n: 1 }]);
+    expect(editor.rows[0].n).toBe(7);
+    expect(Date.now() - start).toBeLessThan(20_000);
+    const running = await q("SELECT COUNT(*) AS c FROM pg_stat_activity WHERE state = 'active' AND query LIKE '%pg_sleep(40)%' AND pid <> pg_backend_pid()");
+    expect(Number(running.rows[0].c)).toBe(0);
+    await svc.closeSession(sessionId);
+  }, 40000);
 });

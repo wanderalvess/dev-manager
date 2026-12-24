@@ -55,7 +55,15 @@ export async function formatErrorMessage(err: any, config: DatabaseConnectionCon
       '3. Para rodar sem limite, use a aba do editor SQL, que tem o botão Cancelar.'
     ].join('\n');
   }
-  if (/NJS-500|DPI-1080|ORA-03113|ORA-03114|ORA-03135/.test(msg)) {
+  if (err?.code === 'PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED') {
+    return [
+      'O MySQL só aceita a senha deste usuário por uma conexão com SSL, e esta está sem. É o padrão a partir do MySQL 8.',
+      'Como resolver:',
+      '1. Edite a conexão, marque "Usar SSL/TLS na conexão" e teste de novo.',
+      '2. Se o erro passar a dizer que o servidor não aceita SSL, peça a quem administra o banco para ligar o SSL nele.'
+    ].join('\n');
+  }
+  if (/NJS-500|DPI-1080|ORA-03113|ORA-03114|ORA-03135|Connection lost|Connection terminated|in closed state/.test(msg)) {
     return `A conexão com o banco caiu no meio da consulta. Confira a rede ou a VPN e tente de novo: o Hub abre outra conexão.\nMensagem do banco: ${msg}`;
   }
   if (msg.includes('ETIMEDOUT') || msg.includes('timeout')) {

@@ -30,6 +30,17 @@ describe('formatErrorMessage', () => {
     expect(msg).toContain('caiu no meio da consulta');
     expect(msg).toContain('NJS-500');
   });
+  it('no PostgreSQL e no MySQL a conexão que caiu também é explicada', async () => {
+    for (const text of ['Connection terminated unexpectedly', 'Connection lost: The server closed the connection.', "Can't add new command when connection is in closed state"]) {
+      expect(await formatErrorMessage(new Error(text), config)).toContain('caiu no meio da consulta');
+    }
+  });
+  it('MySQL 8 sem SSL ensina a marcar o SSL, em vez do aviso do driver em inglês', async () => {
+    const err = Object.assign(new Error('Server requested authentication using caching_sha2_password'), { code: 'PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED' });
+    const msg = await formatErrorMessage(err, { ...config, type: 'mysql' });
+    expect(msg).toContain('Como resolver');
+    expect(msg).toContain('Usar SSL/TLS na conexão');
+  });
   it('erro desconhecido passa como veio', async () => {
     expect(await formatErrorMessage(new Error('outro erro'), config)).toBe('outro erro');
   });

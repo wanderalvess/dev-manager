@@ -58,5 +58,9 @@ Conexões com limites diferentes para o mesmo banco não dividem a conexão aber
 Os testes usam os drivers `mysql2` e `pg` de verdade contra servidores de mentira que falam o protocolo. No Oracle, o teste
 confere que o driver guarda o limite na conexão.
 
-Falta conferir em PostgreSQL e MySQL reais. No modo Thin do Oracle, o limite não interrompe um comando que espera a trava de
+Conferido também em PostgreSQL 16 e MySQL 8.4 reais, em contêineres descartáveis. Com o limite de 10 segundos, o comando
+parou no servidor, a consulta da fila foi atendida e a aba do editor passou do limite sem ser cortada. Com o servidor congelado
+no meio da consulta, o PostgreSQL devolveu o erro em 15 segundos e o MySQL em 17. Descongelados, a consulta seguinte funcionou.
+
+Falta conferir a queda de rede num Oracle real. No modo Thin do Oracle, o limite não interrompe um comando que espera a trava de
 outra sessão: o banco só responde quando ela é solta.
