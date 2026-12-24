@@ -65,8 +65,11 @@ describe('resultsGridUtils', () => {
   });
 
   it('clampContextMenuPosition mantém na viewport', () => {
-    expect(clampContextMenuPosition(1000, 800, 1024, 768)).toEqual({ top: 588, left: 774 });
-    expect(clampContextMenuPosition(10, 20, 1024, 768)).toEqual({ top: 20, left: 10 });
+    const size = { width: 250, height: 180 };
+    expect(clampContextMenuPosition(1000, 800, 1024, 768, size)).toEqual({ top: 588, left: 774 });
+    expect(clampContextMenuPosition(10, 20, 1024, 768, size)).toEqual({ top: 20, left: 10 });
+    // Menu mais alto que a janela: começa no topo e rola, em vez de sair por cima
+    expect(clampContextMenuPosition(10, 500, 1024, 400, { width: 250, height: 600 })).toEqual({ top: 8, left: 10 });
   });
 
   it('formatFilterValueLabel', () => {

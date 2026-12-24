@@ -7,6 +7,10 @@ import type {
   InfrVersionPreviewRequest
 } from '../shared/infrVersionManifest';
 import type { Routine801InstalledResult, Routine801PlanRequest, Routine801PlanResult, Routine801VerifyRequest, Routine801VerifyResult } from '../shared/routine801Plan';
+import type { DbCompareRequest, DbCompareResult } from '../shared/databaseCompareTypes';
+import type { DbImportBatch, DbImportBatchResult } from '../shared/databaseImportTypes';
+import type { DbLocksResult } from '../shared/databaseLockTypes';
+import type { DbCodeSearchRequest, DbCodeSearchResult, DbInvalidObjectsResult, DbObjectRef, DbRecompileResult } from '../shared/databaseCodeTypes';
 import type { InfrCheckCommandId, InfrEnvCheck, InfrRole } from '../shared/infrEnvCheck';
 import type { InfrDiagnosticRequest, InfrDiagnosticResult } from '../shared/infrDiagnosticTypes';
 import type { WeatherReport } from '../shared/weather';
@@ -133,6 +137,7 @@ import type {
   DeployProfileHistoryEntry,
   DeployProgressEvent,
   OsgiResolutionDiagnosticSummary,
+  DbSchemaRelations,
   DbTableColumnsResult,
   DbTablesResult,
   DockerContainerStats,
@@ -394,11 +399,21 @@ export interface ElectronAPI {
   executeDbQuery: (config: DatabaseConnectionConfig, sql: string, maxRows?: number, binds?: Record<string, any>) => Promise<QueryResult>;
   /** Especificação de uma tabela/view (colunas, constraints, índices, triggers), DDL e lista de objetos do schema. */
   getDbTableDetails: (config: DatabaseConnectionConfig, tableName: string) => Promise<TableDetails>;
+  /** Chaves primárias e estrangeiras do schema inteiro, e as tabelas que têm uma coluna com certo nome. */
+  getDbSchemaRelations: (config: DatabaseConnectionConfig) => Promise<DbSchemaRelations>;
+  listDbTablesWithColumn: (config: DatabaseConnectionConfig, column: string) => Promise<DbTablesResult>;
+  /** Compara uma tabela (ou um registro) entre dois lados. Só leitura. */
+  compareDbTables: (request: DbCompareRequest) => Promise<DbCompareResult>;
+  searchDbCode: (config: DatabaseConnectionConfig, request: DbCodeSearchRequest) => Promise<DbCodeSearchResult>;
+  listInvalidDbObjects: (config: DatabaseConnectionConfig) => Promise<DbInvalidObjectsResult>;
+  listDbLocks: (config: DatabaseConnectionConfig) => Promise<DbLocksResult>;
+  recompileDbObject: (config: DatabaseConnectionConfig, ref: DbObjectRef) => Promise<DbRecompileResult>;
   getDbObjectDdl: (config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string) => Promise<ObjectDdlResult>;
   listDbObjects: (config: DatabaseConnectionConfig) => Promise<DbObjectInfo[]>;
   /** Sessão dedicada do editor SQL: conexão própria com auto-commit/manual, commit, rollback e cancelamento. */
   openDbSession: (config: DatabaseConnectionConfig, autoCommit?: boolean) => Promise<DbSessionState>;
   executeDbSession: (sessionId: string, sql: string, maxRows?: number, binds?: Record<string, any>) => Promise<DbSessionQueryResult>;
+  insertDbSessionRows: (sessionId: string, batch: DbImportBatch) => Promise<DbImportBatchResult>;
   commitDbSession: (sessionId: string) => Promise<DbSessionState>;
   rollbackDbSession: (sessionId: string) => Promise<DbSessionState>;
   setDbSessionAutoCommit: (sessionId: string, autoCommit: boolean) => Promise<DbSessionState>;

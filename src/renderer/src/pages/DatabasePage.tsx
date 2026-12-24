@@ -2,16 +2,18 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { OnboardingTour } from '../components/onboarding/OnboardingTour';
 import { usePageTour } from '../components/onboarding/usePageTour';
 import { DATABASE_TOUR_STEPS, DATABASE_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/databaseTour';
-import { SqlSnippet } from '../../../shared/types';
+import type { SqlSnippet } from '../../../shared/types';
 import { DEFAULT_PORTS } from '../utils/dbPageTypes';
 import type { ExecutionHistoryItem } from '../utils/dbPageTypes';
 import { useDatabaseLayout } from '../hooks/database/useDatabaseLayout';
 import { useDatabaseConnections } from '../hooks/database/useDatabaseConnections';
 import { useDatabaseSchema } from '../hooks/database/useDatabaseSchema';
 import { useDatabaseHistory } from '../hooks/database/useDatabaseHistory';
-import { quoteTableName } from '../../../shared/sqlIdentifierUtils';
+import { useDatabaseTableActions } from '../hooks/database/useDatabaseTableActions';
+import { useTableShortcuts } from '../hooks/database/useTableShortcuts';
 import { useDatabaseObjects } from '../hooks/database/useDatabaseObjects';
-import { TableSpecModal, type SpecTarget } from '../components/database/spec/TableSpecModal';
+import { DatabaseDialogs } from '../components/database/DatabaseDialogs';
+import { useDatabaseDialogs } from '../hooks/database/useDatabaseDialogs';
 import { readStoredSnippets } from '../hooks/database/useDatabaseSnippets';
 import {
   MAX_QUERY_TABS,
@@ -50,13 +52,11 @@ export interface DatabasePageProps {
 
 // Identidade estável: useDatabaseConnections usa setSql nas dependências de loadSettings; uma função nova
 // a cada render fazia as configurações serem recarregadas em loop (re-render infinito e formulários zerando).
-const NOOP_SET_SQL = (): void => undefined;
+const NOOP = (): void => undefined;
 
 export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onNavigateToSettings, onNavigateToBackups }) => {
   const tour = usePageTour(DATABASE_TOUR_STORAGE_KEY);
   const [customSnippets, setCustomSnippets] = useState<SqlSnippet[]>(readStoredSnippets);
-  // "Descrever tabela": alvo aberto no painel de especificação (null = fechado)
-  const [specTarget, setSpecTarget] = useState<SpecTarget | null>(null);
 
   // Abas de consulta (texto + conexão de cada uma); o resultado e a transação vivem no workspace da aba
   const [tabsState, setTabsState] = useState<QueryTabsState>(readStoredTabs);
@@ -64,7 +64,7 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
 
   const layout = useDatabaseLayout();
   // O SQL inicial agora vem das abas; o hook de conexões só carrega e edita as conexões
-  const conn = useDatabaseConnections({ settingsVersion, setSql: NOOP_SET_SQL, setCustomSnippets });
+  const conn = useDatabaseConnections({ settingsVersion, setSql: NOOP, setCustomSnippets });
   const historyState = useDatabaseHistory();
 
   const activeTab = getActiveTab(tabsState);
@@ -74,7 +74,9 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
     [conn.connections, activeConnectionId]
   );
 
+  const dialogs = useDatabaseDialogs(activeConnection);
   const schema = useDatabaseSchema(activeConnection, activeConnectionId);
+  const shortcuts = useTableShortcuts(activeConnectionId, schema.tables);
   const objectBrowser = useDatabaseObjects(activeConnection, activeConnectionId, schema.tableFilter);
 
   useEffect(() => {
@@ -102,14 +104,6 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
       sqlHandlers.current.set(tabId, handler);
     }
     return handler;
-  };
-
-  const setActiveSql = (updater: string | ((prev: string) => string)) => {
-    setTabsState((s) => {
-      const current = getActiveTab(s);
-      if (!current) return s;
-      return setTabSql(s, current.id, typeof updater === 'function' ? updater(current.sql) : updater);
-    });
   };
 
   const handleSelectConnection = (connectionId: string) => {
@@ -148,23 +142,18 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
     setTabsState((s) => closeTab(s, id));
   };
 
-  const handleTableClick = (rawName: string) => {
-    // Nomes com maiúsculas ou símbolos precisam de aspas (ex.: public."Clientes" no PostgreSQL)
-    const tableName = activeConnection ? quoteTableName(rawName, activeConnection.type) : rawName;
-    let statement = '';
-    if (activeConnection?.type === 'oracle') {
-      statement = `SELECT * FROM ${tableName} WHERE ROWNUM <= 100`;
-    } else if (activeConnection?.type === 'postgres' || activeConnection?.type === 'mysql') {
-      statement = `SELECT * FROM ${tableName} LIMIT 100`;
-    } else {
-      statement = `SELECT * FROM ${tableName}`;
-    }
-    setActiveSql(statement);
-  };
-
-  const handleInsertColumnName = (colName: string) => {
-    setActiveSql((prev) => (prev ? `${prev} ${colName}` : colName));
-  };
+  const tables = useDatabaseTableActions({
+    connection: activeConnection,
+    tabsState,
+    setTabsState,
+    gridPendingOf: (tabId) => workspaceStatus[tabId]?.gridPending ?? 0,
+    tableColumns: schema.tableColumns,
+    setTableColumns: schema.setTableColumns,
+    openSpec: dialogs.openSpec,
+    openCompare: (table) => dialogs.openCompare({ table }),
+    openCode: dialogs.openCode,
+    openImport: dialogs.openImport
+  });
 
   const layoutProps = {
     isEditorMaximized: layout.isEditorMaximized,
@@ -173,7 +162,8 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
     toggleSidebar: layout.handleToggleSidebar
   };
 
-  const handleDescribeObject = useCallback((name: string) => setSpecTarget({ name, type: 'TABLE' }), []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- só usa o setState, que não muda
+  const handleDescribeObject = useCallback((name: string) => dialogs.openSpec(name, 'TABLE'), []);
   const handleOpenBackups = useCallback(() => {
     if (activeConnectionId) storePendingBackupConnection(activeConnectionId);
     onNavigateToBackups?.();
@@ -209,14 +199,15 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
           tableColumns={schema.tableColumns}
           isLoadingColumns={schema.isLoadingColumns}
           onToggleTableExpand={schema.handleToggleTableExpand}
-          onTableClick={handleTableClick}
-          onInsertColumnName={handleInsertColumnName}
+          tableActions={tables.actions}
+          shortcuts={shortcuts}
           onOpenTour={tour.open}
           activeConnection={activeConnection}
           getDbBadge={getDbBadge}
           isCollapsed={layout.isSidebarCollapsed}
           onToggleCollapse={layout.handleToggleSidebar}
-          onOpenSpec={(name, type) => setSpecTarget({ name, type })}
+          width={layout.sidebarWidth}
+          onResize={layout.handleSidebarResize}
           objectType={objectBrowser.objectType}
           onObjectTypeChange={objectBrowser.setObjectType}
           objectsOfType={objectBrowser.objectsOfType}
@@ -261,6 +252,11 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
                   onOpenBackups={handleOpenBackups}
                   onDescribeObject={handleDescribeObject}
                   onStatusChange={handleStatusChange}
+                  request={tables.request?.tabId === tab.id ? tables.request : null}
+                  onOpenSql={tables.openSql}
+                  onTableUsed={isActive ? shortcuts.touch : NOOP}
+                  onSchemaChanged={schema.refreshAfterDdl}
+                  onCompare={dialogs.openCompare}
                 />
               </div>
             );
@@ -268,15 +264,7 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
         </div>
       </div>
 
-      <TableSpecModal
-        target={specTarget}
-        connection={activeConnection}
-        onClose={() => setSpecTarget(null)}
-        onSelectData={(name) => {
-          handleTableClick(name);
-          setSpecTarget(null);
-        }}
-      />
+      <DatabaseDialogs dialogs={dialogs} connection={activeConnection} connections={conn.connections} actions={tables.actions} openSql={tables.openSql} />
 
       {/* Modal de Conexão */}
       <ConnectionModal
@@ -290,7 +278,6 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
         onSaveConnection={conn.handleSaveConnection}
         defaultPorts={DEFAULT_PORTS}
       />
-
 
       <OnboardingTour
         steps={DATABASE_TOUR_STEPS}

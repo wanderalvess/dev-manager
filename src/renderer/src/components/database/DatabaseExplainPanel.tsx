@@ -1,14 +1,18 @@
 import React, { useMemo, useState } from 'react';
-import { Zap, AlertCircle } from 'lucide-react';
-import type { ExplainPlanResult } from '../../../../shared/types';
+import { Zap } from 'lucide-react';
+import type { DatabaseConnectionConfig, ExplainPlanResult } from '../../../../shared/types';
 import { parseExplainPlan } from '../../utils/explainPlanUtils';
 import { ExplainTree } from './ExplainTree';
+import { SqlErrorPanel } from './SqlErrorPanel';
 
 interface DatabaseExplainPanelProps {
   explainResult: ExplainPlanResult | null;
+  sql: string;
+  connection: DatabaseConnectionConfig;
+  onRunSql: (sql: string) => void;
 }
 
-export const DatabaseExplainPanel: React.FC<DatabaseExplainPanelProps> = ({ explainResult }) => {
+export const DatabaseExplainPanel: React.FC<DatabaseExplainPanelProps> = ({ explainResult, sql, connection, onRunSql }) => {
   const [view, setView] = useState<'tree' | 'text'>('tree');
   // MySQL (e qualquer formato desconhecido) não vira árvore: continua no texto
   const plan = useMemo(() => (explainResult?.success ? parseExplainPlan(explainResult.planLines) : null), [explainResult]);
@@ -25,15 +29,13 @@ export const DatabaseExplainPanel: React.FC<DatabaseExplainPanelProps> = ({ expl
         </span>
       </div>
     ) : !explainResult.success ? (
-      <div className="p-4 bg-danger/10 rounded-xl text-danger text-xs">
-        <div className="flex items-center space-x-2 font-bold mb-1">
-          <AlertCircle className="w-4 h-4 text-danger shrink-0" />
-          <span>Falha ao gerar Explain Plan:</span>
-        </div>
-        <pre className="font-mono text-2xs whitespace-pre-wrap bg-card p-3 rounded-lg border border-border text-danger mt-2">
-          {explainResult.error}
-        </pre>
-      </div>
+      <SqlErrorPanel
+        fallbackTitle="Falha ao gerar o Explain Plan"
+        error={explainResult.error ?? 'O banco não gerou o plano e não disse o motivo.'}
+        sql={sql}
+        connection={connection}
+        onRunSql={onRunSql}
+      />
     ) : (
       <div className="space-y-3">
         <div className="flex items-center justify-between text-xs text-muted-foreground pb-2 border-b border-border/70">
@@ -66,7 +68,7 @@ export const DatabaseExplainPanel: React.FC<DatabaseExplainPanelProps> = ({ expl
           <ExplainTree plan={plan} />
         ) : (
           <div className="bg-[#0B0F17] border border-border/80 rounded-xl p-3 overflow-x-auto shadow-inner">
-            <pre className="text-2xs leading-relaxed font-mono text-warning/90 whitespace-pre">
+            <pre className="text-2xs leading-relaxed font-mono text-warning/90 whitespace-pre select-text">
               {explainResult.planLines.length > 0
                 ? explainResult.planLines.join('\n')
                 : 'Nenhuma linha retornada pelo plano de execução.'}

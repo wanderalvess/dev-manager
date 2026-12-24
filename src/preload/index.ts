@@ -1,6 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { Routine801PlanRequest, Routine801VerifyRequest } from '../shared/routine801Plan';
 import type { DockerExecResult } from '../shared/containerCommandSuggestions';
+import { databaseCompareApi } from './databaseCompareApi';
+import { databaseCodeApi } from './databaseCodeApi';
 import { delphiApi } from './delphiApi';
 import { karafStreamApi } from './karafStreamApi';
 import { karafInstallApi } from './karafInstallApi';
@@ -153,6 +155,7 @@ import type {
   ReinstallBundleRequest,
   UpdateBundleVersionRequest,
   Routine801InstallRequest,
+  DbSchemaRelations,
   DbTableColumnsResult,
   DbTablesResult,
   DockerContainerStats,
@@ -414,6 +417,8 @@ const electronAPI = {
   routine801InstallFeatures: (request: Routine801InstallRequest) =>
     ipcRenderer.invoke('routine801:install-features', request),
 
+  ...databaseCompareApi,
+  ...databaseCodeApi,
   ...delphiApi,
   ...karafStreamApi,
   ...karafInstallApi,
@@ -677,6 +682,10 @@ const electronAPI = {
     ipcRenderer.invoke('db:execute-query', config, sql, maxRows, binds),
   getDbTableDetails: (config: DatabaseConnectionConfig, tableName: string): Promise<TableDetails> =>
     ipcRenderer.invoke('db:get-table-details', config, tableName),
+  getDbSchemaRelations: (config: DatabaseConnectionConfig): Promise<DbSchemaRelations> =>
+    ipcRenderer.invoke('db:get-schema-relations', config),
+  listDbTablesWithColumn: (config: DatabaseConnectionConfig, column: string): Promise<DbTablesResult> =>
+    ipcRenderer.invoke('db:list-tables-with-column', config, column),
   getDbObjectDdl: (config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string): Promise<ObjectDdlResult> =>
     ipcRenderer.invoke('db:get-object-ddl', config, objectType, objectName),
   listDbObjects: (config: DatabaseConnectionConfig): Promise<DbObjectInfo[]> => ipcRenderer.invoke('db:list-objects', config),

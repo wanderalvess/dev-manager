@@ -8,6 +8,9 @@ import {
   BackupConfig,
   BackupWebhookConfig
 } from '../../../shared/types';
+import type { DbCompareRequest } from '../../../shared/databaseCompareTypes';
+import type { DbCodeSearchRequest, DbObjectRef } from '../../../shared/databaseCodeTypes';
+import type { DbImportBatch } from '../../../shared/databaseImportTypes';
 import type { IpcContext } from '../ipcContext';
 
 /** Banco de dados (Oracle, MySQL, Postgres) e backups. Canais: backup:*, db:* */
@@ -32,6 +35,34 @@ export function registerDatabaseHandlers(ctx: IpcContext): void {
     return await databaseService.getTableDetails(config, tableName);
   });
 
+  ipcMain.handle('db:get-schema-relations', async (_, config: DatabaseConnectionConfig) => {
+    return await databaseService.getSchemaRelations(config);
+  });
+
+  ipcMain.handle('db:compare-tables', async (_, request: DbCompareRequest) => {
+    return await databaseService.compareTables(request);
+  });
+
+  ipcMain.handle('db:search-code', async (_, config: DatabaseConnectionConfig, request: DbCodeSearchRequest) => {
+    return await databaseService.searchCode(config, request);
+  });
+
+  ipcMain.handle('db:list-locks', async (_, config: DatabaseConnectionConfig) => {
+    return await databaseService.listLocks(config);
+  });
+
+  ipcMain.handle('db:list-invalid-objects', async (_, config: DatabaseConnectionConfig) => {
+    return await databaseService.listInvalidObjects(config);
+  });
+
+  ipcMain.handle('db:recompile-object', async (_, config: DatabaseConnectionConfig, ref: DbObjectRef) => {
+    return await databaseService.recompileObject(config, ref);
+  });
+
+  ipcMain.handle('db:list-tables-with-column', async (_, config: DatabaseConnectionConfig, column: string) => {
+    return await databaseService.listTablesWithColumn(config, column);
+  });
+
   ipcMain.handle('db:get-object-ddl', async (_, config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string) => {
     return await databaseService.getObjectDdl(config, objectType, objectName);
   });
@@ -52,6 +83,7 @@ export function registerDatabaseHandlers(ctx: IpcContext): void {
     return await databaseService.executeInSession(sessionId, sql, maxRows, binds);
   });
 
+  ipcMain.handle('db:session-insert-rows', async (_, sessionId: string, batch: DbImportBatch) => databaseService.insertRowsInSession(sessionId, batch));
   ipcMain.handle('db:session-commit', async (_, sessionId: string) => databaseService.commitSession(sessionId));
   ipcMain.handle('db:session-rollback', async (_, sessionId: string) => databaseService.rollbackSession(sessionId));
   ipcMain.handle('db:session-set-autocommit', async (_, sessionId: string, autoCommit: boolean) =>

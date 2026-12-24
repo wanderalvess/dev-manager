@@ -1,7 +1,7 @@
 import React from 'react';
 import { Plus, X } from 'lucide-react';
 import type { DatabaseConnectionConfig, DatabaseType } from '../../../../shared/types';
-import type { QueryTab } from '../../utils/queryTabsUtils';
+import { tabLabel, type QueryTab } from '../../utils/queryTabsUtils';
 import type { WorkspaceStatus } from './DatabaseWorkspace';
 import { formatConnectionTarget } from '../../utils/emptyResultHint';
 
@@ -59,7 +59,7 @@ export const DatabaseTabsBar: React.FC<DatabaseTabsBarProps> = ({ tabs, activeId
           >
             <span className={`w-2 h-2 rounded-full shrink-0 ${conn ? TYPE_DOT[conn.type] : 'bg-muted-foreground'}`} aria-hidden="true" />
             <span className="truncate">{conn?.name ?? '?'}</span>
-            <span className="text-2xs text-muted-foreground font-mono shrink-0">{tab.title.replace('Consulta ', '#')}</span>
+            <span className="text-2xs text-muted-foreground font-mono shrink-0 max-w-28 truncate">{tabLabel(tab)}</span>
             {pending && <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" title="Alterações pendentes" aria-label="Alterações pendentes" />}
             <button
               type="button"

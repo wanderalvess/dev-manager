@@ -154,6 +154,19 @@ describe.skipIf(!enabled)('Database Studio contra MySQL real', () => {
     await q(`DELETE FROM ${T}`);
   }, 60000);
 
+  it('Ligações entre tabelas: chave primária, chave estrangeira, estimativa de linhas e busca por coluna', async () => {
+    const r = await svc.getSchemaRelations(config);
+    expect(r.error).toBeUndefined();
+    expect(r.keys).toContainEqual({ table: T, column: 'id' });
+    expect(r.foreignKeys.find((f) => f.table === CHILD)).toMatchObject({ columns: ['t_id'], refTable: T, refColumns: ['id'] });
+    expect(T in r.rowEstimates).toBe(true);
+
+    const found = await svc.listTablesWithColumn(config, 't_id');
+    expect(found.error).toBeUndefined();
+    expect(found.tables).toContain(CHILD);
+    expect(found.tables).not.toContain(T);
+  }, 60000);
+
   it('(f) Descrever tabela: colunas, PK, FK, índices, trigger; DDL', async () => {
     const t = await svc.getTableDetails(config, T);
     expect(t.error).toBeUndefined();

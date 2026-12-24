@@ -1,4 +1,7 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { afterEach, describe, expect, it, beforeEach, vi } from 'vitest';
 import { DeployService } from './DeployService';
 import { ConfigService } from './ConfigService';
 import { KarafService } from './KarafService';
@@ -14,8 +17,12 @@ describe('DeployService', () => {
   let windowsService: WindowsService;
   let networkService: NetworkService;
   let deployService: DeployService;
+  let configDir: string;
 
   beforeEach(() => {
+    // Cada perfil executado grava no histórico: sem pasta própria, os testes enchiam o histórico real de quem os roda
+    configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dev-manager-deploy-'));
+    vi.stubEnv('CONFIG_DIR', configDir);
     configService = new ConfigService();
     karafService = new KarafService(configService);
     dockerService = new DockerService();
@@ -23,6 +30,11 @@ describe('DeployService', () => {
     networkService = new NetworkService();
     deployService = new DeployService(configService, karafService, dockerService, windowsService, networkService);
     vi.spyOn(karafService, 'isKarafRunning').mockResolvedValue(true);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    fs.rmSync(configDir, { recursive: true, force: true });
   });
 
   describe('Validação prévia de status do Karaf/OSGi', () => {

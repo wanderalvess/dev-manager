@@ -7,6 +7,7 @@ import { AsyncLocalStorage } from 'async_hooks';
 import {
   DatabaseConnectionConfig,
   QueryResult,
+  DbSchemaRelations,
   DbTableColumnsResult,
   DbTablesResult,
   ExplainPlanResult,
@@ -38,6 +39,15 @@ import { getMysqlConnection } from './database/databaseMysql';
 import { getOracleConnection } from './database/databaseOracle';
 import { formatErrorMessage } from './database/databaseErrors';
 import { DatabaseSessionManager } from './database/databaseSessions';
+import * as relations from './database/databaseRelations';
+import { compareTables } from './database/databaseCompare';
+import type { DbCompareRequest, DbCompareResult } from '../../shared/databaseCompareTypes';
+import { listInvalidObjects, recompileObject, searchCode } from './database/databaseCode';
+import { listLocks } from './database/databaseLocks';
+import type { DbLocksResult } from '../../shared/databaseLockTypes';
+import { importAuditSql } from './database/databaseImport';
+import type { DbImportBatch, DbImportBatchResult } from '../../shared/databaseImportTypes';
+import type { DbCodeSearchRequest, DbCodeSearchResult, DbInvalidObjectsResult, DbObjectRef, DbRecompileResult } from '../../shared/databaseCodeTypes';
 import * as schemaInfo from './database/databaseSchemaInfo';
 import { DbAuditLog, type DbAuditAction, type DbAuditOrigin } from './database/dbAuditLog';
 
@@ -179,6 +189,36 @@ export class DatabaseService {
     return schemaInfo.getTableDetails(this.ctx, config, tableName);
   }
 
+  public getSchemaRelations(config: DatabaseConnectionConfig): Promise<DbSchemaRelations> {
+    return relations.getSchemaRelations(this.ctx, config);
+  }
+
+  public listTablesWithColumn(config: DatabaseConnectionConfig, column: string): Promise<DbTablesResult> {
+    return relations.listTablesWithColumn(this.ctx, config, column);
+  }
+
+  /** Só leitura; a auditoria registra a consulta de dados de cada lado. */
+  public compareTables(request: DbCompareRequest): Promise<DbCompareResult> {
+    return internalQuery.run(true, () => compareTables(this.ctx, request, (config, result, sql) => this.auditResult(config, 'query', result, sql)));
+  }
+
+  public searchCode(config: DatabaseConnectionConfig, request: DbCodeSearchRequest): Promise<DbCodeSearchResult> {
+    return internalQuery.run(true, () => searchCode(this.ctx, config, request));
+  }
+
+  public listLocks(config: DatabaseConnectionConfig): Promise<DbLocksResult> {
+    return internalQuery.run(true, () => listLocks(this.ctx, config));
+  }
+
+  public listInvalidObjects(config: DatabaseConnectionConfig): Promise<DbInvalidObjectsResult> {
+    return internalQuery.run(true, () => listInvalidObjects(this.ctx, config));
+  }
+
+  /** Altera o banco: só o ALTER ... COMPILE entra na auditoria, não as leituras de catálogo em volta dele. */
+  public recompileObject(config: DatabaseConnectionConfig, ref: DbObjectRef): Promise<DbRecompileResult> {
+    return internalQuery.run(true, () => recompileObject(this.ctx, config, ref, (c, result, sql) => this.auditResult(c, 'query', result, sql)));
+  }
+
   public getObjectDdl(config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string): Promise<ObjectDdlResult> {
     return schemaInfo.getObjectDdl(this.ctx, config, objectType, objectName);
   }
@@ -202,6 +242,18 @@ export class DatabaseService {
     const config = this.sessions.configOf(sessionId);
     const result = await this.sessions.execute(sessionId, sql, maxRows, binds);
     if (config) this.auditResult(config, 'session', result, sql, binds);
+    return result;
+  }
+
+  /** Lote de uma importação de planilha, na transação aberta da sessão. A auditoria guarda o comando, não os valores. */
+  public async insertRowsInSession(sessionId: string, batch: DbImportBatch): Promise<DbImportBatchResult> {
+    const config = this.sessions.configOf(sessionId);
+    const started = Date.now();
+    const result = await this.sessions.insertRows(sessionId, batch);
+    if (config) {
+      const error = result.error ?? result.rowErrors[0]?.message;
+      this.auditResult(config, 'session', { success: result.success, columns: [], rows: [], rowCount: 0, affectedRows: result.inserted, executionTimeMs: Date.now() - started, isQuery: false, error }, importAuditSql(batch, config.type));
+    }
     return result;
   }
 

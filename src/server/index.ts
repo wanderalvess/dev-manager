@@ -79,6 +79,8 @@ import { UsageReportService } from '../main/services/UsageReportService';
 import { createUsageTrackingMiddleware } from './usageTracking';
 import { createHttpClientRouter } from './routes/httpClientRoutes';
 import { createAzurePipelineRouter } from './routes/azurePipelineRoutes';
+import { createDatabaseCompareRouter } from './routes/databaseCompareRoutes';
+import { createDatabaseCodeRouter } from './routes/databaseCodeRoutes';
 import { createDelphiRouter } from './routes/delphiRoutes';
 import { createKarafStreamRouter } from './routes/karafStreamRoutes';
 import { createKarafInstallRouter, createLocalWinthorRouter } from './routes/karafInstallRoutes';
@@ -1123,6 +1125,23 @@ app.post('/api/db/table-details', async (req, res) => {
   }
 });
 
+app.post('/api/db/schema-relations', async (req, res) => {
+  try {
+    res.json(await databaseService.getSchemaRelations(req.body.config));
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message || 'Erro ao ler as chaves do banco', keys: [], foreignKeys: [], rowEstimates: {} });
+  }
+});
+
+app.post('/api/db/tables-with-column', async (req, res) => {
+  try {
+    const { config, column } = req.body;
+    res.json(await databaseService.listTablesWithColumn(config, column));
+  } catch (err: any) {
+    res.status(500).json({ tables: [], error: err.message || 'Erro ao procurar a coluna' });
+  }
+});
+
 app.post('/api/db/object-ddl', async (req, res) => {
   try {
     const { config, objectType, objectName } = req.body;
@@ -1150,6 +1169,7 @@ const sessionRoute = (handler: (body: any) => Promise<unknown>) => async (req: e
 };
 app.post('/api/db/session/open', sessionRoute(({ config, autoCommit }) => databaseService.openSession(config, autoCommit ?? true)));
 app.post('/api/db/session/execute', sessionRoute(({ sessionId, sql, maxRows, binds }) => databaseService.executeInSession(sessionId, sql, maxRows, binds)));
+app.post('/api/db/session/insert-rows', sessionRoute(({ sessionId, batch }) => databaseService.insertRowsInSession(sessionId, batch)));
 app.post('/api/db/session/commit', sessionRoute(({ sessionId }) => databaseService.commitSession(sessionId)));
 app.post('/api/db/session/rollback', sessionRoute(({ sessionId }) => databaseService.rollbackSession(sessionId)));
 app.post('/api/db/session/autocommit', sessionRoute(({ sessionId, autoCommit }) => databaseService.setSessionAutoCommit(sessionId, autoCommit)));
@@ -2589,6 +2609,8 @@ app.use('/api/karaf/stream', createKarafStreamRouter(karafService, broadcastWs))
 app.use('/api/karaf/install', createKarafInstallRouter(configService));
 app.use('/api/winthor', createLocalWinthorRouter(configService));
 app.use('/api/deploy', createDeployWorkspaceRouter(new PomGraphService(configService)));
+app.use('/api/db', createDatabaseCompareRouter(databaseService));
+app.use('/api/db', createDatabaseCodeRouter(databaseService));
 app.use('/api/delphi', createDelphiRouter(new DelphiBuildService(configService, windowsService), broadcastWs));
 app.use(
   '/api/integration',

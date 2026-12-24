@@ -1,7 +1,10 @@
 import React from 'react';
-import { EscapeToClose } from '../../ui/EscapeToClose';
-import { Filter, Copy, Trash2, Pencil, Maximize2 } from 'lucide-react';
-import { clampContextMenuPosition, formatFilterValueLabel } from '../../../utils/resultsGridUtils';
+import { Copy, CopyPlus, FileCode2, Filter, GitCompareArrows, Maximize2, Pencil, SquarePen, Trash2 } from 'lucide-react';
+import { formatFilterValueLabel } from '../../../utils/resultsGridUtils';
+import type { GridRowActions } from '../../../hooks/database/useWorkspaceRecords';
+import type { GridLinks } from '../../../hooks/database/useRecordLinks';
+import { DbContextMenu, type DbMenuEntry } from '../DbContextMenu';
+import { linkMenuEntries } from './linkMenuEntries';
 
 export interface ResultsGridContextMenuState {
   x: number;
@@ -22,9 +25,11 @@ interface ResultsGridContextMenuProps {
   onStartEditing: (rowIndex: number, column: string, value: any) => void;
   onOpenViewer?: (column: string, value: any, rowIndex: number) => void;
   onDeleteRow?: (row: Record<string, any>) => void;
+  rowActions?: GridRowActions;
+  links?: GridLinks;
 }
 
-/** Menu de Contexto ao Clicar com Botão Direito na Célula */
+/** Menu do botão direito numa célula: o que fazer com o valor e com a linha inteira. */
 export const ResultsGridContextMenu: React.FC<ResultsGridContextMenuProps> = ({
   menu,
   isEditable,
@@ -35,84 +40,36 @@ export const ResultsGridContextMenu: React.FC<ResultsGridContextMenuProps> = ({
   onFilterByCellValue,
   onStartEditing,
   onOpenViewer,
-  onDeleteRow
-}) => (
-  <>
-    <div className="fixed inset-0 z-40 cursor-default" onClick={onClose} />
-    <EscapeToClose onEscape={onClose} />
-    <div
-      style={clampContextMenuPosition(menu.x, menu.y, window.innerWidth, window.innerHeight)}
-      className="fixed z-50 w-60 bg-popover text-popover-foreground rounded-lg shadow-lg border border-border p-1.5 text-xs font-sans animate-fade-in space-y-1"
-    >
-      <div className="px-2 py-1 text-2xs font-bold text-muted-foreground border-b border-border/60">
-        Célula: {menu.column}
-      </div>
+  onDeleteRow,
+  rowActions,
+  links
+}) => {
+  const row = processedRows[menu.rowIndex];
+  const entries: DbMenuEntry[] = [
+    { label: `Filtrar por "${formatFilterValueLabel(menu.value)}"`, icon: Filter, onSelect: () => onFilterByCellValue(menu.column, menu.value) },
+    { label: 'Copiar valor', icon: Copy, onSelect: () => onCopyCell(menu.value, undefined, menu.column) }
+  ];
+  if (onOpenViewer) {
+    entries.push({ label: 'Ver valor completo...', icon: Maximize2, onSelect: () => onOpenViewer(menu.column, menu.value, menu.rowIndex) });
+  }
+  if (isEditable) {
+    entries.push({ label: 'Editar valor', icon: Pencil, onSelect: () => onStartEditing(menu.rowIndex, menu.column, menu.value) });
+  }
 
-      <button
-        type="button"
-        onClick={() => onFilterByCellValue(menu.column, menu.value)}
-        className="w-full flex items-center space-x-2 px-2.5 py-1.5 rounded hover:bg-accent transition text-left text-foreground font-semibold cursor-pointer"
-      >
-        <Filter className="w-3.5 h-3.5 text-primary shrink-0" />
-        <span className="truncate">Filtrar por "{formatFilterValueLabel(menu.value)}"</span>
-      </button>
+  if (row && links) entries.push(...linkMenuEntries(links, menu.column, row));
 
-      <button
-        type="button"
-        onClick={() => {
-          onCopyCell(menu.value, undefined, menu.column);
-          onClose();
-        }}
-        className="w-full flex items-center space-x-2 px-2.5 py-1.5 rounded hover:bg-accent transition text-left text-muted-foreground hover:text-foreground cursor-pointer"
-      >
-        <Copy className="w-3.5 h-3.5 shrink-0" />
-        <span>Copiar valor</span>
-      </button>
+  if (row && rowActions) {
+    const { edit, duplicate, compare, copyInsert, copyUpdate } = rowActions;
+    entries.push({ section: 'Linha inteira' });
+    if (edit) entries.push({ label: 'Editar em formulário...', icon: SquarePen, onSelect: () => edit(row) });
+    if (duplicate) entries.push({ label: 'Duplicar registro...', icon: CopyPlus, onSelect: () => duplicate(row) });
+    if (compare) entries.push({ label: 'Comparar com outra base ou filial...', icon: GitCompareArrows, onSelect: () => compare(row) });
+    entries.push({ label: 'Copiar como INSERT', icon: FileCode2, onSelect: () => copyInsert(row) });
+    if (copyUpdate) entries.push({ label: 'Copiar como UPDATE', icon: FileCode2, onSelect: () => copyUpdate(row) });
+  }
+  if (isEditable && row && onDeleteRow) {
+    entries.push({ label: 'Marcar linha para exclusão', icon: Trash2, tone: 'danger', disabled: isMutatingRow, onSelect: () => onDeleteRow(row) });
+  }
 
-      {onOpenViewer && (
-        <button
-          type="button"
-          onClick={() => {
-            onOpenViewer(menu.column, menu.value, menu.rowIndex);
-            onClose();
-          }}
-          className="w-full flex items-center space-x-2 px-2.5 py-1.5 rounded hover:bg-accent transition text-left text-muted-foreground hover:text-foreground cursor-pointer"
-        >
-          <Maximize2 className="w-3.5 h-3.5 shrink-0 text-primary" />
-          <span>Ver valor completo...</span>
-        </button>
-      )}
-
-      {isEditable && (
-        <>
-          <button
-            type="button"
-            onClick={() => {
-              onStartEditing(menu.rowIndex, menu.column, menu.value);
-              onClose();
-            }}
-            className="w-full flex items-center space-x-2 px-2.5 py-1.5 rounded hover:bg-accent transition text-left text-muted-foreground hover:text-foreground cursor-pointer"
-          >
-            <Pencil className="w-3.5 h-3.5 shrink-0" />
-            <span>Editar valor</span>
-          </button>
-          <div className="pt-1 mt-1 border-t border-border/60">
-            <button
-              type="button"
-              disabled={isMutatingRow}
-              onClick={() => {
-                const targetRow = processedRows[menu.rowIndex];
-                onClose();
-                if (targetRow && onDeleteRow) onDeleteRow(targetRow);
-              }}
-              className="w-full flex items-center space-x-2 px-2.5 py-1.5 rounded hover:bg-danger/10 transition text-left text-danger font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Trash2 className="w-3.5 h-3.5 shrink-0" />
-              <span>Marcar linha para exclusão</span>
-            </button>
-          </div>
-        </>
-      )}
-    </div>
-  </>
-);
+  return <DbContextMenu x={menu.x} y={menu.y} title={menu.column} entries={entries} onClose={onClose} />;
+};

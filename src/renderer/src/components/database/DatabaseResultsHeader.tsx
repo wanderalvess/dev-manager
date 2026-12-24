@@ -1,5 +1,5 @@
 import React from 'react';
-import { Table, Clock, Zap, CheckCircle2, AlertCircle, Radio } from 'lucide-react';
+import { Table, Clock, Zap, CheckCircle2, AlertCircle, Lock, Radio } from 'lucide-react';
 import type { QueryResult } from '../../../../shared/types';
 import type { ResultTab } from '../../utils/dbPageTypes';
 import type { ExportFormat } from '../../utils/databaseExportUtils';
@@ -28,8 +28,8 @@ export const DatabaseResultsHeader: React.FC<DatabaseResultsHeaderProps> = ({
   onLoadMore,
   nextLimit
 }) => (
-  <div className="px-3 py-1.5 bg-card/60 border-b border-border/70 flex items-center justify-between shrink-0">
-    <div className="flex items-center space-x-2">
+  <div className="px-3 py-1.5 bg-card/60 border-b border-border/70 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 whitespace-nowrap shrink-0">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <button
         onClick={() => onChangeTab('grid')}
         className={`flex items-center space-x-1.5 px-2.5 py-1 rounded text-xs font-semibold transition cursor-pointer ${
@@ -64,6 +64,18 @@ export const DatabaseResultsHeader: React.FC<DatabaseResultsHeaderProps> = ({
       >
         <Radio className="w-3 h-3" />
         <span>Statement Tracer</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => onChangeTab('locks')}
+        className={`flex items-center space-x-1.5 px-2.5 py-1 rounded text-xs font-semibold transition cursor-pointer ${
+          activeTab === 'locks'
+            ? 'bg-danger/15 text-danger'
+            : 'text-muted-foreground hover:text-foreground'
+        }`}
+      >
+        <Lock className="w-3 h-3" />
+        <span>Travas</span>
       </button>
       <button
         onClick={() => onChangeTab('history')}

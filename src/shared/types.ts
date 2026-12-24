@@ -1515,6 +1515,32 @@ export interface DbTablesResult {
   error?: string;
 }
 
+/** Tabela cuja chave primária é uma coluna só. */
+export interface DbSingleKey {
+  table: string;
+  column: string;
+}
+
+export interface DbForeignKey {
+  name: string;
+  table: string;
+  columns: string[];
+  refTable: string;
+  refColumns: string[];
+}
+
+/** Chaves de todas as tabelas do schema: é com elas que a grade leva de um registro ao outro. */
+export interface DbSchemaRelations {
+  success: boolean;
+  error?: string;
+  /** Schema lido (Oracle) ou banco (MySQL). No PostgreSQL as tabelas já vêm como `schema.tabela`. */
+  schema?: string;
+  keys: DbSingleKey[];
+  foreignKeys: DbForeignKey[];
+  /** Linhas por tabela segundo as estatísticas do banco; null quando ela nunca foi analisada. */
+  rowEstimates: Record<string, number | null>;
+}
+
 /** Colunas de uma tabela: `error` preenchido distingue falha de tabela sem colunas. */
 export interface DbTableColumnsResult {
   columns: TableColumnInfo[];

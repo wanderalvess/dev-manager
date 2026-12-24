@@ -16,6 +16,7 @@ import type {
   OracleStatementBindsResult,
   OracleCaptureOptions,
   OracleCaptureState,
+  DbSchemaRelations,
   DbTableColumnsResult,
   DbTablesResult,
   BackupConfig,
@@ -24,6 +25,10 @@ import type {
   BackupHistoryEntry,
   BackupWebhookConfig
 } from '../../../../shared/types';
+import type { DbCompareRequest, DbCompareResult } from '../../../../shared/databaseCompareTypes';
+import type { DbImportBatch, DbImportBatchResult } from '../../../../shared/databaseImportTypes';
+import type { DbLocksResult } from '../../../../shared/databaseLockTypes';
+import type { DbCodeSearchRequest, DbCodeSearchResult, DbInvalidObjectsResult, DbObjectRef, DbRecompileResult } from '../../../../shared/databaseCodeTypes';
 import type { ElectronAPI } from '../../../../preload/index';
 import type { BridgeDeps } from './core';
 
@@ -58,6 +63,34 @@ export function createDatabaseApi({ apiFetch, wsManager }: BridgeDeps) {
       return apiFetch('/api/db/table-details', { method: 'POST', body: JSON.stringify({ config, tableName }) });
     },
 
+    getDbSchemaRelations: async (config: DatabaseConnectionConfig): Promise<DbSchemaRelations> => {
+      return apiFetch('/api/db/schema-relations', { method: 'POST', body: JSON.stringify({ config }) });
+    },
+
+    listDbTablesWithColumn: async (config: DatabaseConnectionConfig, column: string): Promise<DbTablesResult> => {
+      return apiFetch('/api/db/tables-with-column', { method: 'POST', body: JSON.stringify({ config, column }) });
+    },
+
+    compareDbTables: async (request: DbCompareRequest): Promise<DbCompareResult> => {
+      return apiFetch('/api/db/compare', { method: 'POST', body: JSON.stringify(request) });
+    },
+
+    searchDbCode: async (config: DatabaseConnectionConfig, request: DbCodeSearchRequest): Promise<DbCodeSearchResult> => {
+      return apiFetch('/api/db/code/search', { method: 'POST', body: JSON.stringify({ config, request }) });
+    },
+
+    listInvalidDbObjects: async (config: DatabaseConnectionConfig): Promise<DbInvalidObjectsResult> => {
+      return apiFetch('/api/db/code/invalid', { method: 'POST', body: JSON.stringify({ config }) });
+    },
+
+    listDbLocks: async (config: DatabaseConnectionConfig): Promise<DbLocksResult> => {
+      return apiFetch('/api/db/locks', { method: 'POST', body: JSON.stringify({ config }) });
+    },
+
+    recompileDbObject: async (config: DatabaseConnectionConfig, ref: DbObjectRef): Promise<DbRecompileResult> => {
+      return apiFetch('/api/db/code/recompile', { method: 'POST', body: JSON.stringify({ config, ref }) });
+    },
+
     getDbObjectDdl: async (config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string): Promise<ObjectDdlResult> => {
       return apiFetch('/api/db/object-ddl', { method: 'POST', body: JSON.stringify({ config, objectType, objectName }) });
     },
@@ -72,6 +105,10 @@ export function createDatabaseApi({ apiFetch, wsManager }: BridgeDeps) {
 
     executeDbSession: async (sessionId: string, sql: string, maxRows?: number, binds?: Record<string, any>): Promise<DbSessionQueryResult> => {
       return apiFetch('/api/db/session/execute', { method: 'POST', body: JSON.stringify({ sessionId, sql, maxRows, binds }) });
+    },
+
+    insertDbSessionRows: async (sessionId: string, batch: DbImportBatch): Promise<DbImportBatchResult> => {
+      return apiFetch('/api/db/session/insert-rows', { method: 'POST', body: JSON.stringify({ sessionId, batch }) });
     },
 
     commitDbSession: async (sessionId: string): Promise<DbSessionState> => {

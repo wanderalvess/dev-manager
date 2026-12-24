@@ -13,6 +13,8 @@ import { ResultsGridContextMenu, type ResultsGridContextMenuState } from './grid
 import { ResultsGridEmptyState } from './grid/ResultsGridEmptyState';
 import { ResultsGridPendingInserts } from './grid/ResultsGridPendingInserts';
 import { CellViewerModal } from './CellViewerModal';
+import type { GridRowActions } from '../../hooks/database/useWorkspaceRecords';
+import type { GridLinks } from '../../hooks/database/useRecordLinks';
 import { EMPTY_PENDING, isRowDeleted, pendingCount as countPending, pendingValuesOf, type PendingChanges } from '../../utils/gridPendingChanges';
 
 export interface ResultsDataGridProps {
@@ -51,6 +53,14 @@ export interface ResultsDataGridProps {
   onUnstageInsert?: (index: number) => void;
   /** Conexão da aba; usada para estimar as linhas da tabela quando o resultado vem vazio. */
   connection?: DatabaseConnectionConfig | null;
+  /** Comando que gerou o resultado: a ajuda do erro usa os valores dele. */
+  resultSql?: string;
+  onRunSql?: (sql: string) => void;
+  onInsertInto?: (table: string, values: Record<string, string>) => void;
+  /** Formulário e cópia como SQL para a linha. */
+  rowActions?: GridRowActions;
+  /** Para onde as colunas apontam e quem usa o valor. */
+  links?: GridLinks;
 }
 
 export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
@@ -85,7 +95,12 @@ export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
   onApplyPending,
   onDiscardPending,
   onUnstageInsert,
-  connection = null
+  connection = null,
+  resultSql,
+  onRunSql,
+  onInsertInto,
+  rowActions,
+  links
 }) => {
   const tableContainerRef = useRef<HTMLDivElement | null>(null);
   const isEditable = Boolean(editableTableName && onUpdateCell && onInsertRow && onDeleteRow);
@@ -98,12 +113,7 @@ export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
   } | null>(null);
 
   const handleOpenViewer = (column: string, value: any, rowIndex: number) => {
-    setViewerCell({
-      column,
-      value,
-      rowIndex,
-      dataType: columnDataTypes[column] || 'string'
-    });
+    setViewerCell({ column, value, rowIndex, dataType: columnDataTypes[column] || 'string' });
   };
 
   const editing = useResultsGridEditing({
@@ -129,7 +139,9 @@ export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
     scrollToTop();
   }, [queryResult, scrollToTop]);
 
-  const stateView = ResultsGridStates({ queryResult, isExecuting, tableName: editableTableName, connection });
+  const stateView = ResultsGridStates({
+    queryResult, isExecuting, tableName: editableTableName, connection, sql: resultSql, onRunSql, onInsertInto, onInsertRecord: rowActions?.insert
+  });
   if (stateView || !queryResult) return stateView;
 
   const rowsToRender = isVirtual
@@ -138,6 +150,8 @@ export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
 
   const bottomSpacerHeight = computeBottomSpacerHeight(totalHeight, offsetY, virtualItems.length);
   const columnCount = queryResult.columns.length + 1;
+  const selectedRow = selectedRowIndex !== null ? processedRows[selectedRowIndex] : undefined;
+  const { edit, duplicate } = rowActions ?? {};
 
   return (
     <div className="flex flex-col h-full">
@@ -157,6 +171,9 @@ export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
         pendingCount={countPending(pending)}
         onApplyPending={onApplyPending}
         onDiscardPending={onDiscardPending}
+        onInsertRecord={rowActions?.insert}
+        onEditRecord={selectedRow && edit ? () => edit(selectedRow) : undefined}
+        onDuplicateRecord={selectedRow && duplicate ? () => duplicate(selectedRow) : undefined}
       />
 
       {/* Tabela de Resultados Virtualizada */}
@@ -237,6 +254,7 @@ export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
                     isDeleted={isRowDeleted(pending, row, keyColumns)}
                     columnWidths={columnWidths}
                     onOpenViewer={handleOpenViewer}
+                    links={links}
                   />
                 ))}
 
@@ -266,6 +284,8 @@ export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
           onStartEditing={editing.startEditingCell}
           onOpenViewer={handleOpenViewer}
           onDeleteRow={onDeleteRow}
+          rowActions={rowActions}
+          links={links}
         />
       )}
 

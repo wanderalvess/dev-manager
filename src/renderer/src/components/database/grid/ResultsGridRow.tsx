@@ -1,4 +1,5 @@
 import React from 'react';
+import { ExternalLink } from 'lucide-react';
 import { NULL_SIGIL } from '../../../utils/databaseMutationUtils';
 import {
   RESULTS_GRID_ROW_HEIGHT,
@@ -8,6 +9,9 @@ import {
 import type { ResultsGridDataType } from '../../../utils/resultsGridUtils';
 import type { EditingCell } from '../../../hooks/database/useResultsGridEditing';
 import type { ResultsGridContextMenuState } from './ResultsGridContextMenu';
+import type { GridLinks } from '../../../hooks/database/useRecordLinks';
+import { canFollow } from '../../../utils/tableRelations';
+import { linkHint } from './linkMenuEntries';
 import { ResultsGridCellContent } from './ResultsGridCellContent';
 
 interface ResultsGridRowProps {
@@ -31,6 +35,7 @@ interface ResultsGridRowProps {
   isDeleted?: boolean;
   columnWidths?: Record<string, number>;
   onOpenViewer?: (column: string, value: any, rowIndex: number) => void;
+  links?: GridLinks;
 }
 
 export const ResultsGridRow: React.FC<ResultsGridRowProps> = ({
@@ -51,7 +56,8 @@ export const ResultsGridRow: React.FC<ResultsGridRowProps> = ({
   pendingValues,
   isDeleted = false,
   columnWidths,
-  onOpenViewer
+  onOpenViewer,
+  links
 }) => (
   <tr
     onClick={() => onSelectRow(idx)}
@@ -96,6 +102,8 @@ export const ResultsGridRow: React.FC<ResultsGridRowProps> = ({
         );
       }
 
+      const link = hasPending ? undefined : links?.parentsOf(col).find((l) => canFollow(l, row));
+
       return (
         <td
           key={col}
@@ -118,9 +126,26 @@ export const ResultsGridRow: React.FC<ResultsGridRowProps> = ({
             onOpenContextMenu({ x: e.clientX, y: e.clientY, column: col, value: val, rowIndex: idx });
           }}
           title={hasPending ? `Alteração pendente (valor original: ${row[col] ?? 'NULL'})` : getCellTitle(isEditable)}
-          className={`px-3 py-1.5 border-r border-border/30 whitespace-nowrap truncate hover:bg-info/10 transition-colors cursor-pointer ${!width ? 'min-w-[120px] max-w-md' : ''} ${hasPending ? 'bg-warning/20 ring-1 ring-inset ring-warning/50 font-semibold' : ''}`}
+          className={`group/cell relative px-3 py-1.5 border-r border-border/30 whitespace-nowrap truncate hover:bg-info/10 transition-colors cursor-pointer ${!width ? 'min-w-[120px] max-w-md' : ''} ${hasPending ? 'bg-warning/20 ring-1 ring-inset ring-warning/50 font-semibold' : ''}`}
         >
           <ResultsGridCellContent value={val} dataType={dType} />
+          {link && (
+            <button
+              type="button"
+              // Fora do Tab: seriam centenas de paradas. Pelo teclado, a mesma ação está no menu da célula
+              tabIndex={-1}
+              onClick={(e) => {
+                e.stopPropagation();
+                links!.open(link, row);
+              }}
+              onDoubleClick={(e) => e.stopPropagation()}
+              title={`Abrir o registro em ${link.table}. ${linkHint(link)}`}
+              aria-label={`Abrir ${col} em ${link.table}`}
+              className="absolute right-1 top-1/2 -translate-y-1/2 p-1 rounded border border-border bg-card text-primary opacity-0 group-hover/cell:opacity-100 hover:bg-accent cursor-pointer"
+            >
+              <ExternalLink className="w-3 h-3" />
+            </button>
+          )}
         </td>
       );
     })}

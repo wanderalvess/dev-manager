@@ -88,11 +88,20 @@ export const DatabaseHistoryPanel: React.FC<DatabaseHistoryPanelProps> = ({
               </button>
             </div>
           </div>
-          <pre className="text-2xs font-mono text-emerald-300 bg-[#0B0F17] p-2 rounded truncate whitespace-pre-wrap max-h-16 overflow-hidden">
+          <pre className="text-2xs font-mono text-emerald-300 bg-[#0B0F17] p-2 rounded whitespace-pre-wrap wrap-break-word max-h-32 overflow-auto select-text">
             {item.sql}
           </pre>
           {item.error && (
-            <span className="text-2xs text-danger font-mono truncate">{item.error}</span>
+            <div className="flex items-start justify-between gap-3">
+              <pre className="text-2xs text-danger font-mono whitespace-pre-wrap wrap-break-word select-text min-w-0">{item.error}</pre>
+              <button
+                type="button"
+                onClick={() => onCopySql(item.error!, `${item.id}-erro`)}
+                className="px-2 py-0.5 rounded border border-border bg-card hover:bg-muted text-foreground text-2xs font-semibold cursor-pointer shrink-0"
+              >
+                {copyFeedback === `${item.id}-erro` ? 'Copiado!' : 'Copiar erro'}
+              </button>
+            </div>
           )}
         </div>
       ))

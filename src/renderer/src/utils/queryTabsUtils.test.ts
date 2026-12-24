@@ -8,11 +8,13 @@ import {
   defaultSqlFor,
   deserializeTabs,
   openConnectionTab,
+  placeSql,
   reconcileTabs,
   renameTab,
   selectTab,
   serializeTabs,
-  setTabSql
+  setTabSql,
+  tabLabel
 } from './queryTabsUtils';
 
 const base = () => {
@@ -169,5 +171,58 @@ describe('defaultSqlFor', () => {
     expect(defaultSqlFor('oracle')).toBe('SELECT 1 FROM DUAL');
     expect(defaultSqlFor('postgres')).toBe('SELECT 1');
     expect(defaultSqlFor(undefined)).toBe('SELECT 1');
+  });
+});
+
+describe('placeSql', () => {
+  it('reaproveita a aba ativa só quando o texto dela é descartável', () => {
+    const replaced = placeSql(base(), { connectionId: 'pg', sql: 'SELECT 2', canReplace: true });
+    expect(replaced.placement).toBe('replaced');
+    expect(activeTab(replaced.state)).toMatchObject({ id: 'b', sql: 'SELECT 2' });
+
+    const added = placeSql(base(), { connectionId: 'pg', sql: 'SELECT 2', canReplace: false, id: 'c' });
+    expect(added).toMatchObject({ placement: 'new-tab', tabId: 'c' });
+    expect(added.state.tabs.find((t) => t.id === 'b')?.sql).toBe('SELECT 1');
+  });
+
+  it('nunca escreve na aba de outra conexão', () => {
+    const r = placeSql(base(), { connectionId: 'ora', sql: 'X', canReplace: true, id: 'c' });
+    expect(r.placement).toBe('new-tab');
+    expect(activeTab(r.state)?.connectionId).toBe('ora');
+  });
+
+  it('no limite de abas acrescenta no fim, sem apagar o texto', () => {
+    let s: ReturnType<typeof base> = EMPTY_TABS;
+    for (let i = 0; i < MAX_QUERY_TABS; i++) s = addTab(s, { connectionId: 'x', sql: 'SELECT 9', id: `t${i}` });
+    const r = placeSql(s, { connectionId: 'x', sql: 'SELECT 2', canReplace: false });
+    expect(r.placement).toBe('appended');
+    expect(activeTab(r.state)?.sql).toBe('SELECT 9;\n\nSELECT 2');
+  });
+});
+
+describe('placeSql ao seguir um registro', () => {
+  const sql = 'SELECT * FROM PCCLIENT WHERE CODCLI = 7';
+
+  it('volta para a aba que já tem a mesma consulta na mesma conexão', () => {
+    const s = selectTab(setTabSql(base(), 'a', sql), 'b');
+    expect(placeSql(s, { connectionId: 'ora', sql: `${sql} `, canReplace: false, reuseSame: true })).toMatchObject({ tabId: 'a', placement: 'reused' });
+    expect(placeSql(s, { connectionId: 'pg', sql, canReplace: false, reuseSame: true }).placement).toBe('new-tab');
+  });
+
+  it('sem reuseSame, abre outra aba', () => {
+    const s = setTabSql(base(), 'a', sql);
+    expect(placeSql(s, { connectionId: 'ora', sql, canReplace: false }).placement).toBe('new-tab');
+  });
+});
+
+describe('tabLabel', () => {
+  const label = (sql: string, title = 'Consulta 3') => tabLabel({ id: 'a', title, connectionId: 'ora', sql });
+
+  it('mostra a tabela consultada; sem uma só, o número; nome dado pela pessoa vale mais', () => {
+    expect(label('SELECT * FROM PCCLIENT\n WHERE CODCLI = 7')).toBe('PCCLIENT');
+    expect(label('SELECT * FROM public.cliente LIMIT 100')).toBe('cliente');
+    expect(label('SELECT * FROM A JOIN B ON 1 = 1')).toBe('#3');
+    expect(label('')).toBe('#3');
+    expect(label('SELECT * FROM PCCLIENT', 'Fechamento')).toBe('Fechamento');
   });
 });

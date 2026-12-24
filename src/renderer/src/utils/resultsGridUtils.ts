@@ -56,9 +56,10 @@ export function clampContextMenuPosition(
   x: number,
   y: number,
   viewportWidth: number,
-  viewportHeight: number
+  viewportHeight: number,
+  size: { width: number; height: number }
 ): { top: number; left: number } {
-  return { top: Math.min(y, viewportHeight - 180), left: Math.min(x, viewportWidth - 250) };
+  return { top: Math.max(8, Math.min(y, viewportHeight - size.height)), left: Math.max(8, Math.min(x, viewportWidth - size.width)) };
 }
 
 export function formatFilterValueLabel(value: unknown): string {
