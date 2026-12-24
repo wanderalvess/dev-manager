@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.124.1] - 2026-12-24
+### Corrigido
+- **Rotinas, Objetos de banco (814)**: atualizar um objeto falhava sempre com "HTTP 400", inclusive no botão **Atualizar e abrir**. O Hub agora envia o pedido no formato que o WTA espera.
+- **Rotinas, Objetos de banco (814)**: quando o WTA recusa a atualização, a tela mostra o motivo e as dependências que faltam, em vez de só o código HTTP.
+
 ## [1.124.0] - 2026-12-24
 ### Adicionado
 - **Banco de Dados, buscar no código:** a lupa na lateral procura um texto em procedures, functions, packages, triggers e views, e mostra as linhas em destaque. No botão direito da tabela, **Onde aparece no código...** responde quem mexe nela.

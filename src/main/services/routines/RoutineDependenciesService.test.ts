@@ -37,7 +37,9 @@ const wtaHandler = (db: ReturnType<typeof mig>[]) => (url: string, init: Request
     const start = Number(q.get('page')) * 25;
     return json(rows.slice(start, start + 25));
   }
-  const target = db.find((m) => m.nome === (JSON.parse(String(init.body)) as { nome: string }).nome)!;
+  const body: unknown = JSON.parse(String(init.body));
+  if (!Array.isArray(body)) return json({}, 400);
+  const target = db.find((m) => m.nome === (body[0] as { nome: string }).nome)!;
   target.versaoAtual = target.versao;
   return json({});
 };
@@ -70,7 +72,7 @@ describe('RoutineDependenciesService', () => {
     const res = await service.update(['PCMOV', 'PCMOV']);
     expect(res).toMatchObject({ success: true, updated: ['PCMOV'], failed: [], items: [{ nome: 'PCMOV', versaoAtual: '2.1.01.000' }] });
     expect(posts(calls)).toHaveLength(1);
-    expect(JSON.parse(String(posts(calls)[0].init.body))).toEqual(mig('PCMOV'));
+    expect(JSON.parse(String(posts(calls)[0].init.body))).toEqual([mig('PCMOV')]);
   });
 
   it('acha o nome exato mesmo depois da primeira página', async () => {
@@ -96,6 +98,12 @@ describe('RoutineDependenciesService', () => {
     const ok = wtaHandler([mig('A1'), mig('B1')]);
     const { service } = setup((url, init) => (init.method === 'POST' && String(init.body).includes('A1') ? json({}, 500) : ok(url, init)));
     expect(await service.update(['A1', 'B1'])).toMatchObject({ success: false, updated: ['B1'], failed: [{ nome: 'A1', error: 'HTTP 500' }] });
+  });
+
+  it('mostra o motivo que o WTA devolve ao recusar', async () => {
+    const refused = { detailedMessage: 'Dependência não atendida', details: [{ code: 'PCEST', message: '9.0.01.000' }] };
+    const { service } = setup((url) => (url.includes('/database/update') ? json(refused, 500) : json([mig('PCMOV')])));
+    expect((await service.update(['PCMOV'])).failed[0].error).toBe('Dependência não atendida (PCEST 9.0.01.000) [HTTP 500]');
   });
 
   it('em 401 refaz o login uma vez e repete com o token novo', async () => {

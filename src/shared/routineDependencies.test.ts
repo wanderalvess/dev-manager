@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { compareWtaVersions, isMigrationMissing, isMigrationPending, parseMigrationQuery, toMigrationPayload } from './routineDependencies';
+import { compareWtaVersions, describeUpdateFailure, isMigrationMissing, isMigrationPending, parseMigrationQuery, toMigrationPayload } from './routineDependencies';
 
 const base = { nome: 'X', descricao: '', tipo: 'T', versao: '2.1.01.000', versaoAtual: '00.00.00.000', updatable: true };
 
@@ -15,6 +15,12 @@ describe('routineDependencies', () => {
   });
   it('payload descarta $selected', () => {
     expect(toMigrationPayload({ ...base, $selected: false })).toEqual(base);
+  });
+  it('explica a recusa do WTA, com as dependências limitadas', () => {
+    expect(describeUpdateFailure(400, null)).toBe('HTTP 400');
+    expect(describeUpdateFailure(500, { message: 'Falhou', details: [null] })).toBe('Falhou [HTTP 500]');
+    const details = Array.from({ length: 7 }, (_, i) => ({ code: `D${i}` }));
+    expect(describeUpdateFailure(500, { details })).toBe('o WTA recusou (D0; D1; D2; D3; D4 e mais 2) [HTTP 500]');
   });
   it('não instalado é só a versão zerada', () => {
     expect(isMigrationMissing(base)).toBe(true);

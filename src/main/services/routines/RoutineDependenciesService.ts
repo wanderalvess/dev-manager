@@ -9,6 +9,7 @@ import { isWtaRequirement } from '../../../shared/routineRequirements';
 import {
   MIGRATIONS_PAGE_SIZE,
   compareWtaVersions,
+  describeUpdateFailure,
   isMigrationPending,
   isValidMigrationName,
   parseMigrationQuery,
@@ -188,11 +189,12 @@ export class RoutineDependenciesService {
         }
         const res = await this.wtaFetch(DATABASE_UPDATE, {
           method: 'POST',
-          body: toMigrationPayload(current as WtaMigration & Record<string, unknown>),
+          // Lista de um item, como a própria 814 envia: com o objeto solto o WTA responde 400
+          body: [toMigrationPayload(current as WtaMigration & Record<string, unknown>)],
           timeoutMs: UPDATE_TIMEOUT_MS
         });
         if (!res.ok) {
-          failed.push({ nome, error: `HTTP ${res.status}` });
+          failed.push({ nome, error: describeUpdateFailure(res.status, await res.json().catch(() => null)) });
           continue;
         }
         const after = await this.findExact(nome);
