@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link, Search } from 'lucide-react';
 import type { GitTaskItem } from '../../../../../shared/types';
+import { describeTaskSearch, type GitTaskSearchOutcome } from '../../../utils/gitTaskSearchView';
+import type { SettingsTab } from '../../settings/settingsSections';
 
 interface GitTaskImportSectionProps {
   rawInput: string;
@@ -10,6 +12,10 @@ interface GitTaskImportSectionProps {
   onRawInputChange: (value: string) => void;
   onSearch: () => void;
   onSelectTask: (task: GitTaskItem) => void;
+  search: GitTaskSearchOutcome | null;
+  /** O repositório é do Azure DevOps: a busca também passa por lá. */
+  azureRepo: boolean;
+  onNavigateToSettings?: (tab: SettingsTab) => void;
 }
 
 /** Importa código/título de uma URL ou identificador e lista tarefas encontradas na busca. */
@@ -20,15 +26,19 @@ export const GitTaskImportSection: React.FC<GitTaskImportSectionProps> = ({
   selectedTaskId,
   onRawInputChange,
   onSearch,
-  onSelectTask
+  onSelectTask,
+  search,
+  azureRepo,
+  onNavigateToSettings
 }) => (
   <div className="p-3 bg-muted/20 border border-border/60 rounded-lg space-y-2">
-    <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+    <label htmlFor="git-task-import" className="text-xs font-semibold text-foreground flex items-center gap-1.5">
       <Link className="w-3.5 h-3.5 text-primary" />
-      Importar de URL ou Identificador:
+      Endereço, código ou título da tarefa
     </label>
     <div className="flex gap-2">
       <input
+        id="git-task-import"
         type="text"
         value={rawInput}
         onChange={(e) => onRawInputChange(e.target.value)}
@@ -46,9 +56,20 @@ export const GitTaskImportSection: React.FC<GitTaskImportSectionProps> = ({
         <span>{isLoadingTasks ? 'Buscando...' : 'Buscar'}</span>
       </button>
     </div>
-    <p className="text-2xs text-muted-foreground leading-normal">
-      Extrai automaticamente o código e o título a partir de URLs do Azure DevOps e Jira.
-    </p>
+    {describeTaskSearch(search, tasks.length, azureRepo).map((notice) => (
+      <p
+        key={notice.text}
+        role={notice.failed ? 'alert' : 'status'}
+        className={`text-xs leading-normal break-words ${notice.failed ? 'text-danger' : 'text-muted-foreground'}`}
+      >
+        {notice.text}
+        {notice.settingsTab && onNavigateToSettings && (
+          <button type="button" onClick={() => onNavigateToSettings(notice.settingsTab!)} className="ml-1.5 text-foreground underline cursor-pointer">
+            Abrir as Configurações
+          </button>
+        )}
+      </p>
+    ))}
 
     {/* Lista de tarefas retornadas da busca, se houver */}
     {tasks.length > 0 && (

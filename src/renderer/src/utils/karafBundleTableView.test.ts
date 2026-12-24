@@ -3,7 +3,6 @@ import {
   getBundleRowClass,
   getBundleStateBadgeClass,
   getBundleStateDotClass,
-  getSelectAllTitle,
   isAllVisibleSelected,
   resolveKarafBundleTableView,
   shouldShowSymbolicName
@@ -28,13 +27,11 @@ describe('resolveKarafBundleTableView', () => {
 
 describe('seleção', () => {
   it('detecta todos selecionados', () => {
-    expect(isAllVisibleSelected(0, 0)).toBe(false);
-    expect(isAllVisibleSelected(3, 3)).toBe(true);
-    expect(isAllVisibleSelected(3, 1)).toBe(false);
+    expect(isAllVisibleSelected([], new Set())).toBe(false);
+    expect(isAllVisibleSelected([{ id: '1' }, { id: '2' }], new Set(['1', '2', '9']))).toBe(true);
   });
-  it('gera título do checkbox', () => {
-    expect(getSelectAllTitle(3, 3)).toBe('Desmarcar todos');
-    expect(getSelectAllTitle(3, 1)).toBe('Selecionar todos os bundles visíveis');
+  it('mesma quantidade com ids diferentes não é "todos marcados"', () => {
+    expect(isAllVisibleSelected([{ id: '1' }, { id: '2' }], new Set(['1', '9']))).toBe(false);
   });
 });
 

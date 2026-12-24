@@ -1,31 +1,37 @@
 import React from 'react';
 import type { AutomationStep } from '../../../../shared/types';
-import type { StepRuntimeTarget } from '../../utils/environmentPageUtils';
-import { getLaunchModeLabel } from '../../utils/environmentStepDisplay';
+import type { StepAction } from '../../hooks/environment/useEnvironmentStepActions';
+import { getLaunchModeLabel, type StepState } from '../../utils/environmentStepDisplay';
+import { STEP_TYPE_LABEL } from '../../utils/profileEditorSteps';
 import { getStepIcon } from './stepIcon';
 import { StepDetails } from './StepDetails';
 import { StepActions } from './StepActions';
 
 interface StepCardProps {
-  step: AutomationStep;
+  state: StepState;
   index: number;
-  runtime: StepRuntimeTarget;
-  loadingAction?: 'run' | 'stop' | 'restart';
+  loadingAction?: StepAction;
   isRunningProfile: boolean;
   onToggleEnabled: (stepId: string, enabled: boolean) => void;
-  onRun: (step: AutomationStep) => void;
-  onStop: (step: AutomationStep) => void;
+  onRun: (step: AutomationStep, portInUse?: boolean) => void;
+  onStop: (step: AutomationStep, pid?: string) => void;
   onRestart: (step: AutomationStep) => void;
-  onToggleService: (step: AutomationStep, isRunning: boolean) => void;
+  onToggleService: (step: AutomationStep, shouldStop: boolean) => void;
 }
 
-const MODE_BADGE = 'text-2xs font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border';
+const BADGE = 'text-2xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border flex items-center gap-1';
+
+const BORDER_CLASS: Record<StepState['status'], string> = {
+  current: 'border-primary',
+  done: 'border-success/50',
+  pending: 'border-border hover:border-input',
+  off: 'border-dashed border-border bg-muted/40'
+};
 
 /** Cartão de uma etapa do perfil: título, tipo, detalhes contextuais e ações individuais. */
 export const StepCard: React.FC<StepCardProps> = ({
-  step,
+  state,
   index,
-  runtime,
   loadingAction,
   isRunningProfile,
   onToggleEnabled,
@@ -34,66 +40,51 @@ export const StepCard: React.FC<StepCardProps> = ({
   onRestart,
   onToggleService
 }) => {
+  const { step, status, runtime } = state;
   const StepIcon = getStepIcon(step.type);
-  const { isPortActive, service: srvFound, effectiveKarafPort } = runtime;
+  const isOff = status === 'off';
 
   return (
-    <div
-      className={`p-3.5 bg-card border rounded-[10px] flex flex-col gap-2 transition-colors ${
-        step.enabled === false
-          ? 'border-dashed border-border bg-muted/40'
-          : isPortActive || (srvFound && srvFound.state === 'RUNNING')
-          ? 'border-success/50'
-          : 'border-border hover:border-input'
-      }`}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-start space-x-2.5 min-w-0">
-          <input
-            type="checkbox"
-            checked={step.enabled !== false}
-            onChange={(e) => onToggleEnabled(step.id, e.target.checked)}
-            className="mt-1 rounded border-border text-primary h-4 w-4 shrink-0 cursor-pointer"
-            title="Habilitar ou desabilitar este passo na execução em lote"
-          />
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="w-5 h-5 flex items-center justify-center rounded-full bg-muted text-2xs font-semibold text-muted-foreground shrink-0">
-                {index + 1}
-              </span>
-              <span className={`text-[13px] font-medium truncate ${step.enabled === false ? 'text-muted-foreground line-through' : 'text-foreground'}`}>{step.name}</span>
-              <span className="text-2xs font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border flex items-center gap-1">
-                <StepIcon className="w-3 h-3" />
-                {step.type}
-              </span>
-              {step.type === 'karaf' && (
-                <span className="text-2xs font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border flex items-center gap-1">
-                  Debug :{effectiveKarafPort}
-                </span>
-              )}
-              {step.type === 'karaf' && step.launchMode && (
-                <span className={MODE_BADGE}>{getLaunchModeLabel('karaf', step.launchMode)}</span>
-              )}
-              {step.type === 'command' && step.launchMode && (
-                <span className={MODE_BADGE}>{getLaunchModeLabel('command', step.launchMode)}</span>
-              )}
-            </div>
-
-            <StepDetails step={step} runtime={runtime} />
-          </div>
-        </div>
-
-        <StepActions
-          step={step}
-          runtime={runtime}
-          loadingAction={loadingAction}
-          isRunningProfile={isRunningProfile}
-          onRun={onRun}
-          onStop={onStop}
-          onRestart={onRestart}
-          onToggleService={onToggleService}
+    <div className={`p-3.5 bg-card border rounded-[10px] flex items-start justify-between gap-2 transition-colors ${BORDER_CLASS[status]}`}>
+      <div className="flex items-start space-x-2.5 min-w-0">
+        <input
+          type="checkbox"
+          checked={!isOff}
+          disabled={isRunningProfile}
+          onChange={(e) => onToggleEnabled(step.id, e.target.checked)}
+          className="mt-1 rounded border-border text-primary h-4 w-4 shrink-0 cursor-pointer"
+          aria-label={`Rodar "${step.name}" ao subir o ambiente`}
+          title={isOff ? 'Desmarcada: não roda ao subir o ambiente' : 'Roda ao subir o ambiente'}
         />
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="w-5 h-5 flex items-center justify-center rounded-full bg-muted text-2xs font-semibold text-muted-foreground shrink-0">
+              {index + 1}
+            </span>
+            <span className={`text-[13px] font-medium truncate ${isOff ? 'text-muted-foreground line-through' : 'text-foreground'}`}>{step.name}</span>
+            <span className={BADGE}>
+              <StepIcon className="w-3 h-3" />
+              {STEP_TYPE_LABEL[step.type] ?? step.type}
+            </span>
+            {(step.type === 'karaf' || step.type === 'command') && step.launchMode && (
+              <span className={BADGE}>{getLaunchModeLabel(step.type, step.launchMode)}</span>
+            )}
+          </div>
+
+          <StepDetails step={step} runtime={runtime} />
+        </div>
       </div>
+
+      <StepActions
+        step={step}
+        runtime={runtime}
+        loadingAction={loadingAction}
+        isRunningProfile={isRunningProfile}
+        onRun={onRun}
+        onStop={onStop}
+        onRestart={onRestart}
+        onToggleService={onToggleService}
+      />
     </div>
   );
 };

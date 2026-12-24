@@ -211,6 +211,7 @@ export const HttpEnvironmentModal: React.FC<HttpEnvironmentModalProps> = ({
                 onClick={handleDuplicateEnv}
                 className="p-2.5 border border-border rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                 title="Duplicar ambiente"
+                aria-label={`Duplicar o ambiente ${currentEnv.name}`}
               >
                 <Copy className="w-3.5 h-3.5" />
               </button>
@@ -220,6 +221,7 @@ export const HttpEnvironmentModal: React.FC<HttpEnvironmentModalProps> = ({
                   onClick={() => handleDeleteEnv(currentEnv)}
                   className="p-2.5 border border-border rounded-lg text-muted-foreground hover:text-danger hover:bg-muted transition-colors"
                   title="Excluir ambiente"
+                  aria-label={`Excluir o ambiente ${currentEnv.name}`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

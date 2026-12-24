@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react';
 import { parseMarkdownBlocks } from '../../utils/markdownReaderParser';
 import { computeReadingStats, extractHeadings } from '../../utils/markdownReaderToc';
+import { useCopyToClipboard } from '../useCopyToClipboard';
 
 export type MarkdownViewMode = 'formatted' | 'raw';
 export type MarkdownFontSize = 'sm' | 'base' | 'lg';
 
 const COPY_FEEDBACK_MS = 2000;
+const COPY_ALL_KEY = 'all';
 
 export const useMarkdownReader = (content: string) => {
   const [viewMode, setViewMode] = useState<MarkdownViewMode>('formatted');
@@ -13,8 +15,9 @@ export const useMarkdownReader = (content: string) => {
   const [fontSizeLevel, setFontSizeLevel] = useState<MarkdownFontSize>('base');
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [isTocOpen, setIsTocOpen] = useState<boolean>(false);
-  const [copiedAll, setCopiedAll] = useState<boolean>(false);
-  const [copiedCodeIndex, setCopiedCodeIndex] = useState<number | null>(null);
+  const { copy, copiedKey } = useCopyToClipboard(COPY_FEEDBACK_MS);
+  const copiedAll = copiedKey === COPY_ALL_KEY;
+  const copiedCodeIndex = copiedKey === null || copiedAll ? null : Number(copiedKey);
 
   const stats = useMemo(() => computeReadingStats(content), [content]);
   const headings = useMemo(() => extractHeadings(content), [content]);
@@ -22,15 +25,11 @@ export const useMarkdownReader = (content: string) => {
 
   const handleCopyAll = () => {
     if (!content) return;
-    navigator.clipboard.writeText(content);
-    setCopiedAll(true);
-    setTimeout(() => setCopiedAll(false), COPY_FEEDBACK_MS);
+    void copy(content, COPY_ALL_KEY);
   };
 
   const handleCopyCodeBlock = (code: string, index: number) => {
-    navigator.clipboard.writeText(code);
-    setCopiedCodeIndex(index);
-    setTimeout(() => setCopiedCodeIndex(null), COPY_FEEDBACK_MS);
+    void copy(code, String(index));
   };
 
   const scrollToHeading = (id: string) => {

@@ -31,6 +31,7 @@ import { createTdnDocApi } from './webBridge/tdnDoc';
 import { createApiScenarioApi } from './webBridge/apiScenario';
 import { createScenarioHistoryApi } from './webBridge/scenarioHistory';
 import { createEvidenceApi } from './webBridge/evidence';
+import { createSpikeApi } from './webBridge/spike';
 import { createRecordingApi } from './webBridge/recording';
 import { createIssueRunApi } from './webBridge/issueRun';
 import { createQaMcpApi } from './webBridge/qaMcp';
@@ -87,6 +88,7 @@ export function initApiBridge() {
     ...createApiScenarioApi(deps),
     ...createScenarioHistoryApi(deps),
     ...createEvidenceApi(),
+    ...createSpikeApi(),
     ...createRecordingApi(),
     ...createIssueRunApi(),
     ...createQaMcpApi(),

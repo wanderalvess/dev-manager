@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { documentoSpike as documentoSpikeText } from './spikePrompt';
 
 /**
  * Roteiros (prompts MCP) que o cliente mostra como comandos: o usuário escolhe o roteiro, informa só o básico e o
@@ -60,7 +61,23 @@ ${REGRAS_GERAIS}
    e) Perguntas em aberto (host/porta, perfil, conexão, massa de dados), cada uma com o valor sugerido.
 4. Termine perguntando se pode seguir com o roteiro "evidencia_dev" usando esse plano.`;
 
+const documentoSpike = (a: { issueKey?: string; projectPath?: string; observacoes?: string }) => documentoSpikeText(a, REGRAS_GERAIS);
+
 export function registerWorkflowPrompts(server: McpServer): void {
+  server.registerPrompt(
+    'documento_spike',
+    {
+      title: 'Montar o documento de Spike',
+      description: 'Lê a issue e o material do estudo, registra as evidências e monta o rascunho em Evidências → Spikes, com a conclusão na frente. Não publica no Jira.',
+      argsSchema: {
+        issueKey: z.string().optional().describe('Chave da issue do Spike'),
+        projectPath: z.string().optional().describe('Repositório alterado no estudo, se houver'),
+        observacoes: z.string().optional().describe('Onde estão as auditorias e payloads, ou algo que a issue não diz')
+      }
+    },
+    (args) => ({ messages: [{ role: 'user', content: { type: 'text', text: documentoSpike(args) } }] })
+  );
+
   server.registerPrompt(
     'evidencia_dev',
     {
@@ -94,9 +111,9 @@ export function registerWorkflowPrompts(server: McpServer): void {
     {
       title: 'Roteiro de trabalho do Hub',
       description:
-        'Só leitura. Devolve o roteiro passo a passo para o assistente seguir: "evidencia_dev" (ler diff/commit e issue, perguntar só o básico, deploy, cenários pela Validação de API e evidência com tabela-resumo) ou "planejar_teste_jira" (ler a issue e o código e montar cenários, pré-requisitos e o roteiro de tools, sem executar). Chame no começo quando o usuário pedir evidência ou plano de teste.',
+        'Só leitura. Devolve o roteiro passo a passo para o assistente seguir: "documento_spike" (montar o documento de um Spike a partir da issue e do material do estudo), "evidencia_dev" (ler diff/commit e issue, perguntar só o básico, deploy, cenários pela Validação de API e evidência com tabela-resumo) ou "planejar_teste_jira" (ler a issue e o código e montar cenários, pré-requisitos e o roteiro de tools, sem executar). Chame no começo quando o usuário pedir evidência ou plano de teste.',
       inputSchema: {
-        name: z.enum(['evidencia_dev', 'planejar_teste_jira']),
+        name: z.enum(['evidencia_dev', 'planejar_teste_jira', 'documento_spike']),
         issueKey: z.string().optional().describe('Chave da issue (obrigatória para planejar_teste_jira)'),
         projectPath: z.string().optional(),
         observacoes: z.string().optional()
@@ -106,10 +123,10 @@ export function registerWorkflowPrompts(server: McpServer): void {
       if (name === 'planejar_teste_jira' && !issueKey) {
         return { isError: true, content: [{ type: 'text' as const, text: 'Informe issueKey para planejar_teste_jira.' }] };
       }
-      const text = name === 'evidencia_dev' ? evidenciaDev({ issueKey, projectPath, observacoes }) : planejarJira({ issueKey: issueKey!, projectPath });
+      const text = name === 'documento_spike' ? documentoSpike({ issueKey, projectPath, observacoes }) : name === 'evidencia_dev' ? evidenciaDev({ issueKey, projectPath, observacoes }) : planejarJira({ issueKey: issueKey!, projectPath });
       return { content: [{ type: 'text' as const, text }] };
     }
   );
 }
 
-export const workflowPromptTexts = { evidenciaDev, planejarJira };
+export const workflowPromptTexts = { evidenciaDev, planejarJira, documentoSpike };

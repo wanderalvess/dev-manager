@@ -20,7 +20,12 @@ export interface QualityMetrics {
   inProgress: number;
   pending: number;
   blocked: number;
-  passRate: number;
+  /** Cenários com resultado: aprovado, falha ou bloqueado. */
+  executed: number;
+  /** Executados sobre o total, em %. */
+  progress: number;
+  /** Aprovados sobre os executados, em %; `null` enquanto nada foi executado. */
+  passRate: number | null;
   readinessScore: number;
 }
 
@@ -76,7 +81,9 @@ export function calculateQualityMetrics(items: QualityValidationItem[]): Quality
       inProgress: 0,
       pending: 0,
       blocked: 0,
-      passRate: 0,
+      executed: 0,
+      progress: 0,
+      passRate: null,
       readinessScore: 0
     };
   }
@@ -108,7 +115,9 @@ export function calculateQualityMetrics(items: QualityValidationItem[]): Quality
     }
   }
 
-  const passRate = Math.round((passed / total) * 100);
+  const executed = passed + failed + blocked;
+  const progress = Math.round((executed / total) * 100);
+  const passRate = executed > 0 ? Math.round((passed / executed) * 100) : null;
   // Readiness score: aprovações pesam 100%, em progresso 40%, bloqueios e falhas reduzem a prontidão
   const weighted = passed * 100 + inProgress * 40 - failed * 50 - blocked * 30;
   const normalized = Math.max(0, Math.min(100, Math.round(weighted / total)));
@@ -120,6 +129,8 @@ export function calculateQualityMetrics(items: QualityValidationItem[]): Quality
     inProgress,
     pending,
     blocked,
+    executed,
+    progress,
     passRate,
     readinessScore: normalized
   };
@@ -164,28 +175,33 @@ export function generateQualityMarkdownReport(options: {
     `# Relatório de Homologação e Qualidade (QA)`,
     `**Versão da Release:** ${releaseVersion || 'Não especificada'}  `,
     `**Data do Relatório:** ${now}  `,
-    `**Status de Prontidão (Readiness Score):** ${metrics.readinessScore}%  `,
-    `**Taxa de Aprovação:** ${metrics.passRate}% (${metrics.passed}/${metrics.total} aprovados)  `,
+    `**Prontidão:** ${metrics.readinessScore}%  `,
+    `**Progresso:** ${metrics.progress}% (${metrics.executed}/${metrics.total} executados)  `,
+    `**Taxa de Sucesso:** ${metrics.passRate === null ? '-' : `${metrics.passRate}%`} (${metrics.passed}/${metrics.executed} aprovados)  `,
     '',
-    `## Resumo Executivo`,
-    `- Total de Itens: **${metrics.total}**`,
-    `- Aprovados: **${metrics.passed}** ✅`,
-    `- Em Andamento: **${metrics.inProgress}** ⏳`,
-    `- Falhas/Bugs: **${metrics.failed}** ❌`,
-    `- Bloqueados: **${metrics.blocked}** ⛔`,
-    `- Pendentes: **${metrics.pending}** ⚪`,
+    `## Resumo`,
+    `- Total de cenários: **${metrics.total}**`,
+    `- Aprovados: **${metrics.passed}**`,
+    `- Em teste: **${metrics.inProgress}**`,
+    `- Falhas: **${metrics.failed}**`,
+    `- Bloqueados: **${metrics.blocked}**`,
+    `- Pendentes: **${metrics.pending}**`,
     '',
-    `## Matriz de Validação`,
-    `| Item / Cenário | Alvo | Categoria | Status | Responsável | Notas |`,
-    `| :--- | :--- | :--- | :--- | :--- | :--- |`
+    `## Matriz de Validação`
   ];
 
-  const statusIcons: Record<ValidationItemStatus, string> = {
-    passed: 'Aprovado ✅',
-    failed: 'Falha ❌',
-    in_progress: 'Em Teste ⏳',
-    blocked: 'Bloqueado ⛔',
-    pending: 'Pendente ⚪'
+  // Colunas que só existem em cenários antigos: entram quando algum item tem valor
+  const hasTester = items.some((item) => item.testerName);
+  const hasVersion = items.some((item) => item.testedVersion);
+  const columns = ['Cenário', 'Alvo', 'Categoria', 'Status', ...(hasTester ? ['Responsável'] : []), ...(hasVersion ? ['Versão testada'] : []), 'Notas'];
+  lines.push(`| ${columns.join(' | ')} |`, `|${' :--- |'.repeat(columns.length)}`);
+
+  const statusLabels: Record<ValidationItemStatus, string> = {
+    passed: 'Aprovado',
+    failed: 'Falha',
+    in_progress: 'Em teste',
+    blocked: 'Bloqueado',
+    pending: 'Pendente'
   };
 
   const categoryLabels: Record<ValidationCategory, string> = {
@@ -196,16 +212,21 @@ export function generateQualityMarkdownReport(options: {
   };
 
   for (const item of items) {
-    const statusText = statusIcons[item.status] || item.status;
-    const catText = categoryLabels[item.category] || item.category;
-    const notesText = (item.notes || '-').replace(/\|/g, '-').replace(/\r?\n/g, '; ');
-    const tester = item.testerName || '-';
-    lines.push(`| ${item.title} | ${item.targetName} | ${catText} | ${statusText} | ${tester} | ${notesText} |`);
+    const cells = [
+      item.title,
+      item.targetName,
+      categoryLabels[item.category] || item.category,
+      statusLabels[item.status] || item.status,
+      ...(hasTester ? [item.testerName || '-'] : []),
+      ...(hasVersion ? [item.testedVersion || '-'] : []),
+      item.notes || '-'
+    ].map((cell) => cell.replace(/\|/g, '-').replace(/\r?\n/g, '; '));
+    lines.push(`| ${cells.join(' | ')} |`);
   }
 
   lines.push('');
   lines.push(`---`);
-  lines.push(`*Gerado automaticamente pelo Hub Manager (Central de Desenvolvimento & Qualidade)*`);
+  lines.push(`*Gerado pelo Hub Manager*`);
 
   return lines.join('\n');
 }

@@ -1,26 +1,10 @@
 import React from 'react';
-import { Route } from 'lucide-react';
-import { ModuleBullets, ModuleCardShell, ModuleNavButton, type ModuleCardProps } from './ModuleCardShell';
+import { settingsPath } from '../../../utils/settingsPath';
+import { ModuleBullets, ModuleCardShell, type ModuleCardProps } from './ModuleCardShell';
 
 export const IntegrationTraceModuleCard: React.FC<ModuleCardProps> = ({ onNavigate }) => (
-  <ModuleCardShell
-    icon={<Route className="w-4 h-4" />}
-    iconBoxClass="p-2 rounded-xl bg-primary/10 text-primary"
-    title="14. Rastreio de Integração"
-    subtitle="WinThor → WSH → CH → PDV · menu lateral e Ctrl+K"
-    footer={
-      <ModuleNavButton
-        onNavigate={onNavigate}
-        target="integration-trace"
-        colorClass="bg-primary/10 hover:bg-primary/20 text-primary"
-        label="Abrir Rastreio de Integração"
-      />
-    }
-  >
-    <ModuleBullets
-      intro="Descubra em qual ponta da cadeia a integração quebra, sem conferir cada camada à mão:"
-      checkClass="text-primary"
-    >
+  <ModuleCardShell page="integration-trace" onNavigate={onNavigate}>
+    <ModuleBullets intro="Mostra em qual ponta da cadeia a integração quebra, sem conferir cada camada à mão:">
       <span>
         <strong>Monitor do WSH:</strong> filtre pelo fluxo (FLUXO-09 · Produto, FLUXO-16 · Vendas...), pelo dado (código do produto, da cobrança...) e pelo status, como no
         monitor do próprio WSH. O Hub lê a <code className="font-mono text-primary">PCINTEGRACAOCORE</code> pela conexão Oracle da camada
@@ -28,6 +12,7 @@ export const IntegrationTraceModuleCard: React.FC<ModuleCardProps> = ({ onNaviga
         erro do próprio item dos erros de outros itens que derrubaram o mesmo envio. Mostra também a situação dos fluxos de que ele
         depende, apontando a causa provável (impostos vazio no Produto → ICMS). A página não rola: a lista e o item rolam cada um no seu
         quadro, e o percurso começa recolhido numa faixa; <em>Ver animação</em> abre a animação completa.
+        O botão <em>Erros mais frequentes</em> junta o que o WSH recusou e os lotes que pararam, para copiar e analisar.
       </span>
       <span>
         <strong>Pré-voo das camadas:</strong> o botão <em>Conferir agora</em> verifica WinThor, WSH, CH e PDV em paralelo:
@@ -36,8 +21,7 @@ export const IntegrationTraceModuleCard: React.FC<ModuleCardProps> = ({ onNaviga
         tempo de cada verificação.
       </span>
       <span>
-        <strong>Só o que você preencheu:</strong> as camadas e os fluxos ficam em <em>Configurações → Integração ponta a
-        ponta</em>. O que estiver em branco é ignorado, e uma verificação que não dá para provar aparece como aviso, nunca
+        <strong>Só o que você preencheu:</strong> as camadas e os fluxos ficam em <em>{settingsPath('integration')}</em>. O que estiver em branco é ignorado, e uma verificação que não dá para provar aparece como aviso, nunca
         como ok.
       </span>
       <span>
@@ -53,8 +37,8 @@ export const IntegrationTraceModuleCard: React.FC<ModuleCardProps> = ({ onNaviga
         com o passo em que quebrou em destaque, histórico dos últimos 50 e o botão <em>Copiar relatório (Jira)</em>.
       </span>
       <span>
-        <strong>Percurso do lote:</strong> uma vista animada mostra o lote andando até as lojas e parando onde quebrou, com{' '}
-        <em>Replay</em> e clique em cada loja para ver os erros. Enquanto as lojas ainda baixam, o{' '}
+        <strong>Percurso:</strong> uma vista animada mostra o lote andando até as lojas e parando onde quebrou, com{' '}
+        <em>Ver de novo</em> e clique em cada loja para ver os erros. Enquanto as lojas ainda baixam, o{' '}
         <em>modo ao vivo</em> reconsulta o PDVSync a cada 15 s até a chegada terminar.
       </span>
       <span>

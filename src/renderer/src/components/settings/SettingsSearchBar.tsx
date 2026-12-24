@@ -2,6 +2,7 @@ import React from 'react';
 import { Search, X } from 'lucide-react';
 import type { SettingsSearchEntry } from './settingsSearchData';
 import { SETTINGS_SECTIONS } from './settingsSections';
+import { getAppPage } from '../../utils/appPages';
 
 interface SettingsSearchBarProps {
   query: string;
@@ -20,10 +21,14 @@ export const SettingsSearchBar: React.FC<SettingsSearchBarProps> = ({
   results,
   onSelectResult
 }) => {
+  const clear = () => {
+    onQueryChange('');
+    onOpenChange(false);
+  };
   return (
     <div className="relative shrink-0">
       <div className="relative">
-        <Search className="w-4 h-4 text-primary absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
         <input
           aria-label="Buscar em Configurações"
           type="text"
@@ -34,25 +39,19 @@ export const SettingsSearchBar: React.FC<SettingsSearchBarProps> = ({
           }}
           onFocus={() => onOpenChange(true)}
           onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              onQueryChange('');
-              onOpenChange(false);
-            } else if (e.key === 'Enter' && results.length > 0) {
-              onSelectResult(results[0]);
-            }
+            if (e.key === 'Escape') clear();
+            else if (e.key === 'Enter' && results.length > 0) onSelectResult(results[0]);
           }}
-          placeholder="Buscar: porta, senha, cookie…"
-          className="w-full h-9 bg-muted/40 border border-border/70 rounded-lg pl-9 pr-8 text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+          placeholder="Buscar um ajuste"
+          className="w-full h-9 bg-card border border-border rounded-lg pl-9 pr-9 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
         />
         {query && (
           <button
             type="button"
-            onClick={() => {
-              onQueryChange('');
-              onOpenChange(false);
-            }}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            title="Limpar busca" aria-label="Limpar busca"
+            onClick={clear}
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 h-6 w-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            title="Limpar busca"
+            aria-label="Limpar busca"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -62,20 +61,20 @@ export const SettingsSearchBar: React.FC<SettingsSearchBarProps> = ({
       {isOpen && query.trim() && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => onOpenChange(false)} />
-          <div className="absolute left-0 w-[26rem] max-w-[calc(100vw-2rem)] mt-1.5 rounded-xl bg-card border border-border shadow-lg z-50 overflow-hidden">
+          <div className="absolute left-0 z-50 mt-1.5 w-96 max-w-[calc(100vw-2rem)] max-h-[60vh] overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-lg">
             {results.length === 0 ? (
-              <div className="px-3.5 py-3 text-xs text-muted-foreground">Nenhum campo encontrado para "{query}".</div>
+              <p className="px-2.5 py-2 text-xs text-muted-foreground">Nenhum ajuste encontrado para "{query}".</p>
             ) : (
               results.map((entry) => (
                 <button
                   key={entry.id}
                   type="button"
                   onClick={() => onSelectResult(entry)}
-                  className="w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-muted transition-colors border-b border-border/60 last:border-b-0"
+                  className="block w-full rounded-lg px-2.5 py-2 text-left hover:bg-muted transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
-                  <span className="text-xs font-semibold text-foreground">{entry.label}</span>
-                  <span className="text-2xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full font-mono shrink-0">
-                    {SETTINGS_SECTIONS[entry.tab].label}
+                  <span className="block text-[13px] font-medium text-foreground">{entry.label}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {entry.page ? `Tela ${getAppPage(entry.page).label}` : SETTINGS_SECTIONS[entry.tab].label}
                   </span>
                 </button>
               ))

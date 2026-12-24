@@ -8,6 +8,7 @@ import {
   countContainerList,
   sortContainers,
   describeCriteria,
+  describeNoContainers,
   isCriteriaActive,
   EMPTY_CRITERIA,
   OTHER_ENV,
@@ -125,6 +126,17 @@ describe('describeCriteria / isCriteriaActive', () => {
     const crit = { text: ' wta ', status: 'stopped' as const, kind: 'all' as const, env: OTHER_ENV };
     expect(isCriteriaActive(crit)).toBe(true);
     expect(describeCriteria(crit)).toBe('texto "wta", estado Parados, ambiente Outros');
+  });
+});
+
+describe('describeNoContainers', () => {
+  it('fala da distro só quando há uma escolhida', () => {
+    expect(describeNoContainers('Ubuntu', true).title).toContain('Ubuntu');
+    expect(describeNoContainers('', true).title).toBe('Nenhum container no Docker do Windows');
+  });
+  it('Docker parado não vira lista vazia', () => {
+    expect(describeNoContainers('Ubuntu', false).title).toContain('parado');
+    expect(describeNoContainers('', false).description).toContain('Docker Desktop');
   });
 });
 

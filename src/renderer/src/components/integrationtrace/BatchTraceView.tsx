@@ -1,6 +1,7 @@
 import React from 'react';
 import { Loader2, Route } from 'lucide-react';
 import { useBatchTrace } from '../../hooks/integration/useBatchTrace';
+import { LoadState } from '../ui/LoadState';
 import { BatchTraceForm } from './BatchTraceForm';
 import { TraceHistoryList } from './TraceHistoryList';
 import { TraceResultPanel } from './TraceResultPanel';
@@ -15,29 +16,39 @@ interface BatchTraceViewProps {
 
 /** Aba "Rastrear lote": formulário e histórico à esquerda, resultado à direita. */
 export const BatchTraceView: React.FC<BatchTraceViewProps> = ({ settingsVersion, onOpenSettings }) => {
-  const { flows, history, current, running, error, form, run, open, remove, copyReport, replaceCurrent, reloadHistory } = useBatchTrace(settingsVersion);
+  const { flows, flowsLoaded, flowsError, reloadFlows, history, historyError, current, running, error, form, run, open, remove, copyReport, replaceCurrent, reloadHistory } = useBatchTrace(settingsVersion);
   const live = useLiveTraceRefresh(current, replaceCurrent, () => void reloadHistory());
   const waitSeconds = flows.find((flow) => flow.id === form.flowId)?.evidence.pdvWaitSeconds ?? 0;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[20rem_minmax(0,1fr)] gap-4 items-start">
       <div className="space-y-4">
-        <BatchTraceForm
-          flows={flows}
-          flowId={form.flowId}
-          batchNumber={form.batchNumber}
-          lookbackMinutes={form.lookbackMinutes}
-          branchId={form.branchId}
-          running={running}
-          error={error}
-          onFlowChange={form.setFlowId}
-          onBatchChange={form.setBatchNumber}
-          onLookbackChange={form.setLookbackMinutes}
-          onBranchChange={form.setBranchId}
-          onRun={() => void run()}
-          onOpenSettings={onOpenSettings}
-        />
-        <TraceHistoryList items={history} activeId={current?.id} onOpen={(id) => void open(id)} onRemove={(id) => void remove(id)} />
+        {flowsError || !flowsLoaded ? (
+          <LoadState
+            loading={!flowsError}
+            error={flowsError}
+            errorTitle="Não foi possível carregar os fluxos"
+            onRetry={() => void reloadFlows()}
+            className="bg-card border border-border rounded-xl"
+          />
+        ) : (
+          <BatchTraceForm
+            flows={flows}
+            flowId={form.flowId}
+            batchNumber={form.batchNumber}
+            lookbackMinutes={form.lookbackMinutes}
+            branchId={form.branchId}
+            running={running}
+            error={error}
+            onFlowChange={form.setFlowId}
+            onBatchChange={form.setBatchNumber}
+            onLookbackChange={form.setLookbackMinutes}
+            onBranchChange={form.setBranchId}
+            onRun={() => void run()}
+            onOpenSettings={onOpenSettings}
+          />
+        )}
+        <TraceHistoryList items={history} error={historyError} activeId={current?.id} onOpen={(id) => void open(id)} onRemove={(id) => void remove(id)} />
       </div>
 
       <div className="min-w-0">

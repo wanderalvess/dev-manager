@@ -5,33 +5,33 @@ export const DEPLOY_TOUR_STORAGE_KEY = 'devManager:tour:deploy';
 export const DEPLOY_TOUR_STEPS: TourStep[] = [
   {
     target: 'select-deploy-profile',
-    title: 'Selecionar Perfil de Deploy',
-    desc: 'Escolha qual perfil de deploy (Karaf, Docker ou Genérico) será usado.'
+    title: 'Escolher o perfil',
+    desc: 'Cada perfil é uma sequência de etapas de compilação e publicação.'
   },
   {
     target: 'edit-deploy-profile',
-    title: 'Editar Perfil Ativo',
-    desc: 'Abre o modal para renomear o perfil e ajustar suas configurações gerais.'
+    title: 'Editar perfil',
+    desc: 'Muda o nome do perfil e cria, ordena ou remove as etapas dele.'
   },
   {
     target: 'profile-menu-options',
-    title: 'Mais Opções de Perfil',
-    desc: 'Cria um novo perfil do zero ou duplica o perfil atual como ponto de partida.'
+    title: 'Mais opções de perfil',
+    desc: 'Cria, duplica, exporta ou importa um perfil.'
   },
   {
     target: 'steps-list-panel',
-    title: 'Sequência de Etapas',
-    desc: 'Mostra as etapas configuradas, na ordem em que serão executadas durante o deploy.'
+    title: 'Etapas',
+    desc: 'Rodam na ordem da lista. Desmarque as que não quer executar com o perfil.'
   },
   {
     target: 'run-single-step',
-    title: 'Executar Etapa Individual',
-    desc: 'Roda somente essa etapa isoladamente, sem executar o perfil inteiro.'
+    title: 'Executar uma etapa',
+    desc: 'Roda só esta etapa, mesmo que ela esteja desmarcada.'
   },
   {
     target: 'run-active-profile',
-    title: 'Executar Perfil Completo',
-    desc: 'Dispara todas as etapas do perfil ativo em sequência, uma após a outra.'
+    title: 'Executar perfil',
+    desc: 'Roda as etapas marcadas, uma após a outra.'
   },
   {
     target: 'console-dock',

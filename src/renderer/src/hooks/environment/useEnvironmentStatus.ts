@@ -19,13 +19,12 @@ interface UseEnvironmentStatusOptions {
   settingsRef: MutableRefObject<AppSettings | null>;
 }
 
-/** Status periódico de portas, processos, Karaf embedded, IPs de rede e saúde do portal web. */
+/** Status periódico de portas, processos, IPs de rede e saúde do portal web. */
 export function useEnvironmentStatus({ onRefreshServices, isActive, settingsRef }: UseEnvironmentStatusOptions) {
   const [ports, setPorts] = useState<PortStatus[]>([]);
   const [processes, setProcesses] = useState<ProcessStatus[]>([]);
   const [isCheckingPorts, setIsCheckingPorts] = useState(false);
   const [isCheckingProcesses, setIsCheckingProcesses] = useState(false);
-  const [isKarafEmbeddedRunning, setIsKarafEmbeddedRunning] = useState<boolean>(false);
   const [networkIps, setNetworkIps] = useState<NetworkIpInfo | null>(null);
   const [webHealth, setWebHealth] = useState<HttpHealthResult | null>(null);
 
@@ -81,25 +80,6 @@ export function useEnvironmentStatus({ onRefreshServices, isActive, settingsRef 
     }
   }, []);
 
-  const isCheckingKarafRef = useRef(false);
-  const karafFailureUntilRef = useRef(0);
-  const checkKarafRunning = useCallback(async () => {
-    if (isCheckingKarafRef.current) return;
-    if (Date.now() < karafFailureUntilRef.current) return;
-    if (window.electronAPI && window.electronAPI.isEmbeddedKarafRunning) {
-      isCheckingKarafRef.current = true;
-      try {
-        const running = await window.electronAPI.isEmbeddedKarafRunning();
-        setIsKarafEmbeddedRunning((prev) => (prev === running ? prev : running));
-      } catch (err) {
-        karafFailureUntilRef.current = Date.now() + FETCH_FAILURE_COOLDOWN_MS;
-        console.warn('Erro ao verificar status do Karaf embedded:', err);
-      } finally {
-        isCheckingKarafRef.current = false;
-      }
-    }
-  }, []);
-
   const isCheckingNetworkRef = useRef(false);
   const networkFailureUntilRef = useRef(0);
   const fetchNetworkIps = useCallback(async () => {
@@ -150,10 +130,9 @@ export function useEnvironmentStatus({ onRefreshServices, isActive, settingsRef 
     onRefreshServices();
     fetchPorts();
     fetchProcesses();
-    checkKarafRunning();
     fetchNetworkIps();
     checkWebHealth();
-  }, [onRefreshServices, fetchPorts, fetchProcesses, checkKarafRunning, fetchNetworkIps, checkWebHealth]);
+  }, [onRefreshServices, fetchPorts, fetchProcesses, fetchNetworkIps, checkWebHealth]);
 
   // Polling de 8s condicionado à visibilidade da tela
   useEffect(() => {
@@ -163,22 +142,19 @@ export function useEnvironmentStatus({ onRefreshServices, isActive, settingsRef 
     const interval = setInterval(() => {
       fetchPorts();
       fetchProcesses();
-      checkKarafRunning();
       checkWebHealth();
     }, 8000);
     return () => clearInterval(interval);
-  }, [isActive, refreshAllStatus, fetchPorts, fetchProcesses, checkKarafRunning, checkWebHealth]);
+  }, [isActive, refreshAllStatus, fetchPorts, fetchProcesses, checkWebHealth]);
 
   return {
     ports,
     processes,
     isCheckingPorts,
     isCheckingProcesses,
-    isKarafEmbeddedRunning,
     networkIps,
     webHealth,
     fetchNetworkIps,
-    checkKarafRunning,
     refreshAllStatus
   };
 }

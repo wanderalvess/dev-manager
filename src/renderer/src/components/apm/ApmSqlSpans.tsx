@@ -1,17 +1,18 @@
 import React from 'react';
 import { Check, Copy, Database, ExternalLink } from 'lucide-react';
 import type { TraceSpan } from '../../../../shared/types';
+import { getAppPage } from '../../utils/appPages';
 import { splitSqlTokens } from '../../utils/apmUiUtils';
 
 export interface ApmSqlSpansProps {
   spans: TraceSpan[];
   copyToClipboard: (text: string, key: string) => void;
   copyFeedback: string | null;
-  onNavigateToDatabase?: () => void;
+  onOpenInDatabase?: (statement: string) => void;
 }
 
 export const ApmSqlSpans: React.FC<ApmSqlSpansProps> = ({
-  spans, copyToClipboard, copyFeedback, onNavigateToDatabase
+  spans, copyToClipboard, copyFeedback, onOpenInDatabase
 }) => (
   <div className="flex flex-col gap-3 font-mono text-xs">
     {spans.filter((span) => !!span.dbStatement).map((span, index) => (
@@ -29,17 +30,15 @@ export const ApmSqlSpans: React.FC<ApmSqlSpansProps> = ({
               {copyFeedback === `sql-${span.spanId}` ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3" />}
               Copiar SQL
             </button>
-            {onNavigateToDatabase && (
+            {onOpenInDatabase && (
               <button
                 type="button"
-                onClick={() => {
-                  copyToClipboard(span.dbStatement!, 'toDb');
-                  onNavigateToDatabase();
-                }}
+                title="Copia o SQL e abre a tela"
+                onClick={() => onOpenInDatabase(span.dbStatement!)}
                 className="px-2 py-0.5 rounded bg-primary/10 hover:bg-primary/20 text-2xs text-primary cursor-pointer flex items-center gap-1 font-semibold"
               >
                 <ExternalLink className="w-3 h-3" />
-                Abrir no DB Studio
+                {getAppPage('database')?.label}
               </button>
             )}
           </div>

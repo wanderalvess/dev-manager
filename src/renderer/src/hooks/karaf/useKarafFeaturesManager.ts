@@ -6,14 +6,18 @@ import { isFeatureInstalled } from '../../utils/karafFeaturesModalUtils';
 import { requestConfirm } from '../../components/ui/confirmService';
 
 export type KarafFeaturesManagerTab = 'installed' | 'features' | 'repos';
-export type KarafFeatureFilterMode = 'all' | 'installed' | 'winthor';
+export type KarafFeatureFilterMode = 'all' | 'winthor';
 export type KarafFeaturesFeedback = { type: 'success' | 'error'; text: string } | null;
 
-export function useKarafFeaturesManager(isOpen: boolean) {
+/** Abas Catálogo e Repositórios. `onBundlesChanged` avisa a tela de origem depois de instalar ou desinstalar. */
+export function useKarafFeaturesManager(isOpen: boolean, onBundlesChanged?: () => Promise<void> | void) {
   const [activeTab, setActiveTab] = useState<KarafFeaturesManagerTab>('installed');
   const [features, setFeatures] = useState<KarafFeatureInfo[]>([]);
   const [repos, setRepos] = useState<KarafFeatureRepoInfo[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [hasLoaded, setHasLoaded] = useState<boolean>(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [uninstallTarget, setUninstallTarget] = useState<KarafFeatureInfo | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [featureFilterMode, setFeatureFilterMode] = useState<KarafFeatureFilterMode>('winthor');
   const [actionInProgress, setActionInProgress] = useState<string | null>(null);
@@ -25,7 +29,6 @@ export function useKarafFeaturesManager(isOpen: boolean) {
 
   const loadData = async () => {
     setIsLoading(true);
-    setFeedback(null);
     try {
       const [featList, repoList] = await Promise.all([
         apiBridge.listAllKarafFeatures ? apiBridge.listAllKarafFeatures(false) : apiBridge.listKarafFeatures(),
@@ -33,8 +36,10 @@ export function useKarafFeaturesManager(isOpen: boolean) {
       ]);
       setFeatures(featList || []);
       setRepos(repoList || []);
+      setHasLoaded(true);
+      setLoadError(null);
     } catch (err: any) {
-      setFeedback({ type: 'error', text: `Falha ao carregar dados do Karaf: ${err?.message || err}` });
+      setLoadError(err?.message || String(err));
     } finally {
       setIsLoading(false);
     }
@@ -44,7 +49,8 @@ export function useKarafFeaturesManager(isOpen: boolean) {
   const needsCatalog = isOpen && activeTab !== 'installed';
   useEffect(() => {
     if (needsCatalog) {
-      loadData();
+      setFeedback(null);
+      void loadData();
     }
   }, [needsCatalog]);
 
@@ -56,35 +62,40 @@ export function useKarafFeaturesManager(isOpen: boolean) {
     return filterFeatureRepos(repos, searchQuery);
   }, [repos, searchQuery]);
 
-  const handleToggleInstallFeature = async (feat: KarafFeatureInfo) => {
-    const isInstalled = isFeatureInstalled(feat);
-    const actionKey = `feat_${feat.name}`;
-    setActionInProgress(actionKey);
+  const runFeatureAction = async (feat: KarafFeatureInfo, action: 'install' | 'uninstall') => {
+    const verb = action === 'install' ? 'instalar' : 'desinstalar';
+    setActionInProgress(`feat_${feat.name}`);
     setFeedback(null);
-
     try {
-      if (isInstalled) {
-        const res = await apiBridge.uninstallKarafFeature(feat.name, feat.version);
-        if (res.success) {
-          setFeedback({ type: 'success', text: `Feature "${feat.name}" desinstalada com sucesso.` });
-          await loadData();
-        } else {
-          setFeedback({ type: 'error', text: `Erro ao desinstalar: ${res.output}` });
-        }
+      const res =
+        action === 'install'
+          ? await apiBridge.installKarafFeature(feat.name, feat.version)
+          : await apiBridge.uninstallKarafFeature(feat.name, feat.version);
+      if (res.success) {
+        setFeedback({ type: 'success', text: `Feature "${feat.name}" ${action === 'install' ? 'instalada' : 'desinstalada'}.` });
+        await loadData();
+        await onBundlesChanged?.();
       } else {
-        const res = await apiBridge.installKarafFeature(feat.name, feat.version);
-        if (res.success) {
-          setFeedback({ type: 'success', text: `Feature "${feat.name}" instalada com sucesso!` });
-          await loadData();
-        } else {
-          setFeedback({ type: 'error', text: `Erro ao instalar: ${res.output}` });
-        }
+        setFeedback({ type: 'error', text: `Não foi possível ${verb} "${feat.name}": ${res.output}` });
       }
     } catch (err: any) {
-      setFeedback({ type: 'error', text: `Operação falhou: ${err?.message || err}` });
+      setFeedback({ type: 'error', text: `Não foi possível ${verb} "${feat.name}": ${err?.message || err}` });
     } finally {
       setActionInProgress(null);
     }
+  };
+
+  /** Instalar vai direto; desinstalar abre a mesma confirmação da aba Instaladas. */
+  const handleToggleInstallFeature = (feat: KarafFeatureInfo) => {
+    if (isFeatureInstalled(feat)) setUninstallTarget(feat);
+    else void runFeatureAction(feat, 'install');
+  };
+
+  const confirmUninstall = async () => {
+    if (!uninstallTarget) return;
+    await runFeatureAction(uninstallTarget, 'uninstall');
+    // Fecha também na falha: o motivo aparece na faixa da tela, que ficaria atrás da confirmação.
+    setUninstallTarget(null);
   };
 
   const handleRefreshRepo = async (repoNameOrUrl?: string) => {
@@ -112,7 +123,7 @@ export function useKarafFeaturesManager(isOpen: boolean) {
   const handleRemoveRepo = async (repo: KarafFeatureRepoInfo) => {
     const confirmed = await requestConfirm({
       title: 'Remover repositório?',
-      message: `Deseja remover o repositório "${repo.name}" do Karaf?`,
+      message: `As features de "${repo.name}" saem do catálogo do Karaf. As já instaladas continuam.`,
       confirmLabel: 'Remover',
       tone: 'warning'
     });
@@ -165,6 +176,11 @@ export function useKarafFeaturesManager(isOpen: boolean) {
     features,
     repos,
     isLoading,
+    hasLoaded,
+    loadError,
+    uninstallTarget,
+    setUninstallTarget,
+    confirmUninstall,
     searchQuery,
     setSearchQuery,
     featureFilterMode,

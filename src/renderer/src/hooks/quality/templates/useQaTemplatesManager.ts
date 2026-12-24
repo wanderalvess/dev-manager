@@ -7,6 +7,7 @@ import type {
 import { api } from '../../../services/apiBridge';
 import { showToast } from '../../../components/ToastHost';
 import { requestConfirm } from '../../../components/ui/confirmService';
+import { errorText } from '../../../utils/issueRunView';
 import {
   exportTemplateAsJsonFile,
   exportTemplatesBundleAsJsonFile
@@ -17,6 +18,7 @@ import {
   createNewAssertion,
   createNewStep,
   duplicateTemplate,
+  getTemplateSaveError,
   parseImportedTemplates,
   replaceAssertionAt,
   replaceStepAt,
@@ -28,20 +30,20 @@ export function useQaTemplatesManager() {
   const [templatesDir, setTemplatesDir] = useState<string>('');
   const [editingTemplate, setEditingTemplate] = useState<QaRegressionTemplate | null>(null);
   const [activeStepIndex, setActiveStepIndex] = useState<number>(0);
-  const [isHelpModalOpen, setIsHelpModalOpen] = useState<boolean>(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadTemplates = useCallback(async () => {
+    setLoading(true);
     try {
-      if (api?.qaListTemplates) {
-        const list = await api.qaListTemplates();
-        setTemplates(list);
-      }
-      if (api?.qaGetTemplatesDir) {
-        const dir = await api.qaGetTemplatesDir();
-        setTemplatesDir(dir);
-      }
-    } catch (err: any) {
-      console.warn('Erro ao carregar templates:', err);
+      const [list, dir] = await Promise.all([api.qaListTemplates(), api.qaGetTemplatesDir()]);
+      setTemplates(list || []);
+      setTemplatesDir(dir);
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(errorText(err));
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -84,42 +86,36 @@ export function useQaTemplatesManager() {
   const handleDeleteTemplate = async (tmpl: QaRegressionTemplate) => {
     const confirmed = await requestConfirm({
       title: 'Excluir template?',
-      message: `Deseja realmente excluir o template "${tmpl.name}"?`,
+      message: `"${tmpl.name}" e seus ${tmpl.steps.length} passo(s) serão apagados do disco. Para guardar uma cópia, exporte antes.`,
       confirmLabel: 'Excluir',
       tone: 'danger'
     });
     if (!confirmed) return;
 
     try {
-      if (api?.qaDeleteTemplate) {
-        const ok = await api.qaDeleteTemplate(tmpl.id);
-        if (ok) {
-          showToast(`Template "${tmpl.name}" removido com sucesso.`, 'info');
-          loadTemplates();
-          if (editingTemplate?.id === tmpl.id) setEditingTemplate(null);
-        }
-      }
-    } catch (err: any) {
-      showToast(`Falha ao excluir template: ${err.message}`, 'error');
+      if (await api.qaDeleteTemplate(tmpl.id)) showToast(`Template "${tmpl.name}" excluído.`, 'info');
+      else showToast(`Não encontrei o arquivo do template "${tmpl.name}".`, 'error');
+      void loadTemplates();
+    } catch (err) {
+      showToast(`Não foi possível excluir o template: ${errorText(err)}`, 'error');
     }
   };
 
   const handleSaveTemplate = async () => {
     if (!editingTemplate) return;
-    if (!editingTemplate.name.trim()) {
-      showToast('Informe um nome para o template.', 'info');
+    const problem = getTemplateSaveError(editingTemplate);
+    if (problem) {
+      showToast(problem, 'error');
       return;
     }
 
     try {
-      if (api?.qaSaveTemplate) {
-        await api.qaSaveTemplate(editingTemplate);
-        showToast('Template salvo com sucesso na pasta dedicada!', 'success');
-        loadTemplates();
-        setEditingTemplate(null);
-      }
-    } catch (err: any) {
-      showToast(`Falha ao salvar template: ${err.message}`, 'error');
+      await api.qaSaveTemplate({ ...editingTemplate, sampleJson: editingTemplate.sampleJson?.trim() || undefined });
+      showToast('Template salvo.', 'success');
+      void loadTemplates();
+      setEditingTemplate(null);
+    } catch (err) {
+      showToast(`Não foi possível salvar o template: ${errorText(err)}`, 'error');
     }
   };
 
@@ -180,8 +176,18 @@ export function useQaTemplatesManager() {
     setActiveStepIndex(editingTemplate.steps.length);
   };
 
-  const handleRemoveStep = (idx: number) => {
+  const handleRemoveStep = async (idx: number) => {
     if (!editingTemplate) return;
+    const step = editingTemplate.steps[idx];
+    if (
+      !(await requestConfirm({
+        title: 'Remover passo?',
+        message: `"${step.title || `Passo ${idx + 1}`}" sai do template com a consulta e ${step.assertions.length} verificação(ões).`,
+        confirmLabel: 'Remover',
+        tone: 'danger'
+      }))
+    )
+      return;
     const updated = editingTemplate.steps.filter((_, i) => i !== idx);
     setEditingTemplate({ ...editingTemplate, steps: updated });
     if (activeStepIndex >= updated.length) {
@@ -233,8 +239,9 @@ export function useQaTemplatesManager() {
     setEditingTemplate,
     activeStepIndex,
     setActiveStepIndex,
-    isHelpModalOpen,
-    setIsHelpModalOpen,
+    loading,
+    loadError,
+    loadTemplates,
     startEditing,
     confirmDiscard,
     cancelEditing,

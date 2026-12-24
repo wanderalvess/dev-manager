@@ -15,7 +15,7 @@ export function getApiScenarioFaq(): FaqItem[] {
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Em {strong('Validação de Cenários → Validação de API')}, monte a requisição (método, URL, cabeçalhos e corpo) e diga o que a
+            Em {strong('Cenários › Validação de API')}, monte a requisição (método, URL, cabeçalhos e corpo) e diga o que a
             resposta precisa ter. {strong('Rodar')} chama a API e mostra, regra a regra, o esperado, o obtido e se passou.
           </p>
           <ul className="list-disc pl-4 space-y-1.5">
@@ -24,7 +24,7 @@ export function getApiScenarioFaq(): FaqItem[] {
               (ex.: {code('{{wtaUrl}}/winthor/ferramenta/servidor/v1/logs')}).
             </li>
             <li>
-              {strong('Autenticação:')} com {strong('Login do WTA de Configurações')}, o Dev Manager entra antes no WTA (senha em MD5) e
+              {strong('Autenticação:')} com {strong('Login do WTA de Configurações')}, o Hub entra antes no WTA (senha em MD5) e
               manda o token no Authorization e no cookie suukie. Nenhum segredo fica salvo no cenário.
             </li>
             <li>
@@ -68,7 +68,7 @@ export function getApiScenarioFaq(): FaqItem[] {
       answer: (
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
-            Em {strong('Validação de Cenários → Validação de API')}, clique em {strong('Exceção')}. O modelo vem pronto; informe só a rota e o
+            Em {strong('Cenários › Validação de API')}, clique em {strong('Exceção')}. O modelo vem pronto; informe só a rota e o
             corpo (ou parâmetro) que força o erro: campo que não existe, tipo errado, valor fora da faixa, JSON quebrado.
           </p>
           <ul className="list-disc pl-4 space-y-1.5">
@@ -97,7 +97,7 @@ export function getApiScenarioFaq(): FaqItem[] {
     },
     {
       id: 'scenario-copy-history',
-      question: 'Como copio o passo a passo, a requisição como cURL ou reabro uma execução antiga da Validação de Cenários?',
+      question: 'Como copio o passo a passo, a requisição como cURL ou reabro uma execução antiga em Cenários?',
       category: 'Qualidade & Homologação',
       tags: ['copiar', 'curl', 'postman', 'histórico', 'baixar', 'markdown', '.md', 'evidências', 'requestId', 'jira'],
       answer: (

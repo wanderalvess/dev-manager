@@ -1,4 +1,5 @@
 import React from 'react';
+import { settingsPath } from '../../../utils/settingsPath';
 import type { FaqItem } from '../helpData';
 
 const C = 'font-mono text-primary font-semibold';
@@ -104,7 +105,7 @@ export function getInfrVersionFaq(): FaqItem[] {
               em loop com &quot;Versão exigida&quot;). Se o WSH não subir, o motivo aparece no painel do Ambiente Docker.
             </li>
             <li>
-              <strong className="text-foreground">Karaf do WTA em container:</strong> em Configurações → Karaf, escolha <em>Container (WTA)</em>. O cliente do Karaf roda dentro do
+              <strong className="text-foreground">Karaf do WTA em container:</strong> em {settingsPath('karaf')}, escolha <em>Container (WTA)</em>. O cliente do Karaf roda dentro do
               container (<code className={C}>docker exec</code>, em <code className={C}>/opt/pcsist/produtos/winthor/bin/client</code>), sem Karaf instalado no Windows; o container é o
               <code className={C}>wta-&lt;ambiente&gt;</code> escolhido na tela Ambiente WinThor. Bundles, features e diagnósticos rodam por esse caminho. O deploy por Maven não: o Hub compila no{' '}
               <code className={C}>~/.m2</code> do Windows e o container instala pelo Nexus, então o jar novo não chega a ele.
@@ -143,7 +144,7 @@ export function getInfrVersionFaq(): FaqItem[] {
             </li>
             <li>
               <strong className="text-foreground">Guia completo:</strong> o que é cada projeto (oracle-winthor, linux-winthor, wsh-winthor e o Hub), por que
-              existe, como um ambiente sobe, o que o Hub faz por você e os problemas conhecidos estão em Central de Ajuda → <strong className="text-foreground">Guias</strong>,
+              existe, como um ambiente sobe, o que o Hub faz por você e os problemas conhecidos estão em Ajuda › <strong className="text-foreground">Guias passo a passo</strong>,
               e no botão <strong className="text-foreground">Como funciona</strong> do Assistente do ambiente.
             </li>
             <li>
@@ -165,7 +166,7 @@ export function getInfrVersionFaq(): FaqItem[] {
               scripts, se o <code className={C}>wta-&lt;origem&gt;</code> está rodando e responde, e se o login do WTA entra; com as três em verde, lê o
               catálogo da 801 sozinho. Tudo fica numa lista só: o que impede vem primeiro, com a ação de resolver ali (com a origem parada,{' '}
               <em>Iniciar o &lt;origem&gt;</em>), e o que passou fica recolhido numa linha. Sem usuário, ou com a senha recusada, a própria linha do login pede
-              usuário e senha; Salvar e testar grava em Configurações → Rotinas WinThor e confere de novo.
+              usuário e senha; Salvar e testar grava em {settingsPath('routines')} e confere de novo.
             </li>
             <li>
               <strong className="text-foreground">O ambiente subiu?</strong> Depois da criação, o assistente abre <strong className="text-foreground">Verificar ambiente</strong>{' '}
@@ -194,7 +195,7 @@ export function getInfrVersionFaq(): FaqItem[] {
             </li>
             <li>
               <strong className="text-foreground">Login do catálogo:</strong> o catálogo da 801 exige login. O Hub entra no WTA de origem com
-              o usuário e a senha de Configurações → Rotinas WinThor e manda a senha em MD5 maiúsculo, como o WTA espera (pode digitar a
+              o usuário e a senha de {settingsPath('routines')} e manda a senha em MD5 maiúsculo, como o WTA espera (pode digitar a
               senha normal ou colar o hash). Se o WTA recusar, o erro traz a resposta dele.
             </li>
             <li>

@@ -3,12 +3,25 @@ import fs from 'fs';
 import type { DatabaseConnectionConfig, QueryResult } from '../../../shared/types';
 import { sanitizeRows } from '../../utils/databaseValueUtils';
 import { normalizeSqlForExecution, stripLeadingComments } from '../../../shared/sqlStatementUtils';
+import { queryTimeoutMs } from '../../../shared/dbQueryTimeout';
 import type { DatabaseContext, OracleConnection } from './databaseContext';
 import { buildOracleConnectDescriptor } from '../../../shared/oracleCliConnect';
 
 /** `host:porta/serviço`; por SID vai o descritor completo, porque o driver recusa `host:porta:SID` (NJS-515). */
 export function oracleConnectString(config: Pick<DatabaseConnectionConfig, 'host' | 'port' | 'database' | 'oracleMode'>): string {
   return config.oracleMode === 'sid' ? buildOracleConnectDescriptor(config) : `${config.host}:${config.port || 1521}/${config.database}`;
+}
+
+/**
+ * Sem limite, uma queda de rede no meio da consulta deixa a chamada esperando para sempre e trava a fila da
+ * conexão. No oracledb o limite é da CONEXÃO: passado nas opções do execute(), ele é ignorado sem aviso. Zero desliga.
+ */
+export function setOracleCallTimeout(conn: any, ms: number): void {
+  try {
+    conn.callTimeout = ms;
+  } catch {
+    // Instant Client anterior ao 18 não tem este recurso: segue sem limite
+  }
 }
 
 function initOracleThickClient(ctx: DatabaseContext, oracledb: any, libDir?: string): void {
@@ -82,13 +95,18 @@ export async function getOracleConnection(
 
   const connectString = oracleConnectString(config);
 
-  try {
+  const connect = async (): Promise<OracleConnection> => {
     const conn = await oracledb.getConnection({
       user: config.user,
       password: config.password,
       connectString
     });
+    setOracleCallTimeout(conn, queryTimeoutMs(config));
     return { conn, oracledb };
+  };
+
+  try {
+    return await connect();
   } catch (err: any) {
     const msg = err?.message || String(err);
     // Se for NJS-138 (Thin mode rejeitado pelo Oracle 11g/anterior) e o cliente ainda não foi inicializado em Thick mode:
@@ -96,12 +114,7 @@ export async function getOracleConnection(
     if (msg.includes('NJS-138') && !ctx.oracleClientInitialized) {
       try {
         initOracleThickClient(ctx, oracledb, config.oracleClientPath);
-        const conn = await oracledb.getConnection({
-          user: config.user,
-          password: config.password,
-          connectString
-        });
-        return { conn, oracledb };
+        return await connect();
       } catch {
         // Se a tentativa de inicializar Thick falhar, relança o erro original NJS-138
         throw err;
@@ -171,8 +184,6 @@ export async function runOracleStatement(
     // maxRows+1: a linha extra indica que o resultado foi truncado
     maxRows: isSelect ? maxRows + 1 : undefined
   };
-  // callTimeout (ms) evita travamento de socket em consultas demoradas
-  execOptions.callTimeout = 60000;
 
   const result = await conn.execute(sqlToExecute, bindParams, execOptions);
 

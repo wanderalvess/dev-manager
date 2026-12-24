@@ -73,7 +73,7 @@ describe('hiveShortcuts', () => {
       ['routines', 0],
       ['quality', 0]
     ]);
-    expect(items[1].label).toBe('Git & Azure DevOps');
+    expect(items[1].label).toBe('Git');
   });
 
   it('para QA, sem uso, sugere a Qualidade primeiro', () => {

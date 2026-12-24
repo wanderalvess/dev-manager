@@ -2,10 +2,13 @@ import React from 'react';
 import { RefreshCw, Check, Split, Code2 } from 'lucide-react';
 import type { GitFileStatus } from '../../../../shared/types';
 import { fileStatusBadge } from '../../utils/gitPageUtils';
+import { LoadState } from '../ui/LoadState';
 
 interface GitPendingChangesPanelProps {
   files: GitFileStatus[];
   isLoading: boolean;
+  error: string | null;
+  onRetry: () => void;
   ideFeedback: string | null;
   onOpenDiff: (filePath?: string) => void;
   onOpenFileInIde: (filePath: string) => void;
@@ -20,6 +23,8 @@ function splitPath(filePath: string): { dir: string; name: string } {
 export const GitPendingChangesPanel: React.FC<GitPendingChangesPanelProps> = ({
   files,
   isLoading,
+  error,
+  onRetry,
   ideFeedback,
   onOpenDiff,
   onOpenFileInIde
@@ -30,9 +35,11 @@ export const GitPendingChangesPanel: React.FC<GitPendingChangesPanelProps> = ({
         <h3 id="git-pending-title" className="text-sm font-semibold text-foreground">
           Alterações pendentes
         </h3>
-        <span className="text-[13px] text-muted-foreground tabular-nums">
-          {files.length} {files.length === 1 ? 'arquivo' : 'arquivos'}
-        </span>
+        {!error && !isLoading && files.length > 0 && (
+          <span className="text-[13px] text-muted-foreground tabular-nums">
+            {files.length} {files.length === 1 ? 'arquivo' : 'arquivos'}
+          </span>
+        )}
         {ideFeedback && (
           <span className="text-xs text-success font-medium flex items-center gap-1 self-center">
             <Check className="w-3.5 h-3.5" /> Aberto na IDE ({ideFeedback})
@@ -58,6 +65,8 @@ export const GitPendingChangesPanel: React.FC<GitPendingChangesPanelProps> = ({
         <RefreshCw className="w-3.5 h-3.5 animate-spin text-primary" />
         <span>Verificando status dos arquivos...</span>
       </div>
+    ) : error ? (
+      <LoadState error={error} errorTitle="Não consegui ler as alterações" onRetry={onRetry} className="!py-4" />
     ) : files.length === 0 ? (
       <p className="py-2 flex items-center gap-2 text-[13px] text-muted-foreground">
         <Check className="w-4 h-4 text-success" />

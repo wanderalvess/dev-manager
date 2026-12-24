@@ -1,194 +1,107 @@
 import React from 'react';
-import { LayoutDashboard, Layers, Pause, Play, Terminal, Trash2 } from 'lucide-react';
+import { Pause, Play, Terminal, Trash2 } from 'lucide-react';
 import type { ObservabilityOverview } from '../../../../shared/types';
+import { IconButton } from '../ui/IconButton';
+import { UI_BUTTON_CLASS } from '../ui/LoadState';
+import { PageHeader } from '../ui/PageHeader';
+import { UnderlineTabs, type UnderlineTab } from '../ui/UnderlineTabs';
+import type { ApmViewMode } from './apmTypes';
 
 export interface ApmHeaderProps {
   overview: ObservabilityOverview | null;
   receiverPort: number;
-  traceCount: number;
-  viewMode: 'dashboard' | 'traces';
-  onViewModeChange: (mode: 'dashboard' | 'traces') => void;
-  isRecording: boolean;
-  onToggleRecording: () => void;
+  totalTraces: number;
+  viewMode: ApmViewMode;
+  onViewModeChange: (mode: ApmViewMode) => void;
+  selectedService: string;
+  onServiceChange: (service: string) => void;
+  serviceOptions: string[];
+  isUpdating: boolean;
+  onToggleUpdating: () => void;
   onClear: () => void;
   onOpenSetup: () => void;
 }
 
+const VIEWS: readonly UnderlineTab<ApmViewMode>[] = [
+  { id: 'dashboard', label: 'Visão geral' },
+  { id: 'traces', label: 'Traces' }
+];
+
+const ReceiverStatus: React.FC<{ overview: ObservabilityOverview | null; port: number }> = ({ overview, port }) => {
+  const receiver = overview?.receiverStatus;
+  const [label, tone] = !receiver
+    ? ['Verificando…', 'bg-muted text-muted-foreground']
+    : receiver.listening
+    ? [`Recebendo na porta ${port}`, 'bg-success/10 text-success']
+    : [`Porta ${port} indisponível`, 'bg-danger/10 text-danger'];
+  return (
+    <span
+      role="status"
+      title={receiver?.error}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-2xs font-semibold whitespace-nowrap ${tone}`}
+    >
+      <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" />
+      {label}
+    </span>
+  );
+};
+
 export const ApmHeader: React.FC<ApmHeaderProps> = ({
-  overview, receiverPort, traceCount, viewMode, onViewModeChange, isRecording,
-  onToggleRecording, onClear, onOpenSetup
+  overview,
+  receiverPort,
+  totalTraces,
+  viewMode,
+  onViewModeChange,
+  selectedService,
+  onServiceChange,
+  serviceOptions,
+  isUpdating,
+  onToggleUpdating,
+  onClear,
+  onOpenSetup
 }) => (
-      <header className="h-12 px-5 border-b border-border bg-card flex items-center justify-between gap-3 shrink-0 text-xs">
-        {/* Lado Esquerdo: Status do Receptor & Métricas Chave */}
-        <div className="flex items-center gap-3 overflow-x-auto no-scrollbar">
-          {/* Status OTLP (abre a configuração de conexão/porta) */}
-          <button
-            type="button"
-            onClick={onOpenSetup}
-            className={`flex items-center gap-1.5 px-2 py-0.5 rounded border text-2xs font-mono shrink-0 cursor-pointer ${
-              overview?.receiverStatus.listening
-                ? 'bg-success/15 border-success/30 text-success'
-                : 'bg-danger/15 border-danger/30 text-danger'
-            }`}
-            title={
-              overview?.receiverStatus.listening
-                ? `Receptor OpenTelemetry (OTLP/HTTP) escutando em :${overview.receiverStatus.port} — clique para conexão e porta`
-                : `Receptor OTLP inativo: ${overview?.receiverStatus.error || 'Porta ocupada'} — clique para trocar a porta`
-            }
+  <PageHeader
+    page="apm"
+    status={<ReceiverStatus overview={overview} port={receiverPort} />}
+    tabs={<UnderlineTabs tabs={VIEWS} active={viewMode} onChange={onViewModeChange} ariaLabel="Visão do APM" />}
+    actions={
+      <>
+        {serviceOptions.length > 0 && (
+          <select
+            aria-label="Serviço"
+            value={selectedService}
+            onChange={(event) => onServiceChange(event.target.value)}
+            className="h-9 max-w-56 px-2 bg-card border border-border rounded-lg text-sm text-foreground cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                overview?.receiverStatus.listening ? 'bg-success radar-live' : 'bg-danger'
-              }`}
-            />
-            <span className="font-semibold">:{receiverPort}</span>
-            <span className="text-xs text-foreground/80 font-sans font-medium">OTLP</span>
-          </button>
-
-          <div className="h-4 w-px bg-border shrink-0" />
-
-          {/* Chips de Métricas Essenciais */}
-          <div className="flex items-center gap-2.5 font-mono text-2xs shrink-0 tabular-nums">
-            <span className="text-muted-foreground">
-              RPS:{' '}
-              <strong className="text-foreground">{overview?.requestsPerSecond.toFixed(1) || '0.0'}</strong>
-            </span>
-            <span className="text-border">•</span>
-            <span className="text-muted-foreground">
-              p95:{' '}
-              <strong
-                className={
-                  (overview?.p95LatencyMs || 0) > 1000
-                    ? 'text-danger font-bold'
-                    : (overview?.p95LatencyMs || 0) > 400
-                    ? 'text-warning font-bold'
-                    : 'text-success'
-                }
-              >
-                {Math.round(overview?.p95LatencyMs || 0)}ms
-              </strong>
-            </span>
-            <span className="text-border">•</span>
-            <span className="text-muted-foreground">
-              Erros:{' '}
-              <strong
-                className={
-                  (overview?.errorRate || 0) > 0 ? 'text-danger font-bold' : 'text-success'
-                }
-              >
-                {overview?.errorRate || 0}%
-              </strong>
-            </span>
-            <span className="text-border">•</span>
-            <span
-              className="text-muted-foreground"
-              title={
-                overview?.receiverStatus.droppedSpans
-                  ? `${overview.receiverStatus.droppedSpans} spans descartados por exceder o limite de spans por trace`
-                  : 'Traces mantidos em memória (os mais antigos são descartados ao atingir o limite)'
-              }
-            >
-              Buffer:{' '}
-              <strong className="text-foreground">
-                {overview?.receiverStatus.bufferSize ?? traceCount} / {overview?.receiverStatus.maxBufferSize || 5000}
-              </strong>
-              {!!overview?.receiverStatus.droppedSpans && (
-                <strong className="ml-1 text-warning">
-                  (−{overview.receiverStatus.droppedSpans} spans)
-                </strong>
-              )}
-            </span>
-          </div>
-        </div>
-
-        {/* Centro: Alternador de Visualização (Dashboard vs Traces Explorer) */}
-        <div className="flex items-center p-0.5 rounded-lg bg-muted/60 border border-border/50 text-2xs font-medium shrink-0">
-          <button
-            type="button"
-            onClick={() => onViewModeChange('dashboard')}
-            className={`px-3 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1.5 ${
-              viewMode === 'dashboard'
-                ? 'bg-card text-foreground shadow-2xs font-semibold'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <LayoutDashboard className="w-3.5 h-3.5 text-info" />
-            <span>Dashboard</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onViewModeChange('traces')}
-            className={`px-3 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1.5 ${
-              viewMode === 'traces'
-                ? 'bg-card text-foreground shadow-2xs font-semibold'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5 text-primary" />
-            <span>Traces Explorer</span>
-            {traceCount > 0 && (
-              <span className="text-2xs font-mono px-1 rounded bg-muted text-muted-foreground">
-                {traceCount}
-              </span>
-            )}
-          </button>
-        </div>
-
-        {/* Lado Direito: Ações & Gravação */}
-        <div className="flex items-center gap-2 shrink-0">
-          {/* Dica de navegação por teclado */}
-          <div className="hidden 2xl:flex items-center gap-1 text-2xs text-muted-foreground/70 font-mono">
-            <span className="px-1 py-0.5 rounded bg-muted/60 border border-border/60">↑/↓</span>
-            <span>navegar</span>
-            <span className="px-1 py-0.5 rounded bg-muted/60 border border-border/60 ml-1">/</span>
-            <span>buscar</span>
-          </div>
-
-          {/* Botão de Gravação ao Vivo */}
-          <button
-            type="button"
-            onClick={() => onToggleRecording()}
-            title={isRecording ? 'Pausar captura em tempo real' : 'Retomar captura em tempo real'} aria-label={isRecording ? 'Pausar captura em tempo real' : 'Retomar captura em tempo real'}
-            className={`h-7 px-2.5 rounded border text-2xs font-semibold flex items-center gap-1.5 transition cursor-pointer ${
-              isRecording
-                ? 'bg-danger/15 border-danger/30 text-danger hover:bg-danger/25'
-                : 'bg-muted/50 border-border text-muted-foreground hover:text-foreground hover:bg-muted'
-            }`}
-          >
-            {isRecording ? (
-              <>
-                <span className="w-1.5 h-1.5 rounded-full bg-danger animate-ping" />
-                <Pause className="w-3 h-3 text-danger" />
-                <span>Pausar</span>
-              </>
-            ) : (
-              <>
-                <Play className="w-3 h-3 text-success" />
-                <span>Gravar</span>
-              </>
-            )}
-          </button>
-
-          {/* Limpar */}
-          <button
-            type="button"
-            onClick={onClear}
-            title="Limpar todos os traces coletados em memória" aria-label="Limpar todos os traces coletados em memória"
-            className="h-7 px-2 rounded border border-border bg-card hover:bg-muted text-muted-foreground hover:text-danger cursor-pointer transition"
-          >
-            <Trash2 className="w-3 h-3" />
-          </button>
-
-          {/* Botão Como Conectar */}
-          <button
-            type="button"
-            onClick={onOpenSetup}
-            title="Instruções para conectar o Karaf ou outras aplicações no receptor OpenTelemetry"
-            className="h-7 px-2.5 rounded bg-primary/10 hover:bg-primary/20 text-primary text-2xs font-semibold flex items-center gap-1 cursor-pointer transition"
-          >
-            <Terminal className="w-3 h-3" />
-            <span>Como Conectar</span>
-          </button>
-        </div>
-      </header>
+            <option value="ALL">Todos os serviços</option>
+            {serviceOptions.map((service) => (
+              <option key={service} value={service}>
+                {service}
+              </option>
+            ))}
+          </select>
+        )}
+        <button
+          type="button"
+          onClick={onToggleUpdating}
+          title={isUpdating ? 'Congela a tela; a coleta continua em segundo plano' : 'Volta a mostrar o que chega'}
+          className={UI_BUTTON_CLASS}
+        >
+          {isUpdating ? <Pause className="w-3.5 h-3.5" aria-hidden="true" /> : <Play className="w-3.5 h-3.5" aria-hidden="true" />}
+          {isUpdating ? 'Pausar atualização' : 'Retomar'}
+        </button>
+        <IconButton
+          label="Apagar os traces guardados"
+          tone="danger"
+          icon={<Trash2 className="w-4 h-4" />}
+          disabled={totalTraces === 0}
+          onClick={onClear}
+        />
+        <button type="button" onClick={onOpenSetup} className={UI_BUTTON_CLASS}>
+          <Terminal className="w-3.5 h-3.5" aria-hidden="true" />
+          Como conectar
+        </button>
+      </>
+    }
+  />
 );

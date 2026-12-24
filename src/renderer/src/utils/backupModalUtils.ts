@@ -5,8 +5,21 @@ import type {
   DatabaseType
 } from '../../../shared/types';
 
-export const BACKUP_CRON_PRESETS = ['0 * * * *', '0 */6 * * *', '0 2 * * *', '0 2 * * 0'];
-export const DRILL_CRON_PRESETS = ['0 4 * * *', '0 4 * * 0'];
+export interface CronPreset {
+  cron: string;
+  label: string;
+}
+
+export const BACKUP_CRON_PRESETS: CronPreset[] = [
+  { cron: '0 * * * *', label: 'A cada hora' },
+  { cron: '0 */6 * * *', label: 'A cada 6 horas' },
+  { cron: '0 2 * * *', label: 'Todo dia às 02:00' },
+  { cron: '0 2 * * 0', label: 'Domingo às 02:00' }
+];
+export const DRILL_CRON_PRESETS: CronPreset[] = [
+  { cron: '0 4 * * *', label: 'Todo dia às 04:00' },
+  { cron: '0 4 * * 0', label: 'Domingo às 04:00' }
+];
 
 export type BackupWebhookEvent = 'success' | 'failure';
 
@@ -147,7 +160,7 @@ export function buildBackupHistoryCsvFilename(connectionName: string | undefined
 }
 
 export function getBackupHistoryActionLabel(action: BackupHistoryEntry['action']): string {
-  return action === 'backup' ? 'Backup' : action === 'restore-drill' ? 'Restore Drill' : 'Restauração';
+  return action === 'backup' ? 'Backup' : action === 'restore-drill' ? 'Teste de restauração' : 'Restauração';
 }
 
 /** Substitui (e move para o início) a config da conexão na lista existente. */

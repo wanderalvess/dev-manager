@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Copy, Check, Terminal, ExternalLink } from 'lucide-react';
+import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
 
 interface AiMarkdownViewerProps {
   content: string;
@@ -7,13 +8,7 @@ interface AiMarkdownViewerProps {
 }
 
 export const AiMarkdownViewer: React.FC<AiMarkdownViewerProps> = ({ content, className = '' }) => {
-  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
-
-  const handleCopyCode = (code: string, idx: number) => {
-    navigator.clipboard.writeText(code);
-    setCopiedIndex(idx);
-    setTimeout(() => setCopiedIndex(null), 2000);
-  };
+  const { copy, copiedKey } = useCopyToClipboard(2000);
 
   const renderInline = (text: string): React.ReactNode => {
     if (!text) return null;
@@ -119,7 +114,7 @@ export const AiMarkdownViewer: React.FC<AiMarkdownViewerProps> = ({ content, cla
 
         const fullCode = codeLines.join('\n');
         const currentCodeIdx = blockIndex++;
-        const isCopied = copiedIndex === currentCodeIdx;
+        const isCopied = copiedKey === String(currentCodeIdx);
 
         nodes.push(
           <div
@@ -138,7 +133,7 @@ export const AiMarkdownViewer: React.FC<AiMarkdownViewerProps> = ({ content, cla
               </div>
               <button
                 type="button"
-                onClick={() => handleCopyCode(fullCode, currentCodeIdx)}
+                onClick={() => void copy(fullCode, String(currentCodeIdx))}
                 className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition text-2xs font-bold cursor-pointer"
                 title="Copiar código para a área de transferência"
               >

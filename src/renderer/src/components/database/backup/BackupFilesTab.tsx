@@ -1,5 +1,6 @@
 import React from 'react';
-import { FileArchive, RotateCw, RotateCcw, FlaskConical } from 'lucide-react';
+import { FileArchive, FolderOpen, RotateCw, RotateCcw, FlaskConical } from 'lucide-react';
+import { EmptyState, LoadState, UI_BUTTON_CLASS } from '../../ui/LoadState';
 import type { BackupFileInfo, BackupResult, DatabaseConnectionConfig } from '../../../../../shared/types';
 import { formatBytes } from '../../../utils/backupModalUtils';
 import { BackupResultBox } from './BackupResultBox';
@@ -9,6 +10,8 @@ interface BackupFilesTabProps {
   backupFolder: string;
   backupFiles: BackupFileInfo[];
   isLoadingBackupFiles: boolean;
+  loadError: string | null;
+  onSelectFolder: () => void;
   scratchConnectionId: string;
   onScratchConnectionChange: (id: string) => void;
   restoreResult: BackupResult | null;
@@ -25,6 +28,8 @@ export const BackupFilesTab: React.FC<BackupFilesTabProps> = ({
   backupFolder,
   backupFiles,
   isLoadingBackupFiles,
+  loadError,
+  onSelectFolder,
   scratchConnectionId,
   onScratchConnectionChange,
   restoreResult,
@@ -38,9 +43,8 @@ export const BackupFilesTab: React.FC<BackupFilesTabProps> = ({
   <div className="space-y-4 animate-fade-in">
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-muted/40 border border-border/70 rounded-xl">
       <div className="flex items-center gap-2">
-        <span className="font-bold text-foreground text-xs">Backups na Pasta</span>
-        <span className="text-2xs font-mono text-muted-foreground truncate max-w-xs" title={backupFolder}>
-          ({backupFolder || 'nenhuma pasta definida'})
+        <span className="text-xs font-mono text-muted-foreground truncate max-w-xl" title={backupFolder}>
+          {backupFolder || 'Nenhuma pasta escolhida'}
         </span>
       </div>
 
@@ -48,11 +52,11 @@ export const BackupFilesTab: React.FC<BackupFilesTabProps> = ({
         <select
           value={scratchConnectionId}
           onChange={(e) => onScratchConnectionChange(e.target.value)}
-          aria-label="Conexão descartável para o teste de restauração"
+          aria-label="Conexão de teste (será sobrescrita)"
           title={connections.length === 0 ? 'Cadastre outra conexão do mesmo tipo de banco, fora de produção, para testar a restauração.' : undefined}
           className="bg-background border border-border/80 rounded-lg p-1.5 text-xs text-foreground focus:outline-hidden focus:border-primary"
         >
-          <option value="">Conexão scratch para teste...</option>
+          <option value="">Conexão de teste (será sobrescrita)</option>
           {connections.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name} ({c.type})
@@ -84,13 +88,25 @@ export const BackupFilesTab: React.FC<BackupFilesTabProps> = ({
       </BackupResultBox>
     )}
 
-    {backupFiles.length === 0 ? (
-      <div className="text-center py-10 text-muted-foreground bg-muted/20 border border-border/60 rounded-xl space-y-1">
-        <FileArchive className="w-8 h-8 mx-auto opacity-40 text-muted-foreground mb-2" />
-        <p className="font-semibold text-xs text-foreground">Nenhum arquivo de backup encontrado</p>
-        <p className="text-2xs">Nenhum arquivo (.dmp, .sql, .dump) foi localizado na pasta de destino selecionada.</p>
-      </div>
-    ) : (
+    <LoadState
+      loading={isLoadingBackupFiles}
+      error={loadError}
+      errorTitle="Não foi possível ler a pasta"
+      onRetry={onRefresh}
+      isEmpty={backupFiles.length === 0}
+      empty={
+        <EmptyState
+          icon={FileArchive}
+          title={backupFolder.trim() ? 'Nenhum backup nesta pasta' : 'Escolha a pasta dos backups'}
+          description={backupFolder.trim() ? 'Aparecem aqui os arquivos .dmp, .dump, .sql e .sql.gz.' : undefined}
+          action={
+            <button type="button" onClick={onSelectFolder} className={UI_BUTTON_CLASS}>
+              <FolderOpen className="w-3.5 h-3.5" /> Procurar pasta
+            </button>
+          }
+        />
+      }
+    >
       <div className="space-y-2 min-h-64 max-h-[calc(100vh-24rem)] overflow-y-auto">
         {backupFiles.map((f) => (
           <div
@@ -118,7 +134,11 @@ export const BackupFilesTab: React.FC<BackupFilesTabProps> = ({
                 type="button"
                 onClick={() => onRestoreDrill(f)}
                 disabled={!scratchConnectionId || drillingFilePath !== null}
-                title="Testar restauração numa conexão descartável (não afeta o banco ativo)"
+                title={
+                  scratchConnectionId
+                    ? 'Restaura este arquivo na conexão de teste; o banco ativo não muda'
+                    : 'Escolha a conexão de teste no alto da lista'
+                }
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-info/10 hover:bg-info/20 text-info rounded-lg text-xs font-bold transition disabled:opacity-50 cursor-pointer"
               >
                 {drillingFilePath === f.filePath ? (
@@ -126,7 +146,7 @@ export const BackupFilesTab: React.FC<BackupFilesTabProps> = ({
                 ) : (
                   <FlaskConical className="w-3.5 h-3.5" />
                 )}
-                <span>Restore Drill</span>
+                <span>Testar restauração</span>
               </button>
 
               <button
@@ -147,6 +167,6 @@ export const BackupFilesTab: React.FC<BackupFilesTabProps> = ({
           </div>
         ))}
       </div>
-    )}
+    </LoadState>
   </div>
 );

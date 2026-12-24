@@ -1069,13 +1069,9 @@ app.post('/api/settings', (req, res) => {
     }
   }
   const saved = configService.saveSettings(candidate);
-  if ('autoReindexOnChange' in candidate) {
-    if (candidate.autoReindexOnChange) {
-      docsIndexService.startWatching();
-    } else {
-      docsIndexService.stopWatching();
-    }
-  }
+  docsIndexService
+    .applySettingsToWatch(candidate, Boolean(saved.autoReindexOnChange))
+    .catch((err) => console.error('[Docs] Falha ao observar as pastas de documentos:', err));
   res.json(configService.sanitizeSecrets(saved));
 });
 
@@ -1307,12 +1303,12 @@ app.post('/api/db/backup', async (req, res) => {
 });
 
 app.post('/api/db/backups', async (req, res) => {
+  // `strict` é da tela: com ele, pasta inacessível é erro com mensagem. Sem ele, o contrato segue o de sempre (lista vazia).
+  const { destinationFolder, strict } = req.body || {};
   try {
-    const { destinationFolder } = req.body;
-    const result = await backupService.listBackups(destinationFolder);
-    res.json(result);
-  } catch {
-    res.status(500).json([]);
+    res.json(strict ? await backupService.listBackupsOrFail(destinationFolder) : await backupService.listBackups(destinationFolder));
+  } catch (err: any) {
+    res.status(500).json(strict ? { error: err?.message || 'Não foi possível ler a pasta.' } : []);
   }
 });
 

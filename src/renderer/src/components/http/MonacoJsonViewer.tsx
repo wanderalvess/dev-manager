@@ -1,12 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { monaco } from '../database/sqleditor/monacoEntry';
+import { listenToEditorChanges } from '../../utils/editorChangeListener';
 
 interface MonacoJsonViewerProps {
   value: string;
   onChange?: (val: string) => void;
   readOnly?: boolean;
   language?: string;
-  placeholder?: string;
 }
 
 export const MonacoJsonViewer: React.FC<MonacoJsonViewerProps> = ({
@@ -18,6 +18,8 @@ export const MonacoJsonViewer: React.FC<MonacoJsonViewerProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const isUpdatingFromProp = useRef(false);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -46,12 +48,7 @@ export const MonacoJsonViewer: React.FC<MonacoJsonViewerProps> = ({
 
     editorRef.current = editor;
 
-    const disposable = editor.onDidChangeModelContent(() => {
-      if (isUpdatingFromProp.current) return;
-      if (onChange) {
-        onChange(editor.getValue());
-      }
-    });
+    const disposable = listenToEditorChanges(editor, onChangeRef, isUpdatingFromProp);
 
     return () => {
       disposable.dispose();

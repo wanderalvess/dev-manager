@@ -1,14 +1,14 @@
 import React from 'react';
-import type {
-  DockerDaemonStatus,
-  WslDistroInfo,
-  ContainerEnvironment
-} from '../../../../shared/types';
-import { ContainersHeaderTitle } from './header/ContainersHeaderTitle';
+import { RefreshCw } from 'lucide-react';
+import type { DockerDaemonStatus, WslDistroInfo } from '../../../../shared/types';
+import type { SequenceProgress } from '../../hooks/containers/useContainerSequenceProgress';
+import { getAppPage } from '../../utils/appPages';
+import { IconButton } from '../ui/IconButton';
+import { PageHeader } from '../ui/PageHeader';
 import { ContainersRuntimeControls } from './header/ContainersRuntimeControls';
-import { ContainersActionsBar } from './header/ContainersActionsBar';
 import { ContainersSequenceBanner } from './header/ContainersSequenceBanner';
 import { ContainersDaemonAlert } from './header/ContainersDaemonAlert';
+import { DockerRuntimeStatus } from './header/DockerRuntimeStatus';
 
 export interface ContainersHeaderProps {
   daemonStatus: DockerDaemonStatus | null;
@@ -22,20 +22,7 @@ export interface ContainersHeaderProps {
   onTerminateDistro: (distro?: string) => void;
   onStartDockerDaemon: (distro?: string) => void;
   isStartingDaemon: boolean;
-  environments: ContainerEnvironment[];
-  selectedEnvId: string;
-  onSelectEnvId: (id: string) => void;
-  onStartEnvironment: (env: ContainerEnvironment) => void;
-  onDeleteEnvironmentClick: (env: ContainerEnvironment) => void;
-  sequenceProgress: {
-    running: boolean;
-    currentName?: string;
-    index?: number;
-    total?: number;
-    waitingSeconds?: number;
-  };
-  containersCount: number;
-  onOpenSaveEnvModal: () => void;
+  sequenceProgress: SequenceProgress;
   isLoading: boolean;
   onRefreshData: () => void;
   onOpenTour: () => void;
@@ -43,92 +30,52 @@ export interface ContainersHeaderProps {
   wslIpFeedback: string | null;
 }
 
-export const ContainersHeader: React.FC<ContainersHeaderProps> = ({
-  daemonStatus,
-  selectedDistro,
-  availableDistros,
-  isSwitchingDistro,
-  isOpeningWslTerminal,
-  isTerminatingDistro,
-  onSelectDistro,
-  onOpenWslTerminal,
-  onTerminateDistro,
-  onStartDockerDaemon,
-  isStartingDaemon,
-  environments,
-  selectedEnvId,
-  onSelectEnvId,
-  onStartEnvironment,
-  onDeleteEnvironmentClick,
-  sequenceProgress,
-  containersCount,
-  onOpenSaveEnvModal,
-  isLoading,
-  onRefreshData,
-  onOpenTour,
-  copyWslIp,
-  wslIpFeedback
-}) => {
-  return (
-    <>
-      {/* Topo / Header da Página */}
-      <header
-        className="px-4 md:px-5 pt-3 md:pt-4 pb-3 flex flex-wrap items-end justify-between gap-4 shrink-0"
-        data-tour="page-header"
-      >
-        <ContainersHeaderTitle
-          daemonStatus={daemonStatus}
-          onOpenTour={onOpenTour}
-          copyWslIp={copyWslIp}
-          wslIpFeedback={wslIpFeedback}
-        />
-
-        {/* Controles Agrupados Semanticamente */}
-        <div className="flex flex-wrap items-center gap-3">
+export const ContainersHeader: React.FC<ContainersHeaderProps> = (p) => (
+  <>
+    <PageHeader
+      page="containers"
+      tourId="page-header"
+      onOpenTour={p.onOpenTour}
+      status={<DockerRuntimeStatus daemonStatus={p.daemonStatus} copyWslIp={p.copyWslIp} wslIpFeedback={p.wslIpFeedback} />}
+      description={
+        <>
+          Containers do Docker escolhido em Runtime. Para criar e atualizar banco, WTA e WSH, use a tela{' '}
+          <strong className="text-foreground">{getAppPage('winthor').label}</strong>.
+        </>
+      }
+      actions={
+        <>
           <ContainersRuntimeControls
-            selectedDistro={selectedDistro}
-            availableDistros={availableDistros}
-            isSwitchingDistro={isSwitchingDistro}
-            isOpeningWslTerminal={isOpeningWslTerminal}
-            isTerminatingDistro={isTerminatingDistro}
-            onSelectDistro={onSelectDistro}
-            onOpenWslTerminal={onOpenWslTerminal}
-            onTerminateDistro={onTerminateDistro}
-            environments={environments}
-            selectedEnvId={selectedEnvId}
-            onSelectEnvId={onSelectEnvId}
-            onStartEnvironment={onStartEnvironment}
-            onDeleteEnvironmentClick={onDeleteEnvironmentClick}
-            sequenceRunning={sequenceProgress.running}
+            selectedDistro={p.selectedDistro}
+            availableDistros={p.availableDistros}
+            isSwitchingDistro={p.isSwitchingDistro}
+            isOpeningWslTerminal={p.isOpeningWslTerminal}
+            isTerminatingDistro={p.isTerminatingDistro}
+            onSelectDistro={p.onSelectDistro}
+            onOpenWslTerminal={p.onOpenWslTerminal}
+            onTerminateDistro={p.onTerminateDistro}
           />
-          <ContainersActionsBar
-            containersCount={containersCount}
-            onOpenSaveEnvModal={onOpenSaveEnvModal}
-            isLoading={isLoading}
-            onRefreshData={onRefreshData}
+          <IconButton
+            label="Atualizar lista de containers"
+            icon={<RefreshCw className={`w-4 h-4 ${p.isLoading ? 'animate-spin text-primary' : ''}`} />}
+            onClick={p.onRefreshData}
+            disabled={p.isLoading}
           />
-        </div>
-      </header>
+        </>
+      }
+    />
 
-      {sequenceProgress.running && (
-        <ContainersSequenceBanner
-          currentName={sequenceProgress.currentName}
-          index={sequenceProgress.index}
-          total={sequenceProgress.total}
-          waitingSeconds={sequenceProgress.waitingSeconds}
-        />
-      )}
+    {p.sequenceProgress.running && <ContainersSequenceBanner progress={p.sequenceProgress} />}
 
-      {daemonStatus && !daemonStatus.running && (
-        <ContainersDaemonAlert
-          daemonStatus={daemonStatus}
-          selectedDistro={selectedDistro}
-          isStartingDaemon={isStartingDaemon}
-          onStartDockerDaemon={onStartDockerDaemon}
-          onOpenWslTerminal={onOpenWslTerminal}
-          onRefreshData={onRefreshData}
-        />
-      )}
-    </>
-  );
-};
+    {p.daemonStatus && !p.daemonStatus.running && (
+      <ContainersDaemonAlert
+        daemonStatus={p.daemonStatus}
+        selectedDistro={p.selectedDistro}
+        isStartingDaemon={p.isStartingDaemon}
+        onStartDockerDaemon={p.onStartDockerDaemon}
+        onOpenWslTerminal={p.onOpenWslTerminal}
+        onRefreshData={p.onRefreshData}
+      />
+    )}
+  </>
+);

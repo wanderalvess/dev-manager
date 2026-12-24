@@ -1,7 +1,7 @@
 import React from 'react';
 import type { AppSettings } from '../../../../shared/types';
 import type { SettingsTab } from './settingsSections';
-import type { SectionStatus } from '../../utils/settingsSectionStatus';
+import { SETTINGS_CARDS_3 } from './SettingsCard';
 import { PathStatusBadge } from './PathStatusBadge';
 import { AutoDetectResult } from './AutoDetectResult';
 import { SettingsOverview } from './overview/SettingsOverview';
@@ -15,7 +15,6 @@ import { AzureTab } from './tabs/AzureTab';
 import { TokensTab } from './tabs/TokensTab';
 import { DebugPrepSection } from './debug/DebugPrepSection';
 import { PortsTab } from './tabs/PortsTab';
-import { LogsTab } from './tabs/LogsTab';
 import { BackupTab } from './tabs/BackupTab';
 import { AiTab } from './tabs/AiTab';
 import { QualityTab } from './tabs/QualityTab';
@@ -26,11 +25,9 @@ import type { usePathValidation } from '../../hooks/settings/usePathValidation';
 import type { useLauncherRows } from '../../hooks/settings/useLauncherRows';
 import type { useTrackedLists } from '../../hooks/settings/useTrackedLists';
 import type { useLlmProviders } from '../../hooks/settings/useLlmProviders';
-import type { useQualitySources } from '../../hooks/settings/useQualitySources';
 import type { useEnvironmentProfiles } from '../../hooks/settings/useEnvironmentProfiles';
 import type { useSettingsImportExport } from '../../hooks/settings/useSettingsImportExport';
 import type { useSetupChecklist } from '../../hooks/settings/useSetupChecklist';
-import { DEFAULT_LOG_SOURCES, DEFAULT_PORTS } from '../../utils/settingsDefaults';
 
 export interface SettingsSectionContentProps {
   tab: SettingsTab;
@@ -40,19 +37,16 @@ export interface SettingsSectionContentProps {
   launcher: ReturnType<typeof useLauncherRows>;
   lists: ReturnType<typeof useTrackedLists>;
   llm: ReturnType<typeof useLlmProviders>;
-  quality: ReturnType<typeof useQualitySources>;
   envProfiles: ReturnType<typeof useEnvironmentProfiles>;
   importExport: ReturnType<typeof useSettingsImportExport>;
   setup: ReturnType<typeof useSetupChecklist>;
-  statuses: Partial<Record<SettingsTab, SectionStatus>>;
   onOpenSection: (tab: SettingsTab) => void;
   onNavigate?: (page: string) => void;
 }
 
-/** Corpo da seção ativa: liga cada seção aos hooks de `hooks/settings` (Preparação do debug e Navegação juntam duas abas antigas). */
+/** Corpo da seção ativa: liga cada seção aos hooks de `hooks/settings`. */
 export const SettingsSectionContent: React.FC<SettingsSectionContentProps> = (props) => {
-  const { tab, settings, setSettings, paths, launcher, lists, llm, quality, envProfiles, onOpenSection } = props;
-  const [showPassword, setShowPassword] = React.useState(false);
+  const { tab, settings, setSettings, paths, launcher, lists, llm, envProfiles, onOpenSection, onNavigate } = props;
   const [showWtaPassword, setShowWtaPassword] = React.useState(false);
   const renderPathStatusBadge = (fieldKey: string) => <PathStatusBadge status={paths.pathStatuses[fieldKey]} />;
   const pathProps = { renderPathStatusBadge, validateSinglePath: paths.validateSinglePath, handleBrowseDirectory: paths.handleBrowseDirectory };
@@ -63,7 +57,6 @@ export const SettingsSectionContent: React.FC<SettingsSectionContentProps> = (pr
         <SettingsOverview
           settings={settings}
           checklist={props.setup.checklist}
-          statuses={props.statuses}
           onOpenSection={onOpenSection}
           importExport={props.importExport}
         />
@@ -98,6 +91,7 @@ export const SettingsSectionContent: React.FC<SettingsSectionContentProps> = (pr
           handleBrowseLauncherPath={launcher.handleBrowseLauncherPath}
           showWtaPassword={showWtaPassword}
           setShowWtaPassword={setShowWtaPassword}
+          onGoToAzure={() => onOpenSection('azure')}
         />
       );
     case 'karaf':
@@ -105,77 +99,43 @@ export const SettingsSectionContent: React.FC<SettingsSectionContentProps> = (pr
         <KarafTab
           settings={settings}
           setSettings={setSettings}
-          showPassword={showPassword}
-          setShowPassword={setShowPassword}
           {...pathProps}
           handleBrowseFile={paths.handleBrowseFile}
+          onNavigate={onNavigate}
         />
       );
     case 'azure':
-      return <AzureTab settings={settings} setSettings={setSettings} renderPathStatusBadge={renderPathStatusBadge} onGoToDirs={() => onOpenSection('dirs')} />;
+      return (
+        <AzureTab
+          settings={settings}
+          setSettings={setSettings}
+          validateSinglePath={paths.validateSinglePath}
+          handleBrowseDirectory={paths.handleBrowseDirectory}
+        />
+      );
     case 'tokens':
       return <TokensTab settings={settings} setSettings={setSettings} onGoToAzure={() => onOpenSection('azure')} />;
     case 'debug':
-      return <DebugPrepSection settings={settings} setSettings={setSettings} lists={lists} onOpenEnvironment={props.onNavigate && (() => props.onNavigate?.('env'))} />;
+      return <DebugPrepSection settings={settings} lists={lists} onNavigate={onNavigate} />;
     case 'ports':
-      return (
-        <PortsTab
-          settings={settings}
-          setSettings={setSettings}
-          defaultPorts={DEFAULT_PORTS}
-          handleResetPorts={lists.handleResetPorts}
-          handleAddPort={lists.handleAddPort}
-          handleUpdatePort={lists.handleUpdatePort}
-          handleRemovePort={lists.handleRemovePort}
-          onGoToKaraf={() => onOpenSection('karaf')}
-          onOpenApm={() => props.onNavigate?.('apm')}
-        />
-      );
-    case 'logs':
-      return (
-        <LogsTab
-          settings={settings}
-          defaultLogSources={DEFAULT_LOG_SOURCES}
-          handleResetLogSources={lists.handleResetLogSources}
-          handleAddLogSource={lists.handleAddLogSource}
-          handleUpdateLogSource={lists.handleUpdateLogSource}
-          handleRemoveLogSource={lists.handleRemoveLogSource}
-          handleBrowseLogPath={lists.handleBrowseLogPath}
-        />
-      );
+      return <PortsTab settings={settings} onOpenSection={onOpenSection} onNavigate={onNavigate} />;
     case 'backup':
-      return <BackupTab settings={settings} setSettings={setSettings} handleBrowseFile={paths.handleBrowseFile} />;
+      return <BackupTab settings={settings} setSettings={setSettings} handleBrowseFile={paths.handleBrowseFile} onNavigate={onNavigate} />;
     case 'ai':
       return <AiTab settings={settings} setSettings={setSettings} {...llm} />;
     case 'quality':
-      return (
-        <QualityTab
-          settings={settings}
-          setSettings={setSettings}
-          editingQualitySource={quality.editingQualitySource}
-          setEditingQualitySource={quality.setEditingQualitySource}
-          showQualityToken={quality.showQualityToken}
-          setShowQualityToken={quality.setShowQualityToken}
-          handleApplyQualityTemplate={quality.handleApplyQualityTemplate}
-          handleSaveQualitySource={quality.handleSaveQualitySource}
-          handleDeleteQualitySource={quality.handleDeleteQualitySource}
-          handleToggleQualitySource={quality.handleToggleQualitySource}
-          handleSetActiveQualitySource={quality.handleSetActiveQualitySource}
-          handleTestQualityConnection={quality.handleTestQualityConnection}
-          testingQualityId={quality.testingQualityId}
-          testResults={quality.qualityTestResults}
-          {...pathProps}
-        />
-      );
+      return <QualityTab settings={settings} setSettings={setSettings} {...pathProps} onNavigate={onNavigate} />;
     case 'integration':
-      return <IntegrationTab settings={settings} setSettings={setSettings} />;
+      return <IntegrationTab settings={settings} setSettings={setSettings} onNavigate={onNavigate} />;
     case 'appearance':
       return (
         <div className="space-y-4">
-          <RoleSettingsCard settings={settings} setSettings={setSettings} />
-          <ModulesTab settings={settings} setSettings={setSettings} />
-          <StartTabSettingsCard settings={settings} setSettings={setSettings} />
           <ThemeSettingsCard />
+          <div className={SETTINGS_CARDS_3}>
+            <RoleSettingsCard settings={settings} setSettings={setSettings} className="@4xl:col-span-2" />
+            <StartTabSettingsCard settings={settings} setSettings={setSettings} />
+          </div>
+          <ModulesTab settings={settings} setSettings={setSettings} />
         </div>
       );
     case 'usage':

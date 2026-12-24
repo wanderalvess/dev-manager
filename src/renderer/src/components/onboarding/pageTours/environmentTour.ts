@@ -5,37 +5,37 @@ export const ENV_TOUR_STORAGE_KEY = 'devManager:tour:env';
 export const ENV_TOUR_STEPS: TourStep[] = [
   {
     target: 'profile-selector',
-    title: 'Escolha seu Perfil',
-    desc: 'Selecione qual perfil de automação (conjunto de etapas) você quer visualizar e executar.'
+    title: 'Escolha o perfil',
+    desc: 'Cada perfil é uma lista de etapas: serviços, comandos, IDE e Karaf que você sobe juntos.'
   },
   {
     target: 'profile-toolbar',
-    title: 'Gerencie seus Perfis',
-    desc: 'Crie, edite, duplique, exporte ou importe perfis de automação para reaproveitar suas esteiras.'
+    title: 'Menu Perfil',
+    desc: 'Crie, duplique, importe, exporte ou exclua perfis.'
   },
   {
     target: 'run-profile-button',
-    title: 'Suba o Ambiente',
-    desc: 'Executa todas as etapas do perfil ativo em sequência, uma após a outra.'
+    title: 'Suba o ambiente',
+    desc: 'Roda as etapas ativas do perfil, uma após a outra. Ao lado ficam Parar e Reiniciar.'
   },
   {
     target: 'profile-stepper',
-    title: 'Acompanhe o Progresso',
-    desc: 'Mostra visualmente em qual etapa da esteira o ambiente está durante a execução.'
-  },
-  {
-    target: 'ports-monitor',
-    title: 'Monitor de Portas',
-    desc: 'Mostra em tempo real quais portas do ambiente estão ativas ou livres.'
+    title: 'Acompanhe',
+    desc: 'Mostra qual etapa está rodando, quais já estão prontas e quais estão desmarcadas.'
   },
   {
     target: 'step-cards-panel',
-    title: 'Detalhes de Cada Etapa',
-    desc: 'Cada cartão representa um serviço ou comando da esteira, com botões para subir, parar ou reiniciar individualmente.'
+    title: 'Etapas do perfil',
+    desc: 'Use os botões de cada etapa para rodar só ela, desmarque as que não quer subir e mude a lista em Editar etapas.'
+  },
+  {
+    target: 'ports-monitor',
+    title: 'Portas monitoradas',
+    desc: 'Mostra quais portas estão em uso e quais estão livres.'
   },
   {
     target: 'console-dock',
-    title: 'Console em Tempo Real',
-    desc: 'O console fica no rodapé de qualquer tela (Ctrl+`): acompanhe os logs e envie comandos diretamente ao Karaf.'
+    title: 'Console',
+    desc: 'O console fica no rodapé de qualquer tela (Ctrl+`): acompanhe os logs e envie comandos ao Karaf.'
   }
 ];

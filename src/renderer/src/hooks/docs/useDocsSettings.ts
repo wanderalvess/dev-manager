@@ -1,12 +1,26 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type {
+  AppSettings,
   ConfluenceSourceConfig,
   DocFolderConfig,
   DocSyncTargetConfig,
   JiraSourceConfig,
   LlmProviderConfig
 } from '../../../../shared/types';
+import { showToast } from '../../components/ToastHost';
+import { requestConfirm } from '../../components/ui/confirmService';
+import { getFolderDisplayTitle } from '../../utils/docSettingsUtils';
 import { deriveDocFolderLabel, upsertById } from '../../utils/docsFileMeta';
+import { ipcErrorText } from '../../utils/ipcErrorText';
+
+/** Pergunta antes de tirar um Confluence ou Jira da lista. */
+const confirmRemoveSource = (kind: 'Confluence' | 'Jira', name: string): Promise<boolean> =>
+  requestConfirm({
+    title: `Remover ${name}?`,
+    message: `Os documentos deste ${kind} somem da busca na próxima atualização. Se ele tem um token próprio salvo, o token é apagado junto. Nada muda no ${kind}.`,
+    confirmLabel: 'Remover',
+    tone: 'danger'
+  });
 
 /** Configurações persistidas da página de documentação (pastas, fontes, destinos e LLM). */
 export function useDocsSettings() {
@@ -19,6 +33,22 @@ export function useDocsSettings() {
   const [jiraSources, setJiraSources] = useState<JiraSourceConfig[]>([]);
   const [llmProviders, setLlmProviders] = useState<LlmProviderConfig[]>([]);
   const [activeLlmProviderId, setActiveLlmProviderId] = useState<string | undefined>(undefined);
+  // A lista de fontes mudou e os documentos ainda são os da lista antiga.
+  const [sourcesChanged, setSourcesChanged] = useState<boolean>(false);
+  const sourcesChangedRef = useRef(false);
+
+  const markSourcesChanged = () => {
+    sourcesChangedRef.current = true;
+    setSourcesChanged(true);
+  };
+
+  /** Lê e limpa o aviso de fontes alteradas; quem chama atualiza os documentos em seguida. */
+  const takeSourcesChanged = (): boolean => {
+    const changed = sourcesChangedRef.current;
+    sourcesChangedRef.current = false;
+    setSourcesChanged(false);
+    return changed;
+  };
 
   const loadDocSettings = useCallback(async () => {
     if (window.electronAPI) {
@@ -34,29 +64,56 @@ export function useDocsSettings() {
     }
   }, []);
 
-  const handleToggleIndexProjects = async (checked: boolean) => {
-    setIndexProjectsDocs(checked);
-    if (window.electronAPI) {
-      await window.electronAPI.saveSettings({ indexProjectsDocs: checked });
+  /** Salva e devolve se deu certo; a tela só muda depois de salvo. */
+  const save = async (patch: Partial<AppSettings>): Promise<boolean> => {
+    try {
+      await window.electronAPI?.saveSettings(patch);
+      return true;
+    } catch (err) {
+      showToast(`Não foi possível salvar: ${ipcErrorText(err)}`, 'error');
+      return false;
     }
   };
 
+  const saveSources = async (patch: Partial<AppSettings>): Promise<boolean> => {
+    if (!(await save(patch))) return false;
+    markSourcesChanged();
+    return true;
+  };
+
+  const saveConfluence = async (updated: ConfluenceSourceConfig[]): Promise<boolean> => {
+    if (!(await saveSources({ confluenceSources: updated }))) return false;
+    setConfluenceSources(updated);
+    return true;
+  };
+
+  const saveJira = async (updated: JiraSourceConfig[]): Promise<boolean> => {
+    if (!(await saveSources({ jiraSources: updated }))) return false;
+    setJiraSources(updated);
+    return true;
+  };
+
+  const handleToggleIndexProjects = async (checked: boolean) => {
+    if (await saveSources({ indexProjectsDocs: checked })) setIndexProjectsDocs(checked);
+  };
+
   const handleToggleAutoReindex = async (checked: boolean) => {
-    setAutoReindexOnChange(checked);
-    if (window.electronAPI) {
-      await window.electronAPI.saveSettings({ autoReindexOnChange: checked });
-    }
+    if (await save({ autoReindexOnChange: checked })) setAutoReindexOnChange(checked);
   };
 
   /** Devolve `true` quando uma pasta nova entrou. */
   const handleAddFolder = async (): Promise<boolean> => {
     if (!window.electronAPI?.selectDirectory) return false;
     const selected = await window.electronAPI.selectDirectory();
-    if (!selected || docFolders.some((f) => f.path === selected)) return false;
+    if (!selected) return false;
+    if (docFolders.some((f) => f.path === selected)) {
+      showToast('Esta pasta já está na lista.', 'info');
+      return false;
+    }
     setIsAddingFolder(true);
     try {
       const updated = [...docFolders, { path: selected, label: deriveDocFolderLabel(selected) }];
-      await window.electronAPI.saveSettings({ docFolders: updated });
+      if (!(await saveSources({ docFolders: updated }))) return false;
       setDocFolders(updated);
       return true;
     } finally {
@@ -65,27 +122,29 @@ export function useDocsSettings() {
   };
 
   const handleRemoveFolder = async (path: string) => {
+    const folder = docFolders.find((f) => f.path === path);
+    if (!folder) return;
+    const confirmed = await requestConfirm({
+      title: `Remover ${getFolderDisplayTitle(folder)}?`,
+      message: 'Os documentos desta pasta somem da busca na próxima atualização. Os arquivos continuam no disco.',
+      confirmLabel: 'Remover',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
     const updated = docFolders.filter((f) => f.path !== path);
-    await window.electronAPI?.saveSettings({ docFolders: updated });
-    setDocFolders(updated);
+    if (await saveSources({ docFolders: updated })) setDocFolders(updated);
   };
 
-  const handleSaveConfluenceSource = async (source: ConfluenceSourceConfig) => {
-    const updated = upsertById(confluenceSources, source);
-    setConfluenceSources(updated);
-    await window.electronAPI?.saveSettings({ confluenceSources: updated });
-  };
+  const handleSaveConfluenceSource = (source: ConfluenceSourceConfig) => saveConfluence(upsertById(confluenceSources, source));
 
   const handleDeleteConfluenceSource = async (id: string) => {
-    const updated = confluenceSources.filter((s) => s.id !== id);
-    setConfluenceSources(updated);
-    await window.electronAPI?.saveSettings({ confluenceSources: updated });
+    const source = confluenceSources.find((s) => s.id === id);
+    if (!source || !(await confirmRemoveSource('Confluence', source.name))) return;
+    await saveConfluence(confluenceSources.filter((s) => s.id !== id));
   };
 
   const handleToggleConfluenceEnabled = async (source: ConfluenceSourceConfig, enabled: boolean) => {
-    const updated = confluenceSources.map((s) => (s.id === source.id ? { ...s, enabled } : s));
-    setConfluenceSources(updated);
-    await window.electronAPI?.saveSettings({ confluenceSources: updated });
+    await saveConfluence(confluenceSources.map((s) => (s.id === source.id ? { ...s, enabled } : s)));
   };
 
   const handleTestConfluenceConnection = async (source: ConfluenceSourceConfig) => {
@@ -96,22 +155,16 @@ export function useDocsSettings() {
     return await tester(source);
   };
 
-  const handleSaveJiraSource = async (source: JiraSourceConfig) => {
-    const updated = upsertById(jiraSources, source);
-    setJiraSources(updated);
-    await window.electronAPI?.saveSettings({ jiraSources: updated });
-  };
+  const handleSaveJiraSource = (source: JiraSourceConfig) => saveJira(upsertById(jiraSources, source));
 
   const handleDeleteJiraSource = async (id: string) => {
-    const updated = jiraSources.filter((s) => s.id !== id);
-    setJiraSources(updated);
-    await window.electronAPI?.saveSettings({ jiraSources: updated });
+    const source = jiraSources.find((s) => s.id === id);
+    if (!source || !(await confirmRemoveSource('Jira', source.name))) return;
+    await saveJira(jiraSources.filter((s) => s.id !== id));
   };
 
   const handleToggleJiraEnabled = async (source: JiraSourceConfig, enabled: boolean) => {
-    const updated = jiraSources.map((s) => (s.id === source.id ? { ...s, enabled } : s));
-    setJiraSources(updated);
-    await window.electronAPI?.saveSettings({ jiraSources: updated });
+    await saveJira(jiraSources.map((s) => (s.id === source.id ? { ...s, enabled } : s)));
   };
 
   const handleTestJiraConnection = async (source: JiraSourceConfig) => {
@@ -133,6 +186,9 @@ export function useDocsSettings() {
     jiraSources,
     llmProviders,
     activeLlmProviderId,
+    sourcesChanged,
+    markSourcesChanged,
+    takeSourcesChanged,
     loadDocSettings,
     handleToggleIndexProjects,
     handleToggleAutoReindex,

@@ -17,6 +17,7 @@ export function useEnvironmentProfiles(settingsVersion?: number) {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [profiles, setProfiles] = useState<AutomationProfile[]>([]);
   const [activeProfileId, setActiveProfileId] = useState<string>('');
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const activeProfile = useMemo(() => resolveActiveProfile(profiles, activeProfileId), [profiles, activeProfileId]);
 
@@ -31,6 +32,9 @@ export function useEnvironmentProfiles(settingsVersion?: number) {
   const profilesRef = useRef<AutomationProfile[]>(profiles);
   profilesRef.current = profiles;
 
+  const activeProfileIdRef = useRef(activeProfileId);
+  activeProfileIdRef.current = activeProfileId;
+
   const fetchSettings = useCallback(async () => {
     if (window.electronAPI && window.electronAPI.getSettings) {
       try {
@@ -44,8 +48,9 @@ export function useEnvironmentProfiles(settingsVersion?: number) {
           profilesRef.current = loadedProfiles;
           setActiveProfileId((curr) => curr || st.activeProfileId || loadedProfiles[0].id);
         }
-      } catch (err) {
-        console.error('Erro ao buscar configurações:', err);
+        setLoadError(null);
+      } catch (err: any) {
+        setLoadError(err?.message || String(err));
       }
     }
   }, []);
@@ -56,21 +61,30 @@ export function useEnvironmentProfiles(settingsVersion?: number) {
   }, [fetchSettings, settingsVersion]);
 
   // Persistência centralizada (sem risco de closure defasada / sobreposição)
-  const persistProfiles = useCallback(async (newProfiles: AutomationProfile[], newActiveId: string) => {
-    setProfiles(newProfiles);
-    profilesRef.current = newProfiles;
-    setActiveProfileId(newActiveId);
+  // Devolve se gravou. Na falha a tela volta ao que está salvo: mostrar o que não foi gravado some no próximo início.
+  const persistProfiles = useCallback(async (newProfiles: AutomationProfile[], newActiveId: string): Promise<boolean> => {
+    const previousProfiles = profilesRef.current;
+    const previousActiveId = activeProfileIdRef.current;
+    const show = (list: AutomationProfile[], id: string) => {
+      setProfiles(list);
+      profilesRef.current = list;
+      setActiveProfileId(id);
+      activeProfileIdRef.current = id;
+    };
+    show(newProfiles, newActiveId);
 
-    if (window.electronAPI && window.electronAPI.saveProfiles) {
-      try {
-        const updatedSettings = await window.electronAPI.saveProfiles(newProfiles, newActiveId);
-        if (updatedSettings) {
-          setSettings(updatedSettings);
-          settingsRef.current = updatedSettings;
-        }
-      } catch (err) {
-        console.error('Erro ao persistir perfis:', err);
+    try {
+      const updatedSettings = await window.electronAPI.saveProfiles(newProfiles, newActiveId);
+      if (updatedSettings) {
+        setSettings(updatedSettings);
+        settingsRef.current = updatedSettings;
       }
+      return true;
+    } catch (err: any) {
+      // Outra gravação pode ter entrado no meio: só desfaz se a tela ainda mostra esta
+      if (profilesRef.current === newProfiles) show(previousProfiles, previousActiveId);
+      showToast(`Não foi possível salvar os perfis: ${err?.message || err}`, 'error');
+      return false;
     }
   }, []);
 
@@ -82,14 +96,12 @@ export function useEnvironmentProfiles(settingsVersion?: number) {
   );
 
   const handleSaveProfile = useCallback(
-    async (saved: AutomationProfile) => {
-      await persistProfiles(upsertProfile(profilesRef.current, saved), saved.id);
-    },
+    (saved: AutomationProfile): Promise<boolean> => persistProfiles(upsertProfile(profilesRef.current, saved), saved.id),
     [persistProfiles]
   );
 
   const handleDeleteProfile = useCallback(
-    async (id: string, skipConfirm = false) => {
+    async (id: string) => {
       const currentList = profilesRef.current;
       if (currentList.length <= 1) {
         showToast('Não é possível excluir o único perfil existente.', 'info');
@@ -98,14 +110,15 @@ export function useEnvironmentProfiles(settingsVersion?: number) {
       const target = currentList.find((p) => p.id === id);
       if (!target) return;
 
-      if (!skipConfirm) {
-        const confirmed = await requestConfirm({ title: 'Excluir perfil?', message: `Tem certeza que deseja excluir o perfil "${target.name}"?`, confirmLabel: 'Excluir', tone: 'danger' });
-        if (!confirmed) {
-          return;
-        }
-      }
+      const confirmed = await requestConfirm({
+        title: 'Excluir perfil?',
+        message: `O perfil "${target.name}" e as etapas dele serão apagados. Os projetos não são alterados.`,
+        confirmLabel: 'Excluir perfil',
+        tone: 'danger'
+      });
+      if (!confirmed) return;
 
-      const remaining = currentList.filter((p) => p.id !== id);
+      const remaining = profilesRef.current.filter((p) => p.id !== id);
       await persistProfiles(remaining, remaining[0]?.id || '');
     },
     [persistProfiles]
@@ -158,8 +171,9 @@ export function useEnvironmentProfiles(settingsVersion?: number) {
           return;
         }
 
-        await persistProfiles([...profilesRef.current, importedProfile], importedProfile.id);
-        showToast(`Perfil "${importedProfile.name}" importado com sucesso!`, 'success');
+        if (await persistProfiles([...profilesRef.current, importedProfile], importedProfile.id)) {
+          showToast(`Perfil "${importedProfile.name}" importado.`, 'success');
+        }
       } catch (err: any) {
         showToast(`Falha ao importar perfil: ${err?.message || err}`, 'error');
       } finally {
@@ -181,8 +195,9 @@ export function useEnvironmentProfiles(settingsVersion?: number) {
   return {
     settings,
     settingsRef,
+    loadError,
+    reload: fetchSettings,
     profiles,
-    activeProfileId,
     activeProfile,
     missingRequiredPaths,
     importFileInputRef,

@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import {
   AlertTriangle,
   BookOpen,
   ExternalLink,
   GitCompare,
 } from "lucide-react";
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { isLocalDoc } from '../../utils/docsPageUtils';
 import { MarkdownBlocks } from "../markdown/MarkdownBlocks";
 import { parseMarkdownBlocks } from "../../utils/markdownReaderParser";
@@ -31,8 +32,7 @@ export const KbChatMessageView: React.FC<KbChatMessageViewProps> = ({
     () => parseMarkdownBlocks(message.content),
     [message.content],
   );
-  const [copied, setCopied] = useState(false);
-  const [copiedCodeIndex, setCopiedCodeIndex] = useState<number | null>(null);
+  const { copy, copiedKey } = useCopyToClipboard();
 
   if (message.role === "user") {
     return (
@@ -66,12 +66,8 @@ export const KbChatMessageView: React.FC<KbChatMessageViewProps> = ({
           <MarkdownBlocks
             blocks={blocks}
             searchTerm=""
-            copiedCodeIndex={copiedCodeIndex}
-            onCopyCode={(code, index) => {
-              void navigator.clipboard.writeText(code);
-              setCopiedCodeIndex(index);
-              setTimeout(() => setCopiedCodeIndex(null), 2000);
-            }}
+            copiedCodeIndex={copiedKey === null || copiedKey === 'answer' ? null : Number(copiedKey)}
+            onCopyCode={(code, index) => void copy(code, String(index))}
           />
           {reply?.mixedSources && reply.answerable && (
             <div className="mt-2 flex items-center gap-1.5 text-2xs text-warning">
@@ -159,15 +155,10 @@ export const KbChatMessageView: React.FC<KbChatMessageViewProps> = ({
           {!message.isError && (
             <button
               type="button"
-              onClick={() => {
-                void navigator.clipboard.writeText(message.content).then(() => {
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 2000);
-                });
-              }}
+              onClick={() => void copy(message.content, 'answer')}
               className="text-muted-foreground hover:text-foreground cursor-pointer"
             >
-              <span aria-live="polite">{copied ? "Copiado" : "Copiar resposta"}</span>
+              <span aria-live="polite">{copiedKey === 'answer' ? "Copiado" : "Copiar resposta"}</span>
             </button>
           )}
           {onAskAgain && (

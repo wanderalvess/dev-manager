@@ -10,6 +10,7 @@ import {
 export function useKarafDeployHistory(isOpen: boolean) {
   const [deployHistory, setDeployHistory] = useState<KarafDeployHistoryEntry[]>([]);
   const [isLoadingDeployHistory, setIsLoadingDeployHistory] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [deployHistorySearch, setDeployHistorySearch] = useState('');
   const [deployHistoryFilter, setDeployHistoryFilter] = useState<KarafDeployHistoryFilter>('ALL');
   const [expandedErrorId, setExpandedErrorId] = useState<string | null>(null);
@@ -20,8 +21,9 @@ export function useKarafDeployHistory(isOpen: boolean) {
     setIsLoadingDeployHistory(true);
     try {
       setDeployHistory(await window.electronAPI.getKarafDeployHistory());
-    } catch {
-      setDeployHistory([]);
+      setLoadError(null);
+    } catch (err: any) {
+      setLoadError(err?.message || String(err));
     } finally {
       setIsLoadingDeployHistory(false);
     }
@@ -51,6 +53,7 @@ export function useKarafDeployHistory(isOpen: boolean) {
   return {
     deployHistory,
     isLoadingDeployHistory,
+    loadError,
     deployHistorySearch,
     setDeployHistorySearch,
     deployHistoryFilter,

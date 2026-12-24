@@ -14,7 +14,9 @@ const clamp = (value: number): number => Math.min(MAX_PERCENT, Math.max(MIN_PERC
 /** Editor no estilo do editor.swagger.io: texto à esquerda, documentação que executa à direita. */
 export const SwaggerEditorView: React.FC<{ environment: SpecEnvironment }> = ({ environment }) => {
   const { text, setText, format, issues, model, isStale } = useSpecDocument();
-  const actions = useSpecFileActions({ text, format, setText, environment });
+  // Outro documento começa sem o servidor e a autorização digitados: o token da API anterior não pode ir para a nova.
+  const [documentNumber, setDocumentNumber] = useState(0);
+  const actions = useSpecFileActions({ text, format, setText, environment, onReplaced: () => setDocumentNumber((n) => n + 1) });
   const [reveal, setReveal] = useState<{ line: number; nonce: number }>();
   const [editorPercent, setEditorPercent] = useState(45);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -65,7 +67,7 @@ export const SwaggerEditorView: React.FC<{ environment: SpecEnvironment }> = ({ 
             </p>
           )}
           {model ? (
-            <SpecPreview model={model} environment={environment} />
+            <SpecPreview key={documentNumber} model={model} environment={environment} />
           ) : (
             <p className="p-4 text-xs text-muted-foreground">
               Cole um documento Swagger 2.0 ou OpenAPI 3 no editor, abra um arquivo ou use o exemplo.

@@ -162,7 +162,7 @@ export const SystemHealthDashboard: React.FC<SystemHealthDashboardProps> = ({ is
 
       {/* Linha de KPIs com divisores finos (sem cards aninhados) */}
       {loading && !latest ? (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 py-3 border-y border-border animate-pulse">
+        <div className="grid grid-cols-2 2xl:grid-cols-4 gap-4 py-3 border-y border-border animate-pulse">
           {[0, 1, 2, 3].map((idx) => (
             <div key={idx} className="space-y-2">
               <div className="h-3 w-24 bg-muted rounded" />
@@ -183,8 +183,8 @@ export const SystemHealthDashboard: React.FC<SystemHealthDashboardProps> = ({ is
         </div>
       ) : latest ? (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-border border-y border-border">
-            <div className="py-2.5 lg:pr-4">
+          <div className="grid grid-cols-2 2xl:grid-cols-4 divide-y 2xl:divide-y-0 2xl:divide-x divide-border border-y border-border">
+            <div className="py-2.5 2xl:pr-4">
               <div className="text-xs text-muted-foreground">Processador (CPU)</div>
               <div className="mt-1 flex items-baseline justify-between gap-2">
                 <span className="text-xl font-bold font-mono tabular-nums text-foreground">
@@ -199,7 +199,7 @@ export const SystemHealthDashboard: React.FC<SystemHealthDashboardProps> = ({ is
               </div>
             </div>
 
-            <div className="py-2.5 lg:px-4">
+            <div className="py-2.5 2xl:px-4">
               <div className="text-xs text-muted-foreground">Memória RAM</div>
               <div className="mt-1 flex items-baseline justify-between gap-2">
                 <span className="text-xl font-bold font-mono tabular-nums text-foreground">
@@ -214,7 +214,7 @@ export const SystemHealthDashboard: React.FC<SystemHealthDashboardProps> = ({ is
               </div>
             </div>
 
-            <div className="py-2.5 lg:px-4">
+            <div className="py-2.5 2xl:px-4">
               <div className="text-xs text-muted-foreground">Memória Livre</div>
               <div className="mt-1 flex items-baseline justify-between gap-2">
                 <span className="text-xl font-bold font-mono tabular-nums text-foreground">
@@ -229,7 +229,7 @@ export const SystemHealthDashboard: React.FC<SystemHealthDashboardProps> = ({ is
               </div>
             </div>
 
-            <div className="py-2.5 lg:pl-4">
+            <div className="py-2.5 2xl:pl-4">
               <div className="text-xs text-muted-foreground">Janela Coletada</div>
               <div className="mt-1 flex items-baseline justify-between gap-2">
                 <span className="text-xl font-bold font-mono tabular-nums text-foreground">

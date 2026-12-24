@@ -54,17 +54,17 @@ export const ApmSetupModal: React.FC<ApmSetupModalProps> = ({
           bare
           panelClassName="w-full max-w-2xl bg-card border border-border rounded-xl shadow-lg flex flex-col overflow-hidden font-sans"
           closeOnBackdrop={false}
-          closeOnEscape={false}
-          ariaLabel="Como Conectar no Receptor OpenTelemetry (APM)"
+          ariaLabel="Como conectar ao APM"
         >
             {/* Modal Header */}
             <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-muted/20">
               <div className="flex items-center gap-2">
                 <Terminal className="w-4 h-4 text-primary" />
-                <h3 className="text-sm font-bold text-foreground">Como Conectar no Receptor OpenTelemetry (APM)</h3>
+                <h3 className="text-sm font-bold text-foreground">Como conectar</h3>
               </div>
               <button
                 type="button"
+                aria-label="Fechar"
                 onClick={onClose}
                 className="w-7 h-7 rounded hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer"
               >
@@ -207,13 +207,13 @@ export const ApmSetupModal: React.FC<ApmSetupModalProps> = ({
                     Coloque o arquivo <code className="text-foreground font-mono">opentelemetry-javaagent.jar</code> dentro da pasta <code className="text-foreground font-mono">bin</code> do seu Karaf e ligue <strong className="text-foreground">"Anexar o agente automaticamente"</strong> acima — o Hub Manager passa a anexar o agente sozinho ao iniciar o Karaf pelo Hub. Para scripts externos (<code className="text-foreground font-mono">winthor.bat</code>), use:
                   </p>
                   <div className="relative">
-                    <pre className="p-3 rounded-lg bg-neutral-950 border border-neutral-800 text-emerald-400 text-2xs overflow-x-auto whitespace-pre-wrap leading-relaxed">
+                    <pre className="p-3 rounded-lg bg-muted border border-border text-foreground text-2xs overflow-x-auto whitespace-pre-wrap leading-relaxed">
                       {setupSnippets.karafDisplay}
                     </pre>
                     <button
                       type="button"
                       onClick={() => copyToClipboard(setupSnippets.karafCopy, 'karafCmd')}
-                      className="absolute top-2 right-2 px-2 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-xs text-neutral-200 cursor-pointer flex items-center gap-1"
+                      className="absolute top-2 right-2 px-2 py-1 rounded bg-card hover:bg-background border border-border text-xs text-foreground cursor-pointer flex items-center gap-1"
                     >
                       {copyFeedback === 'karafCmd' ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3" />}
                       Copiar
@@ -229,13 +229,13 @@ export const ApmSetupModal: React.FC<ApmSetupModalProps> = ({
                     Teste o envio de um span diretamente via linha de comando:
                   </p>
                   <div className="relative">
-                    <pre className="p-3 rounded-lg bg-neutral-950 border border-neutral-800 text-sky-300 text-2xs overflow-x-auto whitespace-pre-wrap leading-relaxed">
+                    <pre className="p-3 rounded-lg bg-muted border border-border text-foreground text-2xs overflow-x-auto whitespace-pre-wrap leading-relaxed">
                       {setupSnippets.curlDisplay}
                     </pre>
                     <button
                       type="button"
                       onClick={() => copyToClipboard(setupSnippets.curlCopy, 'curlCmd')}
-                      className="absolute top-2 right-2 px-2 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-xs text-neutral-200 cursor-pointer flex items-center gap-1"
+                      className="absolute top-2 right-2 px-2 py-1 rounded bg-card hover:bg-background border border-border text-xs text-foreground cursor-pointer flex items-center gap-1"
                     >
                       {copyFeedback === 'curlCmd' ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3" />}
                       Copiar
@@ -250,7 +250,7 @@ export const ApmSetupModal: React.FC<ApmSetupModalProps> = ({
                   <p className="text-muted-foreground font-sans text-xs">
                     Com a biblioteca oficial <code className="text-foreground">@opentelemetry/sdk-node</code>:
                   </p>
-                  <pre className="p-3 rounded-lg bg-neutral-950 border border-neutral-800 text-amber-300 text-2xs overflow-x-auto whitespace-pre-wrap leading-relaxed">
+                  <pre className="p-3 rounded-lg bg-muted border border-border text-foreground text-2xs overflow-x-auto whitespace-pre-wrap leading-relaxed">
                     {setupSnippets.nodeDisplay}
                   </pre>
                 </div>

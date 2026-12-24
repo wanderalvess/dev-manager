@@ -14,6 +14,8 @@ import {
 } from '../../../../shared/types';
 import { HttpCollectionTreeItem } from './HttpCollectionTreeItem';
 import { HttpBadge } from './HttpBadge';
+import { LoadState } from '../ui/LoadState';
+import { filterHttpCollection, filterHttpHistory } from '../../utils/httpCollectionFilter';
 
 interface HttpSidebarProps {
   collections: HttpCollection[];
@@ -21,7 +23,9 @@ interface HttpSidebarProps {
   activeRequestId?: string;
   onSelectRequest: (req: HttpRequestItem) => void;
   onNewRequest: (collectionId?: string, folderId?: string) => void;
-  onNewCollection: () => void;
+  /** Falha ao ler as coleções; nunca aparece como "nenhuma coleção". */
+  loadError: string | null;
+  onRetryLoad: () => void;
   onDeleteRequest: (collectionId: string, requestId: string) => void;
   onDeleteCollection: (id: string) => void;
   onRestoreHistory?: (item: HttpResponseData) => void;
@@ -35,7 +39,8 @@ export const HttpSidebar: React.FC<HttpSidebarProps> = ({
   activeRequestId,
   onSelectRequest,
   onNewRequest,
-  onNewCollection,
+  loadError,
+  onRetryLoad,
   onDeleteRequest,
   onDeleteCollection,
   onRestoreHistory,
@@ -46,8 +51,16 @@ export const HttpSidebar: React.FC<HttpSidebarProps> = ({
   const [search, setSearch] = useState('');
   const [openFolders, setOpenFolders] = useState<Record<string, boolean>>({});
 
+  const isSearching = Boolean(search.trim());
+  const visibleCollections = collections.flatMap((collection) => {
+    const view = filterHttpCollection(collection, search);
+    return view ? [{ collection, view }] : [];
+  });
+  const visibleHistory = filterHttpHistory(history, search);
+
+  // Pasta nunca tocada começa aberta: o primeiro clique fecha.
   const toggleFolder = (folderId: string) => {
-    setOpenFolders((prev) => ({ ...prev, [folderId]: !prev[folderId] }));
+    setOpenFolders((prev) => ({ ...prev, [folderId]: !(prev[folderId] ?? true) }));
   };
 
   return (
@@ -81,7 +94,8 @@ export const HttpSidebar: React.FC<HttpSidebarProps> = ({
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Filtrar rotas ou coleções..."
+          placeholder="Filtrar por nome ou URL"
+          aria-label="Filtrar por nome ou URL"
           className="w-full pl-7 pr-2 h-8 bg-background border border-input rounded-lg text-[13px] text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
         />
       </div>
@@ -117,7 +131,9 @@ export const HttpSidebar: React.FC<HttpSidebarProps> = ({
       {/* Conteúdo da Árvore */}
       <div className="flex-1 overflow-y-auto p-1.5 space-y-1">
         {activeTab === 'collections' ? (
-          collections.length === 0 ? (
+          loadError ? (
+            <LoadState error={loadError} errorTitle="Não foi possível abrir as coleções" onRetry={onRetryLoad} />
+          ) : collections.length === 0 ? (
             <div className="py-8 text-center text-muted-foreground text-xs px-4 leading-relaxed">
               <p className="font-medium text-foreground">Nenhuma coleção ainda.</p>
               <p className="mt-1">
@@ -131,12 +147,15 @@ export const HttpSidebar: React.FC<HttpSidebarProps> = ({
                 Importar coleção do Postman
               </button>
             </div>
+          ) : visibleCollections.length === 0 ? (
+            <p className="py-8 px-4 text-center text-xs text-muted-foreground">Nenhuma requisição com “{search.trim()}”.</p>
           ) : (
-            collections.map((col) => (
+            visibleCollections.map(({ collection, view }) => (
               <HttpCollectionTreeItem
-                key={col.id}
-                collection={col}
-                search={search}
+                key={collection.id}
+                collection={collection}
+                view={view}
+                isSearching={isSearching}
                 openFolders={openFolders}
                 toggleFolder={toggleFolder}
                 activeRequestId={activeRequestId}
@@ -167,15 +186,18 @@ export const HttpSidebar: React.FC<HttpSidebarProps> = ({
               </div>
             )}
 
-            {history.length === 0 ? (
-              <div className="py-8 text-center text-muted-foreground text-xs">Nenhuma chamada no histórico.</div>
+            {visibleHistory.length === 0 ? (
+              <div className="py-8 px-4 text-center text-muted-foreground text-xs">
+                {history.length === 0 ? 'Nenhuma chamada no histórico.' : `Nenhuma chamada com “${search.trim()}”.`}
+              </div>
             ) : (
-              history.map((item) => (
-                <div
+              visibleHistory.map((item) => (
+                <button
+                  type="button"
                   key={item.id}
                   onClick={() => onRestoreHistory?.(item)}
-                  className="p-2 rounded border border-border/60 bg-background/50 hover:bg-muted/40 transition-colors cursor-pointer group"
-                  title="Clique para restaurar esta chamada no workspace"
+                  className="block w-full text-left p-2 rounded border border-border/60 bg-background/50 hover:bg-muted/40 transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  title="Abrir esta chamada de novo"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <div className="flex items-center gap-1.5 truncate">
@@ -200,7 +222,7 @@ export const HttpSidebar: React.FC<HttpSidebarProps> = ({
                   <div className="text-xs text-muted-foreground/60 truncate mt-0.5">
                     {new Date(item.timestamp).toLocaleTimeString()}
                   </div>
-                </div>
+                </button>
               ))
             )}
           </div>

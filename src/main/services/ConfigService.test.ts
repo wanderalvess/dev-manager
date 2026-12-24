@@ -66,6 +66,50 @@ describe('ConfigService', () => {
     expect(reloaded.usageBaselines).toEqual({ 'qa/taut-run-tests': { minutes: 12 } });
   });
 
+  it('lista de portas esvaziada continua vazia; a que nunca foi gravada vem com o padrão', () => {
+    expect(new ConfigService().getSettings().monitoredPorts?.length).toBeGreaterThan(0);
+    new ConfigService().saveSettings({ monitoredPorts: [] });
+    expect(new ConfigService().getSettings().monitoredPorts).toEqual([]);
+  });
+
+  it('gravar só uma parte mantém os segredos e as chaves de outras telas', () => {
+    const service = new ConfigService();
+    service.saveSettings({ karafPass: 'segredo', azureDevOpsToken: 'pat', favoriteRoutines: ['PCSIS132.EXE'] });
+    service.saveSettings({ jdkPath: 'C:/jdk' });
+
+    expect(new ConfigService().getSettings()).toMatchObject({
+      jdkPath: 'C:/jdk',
+      karafPass: 'segredo',
+      azureDevOpsToken: 'pat',
+      favoriteRoutines: ['PCSIS132.EXE']
+    });
+  });
+
+  it('gravar uma chave não apaga nenhuma outra, nem as camadas da integração', () => {
+    const service = new ConfigService();
+    service.saveSettings({
+      jdkPath: 'C:/jdk',
+      integrationLayers: [{ layer: 'winthor', baseUrl: 'http://localhost:8889', auth: { type: 'basic', user: 'u', password: 'p' } }]
+    });
+    const before = new ConfigService().getSettings();
+    service.saveSettings({ jdkPath: 'C:/outro' });
+
+    expect(new ConfigService().getSettings()).toEqual({ ...before, jdkPath: 'C:/outro' });
+    expect(before.integrationLayers?.[0].auth?.password).toBe('p');
+  });
+
+  it('diz se cada motor de IA tem chave salva, sem devolver a chave', () => {
+    const service = new ConfigService();
+    const base = { provider: 'openai' as const, model: 'm', enabled: true };
+    service.saveSettings({ llmProviders: [{ ...base, id: 'a', name: 'A', apiKey: 'sk-1' }, { ...base, id: 'b', name: 'B' }] });
+
+    const providers = service.sanitizeSecrets(service.getSettings()).llmProviders;
+    expect(providers?.map((p) => [p.id, p.apiKey, p.hasApiKey])).toEqual([
+      ['a', '', true],
+      ['b', '', false]
+    ]);
+  });
+
   it('lê config.json legado com chave winthorPath como fallback', () => {
     const configPath = path.join(tmpDir, 'config.json');
     fs.writeFileSync(

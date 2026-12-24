@@ -3,18 +3,21 @@ import { Check, Copy, Send } from 'lucide-react';
 import { QA_PROMPT_LABELS, buildQaPrompt, missingQaPromptFields, type QaPromptKind } from '../../../../shared/qaPrompts';
 import type { McpServerView } from '../../../../shared/mcpHub';
 import { COPILOT_CLI_USAGE_WARNING } from '../../../../shared/types';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
+import { settingsPath } from '../../utils/settingsPath';
 import { BTN_PRIMARY, BTN_SECONDARY, CARD, CHIP, errorText, INPUT, LABEL, TEXTAREA } from './styles';
 
 const KINDS: QaPromptKind[] = ['bug', 'casos', 'automacao', 'fim-a-fim'];
 
 /** Gera o prompt para o Copilot do VS Code. Não precisa de servidor MCP: o QA cola e o Copilot faz o resto. */
-export const QaPromptPanel: React.FC<{ isActive?: boolean }> = ({ isActive = true }) => {
+export const QaPromptPanel: React.FC<{ isActive?: boolean; onOpenTokenSettings?: () => void }> = ({ isActive = true, onOpenTokenSettings }) => {
   const [kind, setKind] = useState<QaPromptKind>('bug');
   const [issue, setIssue] = useState('');
   const [developer, setDeveloper] = useState('');
   const [description, setDescription] = useState('');
   const [cycle, setCycle] = useState('');
-  const [copied, setCopied] = useState(false);
+  const { copy, copiedKey } = useCopyToClipboard(1500);
+  const copied = copiedKey !== null;
   const [servers, setServers] = useState<McpServerView[] | null>(null);
   const [serversError, setServersError] = useState('');
   const known = useRef<Set<string>>(new Set());
@@ -79,12 +82,6 @@ export const QaPromptPanel: React.FC<{ isActive?: boolean }> = ({ isActive = tru
   const missing = missingQaPromptFields(kind, { issue, developer, description, cycle });
   const blocker = missing.length ? `Preencha antes de enviar: ${missing.join(', ')}.` : selected.size === 0 ? 'Marque pelo menos um servidor MCP.' : '';
 
-  const copy = async () => {
-    await navigator.clipboard.writeText(prompt);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1500);
-  };
-
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:h-full lg:min-h-0">
       <section aria-label="Dados do prompt" className={`${CARD} flex flex-col lg:min-h-0 lg:overflow-y-auto`}>
@@ -134,7 +131,7 @@ export const QaPromptPanel: React.FC<{ isActive?: boolean }> = ({ isActive = tru
         <section aria-label="Prompt" className={`${CARD} flex flex-col lg:flex-1 lg:min-h-0`}>
           <div className="flex items-center justify-between">
             <div className={LABEL}>Prompt</div>
-            <button type="button" onClick={() => void copy()} className={BTN_PRIMARY}>
+            <button type="button" onClick={() => void copy(prompt)} className={BTN_PRIMARY}>
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} {copied ? 'Copiado' : 'Copiar prompt'}
             </button>
           </div>
@@ -155,7 +152,14 @@ export const QaPromptPanel: React.FC<{ isActive?: boolean }> = ({ isActive = tru
           ) : serversError ? (
             <p className="text-sm text-danger" role="alert">Não consegui ler os servidores MCP: {serversError}</p>
           ) : (
-            <p className="text-sm text-muted-foreground">Sem servidor MCP para usar. Importe o mcp.json em Configurações › Integrações & Tokens.</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm text-muted-foreground">Nenhum servidor MCP cadastrado. Importe o mcp.json em {settingsPath('tokens')}.</p>
+              {onOpenTokenSettings && (
+                <button type="button" className={BTN_SECONDARY} onClick={onOpenTokenSettings}>
+                  Abrir Integrações & Tokens
+                </button>
+              )}
+            </div>
           )}
           <p className="text-xs text-warning">{COPILOT_CLI_USAGE_WARNING}</p>
           <p className="text-xs text-muted-foreground">

@@ -14,8 +14,37 @@ import {
   toggleAllProfileSteps,
   failedStepContextPath,
   pickProfileSteps,
-  sliceProfileFromStep
+  sliceProfileFromStep,
+  runProfileButtonLabel,
+  describeDeployProgress,
+  summarizeStepError
 } from './deployProfileUtils';
+
+describe('runProfileButtonLabel', () => {
+  it('conta as etapas só quando a execução é parcial', () => {
+    expect(runProfileButtonLabel(3, 3)).toBe('Executar perfil');
+    expect(runProfileButtonLabel(2, 3)).toBe('Executar 2 etapas');
+    expect(runProfileButtonLabel(1, 3)).toBe('Executar 1 etapa');
+    expect(runProfileButtonLabel(0, 3)).toBe('Executar perfil');
+  });
+});
+
+describe('describeDeployProgress', () => {
+  it('antes da primeira etapa mostra preparação, sem porcentagem negativa', () => {
+    expect(describeDeployProgress({ current: 0, total: 4 })).toEqual({ label: 'Preparando…', percent: 0 });
+  });
+  it('a etapa em andamento não conta como concluída', () => {
+    expect(describeDeployProgress({ current: 1, total: 4 })).toEqual({ label: 'Etapa 1 de 4', percent: 0 });
+    expect(describeDeployProgress({ current: 3, total: 4 })).toEqual({ label: 'Etapa 3 de 4', percent: 50 });
+  });
+});
+
+describe('summarizeStepError', () => {
+  it('pega a primeira linha com texto e tira as cores do terminal', () => {
+    expect(summarizeStepError('\r\n\u001b[31mBUILD FAILURE\u001b[0m\r\ndetalhe')).toBe('BUILD FAILURE');
+    expect(summarizeStepError('  \n')).toBe('');
+  });
+});
 
 const makeProfile = (steps: any[] = []): DeployProfile =>
   ({ id: 'p1', name: 'Meu Perfil', steps } as unknown as DeployProfile);

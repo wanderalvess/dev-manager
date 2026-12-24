@@ -25,7 +25,7 @@ export const ProfileEditorStepList: React.FC<ProfileEditorStepListProps> = ({
   <div className="w-80 border-r border-border flex flex-col bg-muted/10">
     <div className="p-3 border-b border-border flex items-center justify-between bg-muted/30">
       <span className="text-[13px] font-semibold text-muted-foreground">
-        Etapas na Sequência ({steps.length})
+        Etapas ({steps.length})
       </span>
       <button
         type="button"
@@ -39,7 +39,7 @@ export const ProfileEditorStepList: React.FC<ProfileEditorStepListProps> = ({
     <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
       {steps.length === 0 ? (
         <div className="text-center py-10 px-4 text-xs text-muted-foreground">
-          Nenhuma etapa cadastrada. Clique em "+ Adicionar" acima para começar.
+          Nenhuma etapa. Use Adicionar para criar a primeira.
         </div>
       ) : (
         steps.map((step, idx) => {

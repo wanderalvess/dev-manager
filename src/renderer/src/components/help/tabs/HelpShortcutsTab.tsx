@@ -33,16 +33,9 @@ export const HelpShortcutsTab: React.FC<HelpShortcutsTabProps> = ({
     <div className="space-y-4">
       {/* Tabela de Atalhos de Teclado Globais */}
       <div className="cockpit-panel rounded-[14px] p-5 border border-border shadow-xs space-y-4">
-        <div className="flex items-center justify-between pb-2 border-b border-border flex-wrap gap-2">
-          <div className="flex items-center space-x-2">
-            <Zap className="w-4 h-4 text-primary" />
-            <h3 className="text-base font-semibold text-foreground">
-              Atalhos de Teclado Globais
-            </h3>
-          </div>
-          <span className="text-[13px] text-muted-foreground">
-            Navegação instantânea sem tirar as mãos do teclado
-          </span>
+        <div className="flex items-center gap-2 pb-2 border-b border-border">
+          <Zap className="w-4 h-4 text-primary" />
+          <h3 className="text-sm font-semibold text-foreground">Atalhos de teclado</h3>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -65,13 +58,13 @@ export const HelpShortcutsTab: React.FC<HelpShortcutsTabProps> = ({
         </div>
       </div>
 
-      {/* Dicas Pro para Desenvolvedores */}
+      {/* Dicas para desenvolvedores */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Dica 1: Debug IntelliJ */}
         <div className="cockpit-panel rounded-[14px] p-5 border border-border shadow-xs space-y-3">
           <div className="flex items-center space-x-2 text-primary font-semibold text-sm">
             <Code2 className="w-4 h-4" />
-            <span>Dica Pro: Depuração JVM Remota no IntelliJ IDEA</span>
+            <span>Debug remoto no IntelliJ IDEA</span>
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed">
             Para depurar código Java dos serviços sem reiniciar o Karaf, crie uma configuração <strong className="text-foreground">Remote JVM Debug</strong> no IntelliJ apontando para <code className="font-mono text-primary font-semibold">localhost:{debugPort}</code>. Coloque breakpoints nos seus bundles e a IDE pausará a execução em tempo real!
@@ -86,7 +79,7 @@ export const HelpShortcutsTab: React.FC<HelpShortcutsTabProps> = ({
         <div className="cockpit-panel rounded-[14px] p-5 border border-border shadow-xs space-y-3">
           <div className="flex items-center space-x-2 text-warning font-semibold text-sm">
             <Terminal className="w-4 h-4" />
-            <span>Dica Pro: Comandos Rápidos do Apache Karaf</span>
+            <span>Comandos do Karaf</span>
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed">
             No terminal integrado ou via SSH (<code className="font-mono text-primary">localhost:{sshPort}</code>), use <code className="font-mono text-primary font-semibold">bundle:list -s</code> para inspecionar o status dos JARs OSGi, <code className="font-mono text-primary font-semibold">log:tail</code> para acompanhar logs e <code className="font-mono text-primary font-semibold">bundle:restart &lt;ID&gt;</code> para recarregar um bundle em 2 segundos.
@@ -107,7 +100,7 @@ export const HelpShortcutsTab: React.FC<HelpShortcutsTabProps> = ({
         <div className="cockpit-panel rounded-[14px] p-5 border border-border shadow-xs space-y-3">
           <div className="flex items-center space-x-2 text-foreground font-semibold text-sm">
             <Bot className="w-4 h-4" />
-            <span>Dica Pro: Automação por IA no IntelliJ &amp; VS Code (Copilot / MCP)</span>
+            <span>Pedir pelo Copilot (MCP)</span>
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed">
             Conecte o servidor MCP do Hub Manager ao seu GitHub Copilot no IntelliJ IDEA ou VS Code. Basta pedir em linguagem natural: <strong className="text-foreground">"Faça o clean install do projeto atual e instale a feature no Karaf"</strong>. A IA compila via Maven, aciona os comandos Karaf e verifica se o bundle ficou ativo automaticamente!

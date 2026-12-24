@@ -1,6 +1,7 @@
 import React from 'react';
 import { APP_MODULE_IDS } from '../../../../../shared/appModules';
 import { NAV_THEME_GROUPS } from '../../header/headerNavConfig';
+import { settingsPath } from '../../../utils/settingsPath';
 import { countEnabled, setModulesEnabled, toggleDisabledModule } from '../onboardingContent';
 import { Eyebrow, StepLead, StepTitle } from './stepUi';
 import { PANEL, selectableRow } from './stepStyles';
@@ -26,7 +27,7 @@ export const ModulesStep: React.FC<ModulesStepProps> = ({ disabledModules, onCha
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div className="flex flex-col gap-3">
           <StepTitle>Ligue só o que você usa.</StepTitle>
-          <StepLead>Os desligados somem do menu, da busca e dos atalhos. Dá para mudar em Configurações → Módulos.</StepLead>
+          <StepLead>Os desligados somem do menu, da busca e dos atalhos. Dá para mudar em {settingsPath('appearance')}.</StepLead>
         </div>
         <div className="flex flex-col items-end">
           <span className="font-mono text-3xl font-bold">

@@ -25,7 +25,7 @@ export const HELP_OVERVIEW_ROLES: HelpOverviewRole[] = [
     name: 'QA',
     subtitle: 'Homologação e regressão',
     links: [
-      { label: 'Rodar a regressão e validar cenários', navTarget: 'quality' },
+      { label: 'Rodar a regressão', navTarget: 'quality-regression' },
       { label: 'Acompanhar uma integração ponta a ponta', navTarget: 'integration-trace' },
       { label: 'Testar APIs no API Studio', navTarget: 'http-client' }
     ]
@@ -34,7 +34,7 @@ export const HELP_OVERVIEW_ROLES: HelpOverviewRole[] = [
     name: 'PO / SME',
     subtitle: 'Acompanhar e validar',
     links: [
-      { label: 'Acompanhar a Qualidade', navTarget: 'quality' },
+      { label: 'Ver a prontidão da versão', navTarget: 'quality' },
       { label: 'Rastrear uma integração', navTarget: 'integration-trace' },
       { label: 'Perguntar à documentação com IA', navTarget: 'docs' }
     ]

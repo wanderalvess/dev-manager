@@ -1,23 +1,24 @@
 import React from 'react';
+import { FileCode2 } from 'lucide-react';
 import type { TautSpecSummary } from '../../../../../shared/types';
 import { countSpecTests } from '../../../utils/tautPanelUtils';
+import { EmptyState } from '../../ui/LoadState';
 
 interface TautSpecsTabProps {
   specs: TautSpecSummary[];
 }
 
 export const TautSpecsTab: React.FC<TautSpecsTabProps> = ({ specs }) => (
-  <div className="rounded-xl bg-card border border-border shadow-2xs p-4 space-y-3">
-    <div className="flex items-center justify-between">
-      <h3 className="text-xs font-semibold text-foreground">
-        Arquivos de Teste no Cypress ({specs.length} arquivos)
-      </h3>
-      <span className="text-xs text-muted-foreground">
-        Total de testes: <strong>{countSpecTests(specs)}</strong>
-      </span>
-    </div>
+  <div className="rounded-xl bg-card border border-border p-4 space-y-3">
+    {specs.length === 0 ? (
+      <EmptyState icon={FileCode2} title="Nenhum arquivo de teste" description="O projeto não tem arquivos .cy.ts em cypress/e2e." />
+    ) : (
+      <p className="text-xs text-muted-foreground">
+        {countSpecTests(specs)} testes em {specs.length} arquivos
+      </p>
+    )}
 
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[500px] overflow-y-auto pr-1">
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
       {specs.map((spec) => (
         <div
           key={spec.relativePath}

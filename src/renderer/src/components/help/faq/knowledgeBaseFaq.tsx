@@ -1,4 +1,5 @@
 import React from 'react';
+import { settingsPath } from '../../../utils/settingsPath';
 import type { FaqItem } from '../helpData';
 
 const CATEGORY = 'IA & Documentação';
@@ -69,7 +70,7 @@ export function getKnowledgeBaseFaq(): FaqItem[] {
       answer: (
         <div className={BODY}>
           <p>
-            Em <B>Configurações → IA &amp; LLM → Base de Conhecimento (Agile Space)</B>:
+            Em <B>{settingsPath('ai', 'Base de Conhecimento (Agile Space)')}</B>:
           </p>
           <ol className="list-decimal pl-4 space-y-1.5">
             <li>
@@ -100,7 +101,7 @@ export function getKnowledgeBaseFaq(): FaqItem[] {
       answer: (
         <div className={BODY}>
           <p>
-            Quem escreve a resposta é o <B>motor de IA</B>. Em <B>Configurações → IA &amp; LLM → Base de Conhecimento → &quot;Quem escreve a resposta do chat&quot;</B>{' '}
+            Quem escreve a resposta é o <B>motor de IA</B>. Em <B>{settingsPath('ai', 'Base de Conhecimento')} › Quem escreve a resposta do chat</B>{' '}
             escolha um:
           </p>
           <ul className="list-disc pl-4 space-y-1.5">
@@ -167,7 +168,7 @@ export function getKnowledgeBaseFaq(): FaqItem[] {
             </li>
           </ul>
           <p>
-            <B>Resultados fracos?</B> Em Configurações → IA &amp; LLM → Base de Conhecimento, clique em <B>Gerar embeddings</B>. Na primeira vez o Hub pergunta e
+            <B>Resultados fracos?</B> Em {settingsPath('ai', 'Base de Conhecimento')}, clique em <B>Gerar embeddings</B>. Na primeira vez o Hub pergunta e
             baixa um modelo de cerca de 135 MB do huggingface.co; depois roda offline, e a busca passa a entender sinônimos (&quot;gravar&quot; e
             &quot;salvar&quot;). Clique de novo depois que novos documentos forem importados.
           </p>

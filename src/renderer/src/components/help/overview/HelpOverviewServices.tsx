@@ -84,8 +84,7 @@ export const HelpOverviewServices: React.FC<HelpOverviewServicesProps> = ({
   <div className="cockpit-panel rounded-[14px] p-5 border border-border shadow-xs space-y-3.5">
     <HelpOverviewSectionHeader
       icon={Compass}
-      title="Serviços Locais & Portais Externos"
-      subtitle="Acesso rápido em 1 clique aos endpoints do ecossistema"
+      title="Endereços úteis"
     />
 
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
