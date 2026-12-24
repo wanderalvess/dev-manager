@@ -37,7 +37,7 @@ body:
     id: gatilhos
     attributes:
       label: Precisa de spec?
-      description: Se marcar algum item, a spec vem antes do código (docs/PROCESSO.md).
+      description: Se marcar algum item, a spec é escrita antes do código e vai no mesmo PR (docs/PROCESSO.md).
       options:
         - label: Cria tela, aba ou módulo
         - label: Mexe na regra de negócio de mais de um módulo

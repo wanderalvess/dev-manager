@@ -34,4 +34,5 @@ Três informações separadas:
 | [0012](0012-analise-de-cobertura-de-testes.md) | 2026-12-20 | Análise de cobertura (issue × casos do Zephyr) no Hub, com matriz e PDF; a IA propõe e o QA decide | Proposta | não iniciada; falta o prompt do Gem | pendente |
 | [0013](0013-servidores-rdp-sessao-embutida.md) | 2026-12-21 | Servidores (RDP): sessões embutidas em abas por um auxiliar nativo compilado na máquina; mstsc como alternativa | Aceita | feita | parcial; falta sessão conectada |
 | [0014](0014-casos-e-ciclos-do-zephyr-pelo-mcp.md) | 2026-12-22 | Casos e ciclos do Zephyr pelo servidor MCP, sem IA no meio; a autorização é a do servidor | Aceita | feita | simulada; falta o Zephyr real |
-| [0015](0015-processo-para-varias-pessoas.md) | 2026-12-22 | Spec antes do código e responsável por módulo | Aceita | parcial | pendente |
+| [0015](0015-processo-para-varias-pessoas.md) | 2026-12-22 | Spec antes do código e responsável por módulo | Aceita; item 2 substituído pela 0016 | parcial | pendente |
+| [0016](0016-spec-como-registro.md) | 2026-12-23 | Spec é registro e não espera aceite | Aceita | feita | pendente |
