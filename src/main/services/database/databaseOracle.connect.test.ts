@@ -2,7 +2,7 @@ import { createRequire } from 'module';
 import { describe, expect, it, vi } from 'vitest';
 import type { DatabaseConnectionConfig } from '../../../shared/types';
 import type { DatabaseContext } from './databaseContext';
-import { getOracleConnection, ORACLE_CALL_TIMEOUT_MS, oracleConnectString, setOracleCallTimeout } from './databaseOracle';
+import { getOracleConnection, oracleConnectString, setOracleCallTimeout } from './databaseOracle';
 
 describe('oracleConnectString', () => {
   it('usa a forma curta por nome do serviço e o descritor por SID', () => {
@@ -24,17 +24,19 @@ describe('limite de tempo da conexão Oracle', () => {
     expect(Object.getOwnPropertyDescriptor(oracledb.Connection.prototype, 'callTimeout')?.set).toBeTypeOf('function');
   });
 
-  it('toda conexão aberta sai com o limite', async () => {
+  it('toda conexão aberta sai com o limite: 60 segundos, ou o que estiver no cadastro', async () => {
     const conn: any = {};
     const { conn: opened } = await getOracleConnection(contextWith({ getConnection: async () => conn }), config);
-    expect(opened.callTimeout).toBe(ORACLE_CALL_TIMEOUT_MS);
+    expect(opened.callTimeout).toBe(60_000);
+    const slow = await getOracleConnection(contextWith({ getConnection: async () => ({}) }), { ...config, queryTimeoutSeconds: 300 });
+    expect((slow.conn as any).callTimeout).toBe(300_000);
   });
 
   it('vale também quando só conecta depois de ligar o Modo Thick', async () => {
     const conn: any = {};
     const getConnection = vi.fn().mockRejectedValueOnce(new Error('NJS-138: versão antiga')).mockResolvedValueOnce(conn);
     const { conn: opened } = await getOracleConnection(contextWith({ getConnection, initOracleClient: vi.fn() }), config);
-    expect(opened.callTimeout).toBe(ORACLE_CALL_TIMEOUT_MS);
+    expect(opened.callTimeout).toBe(60_000);
     expect(getConnection).toHaveBeenCalledTimes(2);
   });
 

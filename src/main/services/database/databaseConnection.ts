@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import type { DatabaseConnectionConfig } from '../../../shared/types';
+import { queryTimeoutSeconds } from '../../../shared/dbQueryTimeout';
 import type { DatabaseContext } from './databaseContext';
 
 /**
@@ -37,6 +38,7 @@ function cacheKey(config: DatabaseConnectionConfig): string {
     config.port,
     config.database,
     config.user,
+    queryTimeoutSeconds(config),
     passwordHash,
     config.oracleMode ?? '',
     config.oracleThickMode ? 'thick' : '',

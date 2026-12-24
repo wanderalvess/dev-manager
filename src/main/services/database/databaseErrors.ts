@@ -1,4 +1,5 @@
 import type { DatabaseConnectionConfig } from '../../../shared/types';
+import { describeSeconds, queryTimeoutSeconds } from '../../../shared/dbQueryTimeout';
 import { getListeningPid } from '../../utils/network';
 
 /**
@@ -45,13 +46,13 @@ export async function formatErrorMessage(err: any, config: DatabaseConnectionCon
   if (msg.includes('ECONNREFUSED')) {
     return `Conexão recusada no servidor ${type.toUpperCase()}. Verifique se o banco de dados está ativo e a porta correta.`;
   }
-  if (/NJS-123|DPI-1067|statement timeout/i.test(msg)) {
+  if (/NJS-123|DPI-1067|statement timeout|Query (read|inactivity) timeout/i.test(msg)) {
     return [
-      'A consulta passou do limite de 60 segundos e foi interrompida.',
+      `A consulta passou do limite de ${describeSeconds(queryTimeoutSeconds(config))} desta conexão e foi interrompida.`,
       'Como resolver:',
       '1. Se a rede ou a VPN caiu, reconecte e tente de novo: o Hub abre outra conexão.',
-      '2. Se a consulta é demorada mesmo, restrinja com um filtro.',
-      `3. Para rodar sem esse limite, use ${type === 'oracle' ? 'a aba do editor SQL, que tem o botão Cancelar' : 'um cliente do próprio banco'}.`
+      '2. Se a consulta é demorada mesmo, restrinja com um filtro ou aumente o Tempo limite no cadastro da conexão.',
+      '3. Para rodar sem limite, use a aba do editor SQL, que tem o botão Cancelar.'
     ].join('\n');
   }
   if (/NJS-500|DPI-1080|ORA-03113|ORA-03114|ORA-03135/.test(msg)) {

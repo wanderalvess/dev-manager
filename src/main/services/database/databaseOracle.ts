@@ -3,6 +3,7 @@ import fs from 'fs';
 import type { DatabaseConnectionConfig, QueryResult } from '../../../shared/types';
 import { sanitizeRows } from '../../utils/databaseValueUtils';
 import { normalizeSqlForExecution, stripLeadingComments } from '../../../shared/sqlStatementUtils';
+import { queryTimeoutMs } from '../../../shared/dbQueryTimeout';
 import type { DatabaseContext, OracleConnection } from './databaseContext';
 import { buildOracleConnectDescriptor } from '../../../shared/oracleCliConnect';
 
@@ -10,9 +11,6 @@ import { buildOracleConnectDescriptor } from '../../../shared/oracleCliConnect';
 export function oracleConnectString(config: Pick<DatabaseConnectionConfig, 'host' | 'port' | 'database' | 'oracleMode'>): string {
   return config.oracleMode === 'sid' ? buildOracleConnectDescriptor(config) : `${config.host}:${config.port || 1521}/${config.database}`;
 }
-
-/** Limite por ida ao banco na conexão compartilhada, igual ao statement_timeout do PostgreSQL. */
-export const ORACLE_CALL_TIMEOUT_MS = 60_000;
 
 /**
  * Sem limite, uma queda de rede no meio da consulta deixa a chamada esperando para sempre e trava a fila da
@@ -103,7 +101,7 @@ export async function getOracleConnection(
       password: config.password,
       connectString
     });
-    setOracleCallTimeout(conn, ORACLE_CALL_TIMEOUT_MS);
+    setOracleCallTimeout(conn, queryTimeoutMs(config));
     return { conn, oracledb };
   };
 

@@ -16,7 +16,8 @@ const base: DatabaseConnectionConfig = {
 
 function pgClient() {
   return {
-    query: vi.fn().mockImplementation(async (sql: string) => {
+    query: vi.fn().mockImplementation(async (query: string | { text: string }) => {
+      const sql = typeof query === 'string' ? query : query.text;
       if (/pg_backend_pid/.test(sql)) return { rows: [{ pid: 1 }], fields: [{ name: 'pid' }] };
       if (/^\s*select/i.test(sql)) return { rows: [{ a: 1 }], fields: [{ name: 'a' }], rowCount: 1 };
       return { rows: [], fields: [], rowCount: 2 };

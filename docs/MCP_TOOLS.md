@@ -134,7 +134,7 @@ Consulta a base central com a documentação das APIs Java (mapeadas do código)
 ## 7. Banco de Dados (Oracle, Postgres, MySQL)
 As ferramentas MCP podem se conectar a bancos configurados localmente e investigar performance de queries.
 
-*   **`db_list_connections` / `db_test_connection`**: Lista conexões seguras e as testa.
+*   **`db_list_connections` / `db_test_connection`**: Lista conexões seguras e as testa. `queryTimeoutSeconds` é o limite de cada consulta daquela conexão (de 10 a 1800, padrão 60), também aceito na config inline.
 *   **`db_list_tables` / `db_get_table_columns`**: Inspeciona a estrutura dos bancos de dados.
 *   **`db_execute_query`**: Executa SELECTs de modo seguro no banco e retorna resultados tabulares, com suporte a parâmetros e variáveis de bind e substituição (`:VAR`, `&VAR`, `&&VAR`, `@VAR`, `${VAR}`).
 *   **`db_explain_plan` / `db_analyze_explain_plan`**: Roda Planos de Execução do banco e usa Inteligência Artificial Heurística para avisar sobre lentidão (ex: Full Table Scans, falta de índices, ou ordenações custosas).

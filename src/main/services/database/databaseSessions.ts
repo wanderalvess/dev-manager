@@ -11,6 +11,8 @@ const MAX_SESSIONS = 8;
 const IDLE_CLOSE_MS = 30 * 60 * 1000;
 const SWEEP_EVERY_MS = 60 * 1000;
 const CANCEL_SAVEPOINT = 'dm_stmt';
+/** Na aba do editor quem decide a hora de parar é a pessoa, pelo botão Cancelar. */
+const NO_TIMEOUT = 0;
 
 interface Session {
   id: string;
@@ -96,11 +98,11 @@ export class DatabaseSessionManager {
     switch (resolved.type) {
       case 'oracle':
         handle = await this.ctx.getOracleConnection(resolved);
-        // Na aba do editor quem decide a hora de parar é a pessoa, pelo botão Cancelar
-        setOracleCallTimeout(handle.conn, 0);
+        setOracleCallTimeout(handle.conn, NO_TIMEOUT);
         break;
       case 'postgres': {
         handle = await this.ctx.getPgClient(resolved);
+        await handle.query('SET statement_timeout = 0');
         const r = await handle.query('SELECT pg_backend_pid() AS pid');
         backendId = r.rows?.[0]?.pid;
         break;
@@ -192,10 +194,10 @@ export class DatabaseSessionManager {
           this.ctx, s.handle.conn, s.handle.oracledb, cleanSql, maxRows, startTime, binds, s.autoCommit
         );
       } else if (type === 'postgres') {
-        result = await runPostgresStatement(this.ctx, s.handle, cleanSql, maxRows, startTime, binds);
+        result = await runPostgresStatement(this.ctx, s.handle, cleanSql, maxRows, startTime, NO_TIMEOUT, binds);
         if (usedSavepoint) await s.handle.query(`RELEASE SAVEPOINT ${CANCEL_SAVEPOINT}`);
       } else {
-        result = await runMysqlStatement(this.ctx, s.handle, cleanSql, maxRows, startTime, binds);
+        result = await runMysqlStatement(this.ctx, s.handle, cleanSql, maxRows, startTime, NO_TIMEOUT, binds);
       }
 
       this.trackTransaction(s, kind, result, manual);

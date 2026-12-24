@@ -1,2 +1,7 @@
+### Adicionado
+- **Banco de Dados:** o cadastro da conexão ganhou o **Tempo limite das consultas**. O padrão é 60 segundos e vai até 30 minutos, para banco lento.
+
 ### Corrigido
-- **Banco de Dados (Oracle):** se a rede ou a VPN caía no meio de uma consulta, o Hub esperava para sempre e as tabelas, o assistente e o que mais usasse a conexão ficavam travados. Agora ele desiste depois de 60 segundos, avisa o motivo e abre outra conexão. As consultas da aba do editor continuam sem limite, com o botão **Cancelar**.
+- **Banco de Dados (Oracle):** se a rede ou a VPN caía no meio de uma consulta, o Hub esperava para sempre e as tabelas, o assistente e o que mais usasse a conexão ficavam travados. Agora ele desiste no tempo limite, avisa o motivo e abre outra conexão.
+- **Banco de Dados (PostgreSQL e MySQL):** a aba do editor cortava a consulta aos 60 segundos. Agora ela só para no **Cancelar**, como no Oracle.
+- **Banco de Dados (MySQL):** a consulta que passava do limite continuava rodando no servidor e segurava as outras telas. Agora ela é interrompida.

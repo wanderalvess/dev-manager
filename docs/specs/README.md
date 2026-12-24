@@ -25,6 +25,7 @@ Spec entregue não é reescrita para acompanhar o código: mudança posterior é
 | [#251](https://github.com/wanderalvess/dev-manager/issues/251) | [Cada PR escreve sua novidade sem conflitar](251-changelog-em-fragmentos.md) | Base compartilhada (release) | Entregue; falta validar na primeira release |
 | [#263](https://github.com/wanderalvess/dev-manager/issues/263) | [Comparar logs do TestComplete](263-comparar-logs-testcomplete.md) | TestComplete (novo) | Entregue; falta validar com dois logs reais |
 | [#273](https://github.com/wanderalvess/dev-manager/issues/273) | [Passo a passo dos cenários do TestComplete](273-passo-a-passo-testcomplete.md) | TestComplete | Em andamento |
+| a criar | [Cada conexão com o seu tempo limite](tempo-limite-das-consultas.md) | Banco de Dados | Entregue; falta PostgreSQL e MySQL reais |
 | a criar | [Rotinas, objetos de banco e serviços do WTA na mesma tela](rotinas-814-e-servicos-801.md) | Catálogo de Rotinas | Entregue; falta validar num WTA real |
 | a criar | [Comparar registros entre dois bancos](comparar-registros-entre-conexoes.md) | Banco de Dados | Em andamento |
 

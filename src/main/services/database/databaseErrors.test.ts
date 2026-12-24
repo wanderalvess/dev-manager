@@ -18,6 +18,11 @@ describe('formatErrorMessage', () => {
       expect(msg).toContain('passou do limite de 60 segundos');
       expect(msg).toContain('Como resolver');
     }
+    for (const text of ['Query inactivity timeout', 'Query read timeout']) {
+      const msg = await formatErrorMessage(new Error(text), { ...config, type: 'mysql', queryTimeoutSeconds: 300 });
+      expect(msg).toContain('passou do limite de 5 minutos');
+      expect(msg).toContain('aumente o Tempo limite');
+    }
     expect(await formatErrorMessage(new Error('connect ETIMEDOUT'), config)).toContain('ao tentar conectar');
   });
   it('conexão que caiu diz isso e mantém a mensagem do banco', async () => {
