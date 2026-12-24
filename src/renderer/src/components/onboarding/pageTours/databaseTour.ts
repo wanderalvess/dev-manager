@@ -16,7 +16,7 @@ export const DATABASE_TOUR_STEPS: TourStep[] = [
   {
     target: 'table-explorer',
     title: 'Explorador de Tabelas',
-    desc: 'As tabelas do banco ativo aparecem sozinhas. Clique em uma para ver os dados; com o botão direito (ou ⋯) você insere registro, gera INSERT/UPDATE, copia o DDL e compara a tabela com outra base ou filial. A estrela fixa a tabela no topo.'
+    desc: 'As tabelas do banco ativo aparecem sozinhas. Clique em uma para ver os dados; com o botão direito (ou ⋯) você insere registro, gera INSERT/UPDATE, copia o DDL, compara a tabela com outra base ou filial e vê quais procedures e triggers a citam. A lupa busca no código do banco. A estrela fixa a tabela no topo.'
   },
   {
     target: 'sql-editor',

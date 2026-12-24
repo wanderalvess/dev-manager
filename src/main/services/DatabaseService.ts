@@ -42,6 +42,8 @@ import { DatabaseSessionManager } from './database/databaseSessions';
 import * as relations from './database/databaseRelations';
 import { compareTables } from './database/databaseCompare';
 import type { DbCompareRequest, DbCompareResult } from '../../shared/databaseCompareTypes';
+import { listInvalidObjects, recompileObject, searchCode } from './database/databaseCode';
+import type { DbCodeSearchRequest, DbCodeSearchResult, DbInvalidObjectsResult, DbObjectRef, DbRecompileResult } from '../../shared/databaseCodeTypes';
 import * as schemaInfo from './database/databaseSchemaInfo';
 import { DbAuditLog, type DbAuditAction, type DbAuditOrigin } from './database/dbAuditLog';
 
@@ -194,6 +196,19 @@ export class DatabaseService {
   /** Só leitura; a auditoria registra a consulta de dados de cada lado. */
   public compareTables(request: DbCompareRequest): Promise<DbCompareResult> {
     return internalQuery.run(true, () => compareTables(this.ctx, request, (config, result, sql) => this.auditResult(config, 'query', result, sql)));
+  }
+
+  public searchCode(config: DatabaseConnectionConfig, request: DbCodeSearchRequest): Promise<DbCodeSearchResult> {
+    return internalQuery.run(true, () => searchCode(this.ctx, config, request));
+  }
+
+  public listInvalidObjects(config: DatabaseConnectionConfig): Promise<DbInvalidObjectsResult> {
+    return internalQuery.run(true, () => listInvalidObjects(this.ctx, config));
+  }
+
+  /** Altera o banco: só o ALTER ... COMPILE entra na auditoria, não as leituras de catálogo em volta dele. */
+  public recompileObject(config: DatabaseConnectionConfig, ref: DbObjectRef): Promise<DbRecompileResult> {
+    return internalQuery.run(true, () => recompileObject(this.ctx, config, ref, (c, result, sql) => this.auditResult(c, 'query', result, sql)));
   }
 
   public getObjectDdl(config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string): Promise<ObjectDdlResult> {
