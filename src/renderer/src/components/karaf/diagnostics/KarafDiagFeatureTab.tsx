@@ -23,21 +23,18 @@ export const KarafDiagFeatureTab: React.FC<KarafDiagFeatureTabProps> = ({
     <div className="space-y-2.5">
       {/* Ação pontual por Nome da Feature */}
       <div className="p-2.5 bg-muted/20 border border-border/70 rounded-lg space-y-2 text-xs">
-        <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
-          <span>Feature</span>
-          <span className="font-mono text-2xs text-muted-foreground/70">feature:cmd</span>
-        </div>
         <input
           type="text"
+          aria-label="Nome da feature"
           value={featureName}
           onChange={(e) => onFeatureNameChange(e.target.value)}
-          placeholder="Ex: winthor-integracao-varejo"
+          placeholder="Nome da feature, ex.: winthor-integracao-varejo"
           className="w-full px-2.5 py-2.5 bg-background border border-input rounded-[10px] text-sm font-mono text-foreground focus:outline-hidden transition"
         />
         <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
           <KarafDiagActionButton
             icon={<Search className="w-3 h-3 text-muted-foreground" />}
-            label="Repos"
+            label="Repositórios"
             title="feature:repo-list | grep: acha o repositório de features que contém o nome"
             disabled={actionDisabled}
             onClick={() => onRun(`feature:repo-list | grep ${name}`, 'feat-repo-grep')}
@@ -51,7 +48,7 @@ export const KarafDiagFeatureTab: React.FC<KarafDiagFeatureTabProps> = ({
           />
           <KarafDiagActionButton
             icon={<Info className="w-3 h-3 text-muted-foreground" />}
-            label="Info"
+            label="Informações"
             title="Ver detalhes, bundles e dependências da feature"
             disabled={actionDisabled}
             onClick={() => onRun(`feature:info ${name}`, 'feat-info')}
@@ -66,8 +63,8 @@ export const KarafDiagFeatureTab: React.FC<KarafDiagFeatureTabProps> = ({
           <KarafDiagActionButton
             danger
             icon={<Trash2 className="w-3 h-3" />}
-            label="Desinstalar (-r)"
-            title="Desinstalar feature com -r (definitivo)"
+            label="Desinstalar"
+            title="Desinstala a feature e os bundles dela (feature:uninstall -r)"
             disabled={actionDisabled}
             onClick={() => onRun(`feature:uninstall -r ${name}`, 'feat-uninstall')}
           />

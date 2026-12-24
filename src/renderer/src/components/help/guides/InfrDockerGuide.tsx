@@ -195,7 +195,7 @@ const InfrDockerGuideSteps: React.FC = () => {
         <li>Atualizar o WSL: <code className={CODE}>wsl --update</code> no PowerShell (a 2.1.5 não sobe a distro). Reinicia o Docker Desktop.</li>
         <li>Importar a distro do time: <code className={CODE}>wsl --import ubuntu2604-winthor &lt;pasta&gt; &lt;arquivo .tar&gt;</code> (o .tar fica no Drive do time).</li>
         <li>Clonar o INFR-Docker em <code className={CODE}>C:\projetos\INFR-Docker</code>. Em outra pasta, informe-a em Assistente do ambiente → Scripts e pasta.</li>
-        <li>Em Configurações → Rotinas WinThor, preencher Usuário WTA e Senha (a senha normal; o Hub converte para o formato do WTA).</li>
+        <li>Em Configurações › WinThor &amp; CCW, preencher Usuário WTA e Senha (a senha normal; o Hub converte para o formato do WTA).</li>
       </ol>
       <h3 className={H3}>Montar um ambiente do zero</h3>
       <ol className={OL}>

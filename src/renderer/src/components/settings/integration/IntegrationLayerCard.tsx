@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, FolderOpen } from 'lucide-react';
-import type { DatabaseConnectionConfig, MonitoredPortConfig, RealtimeLogSource, TrackedProcessConfig, TrackedServiceConfig } from '../../../../../shared/types';
+import type { MonitoredPortConfig, RealtimeLogSource, TrackedProcessConfig, TrackedServiceConfig } from '../../../../../shared/types';
 import { INHERITED_FROM, type InheritedField } from '../../../../../shared/integrationInheritance';
 import {
   INTEGRATION_LAYER_LABELS,
@@ -10,15 +10,15 @@ import {
 } from '../../../../../shared/integrationTypes';
 import { usesPdvSyncLogin } from '../../../../../shared/pdvSyncConfig';
 import { isLayerConfigured, parsePortInput, validateLayer } from '../../../utils/integrationSettingsUtils';
+import { SETTINGS_SECTIONS } from '../settingsSections';
 import { INPUT_CLASS, IntegrationField } from './IntegrationField';
 import { IntegrationLayerAuthFields } from './IntegrationLayerAuthFields';
 import { PdvSyncEndpointsFields } from './PdvSyncEndpointsFields';
 
 interface IntegrationLayerCardProps {
   layer: IntegrationLayerConfig;
-  connections: DatabaseConnectionConfig[];
   services: TrackedServiceConfig[];
-  /** Listas já cadastradas em Serviços & Processos, Portas e Logs, oferecidas como sugestão. */
+  /** Listas já cadastradas em Ambiente de debug e na tela Logs, oferecidas como sugestão. */
   processes?: TrackedProcessConfig[];
   ports?: MonitoredPortConfig[];
   logSources?: RealtimeLogSource[];
@@ -30,15 +30,9 @@ interface IntegrationLayerCardProps {
   onBrowseLog: () => void;
 }
 
-/** Banco que cada camada usa; as outras não têm campo de conexão. */
-const DB_TYPE_BY_LAYER: Partial<Record<IntegrationLayerConfig['layer'], DatabaseConnectionConfig['type']>> = {
-  winthor: 'oracle',
-  pdv: 'postgres'
-};
-
+/** Uma camada da cadeia. As conexões de banco (WinThor e PDV) são escolhidas só no cartão de essenciais, no topo da aba. */
 export const IntegrationLayerCard: React.FC<IntegrationLayerCardProps> = ({
   layer,
-  connections,
   services,
   processes = [],
   ports = [],
@@ -50,10 +44,7 @@ export const IntegrationLayerCard: React.FC<IntegrationLayerCardProps> = ({
   onBrowseLog
 }) => {
   const idPrefix = `integration-layer-${layer.layer}`;
-  // A conexão Oracle da camada WinThor fica no topo da aba (é a única coisa que o Monitor do WSH precisa)
-  const dbType = layer.layer === 'winthor' ? undefined : DB_TYPE_BY_LAYER[layer.layer];
-  const inheritedHint = (field: InheritedField) => (inherited[field] ? `Vazio: usa ${inherited[field]} (${INHERITED_FROM[field]}).` : undefined);
-  const dbOptions = dbType ? connections.filter((conn) => conn.type === dbType) : [];
+  const inheritedHint = (field: InheritedField) => (inherited[field] ? `Vazio: usa ${inherited[field]}, ${INHERITED_FROM[field]}.` : undefined);
   const issues = validateLayer(layer);
   const configured = isLayerConfigured(layer);
   const inheriting = !configured && Object.keys(inherited).length > 0;
@@ -107,7 +98,7 @@ export const IntegrationLayerCard: React.FC<IntegrationLayerCardProps> = ({
             ))}
           </datalist>
         </IntegrationField>
-        <IntegrationField id={`${idPrefix}-service`} label="Serviço Windows" hint="Nome do serviço, como em Serviços & Processos.">
+        <IntegrationField id={`${idPrefix}-service`} label="Serviço Windows" hint={`Nome do serviço, como em ${SETTINGS_SECTIONS.debug.label}.`}>
           <input
             id={`${idPrefix}-service`}
             type="text"
@@ -142,28 +133,7 @@ export const IntegrationLayerCard: React.FC<IntegrationLayerCardProps> = ({
             ))}
           </datalist>
         </IntegrationField>
-        {dbType && (
-          <IntegrationField
-            id={`${idPrefix}-db`}
-            label={`Conexão ${dbType === 'oracle' ? 'Oracle' : 'Postgres'}`}
-            hint={dbOptions.length === 0 ? 'Cadastre a conexão no DB Studio para escolhê-la aqui.' : undefined}
-          >
-            <select
-              id={`${idPrefix}-db`}
-              value={layer.dbConnectionId || ''}
-              onChange={(e) => onPatch({ dbConnectionId: e.target.value || undefined })}
-              className={INPUT_CLASS}
-            >
-              <option value="">Nenhuma</option>
-              {dbOptions.map((conn) => (
-                <option key={conn.id} value={conn.id}>
-                  {conn.name}
-                </option>
-              ))}
-            </select>
-          </IntegrationField>
-        )}
-        <IntegrationField id={`${idPrefix}-log`} label="Arquivo de log" className={dbType ? 'md:col-span-2' : 'md:col-span-3'} hint={inheritedHint('logFilePath')}>
+        <IntegrationField id={`${idPrefix}-log`} label="Arquivo de log" className="md:col-span-3" hint={inheritedHint('logFilePath')}>
           <div className="flex items-center gap-2">
             <input
               id={`${idPrefix}-log`}

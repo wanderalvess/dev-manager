@@ -1,6 +1,6 @@
 import React from 'react';
 import { Layers } from 'lucide-react';
-import type { DatabaseConnectionConfig, MonitoredPortConfig, RealtimeLogSource, TrackedProcessConfig, TrackedServiceConfig } from '../../../../../shared/types';
+import type { MonitoredPortConfig, RealtimeLogSource, TrackedProcessConfig, TrackedServiceConfig } from '../../../../../shared/types';
 import { inheritedValues, type HubDefaults } from '../../../../../shared/integrationInheritance';
 import type {
   IntegrationLayerAuth,
@@ -13,7 +13,6 @@ import { IntegrationLayerCard } from './IntegrationLayerCard';
 
 interface IntegrationLayersEditorProps {
   layers: IntegrationLayerConfig[];
-  connections: DatabaseConnectionConfig[];
   services: TrackedServiceConfig[];
   processes: TrackedProcessConfig[];
   ports: MonitoredPortConfig[];
@@ -29,7 +28,6 @@ interface IntegrationLayersEditorProps {
 /** As quatro camadas da cadeia WinThor → WSH → CH → PDV, sempre na ordem em que a integração passa por elas. */
 export const IntegrationLayersEditor: React.FC<IntegrationLayersEditorProps> = ({
   layers,
-  connections,
   services,
   processes,
   ports,
@@ -54,7 +52,6 @@ export const IntegrationLayersEditor: React.FC<IntegrationLayersEditorProps> = (
           <IntegrationLayerCard
             key={layer.layer}
             layer={layer}
-            connections={connections}
             services={services}
             processes={processes}
             ports={ports}

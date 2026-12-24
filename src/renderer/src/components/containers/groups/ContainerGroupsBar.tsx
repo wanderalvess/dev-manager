@@ -11,6 +11,7 @@ import {
   ChevronUp
 } from 'lucide-react';
 import type { ContainerEnvironment, DockerContainerInfo } from '../../../../../shared/types';
+import { UI_BUTTON_CLASS } from '../../ui/LoadState';
 import { computeGroupStatus, getGroupContainerNames } from '../../../utils/dockerContainerUtils';
 
 export interface ContainerGroupsBarProps {
@@ -29,8 +30,9 @@ export interface ContainerGroupsBarProps {
   onEditGroup: (group: ContainerEnvironment) => void;
   onDeleteGroup: (group: ContainerEnvironment) => void;
   onCreateGroup: () => void;
-  /** Estado inicial enquanto o usuário não abre nem fecha o painel. */
-  defaultExpanded?: boolean;
+  /** Falha ao ler os grupos salvos (não é o mesmo que não ter grupo). */
+  error: string | null;
+  onReload: () => void;
 }
 
 export const ContainerGroupsBar: React.FC<ContainerGroupsBarProps> = ({
@@ -43,45 +45,48 @@ export const ContainerGroupsBar: React.FC<ContainerGroupsBarProps> = ({
   onEditGroup,
   onDeleteGroup,
   onCreateGroup,
-  defaultExpanded = true
+  error,
+  onReload
 }) => {
-  const [userExpanded, setIsExpanded] = useState<boolean | null>(null);
-  const isExpanded = userExpanded ?? defaultExpanded;
+  const [isExpanded, setIsExpanded] = useState(true);
+  const blockedReason = sequenceProgress.running
+    ? 'Espere a sequência em andamento terminar'
+    : containers.length === 0
+    ? 'Não há containers no runtime escolhido para agrupar'
+    : undefined;
 
   return (
-    <div className="mx-7 mt-3 p-3 bg-card border border-border rounded-[14px] shadow-xs transition-all">
-      {/* Topo do Painel de Grupos */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center space-x-2.5">
-          <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
-            <Layers className="w-4 h-4" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-base font-semibold text-foreground">Grupos de Containers</h3>
-              <span className="text-2xs px-2 py-0.2 rounded-full font-semibold bg-muted text-muted-foreground border border-border/60">
-                {environments.length} {environments.length === 1 ? 'grupo' : 'grupos'}
-              </span>
-            </div>
-            {isExpanded && (
-              <p className="text-2xs text-muted-foreground">
-                Agrupe containers relacionados para subir ou parar todos em sequência com um único clique
-              </p>
-            )}
-          </div>
+    <section aria-label="Grupos" data-tour="container-groups" className="p-3 bg-card border border-border rounded-xl">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Layers className="w-4 h-4 text-primary" /> Grupos
+          </h2>
+          {error ? (
+            <span role="alert" className="text-xs text-danger">
+              Não foi possível ler os grupos salvos: {error}
+            </span>
+          ) : (
+            <span className="text-xs text-muted-foreground">
+              {environments.length === 0
+                ? 'Salve os containers que você usa juntos para subir e parar todos na ordem certa.'
+                : `${environments.length} ${environments.length === 1 ? 'salvo' : 'salvos'}`}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onCreateGroup}
-            disabled={sequenceProgress.running}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg text-xs font-bold transition cursor-pointer active:scale-98 disabled:opacity-50"
-            title="Criar novo grupo personalizado de containers"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Novo Grupo</span>
-          </button>
+          {error ? (
+            <button type="button" onClick={onReload} className={UI_BUTTON_CLASS}>
+              Tentar de novo
+            </button>
+          ) : (
+            <span title={blockedReason}>
+              <button type="button" onClick={onCreateGroup} disabled={Boolean(blockedReason)} className={UI_BUTTON_CLASS}>
+                <Plus className="w-4 h-4" /> Novo grupo
+              </button>
+            </span>
+          )}
 
           {environments.length > 0 && (
             <button
@@ -96,27 +101,8 @@ export const ContainerGroupsBar: React.FC<ContainerGroupsBarProps> = ({
         </div>
       </div>
 
-      {/* Conteúdo Expansível com os Cards dos Grupos */}
-      {isExpanded && (
-        <div className="mt-3">
-          {environments.length === 0 ? (
-            <div className="py-4 px-3 border border-dashed border-border/70 rounded-xl bg-muted/20 text-center flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="text-left">
-                <p className="text-xs font-semibold text-foreground">Nenhum grupo configurado</p>
-                <p className="text-2xs text-muted-foreground mt-0.5">
-                  Organize seus containers em grupos (ex: Microserviços, Stack Financeiro, Bancos) para subi-los juntos rapidamente.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={onCreateGroup}
-                className="px-3 py-1.5 bg-primary text-primary-foreground rounded-lg text-xs font-semibold transition cursor-pointer shrink-0 shadow-2xs hover:bg-primary/90"
-              >
-                + Criar Primeiro Grupo
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+      {isExpanded && environments.length > 0 && (
+            <div className="mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
               {environments.map((env) => {
                 const status = computeGroupStatus(env, containers);
                 const containerNames = getGroupContainerNames(env);
@@ -243,7 +229,7 @@ export const ContainerGroupsBar: React.FC<ContainerGroupsBarProps> = ({
                         ) : (
                           <Play className="w-3 h-3 fill-current" />
                         )}
-                        <span>Subir Grupo</span>
+                        <span>Subir grupo</span>
                       </button>
 
                       <button
@@ -261,9 +247,7 @@ export const ContainerGroupsBar: React.FC<ContainerGroupsBarProps> = ({
                 );
               })}
             </div>
-          )}
-        </div>
       )}
-    </div>
+    </section>
   );
 };

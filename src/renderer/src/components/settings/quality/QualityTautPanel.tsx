@@ -20,7 +20,7 @@ export const QualityTautPanel: React.FC<QualityTautPanelProps> = ({
   validateSinglePath,
   handleBrowseDirectory
 }) => {
-  const { setField, setPathField } = useDirsTabFields({ settings, setSettings, validateSinglePath });
+  const { setField, setPathField } = useDirsTabFields({ setSettings, validateSinglePath });
 
   return (
     <div className="cockpit-panel rounded-xl p-5 space-y-4 border border-border">

@@ -1,13 +1,16 @@
 import React from 'react';
-import { CheckCircle2, RotateCw } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import type { KarafBundleDetails, KarafBundleInfo } from '../../../../../shared/types';
 import type { KarafDetailsTab } from '../../../utils/karafDetailsModalUtils';
 import { KarafDetailsTreeTab } from './KarafDetailsTreeTab';
+import { LoadState } from '../../ui/LoadState';
 
 interface KarafDetailsTabContentProps {
   target: KarafBundleInfo;
   bundleDetails: KarafBundleDetails | null;
   isLoadingDetails: boolean;
+  loadError: string | null;
+  onRetry: () => void;
   detailsTab: KarafDetailsTab;
 }
 
@@ -16,14 +19,19 @@ export const KarafDetailsTabContent: React.FC<KarafDetailsTabContentProps> = ({
   target,
   bundleDetails,
   isLoadingDetails,
+  loadError,
+  onRetry,
   detailsTab
 }) => (
   <div className="flex-1 overflow-auto p-4">
-    {isLoadingDetails ? (
-      <div className="h-48 flex flex-col items-center justify-center text-xs text-muted-foreground space-y-2">
-        <RotateCw className="w-5 h-5 animate-spin text-primary" />
-        <span>Consultando cabeçalhos e fiações no Karaf...</span>
-      </div>
+    {isLoadingDetails || loadError ? (
+      <LoadState
+        loading={isLoadingDetails}
+        loadingLabel="Lendo os detalhes do bundle…"
+        error={loadError}
+        errorTitle="Não foi possível ler os detalhes"
+        onRetry={onRetry}
+      />
     ) : !bundleDetails ? (
       <p className="text-xs text-muted-foreground text-center py-8">Detalhes indisponíveis para este bundle.</p>
     ) : (

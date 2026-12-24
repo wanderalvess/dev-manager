@@ -375,9 +375,7 @@ export function getAppDataDir(): string {
 
 /**
  * Retorna `parsedValue` se for um array não vazio, senão `fallback`. Usado por
- * getSettings() para os vários campos de lista persistidos (perfis, portas
- * monitoradas, serviços/processos rastreados), que antes repetiam a mesma
- * checagem `Array.isArray(...) && ...length > 0 ? ... : DEFAULT` uma a uma.
+ * getSettings() para as listas que não fazem sentido vazias (perfis, fontes de log).
  */
 function pickNonEmptyArray<T>(parsedValue: unknown, fallback: T[]): T[] {
   return Array.isArray(parsedValue) && parsedValue.length > 0 ? (parsedValue as T[]) : fallback;
@@ -541,9 +539,10 @@ export class ConfigService {
           webPath: parsed.webPath !== undefined ? parsed.webPath : (legacyWebPath !== undefined ? legacyWebPath : defaultConfig.webPath),
           karafSshPort: parsed.karafSshPort ?? defaultConfig.karafSshPort,
           karafDebugPort: parsed.karafDebugPort ?? defaultConfig.karafDebugPort,
-          monitoredPorts: pickNonEmptyArray(parsed.monitoredPorts, DEFAULT_MONITORED_PORTS),
-          trackedServices: pickNonEmptyArray(parsed.trackedServices, DEFAULT_TRACKED_SERVICES),
-          trackedProcesses: pickNonEmptyArray(parsed.trackedProcesses, DEFAULT_TRACKED_PROCESSES),
+          // Lista vazia gravada é escolha de quem a esvaziou: o padrão só entra quando ela nunca foi gravada
+          monitoredPorts: Array.isArray(parsed.monitoredPorts) ? parsed.monitoredPorts : DEFAULT_MONITORED_PORTS,
+          trackedServices: Array.isArray(parsed.trackedServices) ? parsed.trackedServices : DEFAULT_TRACKED_SERVICES,
+          trackedProcesses: Array.isArray(parsed.trackedProcesses) ? parsed.trackedProcesses : DEFAULT_TRACKED_PROCESSES,
           automationDefaults: parsed.automationDefaults ? { ...DEFAULT_AUTOMATION_CONFIG, ...parsed.automationDefaults } : DEFAULT_AUTOMATION_CONFIG,
           automationProfiles,
           activeProfileId,
@@ -796,7 +795,8 @@ export class ConfigService {
     if (sanitized.llmProviders) {
       sanitized.llmProviders = sanitized.llmProviders.map((p) => ({
         ...p,
-        apiKey: ''
+        apiKey: '',
+        hasApiKey: Boolean(p.apiKey?.trim())
       }));
     }
     if (sanitized.docSyncTargets) {

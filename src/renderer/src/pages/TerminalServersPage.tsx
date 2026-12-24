@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { TerminalServer, TerminalServerGroup } from '../../../shared/types';
 import { groupServers, searchServers } from '../../../shared/terminalServers';
+import { usePageRefresh } from '../hooks/app/usePageRefresh';
 import { useTerminalServers } from '../hooks/terminalServers/useTerminalServers';
 import { useRdpSessions } from '../hooks/terminalServers/useRdpSessions';
 import { useRdpStageLayout } from '../hooks/terminalServers/useRdpStageLayout';
 import { useRdpRecording } from '../hooks/terminalServers/useRdpRecording';
 import { requestConfirm } from '../components/ui/confirmService';
+import { PageHeader } from '../components/ui/PageHeader';
 import { TerminalServerSidebar } from '../components/terminalServers/TerminalServerSidebar';
 import { TerminalServerModal } from '../components/terminalServers/TerminalServerModal';
 import { TerminalGroupModal } from '../components/terminalServers/TerminalGroupModal';
@@ -26,6 +28,7 @@ type GroupDialog = { group?: TerminalServerGroup } | null;
  */
 export const TerminalServersPage: React.FC<{ isActive?: boolean }> = ({ isActive = true }) => {
   const data = useTerminalServers();
+  usePageRefresh('terminal-servers', data.reload);
   const rdp = useRdpSessions();
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -53,6 +56,11 @@ export const TerminalServersPage: React.FC<{ isActive?: boolean }> = ({ isActive
     return () => void window.electronAPI.rdpSetFullScreen(false);
   }, [fullscreen]);
 
+  // Trocar de aba leva o destaque da lista junto; clicar num servidor sem sessão destaca só ele
+  useEffect(() => {
+    if (rdp.activeId) setSelectedId(rdp.activeId);
+  }, [rdp.activeId]);
+
   const connect = (server: TerminalServer) => {
     setSelectedId(server.id);
     if (rdp.supported) void rdp.open(server, measure());
@@ -65,6 +73,7 @@ export const TerminalServersPage: React.FC<{ isActive?: boolean }> = ({ isActive
   const openExternal = (id: string) => {
     const server = data.servers.find((s) => s.id === id);
     if (server) void data.connect(server);
+    else showToast('Este servidor não está mais na lista. Cadastre de novo para abrir no Windows.', 'error');
   };
 
   const importFile = async () => {
@@ -77,7 +86,7 @@ export const TerminalServersPage: React.FC<{ isActive?: boolean }> = ({ isActive
   };
 
   const confirmDeleteServer = async (server: TerminalServer) => {
-    const ok = await requestConfirm({ title: 'Apagar servidor', message: `Apagar "${server.name}" da lista? A senha salva dele também é apagada.`, tone: 'danger', confirmLabel: 'Apagar' });
+    const ok = await requestConfirm({ title: 'Apagar servidor', message: `Apagar "${server.name}" da lista? A senha salva dele também é apagada${rdp.sessions[server.id] ? ' e a sessão aberta é fechada' : ''}.`, tone: 'danger', confirmLabel: 'Apagar' });
     if (!ok) return;
     if (rdp.sessions[server.id]) await rdp.close(server.id);
     await data.deleteServer(server.id);
@@ -89,7 +98,9 @@ export const TerminalServersPage: React.FC<{ isActive?: boolean }> = ({ isActive
   };
 
   return (
-    <div className="h-full flex min-h-0 min-w-0">
+    <div className="h-full w-full flex flex-col gap-3 px-4 py-3 md:px-5 md:py-4">
+      <PageHeader page="terminal-servers" description={data.servers.length > 0 ? `${data.servers.length} ${data.servers.length === 1 ? 'conexão' : 'conexões'}` : undefined} />
+      <div className="flex-1 min-h-0 min-w-0 flex rounded-xl border border-border overflow-hidden">
       {!fullscreen && (
         <TerminalServerSidebar
           views={visible}
@@ -97,7 +108,10 @@ export const TerminalServersPage: React.FC<{ isActive?: boolean }> = ({ isActive
           query={query}
           onQuery={setQuery}
           statusOf={(id) => rdp.sessions[id]?.status}
-          selectedId={rdp.activeId ?? selectedId}
+          loading={data.loading}
+          loadError={data.loadError}
+          onRetryLoad={() => void data.reload()}
+          selectedId={selectedId}
           launchingId={data.connectingId}
           onSelect={select}
           onConnect={connect}
@@ -118,7 +132,10 @@ export const TerminalServersPage: React.FC<{ isActive?: boolean }> = ({ isActive
             tabs={rdp.tabs}
             activeId={rdp.activeId}
             fullscreen={fullscreen}
-            onSelect={rdp.setActiveId}
+            onSelect={(id) => {
+              rdp.setActiveId(id);
+              setSelectedId(id);
+            }}
             onClose={(id) => void rdp.close(id)}
             onReconnect={(id) => void rdp.reconnect(id)}
             onDisconnect={(id) => void rdp.disconnect(id)}
@@ -149,9 +166,11 @@ export const TerminalServersPage: React.FC<{ isActive?: boolean }> = ({ isActive
             onReconnect={(id) => void rdp.reconnect(id)}
             onClose={(id) => void rdp.close(id)}
             onOpenExternal={openExternal}
+            onSaveQuick={(id) => void saveQuickSession(id)}
           />
         </div>
       </section>
+      </div>
 
       {serverDialog && (
         <TerminalServerModal

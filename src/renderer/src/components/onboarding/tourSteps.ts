@@ -16,7 +16,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     target: 'nav-infra',
     title: 'Infraestrutura & Ambiente',
-    desc: 'O que fica rodando: serviços do ambiente, containers, WinThor e WSL, catálogo de rotinas e Karaf.'
+    desc: 'O que fica rodando: serviços do ambiente, containers, WinThor, rotinas, Karaf e servidores Terminal Server.'
   },
   {
     target: 'nav-obs',
@@ -31,7 +31,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     target: 'nav-dev',
     title: 'Desenvolvimento & Entrega',
-    desc: 'O caminho do código: task e PR no Git & Azure DevOps, build e deploy nas esteiras, API Studio e documentação semântica (RAG).'
+    desc: 'O caminho do código: branch, commit e PR no Git, build e deploy, API Studio e documentação.'
   },
   {
     target: 'nav-qa',
@@ -50,22 +50,22 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     target: 'status',
-    title: 'Diagnósticos & Rede',
-    desc: 'IP local, IP do WSL e uso de CPU/RAM da máquina, sempre à vista.'
+    title: 'Rede e recursos',
+    desc: 'Clique para ver o IP local, o IP do WSL e o uso de CPU e memória da máquina.'
   },
   {
     target: 'help',
-    title: 'Central de Ajuda',
-    desc: 'Tutoriais de cada módulo, FAQ, atalhos de teclado — e o botão para refazer este tour.'
+    title: 'Ajuda',
+    desc: 'O que cada tela faz, dúvidas comuns, atalhos de teclado e o botão para refazer este tour.'
   },
   {
     target: 'settings',
     title: 'Configurações',
-    desc: 'Caminhos, portas, conexões e integrações. Em Módulos você liga ou desliga as páginas do menu lateral.'
+    desc: 'Caminhos, portas, conexões e integrações. Em Navegação & aparência você liga ou desliga as páginas do menu.'
   },
   {
     target: 'refresh',
-    title: 'Atualizar Tudo',
-    desc: 'Recarrega os dados da tela aberta, o status dos serviços e os repositórios Git. Em Documentação, procura arquivos novos nas pastas.'
+    title: 'Atualizar',
+    desc: 'Recarrega os dados da tela aberta. Quando a tela não tem o que recarregar, atualiza o estado dos serviços e dos repositórios.'
   }
 ];

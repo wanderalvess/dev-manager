@@ -21,6 +21,8 @@ interface Routine801AreaProps {
   open: boolean;
   /** WTA certo, sem usar o servidor nem o Karaf das Configurações, que podem ser de outro ambiente. */
   target?: { serverUrl: string; search: string };
+  /** Muda quando as Configurações são salvas: o endereço do WTA pode ter mudado. */
+  settingsVersion?: number;
   onCountChange?: (updates: number | undefined) => void;
   /** Instalação em andamento: fechar a janela perderia o resultado. */
   onBusyChange?: (busy: boolean) => void;
@@ -29,11 +31,11 @@ interface Routine801AreaProps {
 const withCount = (label: string, n: number | undefined) => (n === undefined ? label : `${label} (${n})`);
 
 /** Serviços do Karaf que a rotina 801 lista: versões, dependências e atualização. */
-export const Routine801Area: React.FC<Routine801AreaProps> = ({ open, target, onCountChange, onBusyChange }) => {
+export const Routine801Area: React.FC<Routine801AreaProps> = ({ open, target, settingsVersion, onCountChange, onBusyChange }) => {
   const services = useRoutine801Services(open, target);
   const log = useRoutine801Console();
   const { catalog } = services;
-  const { updatesCatalog, installsCatalog, isLoading, errorBanner, connectionHealth } = catalog;
+  const { updatesCatalog, installsCatalog, isLoading, errorBanner, activeUrl, address, syncAddress } = catalog;
   const merged = useMemo<Routine801CatalogResponse>(
     () => ({
       repositorios: [...updatesCatalog.repositorios, ...installsCatalog.repositorios],
@@ -41,12 +43,19 @@ export const Routine801Area: React.FC<Routine801AreaProps> = ({ open, target, on
     }),
     [updatesCatalog, installsCatalog]
   );
-  const install = useRoutine801Install({ catalog: merged, serverUrl: catalog.serverUrlInput, onFinished: () => void services.refresh() });
+  const install = useRoutine801Install({ catalog: merged, serverUrl: activeUrl, onFinished: () => void services.refresh() });
   const [direct, setDirect] = useState<{ nome: string; versao: string; tipo: Routine801DirectType; action: 'install' | 'repo_add_only' } | null>(null);
   const [running, setRunning] = useState(false);
   const busy = install.busy || running;
 
-  const loaded = !!connectionHealth?.ok && !isLoading;
+  // Consulta ao abrir e quando o endereço muda nas Configurações; com um plano ou formulário aberto, o destino não troca
+  const locked = busy || !!install.flow || !!direct;
+  useEffect(() => {
+    if (open && !locked) void syncAddress();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, locked, settingsVersion]);
+
+  const loaded = catalog.hasData && !isLoading;
   const updatesCount = loaded ? services.counts.updates : undefined;
   useEffect(() => onCountChange?.(updatesCount), [updatesCount, onCountChange]);
   useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
@@ -86,17 +95,19 @@ export const Routine801Area: React.FC<Routine801AreaProps> = ({ open, target, on
     }
     const feature = buildDirectInstallFeature(direct.nome, direct.versao, direct.tipo);
     const { action } = direct;
-    setDirect(null);
     const installing = action === 'install';
+    const destination = install.via === 'api' ? `${activeUrl}, pela API do WTA` : 'Karaf das Configurações, pelo console';
     const ok = await requestConfirm({
-      title: installing ? `Instalar ${feature.nome} ${feature.versao}?` : 'Registrar o repositório no Karaf?',
+      title: installing ? `Instalar ${feature.nome} ${feature.versao}?` : `Registrar o repositório de ${feature.nome} ${feature.versao}?`,
       message: installing
-        ? `Destino: ${catalog.serverUrlInput}. Versão digitada à mão: o Hub não confere as dependências nem desfaz a instalação.`
+        ? `Destino: ${destination}. Versão digitada à mão: o Hub não confere as dependências nem desfaz a instalação.`
         : 'O repositório é registrado no Karaf das Configurações. Nada é instalado.',
       confirmLabel: installing ? 'Instalar' : 'Registrar',
       tone: 'warning'
     });
+    // Cancelar volta ao formulário preenchido
     if (!ok) return;
+    setDirect(null);
     if (await runLoose(() => install.installTyped(feature, action), installing ? 'Pedido aceito. Confira a versão na lista.' : 'Repositório registrado.')) await services.refresh();
   };
 
@@ -110,6 +121,16 @@ export const Routine801Area: React.FC<Routine801AreaProps> = ({ open, target, on
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3">
+      {!target && address.isException && (
+        <Note tone="warning">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <span>
+              Esta aba usa o WTA <strong className="font-mono">{activeUrl}</strong>. O das Configurações é <span className="font-mono">{address.defaultUrl}</span>.
+            </span>
+            <button type="button" onClick={() => void catalog.saveAddress('')} disabled={busy} className="shrink-0 underline cursor-pointer disabled:opacity-50">Voltar ao padrão</button>
+          </div>
+        </Note>
+      )}
       {errorBanner && (
         <Note tone="danger" role="alert">
           <div className="flex items-start justify-between gap-3">
@@ -147,19 +168,21 @@ export const Routine801Area: React.FC<Routine801AreaProps> = ({ open, target, on
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Reconsultar
             </button>
             {!target && (
-              <button type="button" onClick={() => catalog.setIsConfigOpen(!catalog.isConfigOpen)} aria-expanded={catalog.isConfigOpen} className={SECONDARY_CLASS} title={`WTA: ${catalog.serverUrlInput}`} aria-label="Endereço do WTA">
+              <button type="button" onClick={catalog.draftUrl === null ? catalog.openConfig : catalog.closeConfig} disabled={busy} aria-expanded={catalog.draftUrl !== null} className={SECONDARY_CLASS} title={`WTA: ${activeUrl}`} aria-label="Endereço do WTA">
                 <Settings2 className="w-4 h-4" />
               </button>
             )}
           </div>
-          {catalog.isConfigOpen && !target && (
+          {catalog.draftUrl !== null && !target && (
             <Routine801ConfigPanel
-              serverUrlInput={catalog.serverUrlInput}
-              isTestingConnection={catalog.isTestingConnection}
-              connectionHealth={connectionHealth}
-              onChangeUrl={catalog.setServerUrlInput}
-              onTestConnection={catalog.handleTestConnection}
-              onSave={catalog.handleSaveServerUrl}
+              draftUrl={catalog.draftUrl}
+              defaultUrl={address.defaultUrl}
+              isTesting={catalog.isTestingConnection}
+              testResult={catalog.testResult}
+              onChangeUrl={catalog.setDraftUrl}
+              onTest={() => void catalog.testDraft()}
+              onSave={() => void catalog.saveAddress(catalog.draftUrl ?? '')}
+              onCancel={catalog.closeConfig}
             />
           )}
           <Routine801ListView services={services} disabled={busy} />
@@ -206,13 +229,16 @@ export const Routine801Area: React.FC<Routine801AreaProps> = ({ open, target, on
         <Routine801PlanModal
           key={install.flow.requested.map((f) => `${f.nome}@${f.versao}`).join()}
           install={install}
-          serverUrl={catalog.serverUrlInput}
+          serverUrl={activeUrl}
           lastLog={log.consoleLogs[log.consoleLogs.length - 1]?.trim()}
         />
       )}
       {direct && (
         <Routine801DirectInstallModal
           {...direct}
+          via={install.via}
+          serverUrl={activeUrl}
+          apiOnly={Boolean(target)}
           onChangeNome={(nome) => setDirect({ ...direct, nome })}
           onChangeVersao={(versao) => setDirect({ ...direct, versao })}
           onChangeTipo={(tipo) => setDirect({ ...direct, tipo })}

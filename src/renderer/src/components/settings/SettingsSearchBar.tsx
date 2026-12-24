@@ -2,6 +2,7 @@ import React from 'react';
 import { Search, X } from 'lucide-react';
 import type { SettingsSearchEntry } from './settingsSearchData';
 import { SETTINGS_SECTIONS } from './settingsSections';
+import { getAppPage } from '../../utils/appPages';
 
 interface SettingsSearchBarProps {
   query: string;
@@ -75,7 +76,7 @@ export const SettingsSearchBar: React.FC<SettingsSearchBarProps> = ({
                 >
                   <span className="text-xs font-semibold text-foreground">{entry.label}</span>
                   <span className="text-2xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full font-mono shrink-0">
-                    {SETTINGS_SECTIONS[entry.tab].label}
+                    {entry.page ? `Tela ${getAppPage(entry.page).label}` : SETTINGS_SECTIONS[entry.tab].label}
                   </span>
                 </button>
               ))

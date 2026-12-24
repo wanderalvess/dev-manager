@@ -41,7 +41,7 @@ export const AiUsagePanel: React.FC = () => {
             <Sparkles className="w-4 h-4 text-primary" /> Uso de IA (tokens)
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Quanto o Assistente IA consumiu em cada motor. O teto é definido em Configurações → IA &amp; LLM.
+            Quanto o Assistente IA consumiu em cada motor. O teto é definido em Configurações › IA &amp; LLM.
           </p>
         </div>
         <div className="flex items-center gap-1" role="group" aria-label="Período do uso de IA">

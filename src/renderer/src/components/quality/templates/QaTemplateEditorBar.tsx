@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Download, Save } from 'lucide-react';
 import type { QaRegressionTemplate } from '../../../../../shared/types';
+import { UI_BUTTON_CLASS, UI_PRIMARY_BUTTON_CLASS } from '../../ui/LoadState';
 
 interface QaTemplateEditorBarProps {
   template: QaRegressionTemplate;
@@ -10,62 +11,73 @@ interface QaTemplateEditorBarProps {
   onSave: () => void;
 }
 
+const LABEL = 'block text-xs font-semibold text-muted-foreground mb-1';
+const FIELD =
+  'w-full bg-background border border-input rounded-lg px-2.5 h-9 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring';
+
 export const QaTemplateEditorBar: React.FC<QaTemplateEditorBarProps> = ({
   template,
   onChange,
   onExport,
   onCancel,
   onSave
-}) => (
-  <div className="px-4 py-2.5 border-b border-border bg-card flex items-center justify-between gap-3 shrink-0">
-    <div className="flex items-center gap-4 flex-1">
-      <label className="flex items-center gap-1.5 text-2xs text-muted-foreground">
-        <span>Nome do cenário</span>
-        <input
-          type="text"
-          value={template.name}
-          onChange={(e) => onChange({ ...template, name: e.target.value })}
-          placeholder="Nome do Cenário"
-          className="bg-background border border-border rounded-md px-2.5 py-1 text-xs font-semibold text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary w-72"
-        />
-      </label>
-      <label className="flex items-center gap-1.5 text-2xs text-muted-foreground">
-        <span>Categoria</span>
-        <input
-          type="text"
-          value={template.category || ''}
-          onChange={(e) => onChange({ ...template, category: e.target.value })}
-          placeholder="Categoria (ex: Vendas PDV)"
-          className="bg-background border border-border rounded-md px-2.5 py-1 text-xs font-mono text-foreground focus:outline-hidden focus:ring-1 focus:ring-primary w-40"
-        />
-      </label>
+}) => {
+  const id = useId();
+  return (
+    <div className="px-4 py-3 border-b border-border space-y-3 shrink-0">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex-1 min-w-[16rem]">
+          <label htmlFor={`${id}-name`} className={LABEL}>Nome</label>
+          <input id={`${id}-name`} type="text" value={template.name} onChange={(e) => onChange({ ...template, name: e.target.value })} className={FIELD} />
+        </div>
+        <div className="w-44">
+          <label htmlFor={`${id}-category`} className={LABEL}>Categoria</label>
+          <input
+            id={`${id}-category`}
+            type="text"
+            value={template.category || ''}
+            onChange={(e) => onChange({ ...template, category: e.target.value })}
+            placeholder="Ex.: Vendas PDV"
+            className={FIELD}
+          />
+        </div>
+        <div className="flex items-center gap-2 ml-auto">
+          <button type="button" onClick={() => onExport(template)} className={UI_BUTTON_CLASS}>
+            <Download className="w-3.5 h-3.5" />
+            Exportar
+          </button>
+          <button type="button" onClick={onCancel} className={UI_BUTTON_CLASS}>Cancelar</button>
+          <button type="button" onClick={onSave} className={UI_PRIMARY_BUTTON_CLASS}>
+            <Save className="w-3.5 h-3.5" />
+            Salvar
+          </button>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div>
+          <label htmlFor={`${id}-description`} className={LABEL}>Descrição</label>
+          <textarea
+            id={`${id}-description`}
+            rows={3}
+            value={template.description || ''}
+            onChange={(e) => onChange({ ...template, description: e.target.value })}
+            placeholder="O que este template confere"
+            className={`${FIELD} h-auto py-2 resize-y`}
+          />
+        </div>
+        <div>
+          <label htmlFor={`${id}-sample`} className={LABEL}>JSON de exemplo (opcional)</label>
+          <textarea
+            id={`${id}-sample`}
+            rows={3}
+            value={template.sampleJson || ''}
+            onChange={(e) => onChange({ ...template, sampleJson: e.target.value || undefined })}
+            placeholder='{ "codFilial": "1", "numCupom": 4387 }'
+            className={`${FIELD} h-auto py-2 resize-y font-mono text-xs`}
+            spellCheck={false}
+          />
+        </div>
+      </div>
     </div>
-
-    <div className="flex items-center gap-2">
-      <button
-        type="button"
-        onClick={() => onExport(template)}
-        className="px-3 py-1.5 rounded-md bg-background hover:bg-muted text-foreground border border-border text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
-        title="Exportar este template para arquivo JSON"
-      >
-        <Download className="w-3.5 h-3.5" />
-        <span>Exportar JSON</span>
-      </button>
-      <button
-        type="button"
-        onClick={onCancel}
-        className="px-3 py-1.5 rounded-md bg-background hover:bg-muted text-foreground border border-border text-xs font-medium cursor-pointer transition-colors"
-      >
-        Cancelar
-      </button>
-      <button
-        type="button"
-        onClick={onSave}
-        className="px-3 py-1.5 rounded-md bg-success hover:bg-success/90 text-background text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
-      >
-        <Save className="w-3.5 h-3.5" />
-        <span>Salvar Template</span>
-      </button>
-    </div>
-  </div>
-);
+  );
+};

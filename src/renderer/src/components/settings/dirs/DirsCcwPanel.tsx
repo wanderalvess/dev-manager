@@ -1,4 +1,5 @@
 import React from 'react';
+import { DEFAULT_CCW_WINTHOR_VERSION } from '../../../../../shared/ccwRoutineCommon';
 import { AppSettings } from '../../../../../shared/types';
 import { SETTINGS_INPUT_CLASS, SettingsAdvanced, SettingsCard, SettingsField } from '../SettingsCard';
 
@@ -7,6 +8,8 @@ interface DirsCcwPanelProps {
   setField: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
 }
 
+const DEFAULT_CCW_URL = 'https://centraldecontrole.pcinformatica.com.br';
+
 /** Central de Controle WinThor: de onde o Catálogo de Rotinas baixa e atualiza executáveis. */
 export const DirsCcwPanel: React.FC<DirsCcwPanelProps> = ({ settings, setField }) => (
   <SettingsCard id="field-ccw" title="Central de Controle WinThor (CCW)" description="De onde o Catálogo de Rotinas baixa e atualiza executáveis.">
@@ -14,23 +17,25 @@ export const DirsCcwPanel: React.FC<DirsCcwPanelProps> = ({ settings, setField }
       <SettingsField label="Endereço da CCW" htmlFor="ccw-url">
         <input
           id="ccw-url"
-          value={settings.ccwBaseUrl || 'https://centraldecontrole.pcinformatica.com.br'}
+          value={settings.ccwBaseUrl || ''}
           onChange={(e) => setField('ccwBaseUrl', e.target.value)}
+          onBlur={() => !settings.ccwBaseUrl?.trim() && setField('ccwBaseUrl', DEFAULT_CCW_URL)}
           className={SETTINGS_INPUT_CLASS}
-          placeholder="https://centraldecontrole.pcinformatica.com.br"
+          placeholder={DEFAULT_CCW_URL}
         />
       </SettingsField>
       <SettingsField label="Versão padrão do WinThor" htmlFor="ccw-version">
         <input
           id="ccw-version"
-          value={settings.ccwWinthorVersion || '37.00'}
+          value={settings.ccwWinthorVersion || ''}
           onChange={(e) => setField('ccwWinthorVersion', e.target.value)}
+          onBlur={() => !settings.ccwWinthorVersion?.trim() && setField('ccwWinthorVersion', DEFAULT_CCW_WINTHOR_VERSION)}
           className={SETTINGS_INPUT_CLASS}
-          placeholder="37.00"
+          placeholder={DEFAULT_CCW_WINTHOR_VERSION}
         />
       </SettingsField>
     </div>
-    <SettingsAdvanced summary="Avançado: cookie da CCW" defaultOpen={Boolean(settings.ccwAuthCookie)}>
+    <SettingsAdvanced summary="Avançado: cookie da CCW" defaultOpen={Boolean(settings.ccwAuthCookie || settings.hasCcwAuthCookie)}>
       <SettingsField
         label={
           <>
@@ -44,10 +49,11 @@ export const DirsCcwPanel: React.FC<DirsCcwPanelProps> = ({ settings, setField }
         <input
           id="ccw-cookie"
           type="password"
+          autoComplete="off"
           value={settings.ccwAuthCookie || ''}
           onChange={(e) => setField('ccwAuthCookie', e.target.value)}
           className={SETTINGS_INPUT_CLASS}
-          placeholder="Cole o cookie da sessão web"
+          placeholder={settings.hasCcwAuthCookie ? 'Salvo e protegido. Deixe em branco para manter.' : 'Cole o cookie da sessão web'}
         />
       </SettingsField>
     </SettingsAdvanced>

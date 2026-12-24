@@ -23,7 +23,7 @@ export const KarafPathsPanel: React.FC<KarafPathsPanelProps> = ({
   handleBrowseDirectory,
   handleBrowseFile
 }) => {
-  const { setField, setPathField } = useDirsTabFields({ settings, setSettings, validateSinglePath });
+  const { setField, setPathField } = useDirsTabFields({ setSettings, validateSinglePath });
 
   return (
     <SettingsCard title="Instalação" description="A pasta do Karaf (a que tem bin/client.bat). Usada para iniciar, parar, abrir o console e fazer deploy.">

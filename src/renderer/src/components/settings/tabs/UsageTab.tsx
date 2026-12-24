@@ -1,4 +1,5 @@
 import React from 'react';
+import { ChevronRight } from 'lucide-react';
 import type { AppSettings } from '../../../../../shared/types';
 import { dayKey } from '../../../../../shared/usageDates';
 import { useUsageMetrics } from '../../../hooks/settings/useUsageMetrics';
@@ -24,6 +25,17 @@ interface UsageTabProps {
   settings: AppSettings;
   setSettings: React.Dispatch<React.SetStateAction<AppSettings>>;
 }
+
+/** Relatório recolhido: os ajustes vêm primeiro, os números só para quem abrir. */
+const UsageReport: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+  <details className="group rounded-xl border border-border bg-card">
+    <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none px-5 py-3 flex items-center gap-2 text-[13px] font-semibold text-foreground">
+      <ChevronRight className="w-4 h-4 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden="true" />
+      {title}
+    </summary>
+    <div className="px-5 pb-5">{children}</div>
+  </details>
+);
 
 export const UsageTab: React.FC<UsageTabProps> = ({ settings, setSettings }) => {
   const { summary, loading, error, range, setRange, clearHistory } = useUsageMetrics();
@@ -74,16 +86,22 @@ export const UsageTab: React.FC<UsageTabProps> = ({ settings, setSettings }) => 
       <PiiMaskingCard settings={settings} setSettings={setSettings} />
       <UsageReportCard settings={settings} setSettings={setSettings} />
       <FeedbackSettingsCard settings={settings} setSettings={setSettings} />
-      <UsageImpactPanel
-        impact={impactState.impact}
-        loading={impactState.loading}
-        error={impactState.error}
-        onChangeBaseline={handleChangeBaseline}
-        onResetBaseline={handleResetBaseline}
-        onExport={handleExport}
-      />
-      <UsageSummaryPanel summary={summary} loading={loading} error={error} range={range} onRangeChange={setRange} />
-      <AiUsagePanel />
+      <UsageReport title="Meu impacto e tempos à mão">
+        <UsageImpactPanel
+          impact={impactState.impact}
+          loading={impactState.loading}
+          error={impactState.error}
+          onChangeBaseline={handleChangeBaseline}
+          onResetBaseline={handleResetBaseline}
+          onExport={handleExport}
+        />
+      </UsageReport>
+      <UsageReport title="Resumo do meu uso">
+        <UsageSummaryPanel summary={summary} loading={loading} error={error} range={range} onRangeChange={setRange} />
+      </UsageReport>
+      <UsageReport title="Consumo de IA">
+        <AiUsagePanel />
+      </UsageReport>
     </div>
   );
 };

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { MonitoredPortConfig } from '../../../../../shared/types';
+import { getAppPage } from '../../../utils/appPages';
 import { Switch } from '../../ui/Switch';
 import { SETTINGS_BUTTON_CLASS, SETTINGS_GHOST_BUTTON_CLASS, SETTINGS_INPUT_CLASS, SettingsCard, SettingsEmpty } from '../SettingsCard';
 import { PortsQuickPresets } from './PortsQuickPresets';
@@ -16,11 +17,12 @@ interface PortsMonitoredCardProps {
 /** Portas que Ambiente Dev mostra como livres ou ocupadas (e por qual processo). */
 export const PortsMonitoredCard: React.FC<PortsMonitoredCardProps> = ({ ports, onReset, onAddPort, onUpdatePort, onRemovePort }) => (
   <SettingsCard
+    id="field-ports"
     title="Portas vigiadas"
-    description="Ambiente Dev mostra se cada uma está livre ou ocupada, e por qual processo."
+    description={`${getAppPage('env').label} mostra se cada uma está livre ou ocupada, e por qual processo.`}
     actions={
       <>
-        <button type="button" onClick={onReset} className={SETTINGS_GHOST_BUTTON_CLASS} title="Volta às portas padrão (:8889, :9195, :8101, :5005, :1521)">
+        <button type="button" onClick={onReset} className={SETTINGS_GHOST_BUTTON_CLASS}>
           Restaurar padrão
         </button>
         <button type="button" onClick={() => onAddPort()} className={SETTINGS_BUTTON_CLASS}>
@@ -43,10 +45,11 @@ export const PortsMonitoredCard: React.FC<PortsMonitoredCardProps> = ({ ports, o
             <input
               aria-label={portCfg.label ? `Porta do serviço ${portCfg.label}` : `Porta monitorada ${index + 1}`}
               type="number"
+              autoFocus={!portCfg.port && !portCfg.label}
               value={portCfg.port || ''}
               onChange={(e) => onUpdatePort(index, 'port', e.target.value)}
               className={`${SETTINGS_INPUT_CLASS} w-28`}
-              placeholder="8889"
+              placeholder="Ex: 8889"
             />
             <input
               aria-label={portCfg.port ? `Descrição da porta ${portCfg.port}` : `Descrição da porta monitorada ${index + 1}`}

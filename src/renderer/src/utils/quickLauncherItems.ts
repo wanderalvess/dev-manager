@@ -1,7 +1,8 @@
 import { Grid, GitBranch } from 'lucide-react';
-import type { GitProjectInfo, RoutineItem } from '../../../shared/types';
+import type { GitProjectInfo, RoutineItem, RoutineLaunchResult } from '../../../shared/types';
 import { isModuleEnabled } from '../../../shared/appModules';
 import { fuzzyMatch, fuzzyMatchBest } from './fuzzyMatch';
+import { requestGitRepo } from './gitDeepLink';
 import {
   buildQuickLauncherActions,
   type QuickLauncherActionHandlers,
@@ -13,7 +14,9 @@ export interface BuildQuickLauncherItemsParams extends QuickLauncherActionHandle
   routines: RoutineItem[];
   projects: GitProjectInfo[];
   /** Injetado para manter esta função livre de acesso direto a window/IPC. */
-  launchRoutine: (fullPath: string) => Promise<void>;
+  launchRoutine: (fullPath: string) => Promise<RoutineLaunchResult | undefined>;
+  /** Mostra por que a rotina não abriu; sem isso a busca fecharia em silêncio. */
+  onLaunchError: (message: string) => void;
 }
 
 /** Um termo de busca pesa um pouco menos que o mesmo casamento no nome da tela. */
@@ -39,9 +42,23 @@ export function applyQuickLauncherMatch(
   };
 }
 
+/** Abre a rotina e avisa a falha, venha ela como resposta (o caso comum) ou como exceção. */
+async function launchAndReport(
+  routine: RoutineItem,
+  { launchRoutine, onLaunchError }: Pick<BuildQuickLauncherItemsParams, 'launchRoutine' | 'onLaunchError'>
+): Promise<void> {
+  const fail = (reason?: string) => onLaunchError(`A rotina ${routine.id} não abriu. ${reason || 'Tente pela tela Rotinas.'}`);
+  try {
+    const result = await launchRoutine(routine.fullPath);
+    if (result && !result.success) fail(result.message);
+  } catch (err) {
+    fail(err instanceof Error ? err.message : undefined);
+  }
+}
+
 /** Monta, filtra e ordena (ações → rotinas → repositórios; por score quando há busca). */
 export function buildQuickLauncherItems(params: BuildQuickLauncherItemsParams): QuickLauncherItem[] {
-  const { search, routines, projects, onNavigate, onClose, launchRoutine, disabledModules } = params;
+  const { search, routines, projects, onNavigate, onClose, disabledModules } = params;
   const q = search.trim().toLowerCase();
   const items: QuickLauncherItem[] = [];
   const push = (item: QuickLauncherItem) => {
@@ -64,7 +81,7 @@ export function buildQuickLauncherItems(params: BuildQuickLauncherItemsParams): 
       icon: Grid,
       isFavorite: r.isFavorite,
       onSelect: async () => {
-        await launchRoutine(r.fullPath);
+        await launchAndReport(r, params);
         onClose();
       }
     })
@@ -72,13 +89,14 @@ export function buildQuickLauncherItems(params: BuildQuickLauncherItemsParams): 
 
   visibleProjects.forEach((p) =>
     push({
-      id: `repo-${p.name}`,
+      id: `repo-${p.path}`,
       category: 'repo',
-      title: `Projeto ${p.name}`,
-      subtitle: `Branch: ${p.currentBranch} ${p.uncommittedCount ? `(${p.uncommittedCount} mods)` : ''}`,
+      title: `Repositório ${p.name}`,
+      subtitle: `Branch: ${p.currentBranch}${p.uncommittedCount ? ` (${p.uncommittedCount} ${p.uncommittedCount === 1 ? 'alteração' : 'alterações'})` : ''}`,
       badge: 'Git',
       icon: GitBranch,
       onSelect: () => {
+        requestGitRepo(p.path);
         onNavigate('git');
         onClose();
       }

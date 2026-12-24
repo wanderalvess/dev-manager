@@ -7,6 +7,9 @@ import {
   type McpServerView,
   type McpTransportKind
 } from '../../../../../shared/mcpHub';
+import { getAppPage } from '../../../utils/appPages';
+import { requestConfirm } from '../../ui/confirmService';
+import { AppliesNowTag } from '../AppliesNowTag';
 import { SettingsCard, SETTINGS_BUTTON_CLASS, SETTINGS_GHOST_BUTTON_CLASS, SETTINGS_INPUT_CLASS, SETTINGS_PRIMARY_BUTTON_CLASS } from '../SettingsCard';
 
 /** "Nome: valor" por linha → objeto. Linha com o marcador mantém o segredo já salvo. */
@@ -18,6 +21,8 @@ const parseKv = (text: string): Record<string, string> => {
   }
   return out;
 };
+
+const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 interface Draft {
   id: string;
@@ -39,13 +44,19 @@ export const McpServersCard: React.FC = () => {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [testing, setTesting] = useState('');
+  const [detectError, setDetectError] = useState<string | null>(null);
 
   const reload = async () => {
     setServers(await window.electronAPI.qaMcpList());
-    setCandidates(await window.electronAPI.qaMcpDetect().catch(() => []));
+    try {
+      setCandidates(await window.electronAPI.qaMcpDetect());
+      setDetectError(null);
+    } catch (e) {
+      setDetectError(errorText(e));
+    }
   };
   useEffect(() => {
-    void reload().catch((e) => setMessage({ ok: false, text: String(e) }));
+    void reload().catch((e) => setMessage({ ok: false, text: `Não foi possível ler os servidores: ${errorText(e)}` }));
   }, []);
 
   const run = async (fn: () => Promise<unknown>, done: string) => {
@@ -55,8 +66,18 @@ export const McpServersCard: React.FC = () => {
       setMessage({ ok: true, text: done });
       await reload();
     } catch (e) {
-      setMessage({ ok: false, text: e instanceof Error ? e.message : String(e) });
+      setMessage({ ok: false, text: errorText(e) });
     }
+  };
+
+  const remove = async (s: McpServerView) => {
+    const confirmed = await requestConfirm({
+      title: `Remover o servidor "${s.name}"?`,
+      message: `A chave salva dele vai junto e ${getAppPage('qa-jira-zephyr').label} deixa de usá-lo na hora.`,
+      confirmLabel: 'Remover',
+      tone: 'danger'
+    });
+    if (confirmed) await run(() => window.electronAPI.qaMcpRemove(s.id), 'Servidor removido.');
   };
 
   const importFrom = (file: string) => run(() => window.electronAPI.qaMcpImport(file), 'Servidores importados. A chave continua criptografada no Hub.');
@@ -96,9 +117,16 @@ export const McpServersCard: React.FC = () => {
 
   const test = async (s: McpServerView) => {
     setTesting(s.id);
-    const res = await window.electronAPI.qaMcpTools(s.id);
-    setTesting('');
-    setMessage(res.success ? { ok: true, text: `${s.name}: ${res.tools.length} tool(s) disponíveis.` } : { ok: false, text: `${s.name}: ${res.error ?? 'falha ao listar as tools.'}` });
+    setMessage(null);
+    try {
+      const res = await window.electronAPI.qaMcpTools(s.id);
+      if (!res.success) throw new Error(res.error || 'o servidor não listou as ferramentas');
+      setMessage({ ok: true, text: `${s.name}: conectado, ${res.tools.length} ferramenta(s).` });
+    } catch (e) {
+      setMessage({ ok: false, text: `${s.name}: ${errorText(e)}` });
+    } finally {
+      setTesting('');
+    }
   };
 
   const noServers = servers.length === 0;
@@ -109,9 +137,12 @@ export const McpServersCard: React.FC = () => {
       title="Servidores MCP (Jira & Zephyr)"
       description="A tela Jira & Zephyr usa os mesmos servidores que o VS Code. Se você já tem um mcp.json, importe-o: não precisa cadastrar de novo. Só cadastre à mão se a máquina não tiver nenhum."
       actions={
-        <button type="button" className={SETTINGS_BUTTON_CLASS} onClick={() => setDraft({ ...emptyDraft })}>
-          <Plus className="w-3.5 h-3.5" /> Cadastrar à mão
-        </button>
+        <>
+          <AppliesNowTag />
+          <button type="button" className={SETTINGS_BUTTON_CLASS} onClick={() => setDraft({ ...emptyDraft })}>
+            <Plus className="w-3.5 h-3.5" /> Cadastrar à mão
+          </button>
+        </>
       }
     >
       {candidates.length > 0 && (
@@ -132,7 +163,9 @@ export const McpServersCard: React.FC = () => {
         </div>
       )}
 
-      {candidates.length === 0 && noServers && (
+      {detectError && <p className="text-xs text-danger">Não foi possível procurar o mcp.json: {detectError}</p>}
+
+      {!detectError && candidates.length === 0 && noServers && (
         <p className="text-sm text-muted-foreground">Não encontrei nenhum mcp.json nesta máquina. Escolha o arquivo ou cadastre um servidor à mão.</p>
       )}
 
@@ -154,7 +187,13 @@ export const McpServersCard: React.FC = () => {
                 <Wrench className="w-3.5 h-3.5" /> {testing === s.id ? 'Testando…' : 'Testar'}
               </button>
               <button type="button" className={SETTINGS_GHOST_BUTTON_CLASS} onClick={() => edit(s)}>Editar</button>
-              <button type="button" className={SETTINGS_GHOST_BUTTON_CLASS} onClick={() => void run(() => window.electronAPI.qaMcpRemove(s.id), 'Servidor removido.')}>
+              <button
+                type="button"
+                aria-label={`Remover ${s.name}`}
+                title={`Remover ${s.name}`}
+                className={`${SETTINGS_GHOST_BUTTON_CLASS} hover:text-danger`}
+                onClick={() => void remove(s)}
+              >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </li>
@@ -210,7 +249,11 @@ export const McpServersCard: React.FC = () => {
         </div>
       )}
 
-      {message && <p className={`text-sm ${message.ok ? 'text-emerald-700' : 'text-red-600'}`}>{message.text}</p>}
+      {message && (
+        <p role={message.ok ? 'status' : 'alert'} className={`text-sm ${message.ok ? 'text-success' : 'text-danger'}`}>
+          {message.text}
+        </p>
+      )}
     </SettingsCard>
   );
 };

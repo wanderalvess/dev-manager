@@ -34,7 +34,7 @@ export const DirsTab: React.FC<DirsTabProps> = ({
   setNewEnvironmentProfileLabel,
   handleSaveCurrentAsEnvironmentProfile
 }) => {
-  const { setField, setPathField } = useDirsTabFields({ settings, setSettings, validateSinglePath });
+  const { setField, setPathField } = useDirsTabFields({ setSettings, validateSinglePath });
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">

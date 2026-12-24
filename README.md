@@ -20,7 +20,7 @@ Desenvolvido em **Electron + React + TypeScript + Tailwind CSS**, o **Hub Manage
 │ • Karaf OSGi Deployer: Snapshots/Diff, Diagnóstico Causal OSGi, Memória JVM (JMX) e Features/Repos Maven         │
 │ • Hub Git & Azure DevOps: Sincronização, Visualizador de Diff de Arquivos e Criação de Branch por Tarefa         │
 │ • Catálogo de Rotinas (.EXE/.PC): Download CCW, Histórico & Rollback (.bak), Versão PE Header e Lote             │
-│ • APM & Traces (OpenTelemetry): Waterfall com Régua Semântica (HTTP/Java/JDBC) e Detecção de Top Lentos         │
+│ • APM & Traces (OpenTelemetry): Cascata com o tempo dividido em HTTP/Java/JDBC e consultas mais lentas          │
 │ • Logs em Tempo Real: Tail contínuo com Log Analyzer e Destaque de Exceções WinThor (ORA, NPE, OSGi, OOM)       │
 │ • RAG & IA Local: Busca semântica (FastEmbed), Conectores Confluence/Jira, Assistente IA (BYOK) e DocSync         │
 │ • Quick Launcher Spotlight (Ctrl+K) e Navegação Global por Teclado (Alt+0 .. Alt+9)                              │
@@ -125,7 +125,7 @@ Ao personalizar comandos de backup, utilize os seguintes marcadores dinâmicos q
   mysqldump -h {host} -P {port} -u {user} -p{password} --single-transaction --quick {database} > "{filePath}"
   ```
 
-#### 🧪 Prática Recomendada: Restore Drill em Banco Scratch / Teste
+#### 🧪 Prática Recomendada: Teste de Restauração em Banco Separado
 Antes de descartar cópias antigas ou aplicar rotinas de produção, utilize a função de **Restauração** em um banco de teste temporário (*scratch database*). Isso garante a validação da integridade física e lógica do arquivo de dump sem nenhum risco de sobrescrita acidental no ambiente principal.
 
 #### 🔒 Segurança Operacional
@@ -395,14 +395,13 @@ Para gerar só a pasta avulsa, sem empacotar o app: `npm run build:mcp`.
 ### 11. 📈 APM & Traces (OpenTelemetry)
 * **Receptor OTLP/HTTP Embutido (porta 4318, configurável):**
   * Recebe traces em JSON ou Protobuf (com gzip/deflate) de qualquer aplicação instrumentada com OpenTelemetry.
-  * No Karaf iniciado pelo Hub, basta colocar o `opentelemetry-javaagent.jar` em `<karaf>/bin`: o agente é anexado automaticamente, exportando via `http/protobuf` para `127.0.0.1` na porta configurada.
-  * A porta pode ser trocada em **APM & Traces → Como Conectar** — útil quando outro coletor (OTel Collector, Jaeger, SigNoz) já ocupa a 4318. Se a nova porta falhar, o receptor continua na atual.
-* **Dashboard & Top Lentos:**
-  * Vazão (RPM), latências p50/p95/p99, taxa de erros, % do tempo gasto em banco, volume e latência dos últimos 15 minutos, endpoints mais acessados e ranking de queries lentas com atalho para o DB Studio.
-  * Popover dedicado "Top Lentos" e presets rápidos (`🐢 Lentos`, `🗄️ Queries Lentas`, `🌐 Endpoints Lentos`) com alternância de ordenação por latência decrescente (`Mais Lentos`).
-* **Traces Explorer & Waterfall Semântico (Time Budget):**
-  * Filtros por serviço, erros, lentidão, SQL e faixa de latência; visualização em cascata (Waterfall) com régua de tempo visual dividindo proporcionalmente o tempo entre **Requisição HTTP**, **Processamento Java** e **Queries JDBC no banco**.
-  * Chips interativos por camada com opacidade dinâmica, destaque automático do gargalo principal e tags de lentidão (`⚡ Lenta`) em spans que ultrapassam limites aceitáveis.
+  * No Karaf iniciado pelo Hub, coloque o `opentelemetry-javaagent.jar` em `<karaf>/bin` e ligue a opção em **APM & Traces → Como conectar** (desligada por padrão): o agente passa a ser anexado a cada start, exportando via `http/protobuf` para `127.0.0.1` na porta configurada.
+  * A porta pode ser trocada na mesma janela — útil quando outro coletor (OTel Collector, Jaeger, SigNoz) já ocupa a 4318. Se a nova porta falhar, o receptor continua na atual.
+* **Visão geral:**
+  * Requisições por minuto, duração p50/p95/p99, taxa de erros, tempo gasto em banco, volume dos últimos 15 minutos, endpoints mais acessados ou mais lentos e consultas SQL mais lentas, com atalho para o Banco de Dados.
+* **Traces:**
+  * Busca e filtros por serviço, erros, banco e faixa de duração, com a opção **Mais lentos primeiro**.
+  * Cascata de cada requisição com o tempo dividido entre **HTTP**, **Java** e **JDBC**; clicar numa camada destaca só ela. A partir de 400 ms a etapa é marcada como lenta.
 * **Buffer em Memória:**
   * Até 5.000 traces (100 mil spans, 2 mil por trace), descartando os menos recentes — nada é gravado em disco.
 * **Integração com Assistentes de IA:**
@@ -473,7 +472,7 @@ A pasta de cada release traz o instalador, a versão portátil, o servidor MCP p
 
 | Item | Para que serve | Quando precisa | Download |
 | :--- | :--- | :--- | :--- |
-| **Modelo de embeddings do RAG** (`all-MiniLM-L6-v2`) | Busca semântica em **Documentação Semântica** | O app baixa sozinho na primeira indexação. Baixe à mão só se a rede bloquear (proxy corporativo). Sem ele, a busca funciona em modo textual. | [sentence-transformers-all-MiniLM-L6-v2.tar.gz](https://storage.googleapis.com/qdrant-fastembed/sentence-transformers-all-MiniLM-L6-v2.tar.gz) |
+| **Modelo de embeddings do RAG** (`all-MiniLM-L6-v2`) | Busca por sentido em **Documentação** | O app baixa sozinho na primeira indexação. Baixe à mão só se a rede bloquear (proxy corporativo). Sem ele, a busca funciona em modo textual. | [sentence-transformers-all-MiniLM-L6-v2.tar.gz](https://storage.googleapis.com/qdrant-fastembed/sentence-transformers-all-MiniLM-L6-v2.tar.gz) |
 | **Oracle Instant Client 64-bit** (Basic + Tools) | Oracle 11g ou anterior (Modo Thick) e backup/restore com `expdp`/`impdp`/`exp`/`imp` | Só nesses casos. Oracle 12c+ conecta em Thin Mode, sem nada instalado. | [Oracle Instant Client for Windows x64](https://www.oracle.com/database/technologies/instant-client/winx64-64-downloads.html) + [Visual C++ Redistributable x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) |
 | **LLM para o Assistente IA** | Chat com IA e respostas sobre a documentação indexada | Chave de API própria (OpenAI, Gemini, Anthropic, OpenRouter, Groq, DeepSeek) ou modelo local | [Ollama](https://ollama.com/download) (`ollama pull llama3.2`) — configure em **Configurações → IA & LLM (BYOK)** |
 
@@ -665,7 +664,7 @@ O mesmo conjunto de services alimenta o IPC do Electron, a API REST e o servidor
 | `Alt + 8` | Navega para a aba **Logs em Tempo Real** |
 | `Alt + 9` | Navega para a aba **API Studio** |
 | `Alt + 0` | Navega para a aba **APM & Traces** |
-| `Alt + Q` | Navega para a aba **Central de Qualidade (QA Studio)** |
+| `Alt + Q` | Navega para a aba **Homologação** |
 | `Alt + H` | Navega para a **Central de Ajuda** |
 
 **Ajuda** e **Configurações** contam com botões dedicados de acesso rápido no canto direito do cabeçalho (ou via `Ctrl + K`).

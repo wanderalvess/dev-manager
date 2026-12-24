@@ -49,35 +49,10 @@ export const ContainersMainArea: React.FC<ContainersMainAreaProps> = ({
   const hiddenSelectedCount = countHiddenSelected(batch.selectedContainerIds, filteredContainers);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden space-y-3 pb-8">
-      <DockerComposePanel
-        composeFilePath={compose.composeFilePath}
-        setComposeFilePath={compose.setComposeFilePath}
-        composeProfile={compose.composeProfile}
-        setComposeProfile={compose.setComposeProfile}
-        composeBuild={compose.composeBuild}
-        setComposeBuild={compose.setComposeBuild}
-        composeVolumes={compose.composeVolumes}
-        setComposeVolumes={compose.setComposeVolumes}
-        isComposeRunning={compose.isComposeRunning}
-        isComposeRestarting={compose.isComposeRestarting}
-        isLoadingComposeStatus={compose.isLoadingComposeStatus}
-        composeServices={compose.composeServices}
-        composeOutput={compose.composeOutput}
-        recentComposeFiles={compose.recentComposeFiles}
-        onSelectComposeFile={compose.handleSelectComposeFile}
-        onComposeUp={compose.handleComposeUp}
-        onComposeDown={compose.handleComposeDown}
-        onComposeRestart={compose.handleComposeRestart}
-        onComposeLogs={compose.handleComposeLogs}
-        onComposeStatus={compose.handleComposeStatus}
-        isComposeExpanded={compose.isComposeExpanded}
-        setIsComposeExpanded={compose.setIsComposeExpanded}
-        composeOutputRef={compose.composeOutputRef}
-      />
+    <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden space-y-3 pb-4">
+      <DockerComposePanel compose={compose} />
 
       <ContainerGroupsBar
-        defaultExpanded={containers.length === 0}
         environments={envs.environments}
         containers={containers}
         sequenceProgress={sequence.sequenceProgress}
@@ -87,6 +62,8 @@ export const ContainersMainArea: React.FC<ContainersMainAreaProps> = ({
         onEditGroup={envs.openEditGroup}
         onDeleteGroup={(env) => envs.setEnvToDelete(env)}
         onCreateGroup={() => envs.openCreateGroup()}
+        error={envs.environmentsError}
+        onReload={() => void envs.loadEnvironments()}
       />
 
       <div className="sticky top-0 z-30 space-y-2">
@@ -115,11 +92,21 @@ export const ContainersMainArea: React.FC<ContainersMainAreaProps> = ({
         onPruneClick={() => actions.setShowPruneConfirm(true)}
       />
 
+      {data.loadError && containers.length > 0 && (
+        <p role="alert" className="rounded-xl bg-danger/10 px-3 py-2 text-xs text-foreground">
+          A lista abaixo pode estar desatualizada. Última leitura falhou: {data.loadError}
+        </p>
+      )}
+
       <ContainerListSection
         containers={containers}
         filteredContainers={filteredContainers}
         containerStats={data.containerStats}
         selectedDistro={data.selectedDistro}
+        dockerKnown={data.daemonStatus !== null}
+        dockerRunning={data.daemonStatus?.running ?? true}
+        isLoading={data.isLoading}
+        loadError={data.loadError}
         onReload={data.loadDockerData}
         actions={actions}
         batch={batch}
@@ -131,10 +118,7 @@ export const ContainersMainArea: React.FC<ContainersMainAreaProps> = ({
         grouped={view.grouped}
         busy={sequence.sequenceProgress.running}
         onStartEnv={(env) => void envs.handleStartActiveEnvironment(autoEnvironmentGroup(env, containers))}
-        onStopEnv={(env) => {
-          const g = autoEnvironmentGroup(env, containers);
-          void envs.handleStopEnvironment({ ...g, containers: [...g.containers].reverse() });
-        }}
+        onStopEnv={(env) => void envs.handleStopEnvironment(autoEnvironmentGroup(env, containers), 'ambiente')}
       />
     </div>
   );

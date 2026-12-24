@@ -695,6 +695,16 @@ export class BackupService {
     }
   }
 
+  /** Como `listBackups`, mas pasta inexistente ou inacessível é erro: a tela não pode dizer "nenhum backup" nesse caso. */
+  public async listBackupsOrFail(destinationFolder: string): Promise<BackupFileInfo[]> {
+    if (!isSafeLocalPath(destinationFolder) || !fs.existsSync(destinationFolder)) {
+      throw new Error(
+        `A pasta "${destinationFolder}" não existe neste computador ou não está acessível agora. Se ela fica no servidor do banco, os arquivos não aparecem aqui.`
+      );
+    }
+    return this.listBackups(destinationFolder);
+  }
+
   /**
    * Lista os arquivos de backup (.sql / .dump / .dmp) já existentes em uma pasta, mais recentes primeiro.
    * Com `connection`, só os gerados por backups dessa conexão (a pasta pode ser compartilhada).

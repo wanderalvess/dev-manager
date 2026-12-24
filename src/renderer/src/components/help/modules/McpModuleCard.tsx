@@ -1,6 +1,6 @@
 import React from 'react';
 import { Terminal, Bot, BookOpen, Copy, Check } from 'lucide-react';
-import { ModuleBullets, ModuleCardShell } from './ModuleCardShell';
+import { CardFrame, ModuleBullets } from './ModuleCardShell';
 import { McpSafetyNote } from './McpSafetyNote';
 import { MCP_ADD_COMMAND } from '../helpData';
 import { MCP_TOOL_COUNT } from '../../../../../shared/mcpCatalog';
@@ -12,11 +12,10 @@ interface McpModuleCardProps {
 }
 
 export const McpModuleCard: React.FC<McpModuleCardProps> = ({ handleOpenMcpDocs, copyToClipboard, copiedItem }) => (
-  <ModuleCardShell
+  <CardFrame
     icon={<Bot className="w-4 h-4" />}
-    iconBoxClass="p-2 rounded-xl bg-primary/10 text-primary"
-    title="9. Servidor MCP (Automação por IA)"
-    subtitle={`${MCP_TOOL_COUNT} Tools via stdio · IntelliJ · VS Code · Claude`}
+    title="Servidor MCP"
+    subtitle={`${MCP_TOOL_COUNT} ferramentas para assistentes de IA no IntelliJ, no VS Code e no Claude`}
     footer={
       <div className="mt-3 flex items-center justify-between gap-2 p-2 rounded-xl bg-muted/60 border border-border/60">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -33,10 +32,7 @@ export const McpModuleCard: React.FC<McpModuleCardProps> = ({ handleOpenMcpDocs,
       </div>
     }
   >
-    <ModuleBullets
-      intro="Ponte de controle nativa para agentes e assistentes de IA interagirem com seu ambiente de desenvolvimento:"
-      checkClass="text-primary"
-    >
+    <ModuleBullets intro="O assistente de IA usa as automações do Hub pelo chat:">
       <span><strong>Automação de Build &amp; Deploy:</strong> Compilação Maven, deploy de features e verificação de ativação via linguagem natural no chat da IDE.</span>
       <span><strong>Banco de Dados &amp; Binds:</strong> Execução de queries no Oracle/Postgres, Statement Tracer com captura e interpolação de binds e busca semântica em manuais locais.</span>
       <span><strong>Git, Tarefas &amp; Rotinas:</strong> Criação de branch padronizada vinculada a tarefas Azure DevOps/Jira, rollback de rotinas .bak e download CCW.</span>
@@ -65,5 +61,5 @@ export const McpModuleCard: React.FC<McpModuleCardProps> = ({ handleOpenMcpDocs,
       <BookOpen className="w-3.5 h-3.5" />
       <span>Ver Catálogo Completo das {MCP_TOOL_COUNT} Ferramentas MCP</span>
     </button>
-  </ModuleCardShell>
+  </CardFrame>
 );

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { InfrOriginCheckState } from '../../../../hooks/containers/useInfrOriginCheck';
+import { settingsPath } from '../../../../utils/settingsPath';
 
 const INPUT =
   'w-full h-9 bg-background border border-input rounded-lg px-2.5 text-sm text-foreground font-mono focus:outline-hidden focus:ring-2 focus:ring-warning/60';
@@ -42,7 +43,7 @@ export const InfrWtaLoginForm: React.FC<{ o: InfrOriginCheckState }> = ({ o }) =
         {saving ? 'Testando...' : 'Salvar e testar'}
       </button>
       <p className="basis-full text-2xs text-muted-foreground">
-        Fica salvo em Configurações → Rotinas WinThor (Usuário WTA), criptografado. A senha não volta para a tela.
+        Fica salvo em {settingsPath('routines', 'Usuário WTA')}, criptografado. A senha não volta para a tela.
       </p>
       {error && <p className="basis-full text-2xs text-danger">{error}</p>}
     </form>

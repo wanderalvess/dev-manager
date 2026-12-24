@@ -1,37 +1,31 @@
 import { describe, it, expect } from 'vitest';
+import { APP_MODULE_IDS } from '../../../shared/appModules';
+import { getAppPage } from './appPages';
 import { HELP_OVERVIEW_STEPS } from './helpOverviewSteps';
-import { HELP_OVERVIEW_MODULES } from './helpOverviewModules';
+import { getModuleSearchSources, HELP_OVERVIEW_MODULES, HELP_QA_CARD_ID, helpModuleCardId } from './helpOverviewModules';
 import { HELP_OVERVIEW_ROLES } from './helpOverviewRoles';
+import { buildHelpSearchIndex, searchHelp } from './helpSearch';
 
-describe('helpOverview data', () => {
-  it('mantém 5 passos numerados em sequência', () => {
-    expect(HELP_OVERVIEW_STEPS.map((s) => s.number)).toEqual([1, 2, 3, 4, 5]);
+describe('dados da visão geral da Ajuda', () => {
+  it('traz todos os módulos do menu, sem Configurações nem a própria Ajuda', () => {
+    const ids = HELP_OVERVIEW_MODULES.map((m) => m.id);
+    for (const id of APP_MODULE_IDS) expect(ids).toContain(id);
+    expect(ids).not.toContain('settings');
+    expect(ids).not.toContain('help');
   });
 
-  it('injeta a porta de debug no chip do passo 1', () => {
-    expect(HELP_OVERVIEW_STEPS[0].chips(5005)[0]).toBe(':5005 JDWP');
+  it('as telas de Qualidade abrem o mesmo cartão; as outras, o próprio', () => {
+    expect(helpModuleCardId('evidence')).toBe(HELP_QA_CARD_ID);
+    expect(helpModuleCardId('karaf')).toBe('help-module-karaf');
   });
 
-  it('não repete atalhos de teclado entre módulos', () => {
-    const shortcuts = HELP_OVERVIEW_MODULES.map((m) => m.shortcut).filter(Boolean);
-    expect(new Set(shortcuts).size).toBe(shortcuts.length);
+  it('leva cada passo e cada atalho por papel a uma tela que existe', () => {
+    const targets = [...HELP_OVERVIEW_STEPS, ...HELP_OVERVIEW_ROLES.flatMap((role) => role.links)].map((item) => item.navTarget);
+    for (const target of targets) expect(getAppPage(target as string)).toBeDefined();
   });
 
-  it('usa os atalhos reais: Alt+9 é o API Studio e a Ajuda é Alt+H', () => {
-    const byTarget = Object.fromEntries(HELP_OVERVIEW_MODULES.map((m) => [m.navTarget, m.shortcut]));
-    expect(byTarget['http-client']).toBe('Alt+9');
-    expect(byTarget['help']).toBe('Alt+H');
-  });
-
-  it('leva cada atalho por papel a um módulo que existe', () => {
-    const targets = new Set(HELP_OVERVIEW_MODULES.map((m) => m.navTarget));
-    for (const role of HELP_OVERVIEW_ROLES) {
-      for (const link of role.links) expect(targets.has(link.navTarget)).toBe(true);
-    }
-  });
-
-  it('não repete destinos de navegação entre módulos', () => {
-    const targets = HELP_OVERVIEW_MODULES.map((m) => m.navTarget);
-    expect(new Set(targets).size).toBe(targets.length);
+  it('a busca acha qualquer módulo pelo nome', () => {
+    const index = buildHelpSearchIndex({ faqs: [], modules: getModuleSearchSources(), shortcuts: [] });
+    for (const page of HELP_OVERVIEW_MODULES) expect(searchHelp(index, page.label).map((entry) => entry.moduleId)).toContain(page.id);
   });
 });

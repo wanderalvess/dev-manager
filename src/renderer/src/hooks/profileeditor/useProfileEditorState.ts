@@ -14,17 +14,10 @@ interface UseProfileEditorStateParams {
   isOpen: boolean;
   onClose: () => void;
   profile: AutomationProfile | null;
-  onSave: (savedProfile: AutomationProfile) => Promise<void>;
-  onExport?: (profile: AutomationProfile) => void;
+  onSave: (savedProfile: AutomationProfile) => Promise<boolean>;
 }
 
-export function useProfileEditorState({
-  isOpen,
-  onClose,
-  profile,
-  onSave,
-  onExport
-}: UseProfileEditorStateParams) {
+export function useProfileEditorState({ isOpen, onClose, profile, onSave }: UseProfileEditorStateParams) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -49,8 +42,8 @@ export function useProfileEditorState({
         profile.steps && profile.steps.length > 0 ? 0 : null
       );
     } else {
-      setName('Novo Perfil de Ambiente');
-      setDescription('Descrição das automações e serviços');
+      setName('Novo perfil');
+      setDescription('');
       reset(createDefaultProfileSteps(), 0);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -109,26 +102,9 @@ export function useProfileEditorState({
         steps: steps.map(normalizeStepForSave),
         isDefault: profile?.isDefault ?? false
       };
-      await onSave(savedProfile);
-      onClose();
+      if (await onSave(savedProfile)) onClose();
     } finally {
       setIsSaving(false);
-    }
-  };
-
-  const handleExport = () => {
-    if (!name.trim()) {
-      showToast('Por favor, informe ao menos um nome para o perfil antes de exportar.', 'info');
-      return;
-    }
-    if (onExport) {
-      onExport({
-        id: profile?.id || `profile-${Date.now()}`,
-        name: name.trim(),
-        description: description.trim(),
-        steps: steps,
-        isDefault: profile?.isDefault ?? false
-      });
     }
   };
 
@@ -148,7 +124,6 @@ export function useProfileEditorState({
     handleUpdateCurrentStep,
     handleSelectDirectory,
     handleSelectFile,
-    handleSave,
-    handleExport
+    handleSave
   };
 }

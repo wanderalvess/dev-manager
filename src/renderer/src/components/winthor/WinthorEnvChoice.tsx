@@ -56,7 +56,7 @@ interface WinthorEnvChoiceProps {
 export const WinthorEnvChoice: React.FC<WinthorEnvChoiceProps> = ({ view, onChange, summaries, onOpenManual }) => {
   const first = view === null;
   return (
-    <section className="mx-7 mt-1 space-y-3" aria-label="Escolha do ambiente" data-tour="winthor-choice">
+    <section className="space-y-3" aria-label="Escolha do ambiente" data-tour="winthor-choice">
       {first && (
         <div>
           <h2 className="text-xl font-bold text-foreground">Com qual ambiente você vai trabalhar?</h2>

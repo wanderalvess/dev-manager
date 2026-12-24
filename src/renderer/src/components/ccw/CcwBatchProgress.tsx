@@ -7,7 +7,7 @@ interface CcwBatchProgressProps {
   progressList: BatchRoutineItemProgress[];
 }
 
-/** Monitoramento de progresso em tempo real com telemetria e LEDs. */
+/** Andamento de cada rotina da atualização. */
 export const CcwBatchProgress: React.FC<CcwBatchProgressProps> = ({ progressList }) => {
   const { total, completed, failed, percent } = computeBatchStats(progressList);
 
@@ -16,7 +16,7 @@ export const CcwBatchProgress: React.FC<CcwBatchProgressProps> = ({ progressList
       <div className="flex items-center justify-between text-xs font-bold text-foreground">
         <div className="flex items-center gap-2">
           <Activity className="w-3.5 h-3.5 text-primary" />
-          <span>Telemetria do Download ({percent}%)</span>
+          <span>Andamento ({percent}%)</span>
         </div>
         <span className="text-2xs font-mono text-muted-foreground">
           {completed + failed} de {total} processadas

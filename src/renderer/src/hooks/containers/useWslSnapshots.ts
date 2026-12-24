@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import type { WslSnapshotFileInfo } from '../../../../shared/types';
+import { requestConfirm } from '../../components/ui/confirmService';
 import type { DockerDataState } from './useDockerData';
 
 type SnapshotFeedback = { success: boolean; message: string } | null;
@@ -28,8 +29,8 @@ export function useWslSnapshots(data: DockerDataState) {
         }
         const list = await window.electronAPI.listWslSnapshots(dir || snapshotsDirInput || undefined);
         setSnapshotsList(list || []);
-      } catch {
-        setSnapshotsList([]);
+      } catch (err: any) {
+        setSnapshotFeedback({ success: false, message: `Não foi possível listar os backups: ${err?.message || err}` });
       } finally {
         setIsLoadingSnapshots(false);
       }
@@ -96,6 +97,14 @@ export function useWslSnapshots(data: DockerDataState) {
 
   const handleUnregisterDistro = async (distroName: string) => {
     if (!distroName || !window.electronAPI?.unregisterWslDistro) return;
+    const confirmed = await requestConfirm({
+      title: `Excluir a distro "${distroName}"?`,
+      message:
+        'O disco virtual dela é apagado: containers, bancos, arquivos e tudo o que estiver dentro da distro. Os grupos de containers salvos para ela deixam de funcionar.\n\nSó dá para voltar atrás com um backup .tar exportado antes.',
+      confirmLabel: 'Excluir distro',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
     setSnapshotUnregistering(distroName);
     setSnapshotFeedback(null);
     try {

@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, Database } from 'lucide-react';
 import type { DatabaseConnectionConfig, DatabaseType } from '../../../../../shared/types';
+import { getAppPage } from '../../../utils/appPages';
 import { INPUT_CLASS } from './IntegrationField';
 
 interface IntegrationEssentialsCardProps {
@@ -47,7 +48,7 @@ const ConnectionPicker: React.FC<ConnectionPickerProps> = ({ id, label, type, co
 
 /**
  * O essencial da aba: o Monitor do WSH só precisa saber em qual Oracle o WSH grava (a PCINTEGRACAOCORE), gravado na
- * camada WinThor. Logo abaixo, opcional, o Postgres do PDV (camada PDV), o mesmo campo que o pré-voo mostra na camada.
+ * camada WinThor. Logo abaixo, opcional, o Postgres do PDV (camada PDV), usado pelo pré-voo e pelo Rastrear lote.
  */
 export const IntegrationEssentialsCard: React.FC<IntegrationEssentialsCardProps> = ({
   connections,
@@ -79,7 +80,7 @@ export const IntegrationEssentialsCard: React.FC<IntegrationEssentialsCardProps>
             <CheckCircle2 className="w-3.5 h-3.5" /> Pronto: o monitor usa a conexão {chosen.name}.
           </>
         ) : count === 0 ? (
-          'Cadastre a conexão Oracle no Banco de Dados (DB Studio) para escolhê-la aqui.'
+          `Cadastre a conexão Oracle em ${getAppPage('database').label} para escolhê-la aqui.`
         ) : (
           'Escolha a conexão para o Monitor do WSH funcionar.'
         )
@@ -98,7 +99,7 @@ export const IntegrationEssentialsCard: React.FC<IntegrationEssentialsCardProps>
             <CheckCircle2 className="w-3.5 h-3.5" /> O pré-voo e o Rastrear lote usam {chosen.name} para conferir o banco do PDV.
           </>
         ) : count === 0 ? (
-          'Cadastre a conexão Postgres do PDV no Banco de Dados (DB Studio) para escolhê-la aqui.'
+          `Cadastre a conexão Postgres do PDV em ${getAppPage('database').label} para escolhê-la aqui.`
         ) : (
           'Opcional: o pré-voo testa o banco e o Rastrear lote confirma a chegada nele.'
         )

@@ -9,6 +9,7 @@ import {
 } from '../../../../shared/integrationErrorLog';
 import { formatTraceTime } from '../../utils/integrationTraceView';
 import { showToast } from '../../components/ToastHost';
+import { copyText } from '../../utils/clipboard';
 
 export const ERROR_LOG_PERIODS = [
   { hours: 24, label: 'Últimas 24 h' },
@@ -23,7 +24,7 @@ const WSH_LIMIT = 200;
 export function useErrorLog(settingsVersion?: number) {
   const [hours, setHours] = useState<number>(ERROR_LOG_PERIODS[0].hours);
   const [entries, setEntries] = useState<ErrorLogEntry[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -60,12 +61,8 @@ export function useErrorLog(settingsVersion?: number) {
   const groups = useMemo(() => groupErrors(entries), [entries]);
 
   const copyReport = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(errorLogReport(sorted, formatTraceTime));
-      showToast('Log de erros copiado para colar na conversa.', 'success');
-    } catch {
-      showToast('Não foi possível copiar o log de erros.', 'error');
-    }
+    if (await copyText(errorLogReport(sorted, formatTraceTime))) showToast('Erros copiados.', 'success');
+    else showToast('Não foi possível copiar os erros.', 'error');
   }, [sorted]);
 
   return { hours, setHours, entries: sorted, groups, loading, notice, reload: load, copyReport };

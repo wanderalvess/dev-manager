@@ -1,9 +1,9 @@
 import React from 'react';
-import { Square, Terminal, RotateCcw, History } from 'lucide-react';
+import { ArrowRightLeft, CornerUpLeft, History, Square, Terminal, Trash2 } from 'lucide-react';
 import type { TestExecutionResult } from '../../../../../shared/types';
 import type { TestRunnersRightTab } from '../../../hooks/quality/testrunners/useTestRunners';
-import { ConsoleBody } from '../../console/ConsoleBody';
-import { ExecutionResultBanner } from './ExecutionResultBanner';
+import { ExecutionConsole } from '../../console/ExecutionConsole';
+import { ExecutionSummary } from '../../console/ExecutionSummary';
 import { HistoryList } from './HistoryList';
 
 interface ConsolePanelProps {
@@ -11,8 +11,13 @@ interface ConsolePanelProps {
   onTabChange: (tab: TestRunnersRightTab) => void;
   history: TestExecutionResult[];
   runningRunnerId: string | null;
-  activeOutput: string;
-  activeExecutionResult: TestExecutionResult | null;
+  output: string;
+  result: TestExecutionResult | null;
+  /** Execução do histórico aberta no console; a atual continua guardada à parte. */
+  viewedHistory: TestExecutionResult | null;
+  /** Existe uma execução desta sessão (em andamento ou terminada) para voltar. */
+  hasLive: boolean;
+  onBackToLive: () => void;
   canSync: boolean;
   onAbort: () => void;
   onClearConsole: () => void;
@@ -22,17 +27,23 @@ interface ConsolePanelProps {
 }
 
 const tabClass = (active: boolean) =>
-  `px-3 py-1 rounded-md text-xs font-mono font-bold transition flex items-center gap-1.5 cursor-pointer ${
-    active ? 'bg-zinc-800 text-zinc-100 shadow-2xs' : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
+  `px-2.5 h-7 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+    active ? 'bg-card text-foreground border border-border' : 'text-muted-foreground hover:text-foreground border border-transparent'
   }`;
+
+const SMALL_BUTTON =
+  'h-7 px-2 rounded-lg border border-border bg-card hover:bg-muted text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors';
 
 export const ConsolePanel: React.FC<ConsolePanelProps> = ({
   activeTab,
   onTabChange,
   history,
   runningRunnerId,
-  activeOutput,
-  activeExecutionResult,
+  output,
+  result,
+  viewedHistory,
+  hasLive,
+  onBackToLive,
   canSync,
   onAbort,
   onClearConsole,
@@ -40,74 +51,69 @@ export const ConsolePanel: React.FC<ConsolePanelProps> = ({
   onViewLog,
   onSync
 }) => (
-  <div className="w-full md:w-7/12 lg:w-8/12 flex flex-col overflow-hidden bg-zinc-950 text-zinc-100">
-    {/* Header do Terminal */}
-    <div className="p-3 border-b border-zinc-800/80 bg-zinc-900/90 flex items-center justify-between gap-2 shrink-0">
-      <div className="flex items-center gap-1.5">
-        <button type="button" onClick={() => onTabChange('console')} className={tabClass(activeTab === 'console')}>
+  <ExecutionConsole
+    className="flex-1 min-w-0"
+    heading={
+      <div role="tablist" aria-label="Saída e histórico" className="flex items-center gap-1">
+        <button type="button" role="tab" aria-selected={activeTab === 'console'} onClick={() => onTabChange('console')} className={tabClass(activeTab === 'console')}>
           <Terminal className="w-3.5 h-3.5" />
-          <span>Console</span>
+          Console
         </button>
-        <button type="button" onClick={() => onTabChange('history')} className={tabClass(activeTab === 'history')}>
+        <button type="button" role="tab" aria-selected={activeTab === 'history'} onClick={() => onTabChange('history')} className={tabClass(activeTab === 'history')}>
           <History className="w-3.5 h-3.5" />
-          <span>Histórico ({history.length})</span>
+          Histórico ({history.length})
         </button>
       </div>
-
-      <div className="flex items-center gap-2">
+    }
+    live={!!runningRunnerId && !viewedHistory}
+    output={output}
+    onClear={viewedHistory ? undefined : onClearConsole}
+    actions={
+      <>
         {runningRunnerId && (
-          <button
-            type="button"
-            onClick={onAbort}
-            className="px-2.5 py-1 rounded-md bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-mono font-bold flex items-center gap-1 transition cursor-pointer active:scale-95"
-          >
-            <Square className="w-3 h-3 fill-rose-300" />
-            <span>Interromper</span>
+          <button type="button" onClick={onAbort} className={`${SMALL_BUTTON} text-danger`}>
+            <Square className="w-3 h-3 fill-current" />
+            Interromper
           </button>
         )}
-
-        {activeTab === 'console' && (
-          <button
-            type="button"
-            onClick={onClearConsole}
-            className="p-1 rounded text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition cursor-pointer"
-            title="Limpar console" aria-label="Limpar console"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
-        )}
-
         {activeTab === 'history' && history.length > 0 && (
-          <button
-            type="button"
-            onClick={onClearHistory}
-            className="px-2 py-1 rounded text-rose-400 hover:text-rose-300 hover:bg-rose-950/40 text-2xs font-mono transition cursor-pointer"
-          >
-            Limpar Registros
+          <button type="button" onClick={onClearHistory} className={`${SMALL_BUTTON} text-danger`}>
+            <Trash2 className="w-3 h-3" />
+            Limpar histórico
           </button>
         )}
-      </div>
-    </div>
-
-    {/* Banner de Resultado Final da Execução */}
-    {activeExecutionResult && activeTab === 'console' && (
-      <ExecutionResultBanner result={activeExecutionResult} canSync={canSync} onSync={onSync} />
-    )}
-
-    {/* Conteúdo: Console ou Histórico */}
-    {activeTab === 'console' ? (
-      <ConsoleBody
-        text={activeOutput}
-        className="p-4 text-xs whitespace-pre-wrap break-all text-zinc-300"
-        empty={
-          <div className="h-full flex flex-col items-center justify-center text-zinc-600">
-            <Terminal className="w-8 h-8 mb-2 opacity-40" />
-            <span>Nenhuma saída de execução. Clique em &quot;Executar&quot; em um runner.</span>
-          </div>
-        }
-      />
-    ) : (
-      <HistoryList history={history} canSync={canSync} onViewLog={onViewLog} onSync={onSync} />
-    )}
-  </div>
+      </>
+    }
+    notice={
+      activeTab === 'console' && viewedHistory ? (
+        <div className="px-3 py-1.5 border-b border-border bg-info/10 text-xs text-foreground flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <span>Log do histórico, de {new Date(viewedHistory.executedAt).toLocaleString('pt-BR')}</span>
+          {hasLive && (
+            <button type="button" onClick={onBackToLive} className={SMALL_BUTTON}>
+              <CornerUpLeft className="w-3 h-3" />
+              Voltar para a execução atual
+            </button>
+          )}
+        </div>
+      ) : undefined
+    }
+    summary={
+      result ? (
+        <ExecutionSummary
+          result={result}
+          actions={
+            canSync && !!result.linkedValidationItemIds?.length ? (
+              <button type="button" onClick={() => onSync(result.runnerId, result)} className={`${SMALL_BUTTON} text-foreground`}>
+                <ArrowRightLeft className="w-3 h-3" />
+                Atualizar a Matriz
+              </button>
+            ) : undefined
+          }
+        />
+      ) : undefined
+    }
+    empty="Clique em Executar em um runner para ver a saída aqui."
+  >
+    {activeTab === 'history' ? <HistoryList history={history} canSync={canSync} onViewLog={onViewLog} onSync={onSync} /> : undefined}
+  </ExecutionConsole>
 );

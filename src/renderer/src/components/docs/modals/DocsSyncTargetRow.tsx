@@ -28,7 +28,8 @@ export const DocsSyncTargetRow: React.FC<DocsSyncTargetRowProps> = ({
         checked={target.enabled}
         onChange={(e) => onToggleEnabled(target, e.target.checked)}
         className="rounded border-border mt-1 accent-primary cursor-pointer"
-        title="Ativar/desativar sincronização com este destino"
+        title="Incluir em Enviar aos destinos ligados"
+        aria-label={`Ligar ${target.name}`}
       />
       <div className="min-w-0 flex-1 space-y-1">
         <div className="font-bold text-foreground flex items-center gap-2">
@@ -46,10 +47,10 @@ export const DocsSyncTargetRow: React.FC<DocsSyncTargetRowProps> = ({
             }`}
           >
             {target.syncMode === 'articles'
-              ? 'Artigos KB'
+              ? 'Só documentos'
               : target.syncMode === 'chunks'
-              ? 'Chunks RAG'
-              : 'Artigos + Chunks'}
+              ? 'Só trechos'
+              : 'Documentos e trechos'}
           </span>
         </div>
         <div className="font-mono text-2xs text-muted-foreground truncate" title={target.endpointUrl}>
@@ -83,7 +84,7 @@ export const DocsSyncTargetRow: React.FC<DocsSyncTargetRowProps> = ({
         type="button"
         onClick={() => onEdit(target)}
         className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer"
-        title="Editar configuração" aria-label="Editar configuração"
+        title="Editar" aria-label={`Editar ${target.name}`}
       >
         <Settings className="w-3.5 h-3.5" />
       </button>
@@ -91,7 +92,7 @@ export const DocsSyncTargetRow: React.FC<DocsSyncTargetRowProps> = ({
         type="button"
         onClick={() => onDelete(target.id)}
         className="p-1.5 rounded-lg hover:bg-destructive/10 text-destructive/70 hover:text-destructive transition cursor-pointer"
-        title="Remover destino" aria-label="Remover destino"
+        title="Remover" aria-label={`Remover ${target.name}`}
       >
         <Trash2 className="w-3.5 h-3.5" />
       </button>

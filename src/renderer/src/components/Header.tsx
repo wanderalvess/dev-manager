@@ -9,6 +9,7 @@ import { StatusPopover } from './header/StatusPopover';
 import { QuickSearchButton } from './header/QuickSearchButton';
 import { IconButton } from './ui/IconButton';
 import { requestSupportModal } from './support/supportBus';
+import { useHasPageRefresh } from '../hooks/app/usePageRefresh';
 import { useKarafConsole } from '../hooks/karafConsole/KarafConsoleContext';
 
 interface HeaderProps {
@@ -22,6 +23,8 @@ interface HeaderProps {
   onOpenWhatsNew?: () => void;
   /** Volta para a tela de início (a de boas-vindas). */
   onOpenHome?: () => void;
+  /** Abre a Ajuda em "Sobre & diagnóstico". */
+  onOpenDiagnostics: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -32,8 +35,10 @@ export const Header: React.FC<HeaderProps> = ({
   isRefreshing,
   onOpenQuickLauncher,
   onOpenWhatsNew,
-  onOpenHome
+  onOpenHome,
+  onOpenDiagnostics
 }) => {
+  const refreshesPage = useHasPageRefresh(activeTab);
   const [networkIps, setNetworkIps] = useState<NetworkIpInfo | null>(null);
   const [systemMetrics, setSystemMetrics] = useState<SystemMetrics | null>(null);
   const [appVersion, setAppVersion] = useState<string | null>(null);
@@ -113,25 +118,20 @@ export const Header: React.FC<HeaderProps> = ({
       {/* 1. Identidade do Aplicativo (Esquerda) */}
       {/* A partir de lg a identidade fica no menu lateral (AppSidebar); aqui só no layout compacto. */}
       <div className="flex items-center gap-2.5 shrink-0 lg:hidden">
-        <AppLogo size="sm" showStatusDot />
+        <AppLogo size="sm" />
 
-        <div className="flex flex-col">
-          <div className="flex items-center gap-1.5">
-            <div className="text-sm font-extrabold tracking-tight text-foreground font-sans flex items-center gap-1">
-              Hub <span className="text-primary font-bold">Manager</span>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenWhatsNew}
-              className="text-2xs px-1.5 py-0.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary font-mono font-bold hover:border-primary/50 transition cursor-pointer active:scale-95"
-              title="Clique para ver as novidades desta versão e versões anteriores"
-            >
-              v{appVersion || '...'}
-            </button>
+        <div className="flex items-center gap-1.5">
+          <div className="text-sm font-extrabold tracking-tight text-foreground font-sans flex items-center gap-1">
+            Hub <span className="text-primary font-bold">Manager</span>
           </div>
-          <p className="text-2xs text-muted-foreground font-medium hidden min-[1600px]:block leading-tight">
-            Central de Desenvolvimento &amp; Automação
-          </p>
+          <button
+            type="button"
+            onClick={onOpenWhatsNew}
+            className="text-2xs px-1.5 py-0.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary font-mono font-bold hover:border-primary/50 transition cursor-pointer active:scale-95"
+            title="Ver as novidades desta versão e das anteriores"
+          >
+            v{appVersion || '...'}
+          </button>
         </div>
       </div>
 
@@ -148,7 +148,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* 3. Busca Rápida Ampla e Centralizada (Ctrl+K) */}
       <QuickSearchButton onOpenQuickLauncher={onOpenQuickLauncher} />
 
-      {/* 4. Ações da Direita: Console Karaf, Status do Sistema, Tema, Central de Ajuda, Configurações e Atualizar */}
+      {/* 4. Ações da direita. Início, Suporte, Ajuda e Configurações só aqui no layout compacto: a partir de lg estão no menu lateral */}
       <div className="flex items-center gap-1.5 shrink-0">
         <button
           type="button"
@@ -172,11 +172,12 @@ export const Header: React.FC<HeaderProps> = ({
           isOpen={isStatusOpen}
           setIsOpen={setIsStatusOpen}
           statusRef={statusRef}
-          onOpenHelp={() => setActiveTab('help')}
+          onOpenDiagnostics={onOpenDiagnostics}
         />
 
         {onOpenHome && (
           <IconButton
+            className="lg:hidden"
             data-tour="home"
             onClick={onOpenHome}
             label="Tela de início (Alt+I)"
@@ -184,7 +185,6 @@ export const Header: React.FC<HeaderProps> = ({
           />
         )}
 
-        {/* A partir de lg fica no menu lateral, com o nome escrito */}
         <IconButton
           className="lg:hidden"
           onClick={() => requestSupportModal({ page: activeTab })}
@@ -195,6 +195,7 @@ export const Header: React.FC<HeaderProps> = ({
         <ThemeToggle />
 
         <IconButton
+          className="lg:hidden"
           data-tour="help"
           onClick={() => setActiveTab('help')}
           tone={activeTab === 'help' ? 'active' : 'neutral'}
@@ -203,6 +204,7 @@ export const Header: React.FC<HeaderProps> = ({
         />
 
         <IconButton
+          className="lg:hidden"
           data-tour="settings"
           onClick={() => setActiveTab('settings')}
           tone={activeTab === 'settings' ? 'active' : 'neutral'}
@@ -214,7 +216,7 @@ export const Header: React.FC<HeaderProps> = ({
           data-tour="refresh"
           onClick={onRefreshAll}
           disabled={isRefreshing}
-          label="Recarregar os dados desta tela, serviços e repositórios"
+          label={refreshesPage ? 'Atualizar esta tela' : 'Recarregar serviços e repositórios'}
           icon={<RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-primary' : ''}`} />}
         />
       </div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Box, ChevronDown, ChevronRight, Play, Square, Loader2 } from 'lucide-react';
+import { Box, ChevronDown, ChevronRight, Play, RotateCw, Square, Loader2 } from 'lucide-react';
 import type { DockerContainerInfo, DockerContainerStats } from '../../../../shared/types';
+import { EmptyState, LoadState, UI_BUTTON_CLASS } from '../ui/LoadState';
 import { ContainerCard } from './cards/ContainerCard';
 import { ContainerCompactTable } from './ContainerCompactTable';
 import { getStateBadge } from './ContainerStateBadge';
@@ -10,6 +11,7 @@ import type { ContainerLogsState } from '../../hooks/containers/useContainerLogs
 import type { ContainerToolModalsState } from '../../hooks/containers/useContainerToolModals';
 import {
   describeCriteria,
+  describeNoContainers,
   groupByEnvironment,
   cleanContainerName,
   type ContainerListCriteria
@@ -21,6 +23,11 @@ interface ContainerListSectionProps {
   filteredContainers: DockerContainerInfo[];
   containerStats: Record<string, DockerContainerStats>;
   selectedDistro: string;
+  /** O estado do Docker já foi lido pelo menos uma vez. */
+  dockerKnown: boolean;
+  dockerRunning: boolean;
+  isLoading: boolean;
+  loadError: string | null;
   onReload: () => void;
   actions: ContainerActionsState;
   batch: ContainerBatchState;
@@ -42,6 +49,10 @@ export const ContainerListSection: React.FC<ContainerListSectionProps> = ({
   filteredContainers,
   containerStats,
   selectedDistro,
+  dockerKnown,
+  dockerRunning,
+  isLoading,
+  loadError,
   onReload,
   actions,
   batch,
@@ -109,45 +120,46 @@ export const ContainerListSection: React.FC<ContainerListSectionProps> = ({
     );
 
   if (filteredContainers.length === 0) {
+    const noContainers = containers.length === 0;
+    const empty = noContainers
+      ? describeNoContainers(selectedDistro, dockerRunning)
+      : { title: 'Nenhum container com estes filtros', description: `Filtrando por ${describeCriteria(criteria)}.` };
     return (
-      <div className="px-4 md:px-5">
-        <div className="min-h-[260px] flex flex-col items-center justify-center text-center p-6 bg-card/30 border border-dashed border-border/80 rounded-xl">
-          <div className="w-12 h-12 rounded-xl bg-muted/80 flex items-center justify-center text-muted-foreground mb-3">
-            <Box className="w-6 h-6 stroke-[1.5]" />
-          </div>
-          <p className="text-sm font-bold text-foreground">
-            {containers.length === 0 ? 'Nenhum container localizado' : 'Nenhum corresponde'}
-          </p>
-          <p className="text-xs text-muted-foreground max-w-md mt-1.5 leading-relaxed">
-            {containers.length === 0
-              ? 'Certifique-se de que a distro WSL selecionada possui o Docker Engine em execução ou inicie seus containers do WinThor.'
-              : `Nenhum container corresponde aos filtros: ${describeCriteria(criteria)}.`}
-          </p>
-          {containers.length > 0 && (
-            <button
-              type="button"
-              onClick={onClearFilters}
-              className="mt-4 px-3 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg text-xs font-semibold transition cursor-pointer"
-            >
-              Limpar filtros
-            </button>
-          )}
-          {containers.length === 0 && selectedDistro && (
-            <button
-              onClick={onReload}
-              className="mt-4 px-3 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg text-xs font-semibold transition cursor-pointer"
-            >
-              Recarregar status da distro
-            </button>
-          )}
-        </div>
-      </div>
+      <LoadState
+        loading={isLoading && !dockerKnown}
+        loadingLabel="Lendo os containers…"
+        error={noContainers ? loadError : null}
+        errorTitle="Não foi possível ler os containers"
+        onRetry={onReload}
+        isEmpty
+        className="rounded-xl border border-dashed border-border"
+        empty={
+          <EmptyState
+            icon={Box}
+            title={empty.title}
+            description={empty.description}
+            className="rounded-xl border border-dashed border-border"
+            action={
+              <>
+                {!noContainers && (
+                  <button type="button" onClick={onClearFilters} className={UI_BUTTON_CLASS}>
+                    Limpar filtros
+                  </button>
+                )}
+                <button type="button" onClick={onReload} disabled={isLoading} className={UI_BUTTON_CLASS}>
+                  <RotateCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} /> Recarregar
+                </button>
+              </>
+            }
+          />
+        }
+      />
     );
   }
 
   if (!grouped) {
     return (
-      <div className="px-4 md:px-5" data-tour="container-list">
+      <div data-tour="container-list">
         {renderList(filteredContainers)}
       </div>
     );
@@ -162,7 +174,7 @@ export const ContainerListSection: React.FC<ContainerListSectionProps> = ({
     });
 
   return (
-    <div className="px-4 md:px-5 space-y-4" data-tour="container-list">
+    <div className="space-y-4" data-tour="container-list">
       {groupByEnvironment(filteredContainers).map((section) => {
         const key = section.env ?? '__outros__';
         const isCollapsed = collapsed.has(key);

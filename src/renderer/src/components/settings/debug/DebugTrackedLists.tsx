@@ -52,7 +52,10 @@ interface ServiceListProps {
   onRemove: (index: number) => void;
 }
 
-/** Serviços Windows que a preparação para e, se pedido, volta a iniciar. */
+/** Linha recém-adicionada: nasce em branco e recebe o foco. */
+const isBlank = (row: { name: string; displayName: string }) => !row.name && !row.displayName;
+
+/** Serviços Windows que o Hub acompanha e, se marcado, para na preparação. */
 export const DebugServiceList: React.FC<ServiceListProps> = ({ services, onAdd, onClear, onUpdate, onRemove }) => {
   const enabled = services.filter((s) => s.enabled).length;
   return (
@@ -76,40 +79,30 @@ export const DebugServiceList: React.FC<ServiceListProps> = ({ services, onAdd, 
               label={`Usar o serviço ${srv.displayName || srv.name} na preparação`}
             />
             <input
+              aria-label="Nome do serviço no Windows"
+              autoFocus={isBlank(srv)}
+              value={srv.name}
+              onChange={(e) => onUpdate(index, 'name', e.target.value)}
+              className={`${SETTINGS_INPUT_CLASS} flex-1 min-w-40`}
+              placeholder="Serviço no Windows, ex: OracleServiceXE"
+            />
+            <input
               aria-label="Nome amigável"
               value={srv.displayName}
               onChange={(e) => onUpdate(index, 'displayName', e.target.value)}
               className={`${NAME_INPUT} flex-1 min-w-40`}
-              placeholder="Nome amigável"
+              placeholder="Nome amigável, ex: Oracle local"
             />
-            <input
-              aria-label="Nome do serviço no Windows"
-              value={srv.name}
-              onChange={(e) => onUpdate(index, 'name', e.target.value)}
-              className={`${SETTINGS_INPUT_CLASS} flex-1 min-w-40`}
-              placeholder="Nome do serviço"
-            />
-            <RemoveButton label={`Remover o serviço ${srv.displayName || srv.name}`} onClick={() => onRemove(index)} />
-            <div className="basis-full flex flex-wrap gap-x-5 gap-y-1 pl-14 text-xs text-foreground">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={srv.autoStop ?? true}
-                  onChange={(e) => onUpdate(index, 'autoStop', e.target.checked)}
-                  className="h-4 w-4 accent-primary"
-                />
-                Para na preparação
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={srv.autoStart ?? false}
-                  onChange={(e) => onUpdate(index, 'autoStart', e.target.checked)}
-                  className="h-4 w-4 accent-primary"
-                />
-                Volta a iniciar depois
-              </label>
-            </div>
+            <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
+              <input
+                type="checkbox"
+                checked={srv.autoStop ?? true}
+                onChange={(e) => onUpdate(index, 'autoStop', e.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              Parar na preparação
+            </label>
+            <RemoveButton label={`Remover o serviço ${srv.displayName || srv.name || index + 1}`} onClick={() => onRemove(index)} />
           </div>
         ))
       )}
@@ -147,20 +140,21 @@ export const DebugProcessList: React.FC<ProcessListProps> = ({ processes, onAdd,
             label={`Encerrar ${proc.displayName || proc.name} na preparação`}
           />
           <input
+            aria-label="Nome do executável (.exe)"
+            autoFocus={isBlank(proc)}
+            value={proc.name}
+            onChange={(e) => onUpdate(index, 'name', e.target.value)}
+            className={`${SETTINGS_INPUT_CLASS} flex-1 min-w-40`}
+            placeholder="Executável, ex: java.exe"
+          />
+          <input
             aria-label="Nome amigável"
             value={proc.displayName}
             onChange={(e) => onUpdate(index, 'displayName', e.target.value)}
             className={`${NAME_INPUT} flex-1 min-w-40`}
-            placeholder="Nome amigável"
+            placeholder="Nome amigável, ex: Java do Karaf"
           />
-          <input
-            aria-label="Nome do executável (.exe)"
-            value={proc.name}
-            onChange={(e) => onUpdate(index, 'name', e.target.value)}
-            className={`${SETTINGS_INPUT_CLASS} flex-1 min-w-40`}
-            placeholder="processo.exe"
-          />
-          <RemoveButton label={`Remover o processo ${proc.displayName || proc.name}`} onClick={() => onRemove(index)} />
+          <RemoveButton label={`Remover o processo ${proc.displayName || proc.name || index + 1}`} onClick={() => onRemove(index)} />
         </div>
       ))
     )}

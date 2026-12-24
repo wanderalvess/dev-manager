@@ -37,24 +37,24 @@ export const SETTINGS_SECTIONS: Record<SettingsTab, SettingsSectionDef> = {
   routines: {
     id: 'routines',
     label: 'WinThor & CCW',
-    description: 'Rotinas locais, login automático no WTA e download de rotinas pela Central de Controle.'
+    description: 'Rotinas locais, endereço e login do WTA, e de onde baixar rotinas: Central de Controle ou Azure DevOps.'
   },
   azure: {
     id: 'azure',
     label: 'Git & Azure DevOps',
-    description: 'Branch dos pull requests, acesso ao dev.azure.com e onde salvar os artefatos de pipeline.'
+    description: 'Token, branch dos pull requests e pasta dos artefatos de pipeline.'
   },
   tokens: {
     id: 'tokens',
     label: 'Integrações & Tokens',
     description: 'Cadastre uma vez a URL e o token do Jira, Confluence e Zephyr. Docs, Evidências, Git e Qualidade leem daqui.'
   },
-  backup: { id: 'backup', label: 'Banco & Backup', description: 'As conexões de banco de dados e as ferramentas de linha de comando que o Hub usa para fazer e restaurar backups.' },
+  backup: { id: 'backup', label: 'Banco & Backup', description: 'Os programas que o Hub usa para fazer e restaurar backups, e o tnsnames.ora.' },
   ai: { id: 'ai', label: 'IA & LLM', description: 'O motor que responde no Hub: Docs, análise de logs e explicações de SQL. Use a sua própria chave.' },
   quality: {
     id: 'quality',
     label: 'Qualidade & QA',
-    description: 'O projeto de testes automatizados e de onde vêm os casos de teste e bugs.',
+    description: 'A pasta do projeto de testes automatizados e o prefixo das chaves de cenário.',
     optional: true
   },
   debug: {
@@ -73,7 +73,7 @@ export const SETTINGS_SECTIONS: Record<SettingsTab, SettingsSectionDef> = {
   usage: {
     id: 'usage',
     label: 'Uso & privacidade',
-    description: 'O Hub conta o que você usa só neste PC, para mostrar o tempo que economizou. Nada sai daqui.'
+    description: 'O que o Hub conta fica neste PC. Só sai se você ligar o envio à equipe ou mandar um feedback.'
   }
 };
 

@@ -20,17 +20,17 @@ export interface GuideRow {
 export const SCENARIO_GUIDE_SETUP: GuideRow[] = [
   {
     name: 'URL do Portal WTA',
-    text: 'Configurações → Rotinas WinThor. É o {{wtaUrl}} dos cenários e a URL padrão do Bloqueio de Login.',
+    text: 'Configurações › WinThor & CCW. É o {{wtaUrl}} dos cenários e a URL padrão do Bloqueio de Login.',
     extra: 'Os dois cenários'
   },
   {
     name: 'Usuário WTA e Senha / Hash WTA',
-    text: 'Configurações → Rotinas WinThor. Digite a senha normal: o Hub manda o MD5 em maiúsculas que o WTA espera.',
+    text: 'Configurações › WinThor & CCW. Digite a senha normal: o Hub manda o MD5 em maiúsculas que o WTA espera.',
     extra: 'Validação de API com "Login do WTA de Configurações"'
   },
   {
     name: 'Diretório do Apache Karaf',
-    text: 'Configurações → Karaf. O winthor.log é lido em <pasta do Karaf>/data/log/winthor.log.',
+    text: 'Configurações › Karaf. O winthor.log é lido em <pasta do Karaf>/data/log/winthor.log.',
     extra: 'Regra "Registrado no log" e correlação de logs do Bloqueio'
   },
   {
@@ -138,12 +138,12 @@ export const SCENARIO_GUIDE_PROBLEMS: GuideRow[] = [
   {
     name: 'Login do WTA recusado (401) antes de chamar a API',
     text: 'Usuário ou senha de Configurações errados, ou a senha foi colada já em MD5 com "Texto puro".',
-    extra: 'Confira Configurações → Rotinas WinThor e faça login no WTA com o mesmo usuário.'
+    extra: 'Confira Configurações › WinThor & CCW e faça login no WTA com o mesmo usuário.'
   },
   {
     name: '"winthor.log não configurado" ou "não encontrado"',
     text: 'Diretório do Apache Karaf vazio ou apontando para outra pasta.',
-    extra: 'Configurações → Karaf. No Bloqueio, dá para informar o caminho do arquivo direto no campo "Arquivo de log".'
+    extra: 'Configurações › Karaf. No Bloqueio, dá para informar o caminho do arquivo direto no campo "Arquivo de log".'
   },
   {
     name: 'Registrado no log não acha o requestId',
@@ -173,7 +173,7 @@ export const SCENARIO_GUIDE_PROBLEMS: GuideRow[] = [
 ];
 
 export const SCENARIO_GUIDE_LOCATIONS: GuideRow[] = [
-  { name: 'Página', text: 'Qualidade → Validação de Cenários (Ctrl+K: "cenários")' },
+  { name: 'Página', text: 'Cenários, no grupo Qualidade do menu' },
   { name: 'Cenários de API salvos', text: 'api-scenarios.json, ao lado do config.json (sem senha nem token)' },
   { name: 'Histórico (últimas 50 execuções)', text: 'pasta scenario-runs, ao lado do config.json (um arquivo por execução, mascarado)' },
   { name: 'Pelo MCP', text: 'qa_run_auth_lockout_test, qa_run_api_scenario, qa_save_api_scenario, qa_list_scenario_runs, qa_get_scenario_run' },

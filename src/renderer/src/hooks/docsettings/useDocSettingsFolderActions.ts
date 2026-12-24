@@ -1,13 +1,7 @@
-import { useState } from 'react';
+import { useCopyToClipboard } from '../useCopyToClipboard';
 
 export function useDocSettingsFolderActions() {
-  const [copiedFolderPath, setCopiedFolderPath] = useState<string | null>(null);
-
-  const handleCopyFolderPath = (path: string) => {
-    navigator.clipboard.writeText(path);
-    setCopiedFolderPath(path);
-    setTimeout(() => setCopiedFolderPath(null), 2000);
-  };
+  const { copy, copiedKey } = useCopyToClipboard();
 
   const handleOpenFolderInExplorer = (path: string) => {
     if (window.electronAPI?.openDocFile) {
@@ -15,5 +9,5 @@ export function useDocSettingsFolderActions() {
     }
   };
 
-  return { copiedFolderPath, handleCopyFolderPath, handleOpenFolderInExplorer };
+  return { copiedFolderPath: copiedKey, handleCopyFolderPath: (path: string) => void copy(path, path), handleOpenFolderInExplorer };
 }

@@ -1,4 +1,5 @@
 import type {
+  DatabaseConnectionConfig,
   QaExecutionResult,
   QaRegressionTemplate,
   QaStepExecutionResult
@@ -45,14 +46,14 @@ export function mergeVariableEdits(edits: VariableEdits, shown: Record<string, s
   return out;
 }
 
-/** Prefere a primeira conexão Oracle; sem Oracle, usa a primeira conexão disponível. */
-export function pickDefaultConnectionId(
-  oracleConnections: Array<{ id: string }>,
-  allConnections: Array<{ id: string }>
-): string | null {
-  if (oracleConnections.length > 0) return oracleConnections[0].id;
-  if (allConnections.length > 0) return allConnections[0].id;
-  return null;
+/** O validador só consulta o WinThor: conexão de outro banco não entra na lista. */
+export function onlyOracleConnections(connections: DatabaseConnectionConfig[] | undefined): DatabaseConnectionConfig[] {
+  return (connections ?? []).filter((c) => c.type === 'oracle');
+}
+
+/** A conexão escolhida, se ainda existe; senão a primeira Oracle. Vazio quando não há nenhuma. */
+export function resolveConnectionId(oracleConnections: Array<{ id: string }>, chosenId: string): string {
+  return oracleConnections.some((c) => c.id === chosenId) ? chosenId : oracleConnections[0]?.id ?? '';
 }
 
 /** Após a execução, expande só os passos com falha ou não verificados; se não houver, expande todos. */
@@ -88,7 +89,7 @@ export function getAssertionBadgeClass(status: QaRunnerAssertionStatus): string 
 }
 
 export function getAssertionBadgeLabel(status: QaRunnerAssertionStatus): string {
-  if (status === 'passed') return 'OK';
-  if (status === 'failed') return 'DIVERG';
-  return 'ALERTA';
+  if (status === 'passed') return 'Aprovado';
+  if (status === 'failed') return 'Reprovado';
+  return 'Alerta';
 }

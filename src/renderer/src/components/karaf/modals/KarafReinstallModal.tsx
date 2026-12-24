@@ -168,7 +168,7 @@ export const KarafReinstallModal: React.FC<KarafReinstallModalProps> = ({
 
         {/* Log ao vivo do bundle:update + bundle:refresh + bundle:start */}
         {reinstallLog && (
-          <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl font-mono text-2xs text-slate-200 overflow-x-auto whitespace-pre-wrap max-h-48 overflow-y-auto selection:bg-slate-800">
+          <div className="p-3 bg-background border border-border rounded-xl font-mono text-2xs text-foreground overflow-x-auto whitespace-pre-wrap max-h-48 overflow-y-auto">
             {reinstallLog}
           </div>
         )}

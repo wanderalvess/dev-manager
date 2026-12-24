@@ -3,12 +3,16 @@ import { MappedProgram, AppSettings } from '../../../../shared/types';
 import { requestConfirm } from '../../components/ui/confirmService';
 import { buildMappedProgramFromPath, renameMappedProgram } from '../../utils/routinesPageUtils';
 
+/** Situação da pasta das rotinas, para dizer por que a lista está vazia. */
+export type RoutinesFolderState = 'loading' | 'unset' | 'missing' | 'ok' | 'error';
+
 export function useMappedPrograms(settingsVersion?: number, loadRoutines?: () => Promise<void>) {
   const [mappedPrograms, setMappedPrograms] = useState<MappedProgram[]>([]);
   const [runningMappedId, setRunningMappedId] = useState<string | null>(null);
   const [isAddingProgram, setIsAddingProgram] = useState(false);
   const [mappedLaunchError, setMappedLaunchError] = useState<string | null>(null);
   const [appPath, setAppPath] = useState<string>('');
+  const [folderState, setFolderState] = useState<RoutinesFolderState>('loading');
   const [winthorStartActive, setWinthorStartActive] = useState<boolean>(true);
 
   const loadSettingsAndPrograms = useCallback(async () => {
@@ -18,17 +22,27 @@ export function useMappedPrograms(settingsVersion?: number, loadRoutines?: () =>
         setMappedPrograms(st.mappedPrograms || []);
         setAppPath(st.appPath || '');
         setWinthorStartActive(st.winthorStartEnabled ?? true);
+        if (!st.appPath) {
+          setFolderState('unset');
+          return;
+        }
+        // Sem conseguir conferir a pasta, não se afirma que ela sumiu
+        const found = await window.electronAPI.checkPath(st.appPath).then((p) => p.exists, () => true);
+        setFolderState(found ? 'ok' : 'missing');
       } catch (err) {
         console.warn('Erro ao carregar configurações de rotinas:', err);
+        setFolderState('error');
       }
     }
   }, []);
 
   // O catálogo é recarregado antes das configurações para manter a ordem original de disparo.
+  const reload = useCallback(async () => {
+    await Promise.all([loadRoutines?.(), loadSettingsAndPrograms()]);
+  }, [loadRoutines, loadSettingsAndPrograms]);
   useEffect(() => {
-    loadRoutines?.();
-    loadSettingsAndPrograms();
-  }, [loadRoutines, loadSettingsAndPrograms, settingsVersion]);
+    void reload();
+  }, [reload, settingsVersion]);
 
   const persistMappedPrograms = async (updated: MappedProgram[]) => {
     setMappedPrograms(updated);
@@ -92,6 +106,8 @@ export function useMappedPrograms(settingsVersion?: number, loadRoutines?: () =>
     runningMappedId,
     isAddingProgram,
     appPath,
+    folderState,
+    reload,
     winthorStartActive,
     handleAddMappedProgram,
     handleRenameMappedProgram,

@@ -4,6 +4,8 @@ import type {
   DocSyncResult,
   DocSyncTargetConfig
 } from '../../../../shared/types';
+import { requestConfirm } from '../../components/ui/confirmService';
+import { ipcErrorText } from '../../utils/ipcErrorText';
 
 interface UseDocsSyncParams {
   syncTargets: DocSyncTargetConfig[];
@@ -60,6 +62,15 @@ export function useDocsSync({ syncTargets, setSyncTargets, reloadSettings }: Use
   };
 
   const handleDeleteTarget = async (id: string) => {
+    const target = syncTargets.find((t) => t.id === id);
+    if (!target) return;
+    const confirmed = await requestConfirm({
+      title: `Remover ${target.name}?`,
+      message: 'O Hub deixa de enviar documentos para este destino, e a chave de acesso salva é apagada. O que já foi enviado continua lá.',
+      confirmLabel: 'Remover',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
     const updated = syncTargets.filter((t) => t.id !== id);
     setSyncTargets(updated);
     await window.electronAPI?.saveSettings({ docSyncTargets: updated });
@@ -83,15 +94,15 @@ export function useDocsSync({ syncTargets, setSyncTargets, reloadSettings }: Use
       const res = await window.electronAPI.syncDocs(targetId);
       setSyncResults(res);
       await reloadSettings();
-    } catch (err: any) {
+    } catch (err) {
       setSyncResults([
         {
           success: false,
           targetId: targetId || 'error',
-          targetName: 'Erro de Execução',
+          targetName: syncTargets.find((t) => t.id === targetId)?.name ?? 'Envio não concluído',
           totalChunksSent: 0,
           totalBatches: 0,
-          error: err?.message || 'Falha ao executar sincronização.'
+          error: ipcErrorText(err)
         }
       ]);
     } finally {

@@ -7,8 +7,8 @@ import { qaResultOutcome, qaStepOutcome, type QaOutcome } from '../../../shared/
 
 /** Por que a validação ainda não pode rodar (null = pode). Usado no botão da barra e no console vazio. */
 export function getQaRunBlocker(connectionId: string, template: QaRegressionTemplate | null): string | null {
-  if (!connectionId) return 'Selecione uma conexão Oracle para executar.';
-  if (!template) return 'Selecione um cenário para executar.';
+  if (!connectionId) return 'Escolha uma conexão Oracle.';
+  if (!template) return 'Escolha um template.';
   return null;
 }
 
@@ -118,14 +118,14 @@ export function buildJiraEvidenceClipboardText(
   lines.push(
     `*Status:* ${
       {
-        passed: '{color:green}*APROVADO (100% Conforme)*{color}',
-        failed: '{color:red}*DIVERGÊNCIA ENCONTRADA*{color}',
-        unverified: '{color:orange}*NÃO VERIFICADO POR COMPLETO*{color}'
+        passed: '{color:green}*APROVADO*{color}',
+        failed: '{color:red}*REPROVADO*{color}',
+        unverified: '{color:orange}*VERIFICAÇÃO INCOMPLETA*{color}'
       }[qaResultOutcome(result)]
     }`
   );
   lines.push(
-    `*Totais:* ${result.totalAssertions} asserções (${result.passedAssertions} aprovadas, ${result.failedAssertions} divergentes, ${result.warningAssertions} alertas)`
+    `*Totais:* ${result.totalAssertions} verificações (${result.passedAssertions} aprovadas, ${result.failedAssertions} reprovadas, ${result.warningAssertions} em alerta)`
   );
   lines.push('');
 
@@ -140,9 +140,9 @@ export function buildJiraEvidenceClipboardText(
     for (const ass of step.assertions) {
       const statusText =
         ass.status === 'passed'
-          ? '{color:green}PASSOU{color}'
+          ? '{color:green}APROVADO{color}'
           : ass.status === 'failed'
-            ? '{color:red}FALHOU{color}'
+            ? '{color:red}REPROVADO{color}'
             : '{color:orange}ALERTA{color}';
       lines.push(
         `|${table}${step.stepTitle}|${ass.column}|${ass.expectedDisplay}|${ass.actualDisplay}|${statusText}|${ass.message || '-'}|`
@@ -197,13 +197,13 @@ export function generateMarkdownEvidence(
   lines.push(`**Data de Execução:** ${dt} | **Tempo total:** ${result.durationMs}ms${result.connectionName ? ` | **Banco:** ${result.connectionName}` : ''}`);
   lines.push('');
 
-  const statusBadge = { passed: '🟢 APROVADO', failed: '🔴 DIVERGÊNCIA DETECTADA', unverified: '🟡 NÃO VERIFICADO POR COMPLETO' }[qaResultOutcome(result)];
-  lines.push(`### Status Geral: ${statusBadge}`);
-  lines.push(`- **Total de Asserções:** ${result.totalAssertions}`);
-  lines.push(`- **Passaram:** ${result.passedAssertions} ✅`);
-  lines.push(`- **Falharam:** ${result.failedAssertions} ❌`);
+  const statusBadge = { passed: 'Aprovado', failed: 'Reprovado', unverified: 'Verificação incompleta' }[qaResultOutcome(result)];
+  lines.push(`### Resultado: ${statusBadge}`);
+  lines.push(`- **Verificações:** ${result.totalAssertions}`);
+  lines.push(`- **Aprovadas:** ${result.passedAssertions}`);
+  lines.push(`- **Reprovadas:** ${result.failedAssertions}`);
   if (result.warningAssertions > 0) {
-    lines.push(`- **Alertas / Avisos:** ${result.warningAssertions} ⚠️`);
+    lines.push(`- **Em alerta:** ${result.warningAssertions}`);
   }
   lines.push('');
 
@@ -222,11 +222,11 @@ export function generateMarkdownEvidence(
 
   for (const step of result.stepResults) {
     const tableTitle = step.tableName ? `[${step.tableName}] ` : '';
-    const stepIcon = { passed: '✅', failed: '❌', unverified: '⚠️' }[qaStepOutcome(step)];
-    lines.push(`#### ${stepIcon} ${tableTitle}${step.stepTitle} (${step.executionTimeMs}ms)`);
+    const stepLabel = { passed: 'Aprovado', failed: 'Reprovado', unverified: 'Verificação incompleta' }[qaStepOutcome(step)];
+    lines.push(`#### ${tableTitle}${step.stepTitle}: ${stepLabel} (${step.executionTimeMs}ms)`);
 
     if (step.error) {
-      lines.push(`> ⚠️ **Erro na Execução da Query:** \`${step.error}\``);
+      lines.push(`> **A consulta falhou:** \`${step.error}\``);
       lines.push('');
       continue;
     }
@@ -243,22 +243,21 @@ export function generateMarkdownEvidence(
       lines.push('| :--- | :--- | :--- | :---: | :--- |');
 
       for (const ass of step.assertions) {
-        const icon =
-          ass.status === 'passed' ? '✅ OK' : ass.status === 'failed' ? '❌ FALHA' : '⚠️ AVISO';
+        const label = ass.status === 'passed' ? 'Aprovado' : ass.status === 'failed' ? 'Reprovado' : 'Alerta';
         const msg = ass.message ? ass.message.replace(/\|/g, '\\|') : '-';
         lines.push(
-          `| \`${ass.column}\` | \`${ass.expectedDisplay}\` | \`${ass.actualDisplay}\` | ${icon} | ${msg} |`
+          `| \`${ass.column}\` | \`${ass.expectedDisplay}\` | \`${ass.actualDisplay}\` | ${label} | ${msg} |`
         );
       }
       lines.push('');
     } else {
-      lines.push(`*${step.rowCount} registro(s) retornado(s). Nenhuma asserção configurada.*`);
+      lines.push(`*${step.rowCount} registro(s) retornado(s). Passo sem verificações.*`);
       lines.push('');
     }
   }
 
   lines.push('---');
-  lines.push('*Gerado automaticamente pelo Hub Manager — Módulo de Qualidade & Regressivo*');
+  lines.push('*Gerado pelo Hub Manager*');
 
   return lines.join('\n');
 }

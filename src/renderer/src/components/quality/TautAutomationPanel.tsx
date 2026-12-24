@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import type { AppSettings } from '../../../../shared/types';
-import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { useTautProject } from '../../hooks/quality/taut/useTautProject';
 import { useTautRunner } from '../../hooks/quality/taut/useTautRunner';
 import { useTautIntake } from '../../hooks/quality/taut/useTautIntake';
@@ -28,90 +27,87 @@ export const TautAutomationPanel: React.FC<TautAutomationPanelProps> = ({
   const coverageFilter = useTautCoverageFilter(project.coverageReport);
 
   const [activeSubTab, setActiveSubTab] = useState<TautSubTab>('runner');
-  const { copy: copyToClipboard, copiedKey } = useCopyToClipboard(2000);
-
-  const header = (
-    <TautProjectHeader
-      projectStatus={project.projectStatus}
-      specs={project.specs}
-      loading={project.loading}
-      syncingEnv={project.syncingEnv}
-      onSyncEnv={project.handleSyncEnv}
-      onReload={project.loadProjectData}
-      onNavigateToSettings={onNavigateToSettings}
-    />
-  );
-
-  // Sem projeto, execução/cobertura/specs/intake só gerariam erro: o cabeçalho já mostra como configurar
-  if (project.projectStatus && !project.projectStatus.exists) {
-    return <div className="space-y-4">{header}</div>;
-  }
+  // Projeto que sumiu ou não pôde ser lido: o resto da tela só geraria erro. Uma execução em curso segue visível
+  const unusable = !project.projectStatus?.exists && !runner.isRunning;
 
   return (
-    <div className="space-y-4">
-      {header}
-
-      <TautSubTabs
-        activeSubTab={activeSubTab}
-        onChange={setActiveSubTab}
-        coverageReport={project.coverageReport}
-        specsCount={project.specs.length}
+    <div className="space-y-3">
+      <TautProjectHeader
+        projectStatus={project.projectStatus}
+        specs={project.specs}
+        loading={project.loading}
+        loadError={project.loadError}
+        syncingEnv={project.syncingEnv}
+        onSyncEnv={project.handleSyncEnv}
+        onReload={() => {
+          void project.loadProjectData();
+          void project.loadCoverage();
+        }}
+        onNavigateToSettings={onNavigateToSettings}
       />
 
-      {activeSubTab === 'runner' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <TautRunnerControls
-            selectedTags={runner.selectedTags}
-            onToggleTag={runner.toggleTag}
-            effectiveTagsString={runner.effectiveTagsString}
-            customTagInput={runner.customTagInput}
-            onCustomTagChange={runner.setCustomTagInput}
-            customSpecInput={runner.customSpecInput}
-            onCustomSpecChange={runner.setCustomSpecInput}
-            apiUrlMode={runner.apiUrlMode}
-            onApiUrlModeChange={runner.setApiUrlMode}
-            isRunning={runner.isRunning}
-            projectExists={!!project.projectStatus?.exists}
-            onRun={runner.handleRunTests}
-            onOpenInteractive={runner.handleOpenInteractive}
-            onAbort={runner.handleAbort}
+      {!unusable && (
+        <>
+          <TautSubTabs
+            activeSubTab={activeSubTab}
+            onChange={setActiveSubTab}
+            coverageReport={project.coverageReport}
+            specsCount={project.specs.length}
           />
-          <TautConsole
-            isRunning={runner.isRunning}
-            activeOutput={runner.activeOutput}
-            lastExecutionResult={runner.lastExecutionResult}
-            copiedKey={copiedKey}
-            onCopy={copyToClipboard}
-            onClear={() => runner.setActiveOutput('')}
-          />
-        </div>
-      )}
 
-      {activeSubTab === 'coverage' && (
-        <TautCoverageTab
-          coverageReport={project.coverageReport}
-          loadingCoverage={project.loadingCoverage}
-          onRecalculate={project.loadCoverage}
-          filteredCoverageItems={coverageFilter.filteredCoverageItems}
-          coverageSearch={coverageFilter.coverageSearch}
-          onSearchChange={coverageFilter.setCoverageSearch}
-          coverageStatusFilter={coverageFilter.coverageStatusFilter}
-          onStatusFilterChange={coverageFilter.setCoverageStatusFilter}
-        />
-      )}
+          {activeSubTab === 'runner' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <TautRunnerControls
+                selectedTags={runner.selectedTags}
+                onToggleTag={runner.toggleTag}
+                effectiveTagsString={runner.effectiveTagsString}
+                customTagInput={runner.customTagInput}
+                onCustomTagChange={runner.setCustomTagInput}
+                customSpecInput={runner.customSpecInput}
+                onCustomSpecChange={runner.setCustomSpecInput}
+                apiUrlMode={runner.apiUrlMode}
+                onApiUrlModeChange={runner.setApiUrlMode}
+                isRunning={runner.isRunning}
+                projectExists={!!project.projectStatus?.exists}
+                onRun={runner.handleRunTests}
+                onOpenInteractive={runner.handleOpenInteractive}
+                onAbort={runner.handleAbort}
+              />
+              <TautConsole
+                isRunning={runner.isRunning}
+                activeOutput={runner.activeOutput}
+                lastExecutionResult={runner.lastExecutionResult}
+                onClear={() => runner.setActiveOutput('')}
+              />
+            </div>
+          )}
 
-      {activeSubTab === 'specs' && <TautSpecsTab specs={project.specs} />}
+          {activeSubTab === 'coverage' && (
+            <TautCoverageTab
+              coverageReport={project.coverageReport}
+              loadingCoverage={project.loadingCoverage}
+              coverageError={project.coverageError}
+              onRecalculate={project.loadCoverage}
+              filteredCoverageItems={coverageFilter.filteredCoverageItems}
+              coverageSearch={coverageFilter.coverageSearch}
+              onSearchChange={coverageFilter.setCoverageSearch}
+              coverageStatusFilter={coverageFilter.coverageStatusFilter}
+              onStatusFilterChange={coverageFilter.setCoverageStatusFilter}
+            />
+          )}
 
-      {activeSubTab === 'intake' && (
-        <TautIntakeTab
-          csvFileName={intake.csvFileName}
-          onCsvFileNameChange={intake.setCsvFileName}
-          processingIntake={intake.processingIntake}
-          onProcess={intake.handleProcessIntake}
-          intakeResult={intake.intakeResult}
-          copiedKey={copiedKey}
-          onCopy={copyToClipboard}
-        />
+          {activeSubTab === 'specs' && <TautSpecsTab specs={project.specs} />}
+
+          {activeSubTab === 'intake' && (
+            <TautIntakeTab
+              csvFileName={intake.csvFileName}
+              onCsvFileNameChange={intake.setCsvFileName}
+              processingIntake={intake.processingIntake}
+              onProcess={intake.handleProcessIntake}
+              intakeResult={intake.intakeResult}
+            />
+          )}
+        </>
       )}
     </div>
   );

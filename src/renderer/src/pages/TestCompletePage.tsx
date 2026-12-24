@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { FileBarChart, Monitor } from 'lucide-react';
+import { Monitor } from 'lucide-react';
 import { QualityPageShell } from '../components/quality/page/QualityPageShell';
 import { PickView } from '../components/testcomplete/pick/PickView';
 import { FailureStepsDialog } from '../components/testcomplete/result/FailureStepsDialog';
@@ -13,6 +13,7 @@ import { ScenarioList } from '../components/testcomplete/steps/ScenarioList';
 import { ScenarioLoading, ScenarioView } from '../components/testcomplete/steps/ScenarioView';
 import { TestCompleteTabs } from '../components/testcomplete/TestCompleteTabs';
 import type { TestCompleteTab } from '../components/testcomplete/TestCompleteTabs';
+import { usePageRefresh } from '../hooks/app/usePageRefresh';
 import { useTestCompleteFromFailure } from '../hooks/testcomplete/useTestCompleteFromFailure';
 import { useTestCompleteLibrary } from '../hooks/testcomplete/useTestCompleteLibrary';
 import { useTestCompleteLogs } from '../hooks/testcomplete/useTestCompleteLogs';
@@ -32,6 +33,7 @@ export const TestCompletePage: React.FC<{ isActive: boolean; settingsVersion: nu
   const logs = useTestCompleteLogs();
   const web = isWebBridge();
   const projects = useTestCompleteProjects(!web && isActive && tab !== 'logs', `${tab} ${settingsVersion}`);
+  usePageRefresh('quality-testcomplete', () => (web ? undefined : projects.reload()));
   const scenario = useTestCompleteScenario();
   const library = useTestCompleteLibrary(projects.listings, !web && tab === 'steps');
   const route = useTestCompleteRoute();
@@ -115,12 +117,11 @@ export const TestCompletePage: React.FC<{ isActive: boolean; settingsVersion: nu
 
   return (
     <QualityPageShell
-      icon={FileBarChart}
-      title="TestComplete"
-      description="Compara os logs .mht do TestComplete e mostra o passo a passo dos cenários dos seus projetos."
+      page="quality-testcomplete"
+      description="Compare os logs .mht e veja o passo a passo dos cenários dos seus projetos."
+      tabs={web ? undefined : <TestCompleteTabs tab={tab} onChange={setTab} />}
     >
-      {!web && <TestCompleteTabs tab={tab} onChange={setTab} />}
-      <div className="flex-1 overflow-y-auto px-4 py-3 md:px-5 md:py-4">{content()}</div>
+      <div className="flex-1 min-h-0 overflow-y-auto">{content()}</div>
       <FailureStepsDialog finder={failure} onConfigure={() => setTab('settings')} />
     </QualityPageShell>
   );

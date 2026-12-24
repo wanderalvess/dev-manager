@@ -1,95 +1,66 @@
 import React from 'react';
-import { Clock, CheckCircle2 } from 'lucide-react';
-import type { AutomationProfile, PortStatus, ProcessStatus, ServiceStatus } from '../../../../shared/types';
-import { isStepDone } from '../../utils/environmentStepDisplay';
+import { CheckCircle2 } from 'lucide-react';
+import { countActiveSteps, formatActiveSteps, runBlockedReason, type StepState } from '../../utils/environmentStepDisplay';
+import { STEP_TYPE_LABEL } from '../../utils/profileEditorSteps';
 
 interface ProfileStepperProps {
-  profile: AutomationProfile;
-  services: ServiceStatus[];
-  processes: ProcessStatus[];
-  ports: PortStatus[];
-  isRunningProfile: boolean;
-  activeStepIndex: number;
-  currentRunningStepId: string | null;
+  states: StepState[];
 }
 
-/** Stepper visual sequencial do perfil ativo (trilha compacta; o detalhe fica nos cartões de etapa). */
-export const ProfileStepper: React.FC<ProfileStepperProps> = ({
-  profile,
-  services,
-  processes,
-  ports,
-  isRunningProfile,
-  activeStepIndex,
-  currentRunningStepId
-}) => (
-  <div className="pt-3 border-t border-border" data-tour="profile-stepper">
-    <div className="flex flex-wrap items-center justify-between gap-x-4 mb-2.5">
-      <span className="text-[13px] font-medium text-foreground flex items-center gap-1.5">
-        <Clock className="w-3.5 h-3.5 text-muted-foreground" /> Esteira de inicialização ({profile.steps.filter((s) => s.enabled !== false).length} etapas)
-      </span>
-      <span className="text-xs text-muted-foreground">
-        Sobe na ordem, com intervalo e monitoramento de porta
-      </span>
-    </div>
+const DOT_CLASS: Record<StepState['status'], string> = {
+  current: 'bg-card text-primary border-primary animate-pulse',
+  done: 'bg-success text-card border-success',
+  pending: 'bg-muted text-muted-foreground border-border',
+  off: 'bg-transparent text-muted-foreground border-dashed border-border'
+};
 
-    <div className="flex items-center gap-1">
-      {profile.steps.map((step, index) => {
-        const stepNum = index + 1;
-        const isCurrent = isRunningProfile && currentRunningStepId === step.id;
-        const portStatus = step.port ? ports.find((p) => p.port === step.port) : undefined;
-        const isPortUp = portStatus?.inUse ?? false;
-        const srvName = step.targetName || step.name;
-        const srvStatus = services.find((s) => s.name.toLowerCase() === srvName.toLowerCase());
-        const procStatus = processes.find((p) => p.name.toLowerCase() === (step.targetName || step.name).toLowerCase());
-        const isDone = isStepDone({
-          step,
-          stepNumber: stepNum,
-          isRunningProfile,
-          activeStepIndex,
-          isPortUp,
-          serviceState: srvStatus?.state,
-          processIsRunning: procStatus?.isRunning
-        });
+const LABEL_CLASS: Record<StepState['status'], string> = {
+  current: 'text-primary font-semibold',
+  done: 'text-foreground',
+  pending: 'text-muted-foreground',
+  off: 'text-muted-foreground line-through'
+};
 
-        let dotStyle = 'bg-muted text-muted-foreground border-border';
-        if (isCurrent) {
-          dotStyle = 'bg-card text-primary border-primary animate-pulse';
-        } else if (isDone) {
-          dotStyle = 'bg-success text-card border-success';
-        }
+const STATUS_TEXT: Record<StepState['status'], string> = {
+  current: 'rodando agora',
+  done: 'pronta',
+  pending: 'pendente',
+  off: 'desmarcada, não roda com o ambiente'
+};
 
-        return (
+/** Trilha das etapas na ordem em que rodam; o detalhe de cada uma fica nos cartões. */
+export const ProfileStepper: React.FC<ProfileStepperProps> = ({ states }) => {
+  const steps = states.map((s) => s.step);
+  const hasActiveStep = countActiveSteps(steps) > 0;
+
+  return (
+    <div className="shrink-0 bg-card border border-border rounded-[14px] px-4 py-3 shadow-xs" data-tour="profile-stepper">
+      <p className={`text-xs mb-2.5 ${hasActiveStep ? 'text-muted-foreground' : 'text-warning font-medium'}`}>
+        {hasActiveStep ? formatActiveSteps(steps) : runBlockedReason(steps)}
+      </p>
+
+      <ol className="flex flex-wrap items-center gap-x-1 gap-y-2">
+        {states.map(({ step, status }, index) => (
           <React.Fragment key={step.id}>
             {index > 0 && (
-              <div
-                className={`h-[2px] flex-1 rounded-full ${
-                  isDone || isCurrent ? 'bg-success/50' : 'bg-border'
-                }`}
+              <li
+                aria-hidden="true"
+                className={`h-[2px] flex-1 min-w-4 rounded-full ${status === 'done' || status === 'current' ? 'bg-success/50' : 'bg-border'}`}
               />
             )}
-            <div
-              className={`flex items-center gap-1.5 shrink-0 ${
-                step.enabled === false ? 'grayscale line-through decoration-muted-foreground' : ''
-              }`}
-              title={`${stepNum}. ${step.name}${step.port ? ` — porta ${step.port} ${isPortUp ? 'ativa' : 'inativa'}` : ` — ${step.type}`}`}
+            <li
+              className="flex items-center gap-1.5 shrink-0"
+              title={`${step.name} · ${STEP_TYPE_LABEL[step.type] ?? step.type} · ${STATUS_TEXT[status]}`}
             >
-              <div
-                className={`w-6 h-6 rounded-full border-2 flex items-center justify-center font-semibold text-2xs transition-all ${dotStyle}`}
-              >
-                {isDone ? <CheckCircle2 className="w-3.5 h-3.5 stroke-3" /> : stepNum}
-              </div>
-              <span
-                className={`text-xs truncate max-w-[140px] ${
-                  isCurrent ? 'text-primary font-semibold' : isDone ? 'text-foreground' : 'text-muted-foreground'
-                }`}
-              >
-                {step.name}
+              <span className={`w-6 h-6 rounded-full border-2 flex items-center justify-center font-semibold text-2xs transition-all ${DOT_CLASS[status]}`}>
+                {status === 'done' ? <CheckCircle2 className="w-3.5 h-3.5 stroke-3" /> : index + 1}
               </span>
-            </div>
+              <span className={`text-xs truncate max-w-[180px] ${LABEL_CLASS[status]}`}>{step.name}</span>
+              <span className="sr-only">{STATUS_TEXT[status]}</span>
+            </li>
           </React.Fragment>
-        );
-      })}
+        ))}
+      </ol>
     </div>
-  </div>
-);
+  );
+};

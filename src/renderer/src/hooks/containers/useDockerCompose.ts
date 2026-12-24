@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import type { ComposeServiceStatus } from '../../../../shared/types';
 import { addRecentFile } from '../../utils/dockerSequenceUtils';
+import { requestConfirm } from '../../components/ui/confirmService';
 import type { DockerDataState } from './useDockerData';
 
 const RECENT_FILES_KEY = 'winthor_recent_compose_files';
@@ -80,6 +81,9 @@ export function useDockerCompose(data: DockerDataState) {
         composeProfile.trim() || undefined
       );
       setComposeServices(services || []);
+    } catch (err: any) {
+      setComposeServices([]);
+      setComposeOutput((prev) => `${prev}\r\n[ERRO] ${err?.message || err}\r\n`);
     } finally {
       setIsLoadingComposeStatus(false);
     }
@@ -107,6 +111,25 @@ export function useDockerCompose(data: DockerDataState) {
 
   const handleComposeDown = async () => {
     if (!composeFilePath.trim() || !window.electronAPI?.dockerComposeDown) return;
+    const fileName = composeFilePath.trim().split(/[\\/]/).pop();
+    const confirmed = await requestConfirm(
+      composeVolumes
+        ? {
+            title: `Derrubar ${fileName} e apagar os volumes?`,
+            message: 'Os containers deste compose são removidos e os dados guardados nos volumes, como bancos e uploads, são apagados. Não dá para desfazer.',
+            details: composeFilePath.trim(),
+            confirmLabel: 'Derrubar e apagar os dados',
+            tone: 'danger'
+          }
+        : {
+            title: `Derrubar ${fileName}?`,
+            message: 'Os containers deste compose param e são removidos. Os dados dos volumes ficam guardados.',
+            details: composeFilePath.trim(),
+            confirmLabel: 'Derrubar',
+            tone: 'warning'
+          }
+    );
+    if (!confirmed) return;
     setIsComposeRunning('down');
     setComposeOutput('');
     persistComposeConfig(composeFilePath.trim(), composeProfile.trim());
@@ -121,12 +144,21 @@ export function useDockerCompose(data: DockerDataState) {
     } catch (err: any) {
       setComposeOutput((prev) => `${prev}\r\n[ERRO] ${err?.message || err}\r\n`);
     } finally {
+      // Vale só para esta vez: marcado, o próximo Down apagaria os dados de novo
+      setComposeVolumes(false);
       setIsComposeRunning(null);
     }
   };
 
   const handleComposeRestart = async () => {
     if (!composeFilePath.trim() || !window.electronAPI?.dockerComposeRestart) return;
+    const confirmed = await requestConfirm({
+      title: `Reiniciar os serviços de ${composeFilePath.trim().split(/[\\/]/).pop()}?`,
+      message: 'Quem estiver usando perde a conexão enquanto eles reiniciam.',
+      confirmLabel: 'Reiniciar',
+      tone: 'warning'
+    });
+    if (!confirmed) return;
     setIsComposeRestarting(true);
     setComposeOutput('');
     persistComposeConfig(composeFilePath.trim(), composeProfile.trim());

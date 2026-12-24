@@ -2,6 +2,8 @@ import React from 'react';
 import { Database, RefreshCw } from 'lucide-react';
 import { useKbLinks } from '../../hooks/docs/useKbLinks';
 import type { CompareSection, DocsSection } from '../../utils/docsAreas';
+import { settingsPath } from '../../utils/settingsPath';
+import { SECTION_TITLE_CLASS } from '../ui/PageHeader';
 import { DocsCoveragePanel } from './DocsCoveragePanel';
 import { DocsLinksPanel } from './DocsLinksPanel';
 import { KbDivergencePanel } from './KbDivergencePanel';
@@ -37,12 +39,12 @@ export const DocsCompareView: React.FC<DocsCompareViewProps> = ({ section, onGo,
       <div className="rounded-[14px] border border-border bg-card p-12 flex flex-col items-center gap-3 text-center">
         <Database className="w-10 h-10 text-muted-foreground" aria-hidden="true" />
         <div>
-          <h1 className="text-base font-semibold text-foreground">Conecte a base compartilhada</h1>
+          <h2 className="text-base font-semibold text-foreground">Conecte a base compartilhada</h2>
           <p className="mt-1 max-w-xl text-sm text-muted-foreground">
             Esta área compara a documentação das APIs Java com as páginas do TDN. As duas ficam na base compartilhada do time, que ainda não está conectada neste computador.
           </p>
           <p className="mt-2 max-w-xl text-xs text-muted-foreground">
-            Em Configurações → IA &amp; LLM, preencha a URL e a chave, marque <strong>Usar a Base de Conhecimento</strong> e salve.
+            Em {settingsPath('ai')}, preencha a URL e a chave, marque <strong>Usar a Base de Conhecimento</strong> e salve.
           </p>
         </div>
         {onNavigateToSettings && (
@@ -58,7 +60,7 @@ export const DocsCompareView: React.FC<DocsCompareViewProps> = ({ section, onGo,
     <div className="flex-1 min-h-0 flex flex-col gap-3">
       <div className="shrink-0 flex flex-wrap items-end justify-between gap-2">
         <div className="min-w-[260px] flex-1">
-          <h1 className="text-lg leading-tight font-bold tracking-tight text-foreground">{heading.title}</h1>
+          <h2 className={SECTION_TITLE_CLASS}>{heading.title}</h2>
           <p className="text-xs text-muted-foreground">{heading.text}</p>
         </div>
         <button

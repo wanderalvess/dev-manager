@@ -25,8 +25,8 @@ export const GIT_TOUR_STEPS: TourStep[] = [
   },
   {
     target: 'acoes-sync',
-    title: 'Sincronizar com o Remoto',
-    desc: 'Use Fetch para atualizar referências remotas ou Pull para baixar e mesclar as últimas alterações.'
+    title: 'Buscar no servidor',
+    desc: 'Fetch busca o que mudou no servidor e Pull também junta na sua branch. O botão Reler repositórios, no topo, só lê de novo as pastas deste computador.'
   },
   {
     target: 'selecionar-branch-destino',

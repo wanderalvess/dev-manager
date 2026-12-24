@@ -6,6 +6,7 @@ import { DirsPathField } from '../dirs/DirsPathField';
 import { DirsRoutineExtensionsFields } from '../dirs/DirsRoutineExtensionsFields';
 import { DirsWinthorStartPanel } from '../dirs/DirsWinthorStartPanel';
 import { DirsCcwPanel } from '../dirs/DirsCcwPanel';
+import { AzureRoutinesCard } from '../routines/AzureRoutinesCard';
 import { SettingsCard } from '../SettingsCard';
 
 interface RoutinesTabProps {
@@ -21,9 +22,10 @@ interface RoutinesTabProps {
   handleBrowseLauncherPath: (index: number) => Promise<void>;
   showWtaPassword: boolean;
   setShowWtaPassword: (show: boolean) => void;
+  onGoToAzure: () => void;
 }
 
-/** Tudo que alimenta o Catálogo de Rotinas: pasta dos binários, WinThor Start / WTA e Central de Controle (CCW). */
+/** Tudo que alimenta o Catálogo de Rotinas: pasta dos binários, WinThor Start / WTA, Central de Controle (CCW) e Azure. */
 export const RoutinesTab: React.FC<RoutinesTabProps> = ({
   settings,
   setSettings,
@@ -36,9 +38,10 @@ export const RoutinesTab: React.FC<RoutinesTabProps> = ({
   handleRemoveLauncherRow,
   handleBrowseLauncherPath,
   showWtaPassword,
-  setShowWtaPassword
+  setShowWtaPassword,
+  onGoToAzure
 }) => {
-  const { setField, setPathField } = useDirsTabFields({ settings, setSettings, validateSinglePath });
+  const { setField, setPathField } = useDirsTabFields({ setSettings, validateSinglePath });
 
   return (
     <div className="space-y-4">
@@ -71,12 +74,15 @@ export const RoutinesTab: React.FC<RoutinesTabProps> = ({
 
       <DirsWinthorStartPanel
         settings={settings}
+        setSettings={setSettings}
         setField={setField}
         showWtaPassword={showWtaPassword}
         setShowWtaPassword={setShowWtaPassword}
       />
 
       <DirsCcwPanel settings={settings} setField={setField} />
+
+      <AzureRoutinesCard settings={settings} setField={setField} handleBrowseDirectory={handleBrowseDirectory} onGoToAzure={onGoToAzure} />
     </div>
   );
 };

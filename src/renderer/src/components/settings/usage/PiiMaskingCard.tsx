@@ -2,7 +2,6 @@ import React from 'react';
 import { EyeOff } from 'lucide-react';
 import type { AppSettings, PiiMaskingSettings } from '../../../../../shared/types';
 import { isPiiMaskingOn, type PiiMaskingScope } from '../../../../../shared/personalDataMasker';
-import { AppliesNowTag } from '../AppliesNowTag';
 import { Switch } from '../../ui/Switch';
 
 interface PiiMaskingCardProps {
@@ -63,11 +62,6 @@ export const PiiMaskingCard: React.FC<PiiMaskingCardProps> = ({ settings, setSet
             </div>
           );
         })}
-      </div>
-
-      <div className="flex items-center justify-between gap-3 pt-3 border-t border-border/60">
-        <p className="text-2xs text-muted-foreground">A mudança vale ao salvar as configurações.</p>
-        <AppliesNowTag />
       </div>
     </div>
   );

@@ -106,14 +106,14 @@ export const UsageImpactPanel: React.FC<UsageImpactPanelProps> = ({
             </section>
           )}
 
-          <section aria-label="Tempo que você levava à mão" className="space-y-2">
-            <h4 className="text-xs text-muted-foreground font-semibold">
-              Quanto tempo você levava à mão? A mudança vale ao salvar as configurações
-            </h4>
-            <UsageBaselineTable rows={impact.rows} onChange={onChangeBaseline} onReset={onResetBaseline} />
-          </section>
         </>
       )}
+
+      {/* Fora do bloco de cima para a busca achar o campo antes de os números chegarem */}
+      <section id="field-usageBaselines" aria-label="Tempo que você levava à mão" className="space-y-2">
+        <h4 className="text-xs text-muted-foreground font-semibold">Quanto tempo você levava à mão?</h4>
+        {impact && <UsageBaselineTable rows={impact.rows} onChange={onChangeBaseline} onReset={onResetBaseline} />}
+      </section>
     </div>
   );
 };

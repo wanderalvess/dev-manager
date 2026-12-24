@@ -51,7 +51,7 @@ export const BackupTabNav: React.FC<BackupTabNavProps> = ({
             <Icon className={`w-4 h-4 ${isActive ? 'text-primary' : 'opacity-70'}`} />
             <span>{tab.label}</span>
             {tab.indicator === 'active' && (
-              <span className="w-2 h-2 rounded-full bg-success animate-pulse" title="Agendamento ativo" />
+              <span role="img" aria-label="Agendamento ligado" className="w-2 h-2 rounded-full bg-success" title="Agendamento ligado" />
             )}
             {tab.count !== undefined && tab.count > 0 && (
               <span

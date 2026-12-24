@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { LAYER } from '../ui/layers';
 import { Modal } from '../ui/Modal';
 import { SPLASH_BOOT_ITEMS } from './onboardingContent';
 import { SPLASH_EXIT_MS, getSplashTiming } from './splashTiming';
@@ -70,7 +71,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       onClose={done ? (isNewUser ? onExplore : onEnter) : skip}
       bare
       closeOnBackdrop={false}
-      zIndexClass="z-10003"
+      zIndexClass={LAYER.home}
       ariaLabel="Abertura do Hub Manager"
       panelClassName="fixed inset-0 bg-background text-foreground overflow-hidden select-none flex flex-col"
     >

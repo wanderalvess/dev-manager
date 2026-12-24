@@ -6,22 +6,45 @@ import {
   buildOtelJavaAgentProperties,
   DEFAULT_APM_SERVICE_NAME
 } from '../../../shared/types';
+import { APM_CRITICAL_MS, APM_FAST_MS, APM_SLOW_MS } from '../../../shared/apmThresholds';
 
-export type FilterPreset = 'ALL' | 'ERRORS' | 'SLOW' | 'DB' | 'SLOW_QUERIES' | 'SLOW_ENDPOINTS';
-export type LatencyBracket = 'ALL' | 'FAST' | 'NORMAL' | 'SLOW' | 'CRITICAL';
+export type FilterPreset = 'ALL' | 'ERRORS' | 'DB';
+export type LatencySeverity = 'FAST' | 'NORMAL' | 'SLOW' | 'CRITICAL';
+export type LatencyBracket = 'ALL' | LatencySeverity;
 export type TraceSortOrder = 'time' | 'duration';
 export type SpanTierCategory = 'http' | 'java' | 'jdbc';
 
 export interface SpanTierInfo {
   category: SpanTierCategory;
   label: string;
-  fullLabel: string;
   badgeClass: string;
-  barColor: string;
-  borderColor: string;
-  textColor: string;
-  bgLight: string;
   isSlow: boolean;
+}
+
+/** Faixa de uma duração. Toda cor, rótulo e filtro de lentidão do APM parte daqui. */
+export function latencySeverity(durationMs: number): LatencySeverity {
+  if (durationMs >= APM_CRITICAL_MS) return 'CRITICAL';
+  if (durationMs >= APM_SLOW_MS) return 'SLOW';
+  if (durationMs >= APM_FAST_MS) return 'NORMAL';
+  return 'FAST';
+}
+
+/** Cor do texto de uma duração: só o que é lento ganha cor. */
+export function latencyTextClass(durationMs: number): string {
+  const severity = latencySeverity(durationMs);
+  return severity === 'CRITICAL' ? 'text-danger' : severity === 'SLOW' ? 'text-warning' : 'text-foreground';
+}
+
+/** Fundo e texto do selo de uma duração. */
+export function latencyBadgeClass(durationMs: number): string {
+  const severity = latencySeverity(durationMs);
+  if (severity === 'CRITICAL') return 'bg-danger/10 text-danger';
+  if (severity === 'SLOW') return 'bg-warning/10 text-warning';
+  return 'bg-muted text-foreground';
+}
+
+export function formatDuration(durationMs: number): string {
+  return durationMs >= 1000 ? `${(durationMs / 1000).toFixed(2).replace('.', ',')} s` : `${durationMs} ms`;
 }
 
 /**
@@ -31,19 +54,14 @@ export interface SpanTierInfo {
  * - Queries JDBC (Banco de dados Oracle / PostgreSQL / MySQL)
  */
 export function categorizeSpan(span: TraceSpan): SpanTierInfo {
-  const isSlow = (span.durationMs || 0) >= 300;
+  const isSlow = (span.durationMs || 0) >= APM_SLOW_MS;
 
   // 1. Queries JDBC no banco de dados
   if (span.dbStatement || (span.dbSystem && span.kind === 'CLIENT')) {
     return {
       category: 'jdbc',
       label: 'JDBC',
-      fullLabel: 'Queries JDBC (Banco)',
       badgeClass: 'bg-warning/15 text-warning border-warning/30',
-      barColor: 'bg-warning',
-      borderColor: 'border-warning/40',
-      textColor: 'text-warning',
-      bgLight: 'bg-warning/10',
       isSlow
     };
   }
@@ -58,12 +76,7 @@ export function categorizeSpan(span: TraceSpan): SpanTierInfo {
     return {
       category: 'java',
       label: 'Java',
-      fullLabel: 'Processamento Java',
       badgeClass: 'bg-primary/15 text-primary border-primary/30',
-      barColor: 'bg-primary',
-      borderColor: 'border-primary/40',
-      textColor: 'text-primary',
-      bgLight: 'bg-primary/10',
       isSlow
     };
   }
@@ -72,35 +85,15 @@ export function categorizeSpan(span: TraceSpan): SpanTierInfo {
   return {
     category: 'http',
     label: 'HTTP',
-    fullLabel: 'Requisição HTTP',
     badgeClass: 'bg-info/15 text-info border-info/30',
-    barColor: 'bg-info',
-    borderColor: 'border-info/40',
-    textColor: 'text-info',
-    bgLight: 'bg-info/10',
     isSlow
   };
 }
 
-export interface LatencySpectrumData {
-  fast: number; // < 100ms
-  normal: number; // 100 - 400ms
-  slow: number; // 400 - 1000ms
-  critical: number; // > 1000ms
-  fastPct: number;
-  normalPct: number;
-  slowPct: number;
-  criticalPct: number;
-}
+/** Quantos traces há em cada faixa de duração. */
+export type LatencySpectrumData = Record<LatencySeverity, number>;
 
 export interface TimeBudgetData {
-  totalMs: number;
-  dbMs: number;
-  dbPct: number;
-  clientHttpMs: number;
-  clientPct: number;
-  appPct: number;
-  // Métricas explícitas da régua visual Waterfall (HTTP / Java / JDBC)
   httpMs: number;
   httpPct: number;
   javaMs: number;
@@ -111,39 +104,13 @@ export interface TimeBudgetData {
   javaSpansCount: number;
   jdbcSpansCount: number;
   hasDbBottleneck: boolean;
-  hasJavaBottleneck: boolean;
-  hasHttpBottleneck: boolean;
-  topBottleneck: 'db' | 'app' | 'ext' | 'none' | 'jdbc' | 'java' | 'http';
-  primaryBottleneck?: 'jdbc' | 'java' | 'http' | 'none';
 }
 
-/**
- * Calcula a distribuição percentual e contagem de requisições por faixas de latência.
- */
+/** Conta os traces por faixa de duração. */
 export function computeLatencySpectrum(traces: TraceSummary[]): LatencySpectrumData {
-  let fast = 0;
-  let normal = 0;
-  let slow = 0;
-  let critical = 0;
-
-  for (const t of traces) {
-    if (t.durationMs < 100) fast++;
-    else if (t.durationMs < 400) normal++;
-    else if (t.durationMs < 1000) slow++;
-    else critical++;
-  }
-
-  const total = traces.length || 1;
-  return {
-    fast,
-    normal,
-    slow,
-    critical,
-    fastPct: (fast / total) * 100,
-    normalPct: (normal / total) * 100,
-    slowPct: (slow / total) * 100,
-    criticalPct: (critical / total) * 100
-  };
+  const spectrum: LatencySpectrumData = { FAST: 0, NORMAL: 0, SLOW: 0, CRITICAL: 0 };
+  for (const trace of traces) spectrum[latencySeverity(trace.durationMs)]++;
+  return spectrum;
 }
 
 /**
@@ -176,35 +143,7 @@ export function computeTimeBudget(traceDetails: TraceDetails | null): TimeBudget
     else httpSpansCount++;
   }
 
-  const rawDbPct = Math.round((dbTime / total) * 100);
-  const rawClientPct = Math.round((clientHttpTime / total) * 100);
-  const rawAppPct = Math.max(0, 100 - rawDbPct - rawClientPct);
-
-  let topBottleneck: 'db' | 'app' | 'ext' | 'none' | 'jdbc' | 'java' | 'http' = 'none';
-  if (rawDbPct >= 50 || jdbcPct >= 50) {
-    topBottleneck = 'db';
-  } else if (rawAppPct >= 50 || javaPct >= 50) {
-    topBottleneck = 'app';
-  } else if (rawClientPct >= 50 || httpPct >= 50) {
-    topBottleneck = 'ext';
-  }
-
-  let primaryBottleneck: 'jdbc' | 'java' | 'http' | 'none' = 'none';
-  if (jdbcPct >= 50) {
-    primaryBottleneck = 'jdbc';
-  } else if (javaPct >= 50) {
-    primaryBottleneck = 'java';
-  } else if (httpPct >= 50) {
-    primaryBottleneck = 'http';
-  }
-
   return {
-    totalMs: total,
-    dbMs: jdbcMs,
-    dbPct: jdbcPct,
-    clientHttpMs: rawHttpMs,
-    clientPct: httpPct,
-    appPct: javaPct,
     httpMs: rawHttpMs,
     httpPct,
     javaMs: rawJavaMs,
@@ -214,11 +153,7 @@ export function computeTimeBudget(traceDetails: TraceDetails | null): TimeBudget
     httpSpansCount,
     javaSpansCount,
     jdbcSpansCount,
-    hasDbBottleneck: jdbcPct >= 50,
-    hasJavaBottleneck: javaPct >= 50,
-    hasHttpBottleneck: httpPct >= 50,
-    topBottleneck,
-    primaryBottleneck
+    hasDbBottleneck: jdbcPct >= 50
   };
 }
 
@@ -280,55 +215,6 @@ export function buildApmSetupSnippets(port: number, serviceName: string = DEFAUL
 }
 
 /**
- * Detecção de lentidão agregada no conjunto de traces (endpoints lentos, contagem de queries lentas).
- */
-export interface DetectedSlowSummary {
-  slowTracesCount: number;
-  criticalTracesCount: number;
-  slowDbTracesCount: number;
-  topSlowEndpoints: Array<{ route: string; method: string; maxDurationMs: number; avgDurationMs: number; count: number }>;
-}
-
-export function detectSlowSummary(traces: TraceSummary[]): DetectedSlowSummary {
-  let slowTracesCount = 0;
-  let criticalTracesCount = 0;
-  let slowDbTracesCount = 0;
-
-  const endpointMap = new Map<string, { route: string; method: string; durations: number[] }>();
-
-  for (const t of traces) {
-    if (t.durationMs >= 1000) criticalTracesCount++;
-    if (t.durationMs >= 400) slowTracesCount++;
-    if (t.hasDatabaseQuery && t.durationMs >= 300) slowDbTracesCount++;
-
-    const key = `${t.httpMethod || 'HTTP'} ${t.httpRoute || t.rootSpanName}`;
-    let ep = endpointMap.get(key);
-    if (!ep) {
-      ep = { route: t.httpRoute || t.rootSpanName, method: t.httpMethod || 'HTTP', durations: [] };
-      endpointMap.set(key, ep);
-    }
-    ep.durations.push(t.durationMs);
-  }
-
-  const slowEndpoints = Array.from(endpointMap.values())
-    .map((ep) => {
-      const maxDurationMs = Math.max(...ep.durations);
-      const avgDurationMs = Math.round(ep.durations.reduce((a, b) => a + b, 0) / ep.durations.length);
-      return { route: ep.route, method: ep.method, maxDurationMs, avgDurationMs, count: ep.durations.length };
-    })
-    .filter((ep) => ep.maxDurationMs >= 350 || ep.avgDurationMs >= 250)
-    .sort((a, b) => b.maxDurationMs - a.maxDurationMs)
-    .slice(0, 10);
-
-  return {
-    slowTracesCount,
-    criticalTracesCount,
-    slowDbTracesCount,
-    topSlowEndpoints: slowEndpoints
-  };
-}
-
-/**
  * Filtra lista de traces com suporte a busca textual, presets de estado, faixas de latência e ordenação.
  */
 export function filterTraces(
@@ -352,16 +238,10 @@ export function filterTraces(
 
     // 2. Filtro por preset
     if (preset === 'ERRORS' && !trace.hasError) return false;
-    if (preset === 'SLOW' && trace.durationMs < 400) return false;
     if (preset === 'DB' && !trace.hasDatabaseQuery) return false;
-    if (preset === 'SLOW_QUERIES' && (!trace.hasDatabaseQuery || trace.durationMs < 250)) return false;
-    if (preset === 'SLOW_ENDPOINTS' && trace.durationMs < 400) return false;
 
-    // 3. Filtro por espectro de latência
-    if (latencyBracket === 'FAST' && trace.durationMs >= 100) return false;
-    if (latencyBracket === 'NORMAL' && (trace.durationMs < 100 || trace.durationMs >= 400)) return false;
-    if (latencyBracket === 'SLOW' && (trace.durationMs < 400 || trace.durationMs >= 1000)) return false;
-    if (latencyBracket === 'CRITICAL' && trace.durationMs < 1000) return false;
+    // 3. Filtro por faixa de duração
+    if (latencyBracket !== 'ALL' && latencySeverity(trace.durationMs) !== latencyBracket) return false;
 
     // 4. Busca textual livre
     if (query) {

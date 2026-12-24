@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FolderSearch, Loader2, RefreshCw } from 'lucide-react';
 import type { AppSettings } from '../../../../../shared/types';
+import { webPortForNewWtaUrl } from '../../../../../shared/webPortal';
 import { karafSettingsMismatches, type KarafInstallInfo, type KarafSettingsMismatch } from '../../../../../shared/karafInstall';
 
 interface KarafInstallCardProps {
@@ -31,7 +32,7 @@ const withPort = (url: string | undefined, installed: string) => {
 function applyMismatch(settings: AppSettings, mismatch: KarafSettingsMismatch): Partial<AppSettings> {
   if (mismatch.field === 'karafSshPort') return { karafSshPort: Number(mismatch.installed) };
   if (mismatch.field === 'jdkPath') return { jdkPath: mismatch.installed };
-  return { wtaUrl: withPort(settings.wtaUrl, mismatch.installed) };
+  return { wtaUrl: withPort(settings.wtaUrl, mismatch.installed), webPort: webPortForNewWtaUrl(settings) };
 }
 
 const Fact: React.FC<{ label: string; value?: React.ReactNode }> = ({ label, value }) =>

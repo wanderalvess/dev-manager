@@ -33,12 +33,9 @@ export const UsageControlsPanel: React.FC<UsageControlsPanelProps> = ({ enabled,
       <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-border/60">
         <div className="max-w-2xl">
           <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-success" /> Contagem de uso (local)
+            <ShieldCheck className="w-4 h-4 text-success" /> Contagem de uso
           </h3>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            O Hub Manager conta, só nesta máquina, o que você usa. Serve para mostrar o impacto da ferramenta e decidir o que
-            melhorar. Nada sai daqui.
-          </p>
+          <p className="text-xs text-muted-foreground mt-0.5">Serve para mostrar quanto tempo o Hub economiza e o que vale melhorar.</p>
         </div>
         <Switch checked={enabled} onChange={onToggle} label={hint} title={`${hint} (vale ao salvar)`} />
       </div>
@@ -64,23 +61,25 @@ export const UsageControlsPanel: React.FC<UsageControlsPanelProps> = ({ enabled,
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border/60">
         <p className="text-2xs text-muted-foreground">
-          {enabled ? 'Contagem ligada.' : 'Contagem desligada: nada é registrado.'} A mudança vale ao salvar as configurações.
+          {!enabled && 'Contagem desligada: nada é registrado. '}
           Identificação da instalação (aleatória, não identifica você):{' '}
           <span className="font-mono text-foreground" title={installId}>
             {shortInstallId(installId)}
           </span>
         </p>
-        <AppliesNowTag />
-        <button
-          type="button"
-          onClick={onClear}
-          disabled={!hasHistory}
-          className="px-3 py-1.5 bg-muted hover:bg-danger/10 text-danger hover:border-danger/70 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          title="Apaga todo o histórico de uso desta máquina"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-          <span>Apagar histórico</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <AppliesNowTag />
+          <button
+            type="button"
+            onClick={onClear}
+            disabled={!hasHistory}
+            className="px-3 py-1.5 bg-muted hover:bg-danger/10 text-danger hover:border-danger/70 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            title="Apaga todo o histórico de uso deste PC"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Apagar histórico</span>
+          </button>
+        </div>
       </div>
     </div>
   );

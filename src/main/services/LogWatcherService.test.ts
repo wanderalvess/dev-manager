@@ -1,7 +1,8 @@
-import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import iconv from 'iconv-lite';
 import { LogWatcherService } from './LogWatcherService';
 
 describe('LogWatcherService', () => {
@@ -74,6 +75,38 @@ describe('LogWatcherService', () => {
 
     expect(await service.clearLogFile(notLog)).toBe(false);
     expect(fs.readFileSync(notLog, 'utf-8')).toBe('{"segredo": true}');
+  });
+
+  it('lê windows-1252 com acentos, no início e nas linhas novas', async () => {
+    const logFile = path.join(tempDir, 'delphi.log');
+    fs.writeFileSync(logFile, iconv.encode('Conexão inválida – código 1\n', 'windows-1252'));
+
+    const received: string[] = [];
+    const { status, initialLines } = await service.startWatch(
+      'delphi',
+      logFile,
+      (event) => received.push(...event.lines),
+      10,
+      'windows-1252'
+    );
+    expect(status.error).toBeUndefined();
+    expect(initialLines).toEqual(['Conexão inválida – código 1']);
+
+    fs.appendFileSync(logFile, iconv.encode('Emissão concluída\n', 'windows-1252'));
+    await vi.waitFor(() => expect(received).toEqual(['Emissão concluída']), { timeout: 3000 });
+  });
+
+  it('não estraga o acento UTF-8 gravado em duas partes', async () => {
+    const logFile = path.join(tempDir, 'utf8.log');
+    fs.writeFileSync(logFile, 'Início\n');
+    const received: string[] = [];
+    await service.startWatch('utf8', logFile, (event) => received.push(...event.lines), 10);
+
+    const bytes = Buffer.from('ação\n', 'utf-8');
+    fs.appendFileSync(logFile, bytes.subarray(0, 2));
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    fs.appendFileSync(logFile, bytes.subarray(2));
+    await vi.waitFor(() => expect(received).toEqual(['ação']), { timeout: 3000 });
   });
 
   it('não lê nem monitora arquivos dentro da pasta de dados do app', async () => {

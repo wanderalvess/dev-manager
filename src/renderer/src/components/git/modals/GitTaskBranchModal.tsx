@@ -4,6 +4,7 @@ import type { GitProjectInfo } from '../../../../../shared/types';
 import type { useGitTaskBranch } from '../../../hooks/git/useGitTaskBranch';
 import { GitTaskImportSection } from './GitTaskImportSection';
 import { Modal } from '../../ui/Modal';
+import type { SettingsTab } from '../../settings/settingsSections';
 
 type TaskBranchState = ReturnType<typeof useGitTaskBranch>;
 
@@ -12,12 +13,13 @@ interface GitTaskBranchModalProps {
   task: TaskBranchState;
   copiedKey: string | null;
   onCopy: (text: string) => void;
+  onNavigateToSettings?: (tab: SettingsTab) => void;
 }
 
 const INPUT_CLASS =
   'w-full bg-background border border-input rounded-[10px] px-2 py-2.5 text-sm text-foreground font-mono focus:outline-hidden';
 
-export const GitTaskBranchModal: React.FC<GitTaskBranchModalProps> = ({ project, task, copiedKey, onCopy }) => (
+export const GitTaskBranchModal: React.FC<GitTaskBranchModalProps> = ({ project, task, copiedKey, onCopy, onNavigateToSettings }) => (
   <Modal
     open
     onClose={task.closeTaskBranchModal}
@@ -45,6 +47,7 @@ export const GitTaskBranchModal: React.FC<GitTaskBranchModalProps> = ({ project,
         onClick={task.closeTaskBranchModal}
         className="p-1 hover:bg-muted rounded-md text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
         title="Fechar"
+        aria-label="Fechar"
       >
         <X className="w-4 h-4" />
       </button>
@@ -65,8 +68,16 @@ export const GitTaskBranchModal: React.FC<GitTaskBranchModalProps> = ({ project,
         tasks={task.taskItems}
         selectedTaskId={task.selectedTask?.id}
         onRawInputChange={task.handleTaskRawInputChange}
-        onSearch={() => task.handleSearchTasks(task.taskSearchQuery || task.taskRawInput)}
+        onSearch={() => task.handleSearchTasks(task.taskRawInput)}
         onSelectTask={task.handleSelectTask}
+        search={task.taskSearch}
+        onNavigateToSettings={
+          onNavigateToSettings &&
+          ((tab) => {
+            task.closeTaskBranchModal();
+            onNavigateToSettings(tab);
+          })
+        }
       />
 
       {/* Parâmetros da Branch */}

@@ -30,6 +30,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
         <button
           type="button"
           onClick={() => setOpenMenu(openMenu === 'compact' ? null : 'compact')}
+          aria-expanded={openMenu === 'compact'}
           className="h-9 flex items-center space-x-2 px-2.5 sm:px-3 rounded-lg text-xs font-semibold bg-card border border-primary/40 text-foreground shadow-2xs cursor-pointer whitespace-nowrap"
         >
           <ActiveIcon className="w-3.5 h-3.5 text-primary shrink-0" />

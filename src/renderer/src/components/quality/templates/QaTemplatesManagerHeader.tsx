@@ -1,86 +1,59 @@
 import React from 'react';
-import { FolderOpen, Plus, ArrowLeft, Layers, Upload, Download, HelpCircle } from 'lucide-react';
+import { Plus, ArrowLeft, Upload, Download } from 'lucide-react';
+import { IconButton } from '../../ui/IconButton';
+import { UI_BUTTON_CLASS, UI_PRIMARY_BUTTON_CLASS } from '../../ui/LoadState';
+import { SECTION_TITLE_CLASS } from '../../ui/PageHeader';
 
 interface QaTemplatesManagerHeaderProps {
   templatesDir: string;
+  editing: boolean;
   showExportAll: boolean;
   onBack: () => void;
   onExportAll: () => void;
   onImport: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onCreate: () => void;
-  onOpenHelp: () => void;
 }
 
 export const QaTemplatesManagerHeader: React.FC<QaTemplatesManagerHeaderProps> = ({
   templatesDir,
+  editing,
   showExportAll,
   onBack,
   onExportAll,
   onImport,
-  onCreate,
-  onOpenHelp
+  onCreate
 }) => (
-  <div className="px-4 py-3 border-b border-border bg-card flex items-center justify-between gap-4 shrink-0">
-    <div className="flex items-center gap-3">
-      <button
-        type="button"
-        onClick={onBack}
-        className="p-1.5 rounded-md bg-background hover:bg-muted text-muted-foreground hover:text-foreground border border-border transition-colors cursor-pointer"
-        title="Voltar para a Execução de Testes" aria-label="Voltar para a Execução de Testes"
-      >
-        <ArrowLeft className="w-4 h-4" />
-      </button>
-      <div>
-        <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
-          <Layers className="w-4 h-4 text-primary" />
-          <span>Gerenciador de Cenários &amp; Templates de Regressivo</span>
-        </h2>
+  <div className="px-4 py-2.5 border-b border-border flex flex-wrap items-center justify-between gap-3 shrink-0">
+    <div className="flex items-center gap-3 min-w-0">
+      <IconButton label="Voltar para a execução" icon={<ArrowLeft className="w-4 h-4" />} onClick={onBack} />
+      <div className="min-w-0">
+        <h2 className={SECTION_TITLE_CLASS}>{editing ? 'Editar template' : 'Templates'}</h2>
         {templatesDir && (
-          <p className="text-2xs text-muted-foreground font-mono flex items-center gap-1.5">
-            <FolderOpen className="w-3.5 h-3.5 text-muted-foreground" />
-            <span>Pasta dedicada: {templatesDir}</span>
+          <p className="text-2xs text-muted-foreground font-mono truncate" title={templatesDir}>
+            {templatesDir}
           </p>
         )}
       </div>
     </div>
 
-    <div className="flex items-center gap-2">
-      {showExportAll && (
-        <button
-          type="button"
-          onClick={onExportAll}
-          className="px-2.5 py-1.5 rounded-md bg-background hover:bg-muted text-foreground border border-border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-          title="Exportar todos os templates em lote (arquivo JSON único para backup)"
-        >
-          <Download className="w-3.5 h-3.5 text-muted-foreground" />
-          <span>Exportar Todos</span>
+    {!editing && (
+      <div className="flex items-center gap-2">
+        {showExportAll && (
+          <button type="button" onClick={onExportAll} className={UI_BUTTON_CLASS} title="Um arquivo só, com todos os templates">
+            <Download className="w-3.5 h-3.5" />
+            Exportar todos
+          </button>
+        )}
+        <label className={`${UI_BUTTON_CLASS} focus-within:ring-2 focus-within:ring-ring`}>
+          <Upload className="w-3.5 h-3.5" />
+          Importar
+          <input type="file" accept=".json" onChange={onImport} className="sr-only" />
+        </label>
+        <button type="button" onClick={onCreate} className={UI_PRIMARY_BUTTON_CLASS}>
+          <Plus className="w-3.5 h-3.5" />
+          Novo template
         </button>
-      )}
-
-      <label className="px-2.5 py-1.5 rounded-md bg-background hover:bg-muted text-foreground border border-border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer">
-        <Upload className="w-3.5 h-3.5 text-muted-foreground" />
-        <span>Importar JSON</span>
-        <input type="file" accept=".json" onChange={onImport} className="hidden" />
-      </label>
-
-      <button
-        type="button"
-        onClick={onCreate}
-        className="px-3 py-1.5 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-      >
-        <Plus className="w-3.5 h-3.5" />
-        <span>Novo Template</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={onOpenHelp}
-        className="px-2.5 py-1.5 rounded-md bg-background hover:bg-muted text-muted-foreground hover:text-foreground border border-border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-        title="Guia Prático: Como usar, configurar asserções e exportar templates"
-      >
-        <HelpCircle className="w-3.5 h-3.5 text-primary" />
-        <span>Como Usar</span>
-      </button>
-    </div>
+      </div>
+    )}
   </div>
 );

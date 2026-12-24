@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { AppSettings, DatabaseConnectionConfig } from '../../../../shared/types';
+import { showToast } from '../../components/ToastHost';
+import { copyText } from '../../utils/clipboard';
 import { getDefaultBackupCommandTemplate, resolveBackupCommandPreview } from '../../utils/backupCommandPreview';
 
 export type BackupTabId = 'backup' | 'schedule' | 'files' | 'history' | 'webhooks';
@@ -37,8 +39,11 @@ export function useBackupForm(activeConnection: DatabaseConnectionConfig | null)
     [activeConnection, backupFolder, backupCompress, backupOracleDirectory, useCustomBackupCommand, customBackupCommand, showPasswordInCommandPreview]
   );
 
-  const copyCommandPreview = useCallback(() => {
-    navigator.clipboard.writeText(previewBackupCommandResolved);
+  const copyCommandPreview = useCallback(async () => {
+    if (!(await copyText(previewBackupCommandResolved))) {
+      showToast('Não foi possível copiar. Selecione o texto e use Ctrl+C.', 'error');
+      return;
+    }
     setCommandCopied(true);
     setTimeout(() => setCommandCopied(false), 2000);
   }, [previewBackupCommandResolved]);

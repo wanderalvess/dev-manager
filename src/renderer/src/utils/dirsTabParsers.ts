@@ -1,20 +1,23 @@
 export const DEFAULT_ROUTINE_EXTENSIONS = ['.EXE', '.PC'];
-export const DEFAULT_WINTHOR_START_PORT = 9195;
 
-/** Normaliza o texto digitado ("exe, .bat") em extensões maiúsculas com ponto inicial. */
+/** Normaliza o texto digitado ("exe, .bat") em extensões maiúsculas com ponto inicial, sem repetir. */
 export function parseRoutineExtensions(raw: string): string[] {
-  return raw
+  const list = raw
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
     .map((s) => (s.startsWith('.') ? s.toUpperCase() : `.${s.toUpperCase()}`));
+  return [...new Set(list)];
 }
 
 export function formatRoutineExtensions(list: string[] | undefined): string {
-  return (list || DEFAULT_ROUTINE_EXTENSIONS).join(', ');
+  return (list?.length ? list : DEFAULT_ROUTINE_EXTENSIONS).join(', ');
 }
 
-/** Porta inválida ou zero volta ao padrão do WinThor Start (mesmo comportamento do `|| 9195` original). */
-export function parseWinthorStartPort(raw: string): number {
-  return parseInt(raw) || DEFAULT_WINTHOR_START_PORT;
+/** Texto digitado -> porta de 1 a 65535; null quando vazio, incompleto ou fora da faixa. */
+export function parsePort(raw: string): number | null {
+  const text = raw.trim();
+  if (!/^\d+$/.test(text)) return null;
+  const port = Number(text);
+  return port >= 1 && port <= 65535 ? port : null;
 }

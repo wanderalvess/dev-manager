@@ -12,15 +12,12 @@ interface AppSidebarProps {
   activeTab: string;
   setActiveTab: (tab: string) => void;
   onOpenInBackground: (tab: string) => void;
-  /** Grupos já filtrados pelos módulos ligados em Configurações → Módulos. */
+  /** Grupos já filtrados pelos módulos ligados nas Configurações. */
   navGroups: NavThemeGroup[];
   onOpenWhatsNew?: () => void;
   /** Volta para a tela de início (a de boas-vindas). */
   onOpenHome?: () => void;
 }
-
-/** A Ajuda fica no cabeçalho. */
-const FOOTER_PAGES = SYSTEM_PAGES.filter((page) => page.id !== 'help');
 
 const COLLAPSED_KEY = 'devManager.sidebar.collapsed';
 
@@ -35,7 +32,7 @@ function readCollapsed(): boolean {
 /**
  * Menu lateral com os módulos visíveis em grupos que abrem e fecham (só a partir de lg).
  * Recolhível numa faixa com um ícone por grupo, para devolver espaço às telas largas; a escolha fica salva nesta máquina.
- * Integrações, Configurações, Suporte e o botão de recolher ficam presos embaixo, fora da área que rola.
+ * Integrações, Configurações, Ajuda, Suporte e o botão de recolher ficam presos embaixo, fora da área que rola.
  */
 export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab, onOpenInBackground, navGroups, onOpenWhatsNew, onOpenHome }) => {
   const [appVersion, setAppVersion] = useState<string | null>(null);
@@ -78,7 +75,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab,
       <div
         className={`flex items-center gap-2.5 h-14 shrink-0 border-b border-border/80 ${collapsed ? 'justify-center px-0' : 'px-4'}`}
       >
-        <AppLogo size="sm" showStatusDot />
+        <AppLogo size="sm" />
         {!collapsed && (
           <div className="flex flex-col min-w-0">
             <span className="text-sm font-extrabold tracking-tight text-foreground leading-tight">
@@ -100,7 +97,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab,
       <nav className="flex-1 min-h-0 overflow-y-auto px-2.5 py-3 space-y-0.5">
         {onOpenHome && (
           <div className="pb-2 mb-2 border-b border-border/80">
-            <SidebarItem icon={Home} label="Início" shortcut="Alt+I" isActive={false} collapsed={collapsed} onClick={onOpenHome} />
+            <SidebarItem tourId="home" icon={Home} label="Início" shortcut="Alt+I" isActive={false} collapsed={collapsed} onClick={onOpenHome} />
           </div>
         )}
         {navGroups.map((group) => (
@@ -119,20 +116,19 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ activeTab, setActiveTab,
       </nav>
 
       <div className="px-2.5 py-2 shrink-0 border-t border-border/80 space-y-0.5">
-        <div data-tour="nav-integrations" className="space-y-0.5">
-          {FOOTER_PAGES.map((page) => (
-            <SidebarItem
-              key={page.id}
-              icon={page.icon}
-              label={page.label}
-              shortcut={page.shortcut}
-              isActive={activeTab === page.id}
-              collapsed={collapsed}
-              onClick={() => setActiveTab(page.id)}
-              onOpenInBackground={() => onOpenInBackground(page.id)}
-            />
-          ))}
-        </div>
+        {SYSTEM_PAGES.map((page) => (
+          <SidebarItem
+            key={page.id}
+            tourId={page.id === 'integrations' ? 'nav-integrations' : page.id}
+            icon={page.icon}
+            label={page.label}
+            shortcut={page.shortcut}
+            isActive={activeTab === page.id}
+            collapsed={collapsed}
+            onClick={() => setActiveTab(page.id)}
+            onOpenInBackground={() => onOpenInBackground(page.id)}
+          />
+        ))}
         <SidebarItem
           icon={MessageSquareText}
           label="Suporte e feedback"

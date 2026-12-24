@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, ExternalLink, Loader2, Monitor, Plus, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ExternalLink, Loader2, Monitor, Plus, RefreshCw, Save } from 'lucide-react';
 import type { RdpSession } from '../../../../shared/types';
 
 interface RdpStagePlaceholderProps {
@@ -10,6 +10,7 @@ interface RdpStagePlaceholderProps {
   onReconnect: (id: string) => void;
   onClose: (id: string) => void;
   onOpenExternal: (id: string) => void;
+  onSaveQuick: (id: string) => void;
 }
 
 const primary = 'px-3.5 py-2 bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer';
@@ -19,7 +20,7 @@ const secondary = 'px-3.5 py-2 border border-border hover:bg-muted rounded-lg te
  * O que aparece na área da aba quando não há uma sessão conectada por cima: tela vazia, conectando ou o motivo de a
  * sessão ter caído. Com a sessão conectada, a janela do Windows cobre esta área.
  */
-export const RdpStagePlaceholder: React.FC<RdpStagePlaceholderProps> = ({ session, supported, onNewServer, onReconnect, onClose, onOpenExternal }) => {
+export const RdpStagePlaceholder: React.FC<RdpStagePlaceholderProps> = ({ session, supported, onNewServer, onReconnect, onClose, onOpenExternal, onSaveQuick }) => {
   if (!session) {
     return (
       <Centered icon={<Monitor className="w-10 h-10 text-muted-foreground/60" />} title="Nenhuma sessão aberta">
@@ -55,7 +56,13 @@ export const RdpStagePlaceholder: React.FC<RdpStagePlaceholderProps> = ({ sessio
           <button type="button" onClick={() => onReconnect(session.id)} className={primary}>
             <RefreshCw className="w-4 h-4" /> Reconectar
           </button>
-          {failed && (
+          {/* Conexão rápida não está na lista: só depois de salva o Windows consegue abri-la pelo cadastro */}
+          {failed && session.quick && (
+            <button type="button" onClick={() => onSaveQuick(session.id)} className={secondary}>
+              <Save className="w-4 h-4" /> Salvar conexão
+            </button>
+          )}
+          {failed && !session.quick && (
             <button type="button" onClick={() => onOpenExternal(session.id)} className={secondary} title="Abre no aplicativo Conexão de Área de Trabalho Remota do Windows">
               <ExternalLink className="w-4 h-4" /> Abrir no Windows
             </button>

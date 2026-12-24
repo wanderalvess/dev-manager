@@ -7,30 +7,22 @@ interface HelpSectionNavProps {
   onSelect: (category: HelpCategory) => void;
   /** Texto curto à direita do item (quantidade de perguntas, versão…). */
   badges: Partial<Record<HelpCategory, string>>;
-  /** Busca da Ajuda, logo abaixo do título. */
-  search: React.ReactNode;
   onRestartTour?: () => void;
   onResetPageTours?: () => void;
 }
 
-/** Menu lateral da Central de Ajuda: mesmo desenho do menu das Configurações. */
+/** Menu lateral da Ajuda: mesmo desenho do menu das Configurações. */
 export const HelpSectionNav: React.FC<HelpSectionNavProps> = ({
   activeCategory,
   onSelect,
   badges,
-  search,
   onRestartTour,
   onResetPageTours
 }) => (
   <nav
-    aria-label="Seções da Central de Ajuda"
+    aria-label="Seções da Ajuda"
     className="w-full md:w-60 shrink-0 md:border-r border-border/80 md:pr-3 flex flex-col gap-3 md:overflow-y-auto"
   >
-    <div className="space-y-2.5 px-1">
-      <h1 className="text-lg font-bold text-foreground tracking-tight">Central de Ajuda</h1>
-      {search}
-    </div>
-
     <div className="flex md:flex-col gap-3 overflow-x-auto md:overflow-visible pb-1 md:pb-0">
       {HELP_SECTION_GROUPS.map((group) => (
         <div key={group.title ?? 'top'} className="space-y-0.5 shrink-0">

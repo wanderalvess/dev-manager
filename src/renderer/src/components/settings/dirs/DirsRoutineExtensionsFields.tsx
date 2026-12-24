@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { FolderOpen, Plus, Trash2 } from 'lucide-react';
 import { AppSettings } from '../../../../../shared/types';
 import { formatRoutineExtensions, parseRoutineExtensions } from '../../../utils/dirsTabParsers';
@@ -16,6 +16,32 @@ interface DirsRoutineExtensionsFieldsProps {
 
 const ICON_BUTTON = 'h-9 w-9 shrink-0 rounded-lg flex items-center justify-center cursor-pointer';
 
+/** O texto digitado fica no campo (vírgula e espaço incluídos) e só vira lista ao sair dele ou com Enter. */
+const ExtensionsInput: React.FC<{ list: string[] | undefined; onCommit: (list: string[]) => void }> = ({ list, onCommit }) => {
+  const formatted = formatRoutineExtensions(list);
+  const [text, setText] = useState(formatted);
+  // Descartar ou reler as configurações mudam a lista por fora do campo
+  useEffect(() => setText(formatted), [formatted]);
+
+  const commit = () => {
+    const next = formatRoutineExtensions(parseRoutineExtensions(text));
+    setText(next);
+    if (next !== formatted) onCommit(parseRoutineExtensions(next));
+  };
+
+  return (
+    <input
+      id="routine-extensions"
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => e.key === 'Enter' && commit()}
+      className={SETTINGS_INPUT_CLASS}
+      placeholder=".EXE, .PC"
+    />
+  );
+};
+
 /** Extensões que contam como rotina e, em Avançado, o programa que abre cada formato que não roda sozinho. */
 export const DirsRoutineExtensionsFields: React.FC<DirsRoutineExtensionsFieldsProps> = ({
   settings,
@@ -32,13 +58,7 @@ export const DirsRoutineExtensionsFields: React.FC<DirsRoutineExtensionsFieldsPr
       htmlFor="routine-extensions"
       hint="Separadas por vírgula. Arquivos com essas extensões aparecem no Catálogo de Rotinas. Vazio usa .EXE e .PC (o pacote que a CCW e o Azure entregam, aberto pelo menu do WinThor)."
     >
-      <input
-        id="routine-extensions"
-        value={formatRoutineExtensions(settings.routineFileExtensions)}
-        onChange={(e) => onExtensionsChange(parseRoutineExtensions(e.target.value))}
-        className={SETTINGS_INPUT_CLASS}
-        placeholder=".EXE, .PC"
-      />
+      <ExtensionsInput list={settings.routineFileExtensions} onCommit={onExtensionsChange} />
     </SettingsField>
 
     <SettingsAdvanced summary="Avançado: abrir uma extensão com outro programa" defaultOpen={launcherRows.length > 0}>

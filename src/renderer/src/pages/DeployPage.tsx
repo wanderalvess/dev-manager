@@ -12,6 +12,7 @@ import { DeployModalsHost } from '../components/deploy/modals/DeployModalsHost';
 import { useDeployProfiles } from '../hooks/deploy/useDeployProfiles';
 import { useDeployRunner } from '../hooks/deploy/useDeployRunner';
 import { useDeployModals } from '../hooks/deploy/useDeployModals';
+import { usePageRefresh } from '../hooks/app/usePageRefresh';
 import { useKarafStatus } from '../hooks/deploy/useKarafStatus';
 import { requestRoutinesArea } from '../utils/routinesDeepLink';
 import { failedStepContextPath } from '../utils/deployProfileUtils';
@@ -32,6 +33,7 @@ export const DeployPage: React.FC<DeployPageProps> = ({
   const tour = usePageTour(DEPLOY_TOUR_STORAGE_KEY);
   const modals = useDeployModals();
   const karaf = useKarafStatus();
+  usePageRefresh('deploy', karaf.checkKaraf);
   const deployProfiles = useDeployProfiles(settingsVersion);
   const { profiles, activeProfile, activeProfileId } = deployProfiles;
   const runner = useDeployRunner({
@@ -46,7 +48,7 @@ export const DeployPage: React.FC<DeployPageProps> = ({
   };
 
   return (
-    <div className="h-full flex flex-col px-4 py-3 md:px-5 md:py-4 space-y-3 overflow-hidden max-w-full">
+    <div className="h-full w-full flex flex-col gap-3 px-4 py-3 md:px-5 md:py-4 overflow-hidden">
       {/* Input oculto para importação de perfil JSON */}
       <input
         type="file"
@@ -101,7 +103,6 @@ export const DeployPage: React.FC<DeployPageProps> = ({
             currentProgress={runner.currentProgress}
             stepStatuses={runner.stepStatuses}
             stepExecutionTimes={runner.stepExecutionTimes}
-            onEditSteps={() => modals.openProfileEditor(activeProfile)}
             onBuildQueue={() => modals.setIsQueueModalOpen(true)}
             onRunStep={runner.handleRunSingleStep}
             onCancelStep={runner.handleAbortDeploy}
@@ -144,7 +145,8 @@ export const DeployPage: React.FC<DeployPageProps> = ({
         onDeleteProfile={deployProfiles.handleDeleteProfile}
         onRunProfile={(profile) => {
           handleSelectProfile(profile.id);
-          setTimeout(() => runner.handleRunActiveProfile(), 100);
+          // Roda o perfil recebido: o ativo da tela ainda é o anterior neste instante.
+          void runner.runProfile(profile);
         }}
       />
 

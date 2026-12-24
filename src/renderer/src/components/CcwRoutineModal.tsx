@@ -13,10 +13,11 @@ interface CcwRoutineModalProps {
   appPath?: string;
   /** Pastas de módulo que existem no catálogo (para a atualização em lote por módulo). */
   moduleOptions?: string[];
+  onNavigateToSettings?: () => void;
 }
 
 /** Janela de download: para rotina que ainda não está na pasta, a árvore da CCW e a atualização em lote. */
-export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({ onClose, onSuccess, initialRoutineName, initialTab = 'download', appPath = '', moduleOptions }) => {
+export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({ onClose, onSuccess, initialRoutineName, initialTab = 'download', appPath = '', moduleOptions, onNavigateToSettings }) => {
   const [activeTab, setActiveTab] = useState<CcwModalTab>(initialTab);
   // Fechar no meio de uma operação perderia o andamento e o resultado na tela
   const [busy, setBusy] = useState(false);
@@ -44,6 +45,15 @@ export const CcwRoutineModal: React.FC<CcwRoutineModalProps> = ({ onClose, onSuc
           onSuccess={onSuccess}
           onSelectTab={setActiveTab}
           onBusyChange={setBusy}
+          onNavigateToSettings={
+            onNavigateToSettings &&
+            (() => {
+              if (busy) return;
+              // A janela ficaria por cima das Configurações
+              onClose();
+              onNavigateToSettings();
+            })
+          }
         />
       </div>
     </Modal>

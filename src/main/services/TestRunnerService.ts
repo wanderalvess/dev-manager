@@ -1,11 +1,7 @@
 import { ChildProcess } from 'child_process';
 import path from 'path';
 import fs from 'fs';
-import {
-  TestRunnerConfig,
-  TestExecutionResult,
-  DEFAULT_TEST_RUNNER_PRESETS
-} from '../../shared/types';
+import { TestRunnerConfig, TestExecutionResult } from '../../shared/types';
 import { ConfigService } from './ConfigService';
 import { WindowsService } from './WindowsService';
 import { KarafService } from './KarafService';
@@ -56,25 +52,9 @@ export class TestRunnerService {
       .replace(/\{TIMESTAMP\}/gi, timestampStr);
   }
 
-  /**
-   * Retorna os runners configurados. Caso a lista esteja vazia, retorna presets padrão.
-   */
+  /** Runners salvos. Lista vazia é vazia mesmo: os exemplos ficam só nos "Modelos rápidos" da tela. */
   public getRunners(): TestRunnerConfig[] {
-    const settings = this.configService.getSettings();
-    const saved = settings.testRunners || [];
-    if (saved.length > 0) return saved;
-
-    // Se ainda não houver nenhum, gera sugestões a partir dos presets
-    return DEFAULT_TEST_RUNNER_PRESETS.slice(0, 3).map((preset, index) => ({
-      id: `runner-default-${index + 1}`,
-      name: preset.name,
-      type: preset.type,
-      workingDir: preset.suggestedWorkingDirPlaceholder,
-      commandArgs: preset.defaultCommandArgs,
-      description: preset.description,
-      timeoutSeconds: 300,
-      createdAt: new Date().toISOString()
-    }));
+    return this.configService.getSettings().testRunners ?? [];
   }
 
   /**

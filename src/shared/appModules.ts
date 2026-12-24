@@ -1,4 +1,4 @@
-// Páginas da navegação que o usuário pode ligar/desligar (Configurações → Módulos), na ordem do Header.
+// Páginas da navegação que o usuário pode ligar/desligar (Configurações › Navegação & aparência), na ordem do Header.
 // 'help' e 'settings' não são módulos: ficam sempre disponíveis. Manter em sincronia com
 // renderer/src/components/header/headerNavConfig.ts (o teste de moduleVisibility confere).
 export const APP_MODULE_IDS = [

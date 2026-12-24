@@ -7,6 +7,8 @@ import { showToast } from '../../components/ToastHost';
 export function useKarafInstalledFeatures(active: boolean, onBundlesChanged: () => Promise<void> | void) {
   const [features, setFeatures] = useState<KarafFeatureInfo[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [scopeFilter, setScopeFilter] = useState<FeatureScopeFilter>('ALL');
   const [actionInProgress, setActionInProgress] = useState<string | null>(null);
@@ -20,9 +22,10 @@ export function useKarafInstalledFeatures(active: boolean, onBundlesChanged: () 
     try {
       const res = await window.electronAPI.listKarafFeatures();
       setFeatures(Array.isArray(res) ? res : ((res as { features?: KarafFeatureInfo[] })?.features || []));
+      setHasLoaded(true);
+      setLoadError(null);
     } catch (err: any) {
-      showToast(`Não foi possível listar as features do Karaf: ${err?.message || err}`, 'error');
-      setFeatures([]);
+      setLoadError(err?.message || String(err));
     } finally {
       setIsLoading(false);
     }
@@ -59,7 +62,7 @@ export function useKarafInstalledFeatures(active: boolean, onBundlesChanged: () 
           showToast(res.output || 'Não foi possível instalar a feature.', 'error');
           return;
         }
-        showToast(`Feature "${name}" instalada com sucesso no runtime OSGi.`, 'success');
+        showToast(`Feature "${name}" instalada.`, 'success');
         setIsInstallDrawerOpen(false);
         await fetchFeatures();
         await onBundlesChanged();
@@ -78,7 +81,7 @@ export function useKarafInstalledFeatures(active: boolean, onBundlesChanged: () 
           showToast(res.output || 'Erro ao desinstalar a feature.', 'error');
           return;
         }
-        showToast(`Feature "${name}" e seus bundles foram purgados com sucesso (-r).`, 'success');
+        showToast(`Feature "${name}" desinstalada.`, 'success');
         setUninstallTarget(null);
         await fetchFeatures();
         await onBundlesChanged();
@@ -106,6 +109,8 @@ export function useKarafInstalledFeatures(active: boolean, onBundlesChanged: () 
     winthorCount,
     systemCount: features.length - winthorCount,
     isLoading,
+    hasLoaded,
+    loadError,
     searchQuery,
     setSearchQuery,
     scopeFilter,

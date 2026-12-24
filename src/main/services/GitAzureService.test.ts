@@ -522,6 +522,18 @@ describe('GitAzureService', () => {
     });
   });
 
+  describe('readStatusDetails', () => {
+    it('lança o motivo quando o git falha, e getStatusDetails segue devolvendo lista vazia', async () => {
+      const repoDir = path.join(tmpDir, 'repo-quebrado');
+      fs.mkdirSync(repoDir);
+      mockExecFileAsync.mockRejectedValue(exitError(128, '', 'fatal: not a git repository'));
+
+      await expect(gitService.readStatusDetails(repoDir)).rejects.toThrow('not a git repository');
+      expect(await gitService.getStatusDetails(repoDir)).toEqual([]);
+      await expect(gitService.readStatusDetails(path.join(tmpDir, 'sumiu'))).rejects.toThrow('não foi encontrada');
+    });
+  });
+
   describe('getStatusDetails', () => {
     it('mapeia corretamente os status do git porcelain', async () => {
       const repoDir = path.join(tmpDir, 'repo-status');

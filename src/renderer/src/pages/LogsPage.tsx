@@ -1,4 +1,5 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useCallback } from 'react';
+import { ScrollText } from 'lucide-react';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
 import { usePageTour } from '../components/onboarding/usePageTour';
 import { LOGS_TOUR_STORAGE_KEY } from '../components/onboarding/pageTours/logsTour';
@@ -10,12 +11,17 @@ import {
   pickNextErrorIndex,
   buildLogExportFileName
 } from '../utils/logsFilterUtils';
+import { usePageRefresh } from '../hooks/app/usePageRefresh';
 import { useLogSources } from '../hooks/logs/useLogSources';
 import { useLogScroll } from '../hooks/logs/useLogScroll';
 import { useLogStream } from '../hooks/logs/useLogStream';
 import { useLogShortcuts } from '../hooks/logs/useLogShortcuts';
 import { useLogSourceEditor } from '../hooks/logs/useLogSourceEditor';
 import { useLogSearch } from '../hooks/logs/useLogSearch';
+import { showToast } from '../components/ToastHost';
+import { requestConfirm } from '../components/ui/confirmService';
+import { EmptyState, LoadState, UI_PRIMARY_BUTTON_CLASS } from '../components/ui/LoadState';
+import { LogsFileBar } from '../components/logs/LogsFileBar';
 import { LogsHeader } from '../components/logs/LogsHeader';
 import { LogsToolbar } from '../components/logs/LogsToolbar';
 import { LogsConsole } from '../components/logs/LogsConsole';
@@ -39,13 +45,15 @@ export const LogsPage: React.FC<LogsPageProps> = ({ isActive, settingsVersion })
 
   // Modais
   const [isManageModalOpen, setIsManageModalOpen] = useState<boolean>(false);
-  const [isClearFileConfirmOpen, setIsClearFileConfirmOpen] = useState<boolean>(false);
   const [isAnalyzerOpen, setIsAnalyzerOpen] = useState<boolean>(false);
 
   const { copy: copyToClipboard, copiedKey: copyFeedback } = useCopyToClipboard(1800);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  const { sources, activeSourceId, setActiveSourceId, activeSource, persistSources } = useLogSources(settingsVersion);
+  const { sources, selectSource, activeSource, persistSources, isLoaded, loadError, reloadSources } = useLogSources(settingsVersion);
+  usePageRefresh('logs', reloadSources);
+  const activeSourceIdRef = useRef('');
+  activeSourceIdRef.current = activeSource.id;
   const {
     isAutoScroll,
     setIsAutoScroll,
@@ -57,7 +65,7 @@ export const LogsPage: React.FC<LogsPageProps> = ({ isActive, settingsVersion })
     scrollToBottom,
     scrollToLine
   } = useLogScroll();
-  const { lines, setLines, setStatus, status } = useLogStream({
+  const { lines, setLines, setStatus, status, pendingCount } = useLogStream({
     activeSource,
     initialLinesCount,
     isActive,
@@ -73,10 +81,12 @@ export const LogsPage: React.FC<LogsPageProps> = ({ isActive, settingsVersion })
     persistSources
   );
 
+  const resetLevel = useCallback(() => setLevelFilter('ALL'), []);
   const logSearch = useLogSearch({
     lines,
     levelFilter,
-    scrollToLine
+    scrollToLine,
+    onResetLevel: resetLevel
   });
 
   useLogShortcuts({
@@ -89,10 +99,7 @@ export const LogsPage: React.FC<LogsPageProps> = ({ isActive, settingsVersion })
     onClearSearch: logSearch.clearSearch
   });
 
-  const errorIndices = useMemo(
-    () => findErrorIndices(logSearch.displayLines.map((l) => l.text)),
-    [logSearch.displayLines]
-  );
+  const errorIndices = useMemo(() => findErrorIndices(logSearch.displayLines), [logSearch.displayLines]);
   const levelCounts = useMemo(() => countLogLevels(lines), [lines]);
 
   const detectedExceptionsCount = useMemo(() => {
@@ -107,10 +114,7 @@ export const LogsPage: React.FC<LogsPageProps> = ({ isActive, settingsVersion })
     if (errorIndices.length === 0) return;
     const nextTarget = pickNextErrorIndex(errorIndices, activeErrorIndex, direction);
     setActiveErrorIndex(nextTarget);
-    const targetItem = logSearch.displayLines[nextTarget];
-    if (targetItem) {
-      scrollToLine(targetItem.originalIndex);
-    }
+    scrollToLine(nextTarget);
   };
 
   const handleScrollToLine = (targetLineIndex: number) => {
@@ -118,22 +122,38 @@ export const LogsPage: React.FC<LogsPageProps> = ({ isActive, settingsVersion })
     logSearch.jumpToLineInContext(targetLineIndex);
   };
 
-  const handleConfirmClearFile = async () => {
-    if (!window.electronAPI?.clearLogFile || !activeSource.filePath) return;
-    setIsClearFileConfirmOpen(false);
+  const handleClearFile = async () => {
+    const { id, name, filePath } = activeSource;
+    if (!window.electronAPI?.clearLogFile || !filePath) return;
+    const confirmed = await requestConfirm({
+      title: `Zerar o arquivo "${name}"?`,
+      message: 'Todo o conteúdo do arquivo é apagado do disco. Não dá para desfazer.',
+      details: filePath,
+      confirmLabel: 'Zerar arquivo',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
 
     try {
-      const success = await window.electronAPI.clearLogFile(activeSource.filePath);
-      if (success) {
-        setLines(['--- [ARQUIVO LIMPO NO DISCO PELO HUB MANAGER] ---']);
-        if (window.electronAPI.checkLogFile) {
-          const updated = await window.electronAPI.checkLogFile(activeSource.filePath, activeSource.id);
-          setStatus(updated);
-        }
+      if (!(await window.electronAPI.clearLogFile(filePath))) {
+        showToast(
+          `Não foi possível zerar "${name}". O arquivo pode estar em uso por outro programa, ou não ser .log, .out, .err, .txt ou .trace.`,
+          'error'
+        );
+        return;
       }
+      showToast(`Arquivo "${name}" zerado.`, 'success');
+      if (activeSourceIdRef.current !== id) return;
+      setLines(['--- [ARQUIVO ZERADO PELO HUB] ---']);
+      setStatus(await window.electronAPI.checkLogFile(filePath, id));
     } catch (err) {
-      console.error('[LogsPage] Erro ao limpar arquivo:', err);
+      showToast(`Não foi possível zerar "${name}": ${(err as Error)?.message || err}`, 'error');
     }
+  };
+
+  const openManage = () => {
+    setEditingSource(null);
+    setIsManageModalOpen(true);
   };
 
   const handleExportLogs = () => {
@@ -150,23 +170,47 @@ export const LogsPage: React.FC<LogsPageProps> = ({ isActive, settingsVersion })
   };
 
   return (
-    <div className="flex flex-col h-full w-full bg-background overflow-hidden text-foreground">
-      <h1 className="sr-only">Logs em Tempo Real</h1>
+    <div className="h-full w-full flex flex-col gap-3 px-4 py-3 md:px-5 md:py-4">
       <LogsHeader
-        sources={sources}
-        activeSource={activeSource}
-        activeSourceId={activeSourceId}
+        hasSources={sources.length > 0}
         status={status}
         isPaused={isPaused}
-        copyFeedback={copyFeedback}
-        onSelectSource={setActiveSourceId}
-        onOpenManage={() => {
-          setEditingSource(null);
-          setIsManageModalOpen(true);
-        }}
+        onOpenManage={openManage}
         onOpenTour={tour.open}
+        onRequestClearFile={() => void handleClearFile()}
+      />
+
+      {sources.length === 0 ? (
+        <LoadState
+          loading={!isLoaded}
+          error={loadError}
+          errorTitle="Não foi possível carregar os arquivos de log"
+          onRetry={() => void reloadSources()}
+          isEmpty
+          className="flex-1"
+          empty={
+            <EmptyState
+              icon={ScrollText}
+              title="Nenhum arquivo de log cadastrado"
+              description="Escolha um arquivo e acompanhe as linhas novas aqui, com busca e filtro por nível."
+              action={
+                <button type="button" onClick={openManage} className={UI_PRIMARY_BUTTON_CLASS}>
+                  Cadastrar arquivo de log
+                </button>
+              }
+              className="flex-1"
+            />
+          }
+        />
+      ) : (
+      <section aria-label="Log" className="flex-1 min-h-0 flex flex-col rounded-xl border border-border overflow-hidden">
+      <LogsFileBar
+        sources={sources}
+        activeSource={activeSource}
+        status={status}
+        copyFeedback={copyFeedback}
+        onSelectSource={selectSource}
         onCopyPath={() => copyToClipboard(activeSource.filePath, 'path')}
-        onRequestClearFile={() => setIsClearFileConfirmOpen(true)}
       />
 
       <LogsToolbar
@@ -185,6 +229,7 @@ export const LogsPage: React.FC<LogsPageProps> = ({ isActive, settingsVersion })
         errorCount={errorIndices.length}
         detectedExceptionsCount={detectedExceptionsCount}
         isPaused={isPaused}
+        pendingCount={pendingCount}
         isAutoScroll={isAutoScroll}
         wordWrap={wordWrap}
         copyFeedback={copyFeedback}
@@ -216,7 +261,6 @@ export const LogsPage: React.FC<LogsPageProps> = ({ isActive, settingsVersion })
           displayLines={logSearch.displayLines}
           activeOriginalIndex={logSearch.activeOriginalIndex}
           activeErrorIndex={activeErrorIndex}
-          hasSources={sources.length > 0}
           status={status}
           filePath={activeSource.filePath}
           hasNewLinesBelow={hasNewLinesBelow}
@@ -231,10 +275,6 @@ export const LogsPage: React.FC<LogsPageProps> = ({ isActive, settingsVersion })
           onScroll={handleScroll}
           onScrollToBottom={scrollToBottom}
           onOpenAnalyzer={() => setIsAnalyzerOpen(true)}
-          onOpenManage={() => {
-            setEditingSource(null);
-            setIsManageModalOpen(true);
-          }}
           onJumpToLineInContext={logSearch.jumpToLineInContext}
         />
         <LogsFooter
@@ -251,24 +291,22 @@ export const LogsPage: React.FC<LogsPageProps> = ({ isActive, settingsVersion })
           onInitialLinesChange={setInitialLinesCount}
         />
       </div>
+      </section>
+      )}
 
       <LogsModalsHost
         isManageModalOpen={isManageModalOpen}
-        isClearFileConfirmOpen={isClearFileConfirmOpen}
         isAnalyzerOpen={isAnalyzerOpen}
-        isTourOpen={tour.isOpen}
+        isTourOpen={tour.isOpen && sources.length > 0}
         sources={sources}
-        activeSource={activeSource}
         editingSource={editingSource}
         lines={lines}
         setEditingSource={setEditingSource}
         persistSources={persistSources}
         onBrowseLogFile={handleBrowseLogFile}
         onSaveSource={handleSaveSource}
-        onConfirmClearFile={handleConfirmClearFile}
         onScrollToLine={handleScrollToLine}
         onCloseManage={() => setIsManageModalOpen(false)}
-        onCloseClearFile={() => setIsClearFileConfirmOpen(false)}
         onCloseAnalyzer={() => setIsAnalyzerOpen(false)}
         onCloseTour={tour.close}
       />

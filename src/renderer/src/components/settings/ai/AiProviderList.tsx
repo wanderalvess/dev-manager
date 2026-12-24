@@ -3,6 +3,7 @@ import { Activity } from 'lucide-react';
 import { AppSettings, LlmProviderConfig, LlmTestResult } from '../../../../../shared/types';
 import { useAiUsage } from '../../../hooks/settings/useAiUsage';
 import { AI_USAGE_LOCAL_NOTE } from '../../../utils/aiUsageViewUtils';
+import { findActiveLlmProvider } from '../../../utils/aiTabUtils';
 import { AiProviderCard } from './AiProviderCard';
 
 interface AiProviderListProps {
@@ -27,6 +28,7 @@ export const AiProviderList: React.FC<AiProviderListProps> = ({
   onDelete
 }) => {
   const providers = settings.llmProviders || [];
+  const activeId = findActiveLlmProvider(providers, settings.activeLlmProviderId)?.id;
   const { report } = useAiUsage('30d');
 
   return (
@@ -34,17 +36,15 @@ export const AiProviderList: React.FC<AiProviderListProps> = ({
       <div className="flex items-center justify-between">
         <span className="text-xs font-semibold text-foreground flex items-center gap-2">
           <Activity className="w-3.5 h-3.5 text-primary" />
-          Motores Configurados ({providers.length})
+          Motores configurados ({providers.length})
         </span>
-        <span className="text-2xs text-muted-foreground">
-          O motor selecionado é consultado pelo Copilot de Documentação e MCP.
-        </span>
+        <span className="text-2xs text-muted-foreground">O Hub responde com o motor em uso.</span>
       </div>
 
       {providers.length === 0 ? (
         <div className="py-6 text-center text-xs text-muted-foreground border border-dashed border-border/60 rounded-lg">
           Nenhum motor configurado. Selecione um preset acima ou clique em{' '}
-          <strong className="text-foreground">Novo Motor de IA</strong>.
+          <strong className="text-foreground">Novo motor</strong>.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -52,7 +52,7 @@ export const AiProviderList: React.FC<AiProviderListProps> = ({
             <AiProviderCard
               key={provider.id}
               provider={provider}
-              isActive={settings.activeLlmProviderId === provider.id}
+              isActive={activeId === provider.id}
               isTesting={isTestingLlmId === provider.id}
               testResult={llmTestResults[provider.id]}
               usage={report?.byProvider.find((g) => g.key === provider.id)}

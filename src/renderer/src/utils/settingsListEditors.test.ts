@@ -3,15 +3,15 @@ import {
   addToList,
   coercePortFieldValue,
   computeSetupChecklistStatus,
+  dropUnnamedRows,
   launcherMapToRows,
   launcherRowsToMap,
   normalizeLauncherMap,
   removeAtIndex,
-  removeById,
   updateAtIndex,
   upsertById
 } from './settingsListEditors';
-import type { MonitoredPortConfig, PathStatusInfo } from '../../../shared/types';
+import type { AppSettings, MonitoredPortConfig, PathStatusInfo } from '../../../shared/types';
 
 const DEFAULT_PORTS: MonitoredPortConfig[] = [{ port: 8889, label: 'Portal Web', enabled: true }];
 
@@ -146,6 +146,53 @@ describe('computeSetupChecklistStatus', () => {
   });
 });
 
+describe('computeSetupChecklistStatus por ambiente do Karaf', () => {
+  const karafItem = (settings: Parameters<typeof computeSetupChecklistStatus>[0], exists = false) =>
+    computeSetupChecklistStatus(settings, { karafPath: makePathStatus(exists) }).find((i) => i.id === 'karaf-path');
+
+  it('no Windows e no WSL olha a pasta', () => {
+    for (const karafEnvironment of ['local', 'wsl'] as const) {
+      expect(karafItem({ karafEnvironment, karafDockerContainer: 'wta-x' })).toMatchObject({ label: 'Diretório do Karaf', done: false });
+      expect(karafItem({ karafEnvironment }, true)?.done).toBe(true);
+    }
+  });
+
+  it('no container olha o container informado ou o ambiente ativo, nunca a pasta', () => {
+    expect(karafItem({ karafEnvironment: 'docker' }, true)).toMatchObject({ label: 'Container do Karaf', done: false });
+    expect(karafItem({ karafEnvironment: 'docker', karafDockerContainer: 'wta-develop' })?.done).toBe(true);
+    expect(karafItem({ karafEnvironment: 'docker', activeEnvironment: 'develop' })?.done).toBe(true);
+  });
+});
+
+describe('dropUnnamedRows', () => {
+  const settings = (patch: Partial<AppSettings>) => patch as AppSettings;
+
+  it('tira linhas sem nome ou sem porta e completa o nome amigável', () => {
+    const result = dropUnnamedRows(
+      settings({
+        trackedServices: [
+          { name: '', displayName: 'Esquecido', enabled: true },
+          { name: 'OracleXE', displayName: ' ', enabled: true }
+        ],
+        trackedProcesses: [{ name: ' ', displayName: '', enabled: true }],
+        monitoredPorts: [
+          { port: 0, label: '', enabled: true },
+          { port: 8080, label: '', enabled: true }
+        ]
+      }),
+      settings({})
+    );
+    expect(result.trackedServices).toEqual([{ name: 'OracleXE', displayName: 'OracleXE', enabled: true }]);
+    expect(result.trackedProcesses).toEqual([]);
+    expect(result.monitoredPorts).toEqual([{ port: 8080, label: 'Porta 8080', enabled: true }]);
+  });
+
+  it('não mexe em lista que não foi editada', () => {
+    const saved = settings({ trackedServices: [{ name: '', displayName: 'Antigo', enabled: true }] });
+    expect(dropUnnamedRows({ ...saved }, saved)).toEqual(saved);
+  });
+});
+
 describe('launcher de rotinas (linhas <-> mapa)', () => {
   it('normaliza extensão (ponto + maiúsculas), apara o caminho e ignora linha sem extensão', () => {
     expect(
@@ -170,20 +217,12 @@ describe('launcher de rotinas (linhas <-> mapa)', () => {
   });
 });
 
-describe('upsertById / removeById', () => {
+describe('upsertById', () => {
   it('upsertById acrescenta quando novo e substitui no lugar quando o id já existe', () => {
     const base = [{ id: 'a', n: 1 }, { id: 'b', n: 2 }];
     expect(upsertById(base, { id: 'c', n: 3 })).toEqual([...base, { id: 'c', n: 3 }]);
     expect(upsertById(base, { id: 'a', n: 9 })).toEqual([{ id: 'a', n: 9 }, { id: 'b', n: 2 }]);
     expect(upsertById(undefined, { id: 'x', n: 1 })).toEqual([{ id: 'x', n: 1 }]);
     expect(base[0].n).toBe(1);
-  });
-
-  it('removeById passa o ativo para o primeiro que sobrou só quando o removido era o ativo', () => {
-    const base = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
-    expect(removeById(base, 'a', 'a')).toEqual({ list: [{ id: 'b' }, { id: 'c' }], activeId: 'b' });
-    expect(removeById(base, 'b', 'a')).toEqual({ list: [{ id: 'a' }, { id: 'c' }], activeId: 'a' });
-    expect(removeById([{ id: 'a' }], 'a', 'a')).toEqual({ list: [], activeId: undefined });
-    expect(removeById(undefined, 'a', undefined)).toEqual({ list: [], activeId: undefined });
   });
 });

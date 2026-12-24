@@ -1,3 +1,4 @@
+import type { AppPageId } from '../../utils/appPages';
 import type { SettingsTab } from './settingsSections';
 
 export type { SettingsTab };
@@ -7,6 +8,8 @@ export interface SettingsSearchEntry {
   tab: SettingsTab;
   label: string;
   keywords: string;
+  /** Ajuste que mora em outra tela: escolher o resultado abre a página em vez da seção. */
+  page?: AppPageId;
 }
 
 /** Índice curado de campos-chave para a busca da tela de Configurações (não cobre 100% dos campos). */
@@ -22,23 +25,30 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { id: 'field-wtaPassword', tab: 'routines', label: 'Senha / Hash WTA', keywords: 'wta senha password hash winthor' },
   { id: 'field-wtaAuthToken', tab: 'routines', label: 'Cookie de Autenticação WTA (suukie)', keywords: 'wta cookie token suukie sessao autenticacao' },
   { id: 'field-ccw', tab: 'routines', label: 'Central de Controle WinThor (CCW): URL, versão e cookie', keywords: 'ccw central controle winthor download atualizar rotina versao url cookie auth token' },
-  { id: 'field-karafWsl', tab: 'karaf', label: 'Ambiente de Execução do Karaf (Local / WSL)', keywords: 'karaf wsl linux ubuntu debian ambiente execucao' },
+  { id: 'field-wtaUrl', tab: 'routines', label: 'Endereço do portal WTA', keywords: 'wta portal endereco url porta 8889 web winthor' },
+  {
+    id: 'field-azureRoutines',
+    tab: 'routines',
+    label: 'Rotinas pelo Azure DevOps (organização, projeto, branches e PDV)',
+    keywords: 'azure devops rotinas organizacao projeto pdv branch ramo ciclos compilados pasta winthor'
+  },
+  { id: 'field-karafWsl', tab: 'karaf', label: 'Onde o Karaf roda (Windows, WSL ou container)', keywords: 'karaf wsl linux ubuntu debian ambiente execucao docker container windows' },
   { id: 'field-karafUser', tab: 'karaf', label: 'Usuário Karaf (SSH)', keywords: 'karaf usuario ssh client.bat' },
   { id: 'field-karafPass', tab: 'karaf', label: 'Senha Karaf', keywords: 'karaf senha password ssh' },
-  { id: 'field-apmInstrumentation', tab: 'karaf', label: 'Telemetria APM (OpenTelemetry Java Agent)', keywords: 'telemetria apm opentelemetry otel javaagent traces karaf logs' },
+  { id: 'field-apmInstrumentation', tab: 'karaf', label: 'Telemetria do Karaf (ligada no APM)', keywords: 'telemetria apm opentelemetry otel javaagent traces karaf logs' },
   { id: 'field-tokens', tab: 'tokens', label: 'Tokens do Jira, Confluence e Zephyr', keywords: 'jira confluence zephyr token pat api email url credencial integracao cadastro unico cypress' },
-  { id: 'field-azure', tab: 'azure', label: 'Token / Organização Azure DevOps', keywords: 'azure devops git token pat organizacao pull request branch' },
+  { id: 'field-azure', tab: 'azure', label: 'Token do Azure DevOps, branch dos pull requests e artefatos', keywords: 'azure devops git token pat pull request branch artefatos pipeline pasta' },
   { id: 'field-services', tab: 'debug', label: 'Serviços Windows Monitorados', keywords: 'servicos windows service monitorado parar iniciar' },
   { id: 'field-processes', tab: 'debug', label: 'Processos Conflitantes (Kill)', keywords: 'processos kill matar finalizar conflitante' },
-  { id: 'field-ports', tab: 'ports', label: 'Portas TCP Monitoradas', keywords: 'porta port tcp rede monitorada' },
-  { id: 'field-automation', tab: 'debug', label: 'Automação Padrão do Pipeline de Ambiente', keywords: 'automacao pipeline padrao debug embedded launch' },
+  { id: 'field-ports', tab: 'debug', label: 'Portas vigiadas', keywords: 'porta port tcp rede monitorada vigiada' },
+  { id: 'field-automation', tab: 'debug', label: 'Passos da preparação do ambiente', keywords: 'automacao pipeline padrao debug passos perfil preparar launch' },
+  { id: 'field-logs', tab: 'debug', page: 'logs', label: 'Fontes de log', keywords: 'log logs fonte arquivo pasta karaf winthor' },
   { id: 'field-databaseConnections', tab: 'backup', label: 'Conexões de banco de dados', keywords: 'conexao conexoes banco dados oracle postgres mysql host porta usuario senha tns service name sid' },
-  { id: 'field-backup', tab: 'backup', label: 'Backup e Restore de Bancos de Dados', keywords: 'backup restore banco dados expdp impdp pg_dump agendamento webhook' },
+  { id: 'field-backup', tab: 'backup', label: 'Programas de backup e restauração', keywords: 'backup restore restaurar banco dados expdp impdp pg_dump pg_restore psql mysqldump mysql executavel' },
   { id: 'field-oracleTnsnames', tab: 'backup', label: 'Arquivo tnsnames.ora (Oracle)', keywords: 'tnsnames tnsnames.ora tns oracle rede listener conexao banco' },
-  { id: 'field-ai', tab: 'ai', label: 'Chaves de API dos Provedores LLM (BYOK)', keywords: 'ia llm api key chave openai anthropic ollama chat' },
-  { id: 'field-evidenceAfterCapture', tab: 'quality', label: 'Evidências: provar também com API, banco ou os dois depois de um print', keywords: 'evidencia evidencias print captura video convite prova api sql banco ambos passo sugerir perguntar qa' },
-  { id: 'field-quality', tab: 'quality', label: 'Integrações de Testes (Zephyr, Jira, Azure)', keywords: 'qualidade qa zephyr scale squad jira test plans testes homologacao cenarios token api' },
-  { id: 'field-integrationLayers', tab: 'integration', label: 'Camadas da integração (WinThor, WSH, CH, PDV)', keywords: 'integracao ponta a ponta rastreio camada winthor wsh smart hub commerce hub ch pdv url health porta servico log conexao oracle postgres' },
+  { id: 'field-ai', tab: 'ai', label: 'Motores de IA e chaves de API', keywords: 'ia llm api key chave openai anthropic claude gemini ollama chat motor provedor' },
+  { id: 'field-evidenceAfterCapture', tab: 'quality', label: 'O que Evidências sugere depois de um print', keywords: 'evidencia evidencias print captura video convite prova api sql banco ambos passo sugerir perguntar qa' },
+  { id: 'field-integrationLayers', tab: 'integration', label: 'Camadas da integração (WinThor, WSH, CH, PDV)', keywords: 'integracao ponta a ponta rastreio camada winthor wsh smart hub commerce hub ch pdv url health porta servico log' },
   { id: 'field-integrationFlows', tab: 'integration', label: 'Fluxos do WSH (tipo de lote, disparo, evidência no PDV)', keywords: 'integracao fluxo wsh lote ch venda disparo evidencia pdv postgres jolt rastreio' },
   { id: 'field-usageMetricsEnabled', tab: 'usage', label: 'Contagem de uso (ligar, desligar, apagar histórico)', keywords: 'uso metricas contagem telemetria privacidade historico apagar meu uso impacto horas economizadas' },
   { id: 'field-piiMasking', tab: 'usage', label: 'Mascarar dados pessoais (CPF, CNPJ, e-mail, telefone) na IA, no MCP e nos históricos', keywords: 'lgpd mascarar mascaramento dados pessoais cpf cnpj email telefone privacidade ia mcp evidencia historico antes depois desligar' },

@@ -15,7 +15,7 @@ export function getScenarioEvidenceFaq(): FaqItem[] {
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <ol className="list-decimal pl-4 space-y-1.5">
             <li>
-              Em {strong('Validação de Cenários → Validação de API')}, salve um cenário para a rota. Para verificar o campo novo, crie uma regra
+              Em {strong('Cenários › Validação de API')}, salve um cenário para a rota. Para verificar o campo novo, crie uma regra
               JSON com o caminho (ex.: {code('$.novoCampo')}): use {code('exists')} para confirmar que está presente, {code('not-empty')} para
               exigir um valor, ou {code('equals')} com o valor esperado.
             </li>
@@ -70,7 +70,7 @@ export function getScenarioEvidenceFaq(): FaqItem[] {
         <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
           <p>
             Em {strong('Evidências')}, o vídeo vira um passo da evidência aberta. Para guardar só o arquivo, escolha{' '}
-            {strong('Só numa pasta')} em {strong('Salvar vídeo em')}. Em {strong('Servidores (RDP)')}, use {strong('Onde salvar')} na
+            {strong('Só numa pasta')} em {strong('Salvar vídeo em')}. Em {strong('Servidores')}, use {strong('Opções de gravação')} na
             barra de abas.
           </p>
           <p>
@@ -86,7 +86,7 @@ export function getScenarioEvidenceFaq(): FaqItem[] {
     },
     {
       id: 'rdp-certificate-warning',
-      question: 'Por que a sessão em Servidores (RDP) passou a mostrar um aviso de certificado?',
+      question: 'Por que a sessão em Servidores passou a mostrar um aviso de certificado?',
       category: 'Segurança & Configurações',
       tags: ['rdp', 'servidores', 'terminal server', 'certificado', 'identidade', 'aviso', 'autenticação', 'opções avançadas'],
       answer: (

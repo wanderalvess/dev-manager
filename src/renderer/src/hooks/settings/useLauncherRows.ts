@@ -12,6 +12,13 @@ export function useLauncherRows(setSettings: SetSettings) {
 
   const resetRows = useCallback((map: Record<string, string> | undefined) => setLauncherRows(launcherMapToRows(map)), []);
 
+  /** Releitura do disco: só remonta se o mapa mudou, para não apagar uma linha ainda em digitação. */
+  const syncRows = useCallback(
+    (map: Record<string, string> | undefined) =>
+      setLauncherRows((rows) => (JSON.stringify(launcherRowsToMap(rows)) === JSON.stringify(map || {}) ? rows : launcherMapToRows(map))),
+    []
+  );
+
   const commit = (next: LauncherRow[]) => {
     setLauncherRows(next);
     setSettings((prev) => ({ ...prev, routineLauncherMap: launcherRowsToMap(next) }));
@@ -29,5 +36,5 @@ export function useLauncherRows(setSettings: SetSettings) {
     if (selected) handleUpdateLauncherRow(index, 'path', selected);
   };
 
-  return { launcherRows, resetRows, handleAddLauncherRow, handleUpdateLauncherRow, handleRemoveLauncherRow, handleBrowseLauncherPath };
+  return { launcherRows, resetRows, syncRows, handleAddLauncherRow, handleUpdateLauncherRow, handleRemoveLauncherRow, handleBrowseLauncherPath };
 }

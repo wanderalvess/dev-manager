@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   HttpCollection,
   HttpRequestItem,
@@ -8,11 +8,9 @@ import {
 } from '../../../../shared/types';
 import { api } from '../../services/apiBridge';
 import { showToast } from '../../components/ToastHost';
+import { requestConfirm } from '../../components/ui/confirmService';
 import { environmentToVariableMap } from '../../utils/httpVariablePreview';
-
-function newId(): string {
-  return Math.random().toString(36).substring(2, 9);
-}
+import { hasUnsavedEdits, newHttpId, requestFromHistory, resolveSaveLocation } from '../../utils/httpRequestDraft';
 
 const DEFAULT_REQUEST: HttpRequestItem = {
   id: 'draft-req',
@@ -32,32 +30,39 @@ export function useHttpClientState() {
   const [environments, setEnvironments] = useState<HttpEnvironment[]>([]);
   const [selectedEnvId, setSelectedEnvId] = useState<string>('');
   const [currentRequest, setCurrentRequest] = useState<HttpRequestItem>(DEFAULT_REQUEST);
+  // A requisição como foi aberta ou salva; `null` quando ela só existe na tela (coleção excluída).
+  const baseline = useRef<HttpRequestItem | null>(DEFAULT_REQUEST);
   const [response, setResponse] = useState<HttpResponseData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  // Só o envio mais recente mostra a resposta: ao trocar de requisição, a da anterior não pode aparecer na nova.
+  const execution = useRef(0);
   const [history, setHistory] = useState<HttpResponseData[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isEnvModalOpen, setIsEnvModalOpen] = useState(false);
   const [envModalFocusVariable, setEnvModalFocusVariable] = useState<string | undefined>();
   const [isCurlModalOpen, setIsCurlModalOpen] = useState(false);
-  const [curlModalMode, setCurlModalMode] = useState<'export' | 'import'>('export');
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
-      const [cols, envs, hist] = await Promise.all([
-        api.httpListCollections(),
-        api.httpListEnvironments(),
-        api.httpGetHistory()
-      ]);
-      setCollections(cols || []);
+      // Coleções com problema não impedem de usar os ambientes e enviar requisições.
+      const loadCollections = api
+        .httpListCollections()
+        .then((cols) => {
+          setCollections(cols || []);
+          setLoadError(null);
+        })
+        .catch((err: any) => setLoadError(err?.message || String(err)));
+      const [envs, hist] = await Promise.all([api.httpListEnvironments(), api.httpGetHistory(), loadCollections]);
       setEnvironments(envs || []);
       setHistory(hist || []);
       if (envs && envs.length > 0 && !selectedEnvId) {
         setSelectedEnvId(envs[0].id);
       }
     } catch (err: any) {
-      console.error('[useHttpClientState] Erro ao carregar dados:', err);
+      showToast(err?.message || 'Não foi possível carregar os ambientes e o histórico.', 'error');
     }
   }, [selectedEnvId]);
 
@@ -81,6 +86,7 @@ export function useHttpClientState() {
       return;
     }
 
+    const current = ++execution.current;
     setIsLoading(true);
     setResponse(null);
 
@@ -92,23 +98,49 @@ export function useHttpClientState() {
         activeToken
       });
 
-      setResponse(res);
+      if (current === execution.current) setResponse(res);
       const updatedHist = await api.httpGetHistory();
       setHistory(updatedHist || []);
     } catch (err: any) {
       showToast(err?.message || 'Erro inesperado ao executar requisição.', 'error');
     } finally {
-      setIsLoading(false);
+      if (current === execution.current) setIsLoading(false);
     }
+  };
+
+  /** Troca a requisição da tela; a resposta da anterior sai junto. */
+  const openRequest = (request: HttpRequestItem, savedAs: HttpRequestItem | null = request) => {
+    execution.current++;
+    baseline.current = savedAs;
+    setCurrentRequest(request);
+    setResponse(null);
+    setIsLoading(false);
+  };
+
+  const confirmDiscardEdits = async (): Promise<boolean> => {
+    if (!hasUnsavedEdits(currentRequest, baseline.current)) return true;
+    return requestConfirm({
+      title: 'Descartar alterações?',
+      message: `"${currentRequest.name}" tem alterações que não foram salvas.`,
+      confirmLabel: 'Descartar',
+      tone: 'warning'
+    });
+  };
+
+  const handleSelectRequest = async (request: HttpRequestItem) => {
+    // Clicar na que já está aberta não apaga a resposta dela.
+    if (request.id === currentRequest.id && !hasUnsavedEdits(currentRequest, request)) return;
+    if (await confirmDiscardEdits()) openRequest(request);
   };
 
   const handleSaveRequest = async () => {
     try {
       // Sem coleção o backend não tem onde gravar: usa a primeira ou cria uma na hora.
-      let collectionId = currentRequest.collectionId || collections[0]?.id;
+      const location = resolveSaveLocation(currentRequest, collections);
+      let collectionId = location.collectionId;
       if (!collectionId) {
         const created = await api.httpSaveCollection({
-          id: newId(),
+          id: newHttpId(),
           name: 'Minhas requisições',
           folders: [],
           requests: []
@@ -117,11 +149,13 @@ export function useHttpClientState() {
       }
       const toSave: HttpRequestItem = {
         ...currentRequest,
-        id: currentRequest.id === DEFAULT_REQUEST.id ? newId() : currentRequest.id,
+        id: currentRequest.id === DEFAULT_REQUEST.id ? newHttpId() : currentRequest.id,
         name: currentRequest.name.trim() || 'Requisição sem nome',
-        collectionId
+        collectionId,
+        folderId: location.folderId
       };
       await api.httpSaveRequest(toSave);
+      baseline.current = toSave;
       setCurrentRequest(toSave);
       const updatedCols = await api.httpListCollections();
       setCollections(updatedCols || []);
@@ -132,9 +166,10 @@ export function useHttpClientState() {
     }
   };
 
-  const handleNewRequest = (collectionId?: string, folderId?: string) => {
+  const handleNewRequest = async (collectionId?: string, folderId?: string) => {
+    if (!(await confirmDiscardEdits())) return;
     const newReq: HttpRequestItem = {
-      id: Math.random().toString(36).substring(2, 9),
+      id: newHttpId(),
       name: 'Nova Requisição',
       method: 'GET',
       url: 'http://{{host}}:{{port}}/',
@@ -145,18 +180,25 @@ export function useHttpClientState() {
       collectionId,
       folderId
     };
-    setCurrentRequest(newReq);
-    setResponse(null);
+    openRequest(newReq);
   };
 
   const handleDeleteRequest = async (collectionId: string, requestId: string) => {
+    const target = collections.find((c) => c.id === collectionId)?.requests.find((r) => r.id === requestId);
+    const confirmed = await requestConfirm({
+      title: 'Excluir requisição?',
+      message: `"${target?.name || requestId}" sai da coleção. Não dá para desfazer.`,
+      confirmLabel: 'Excluir',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
     try {
       await api.httpDeleteRequest(collectionId, requestId);
       showToast('Requisição removida.', 'info');
       const updatedCols = await api.httpListCollections();
       setCollections(updatedCols || []);
       if (currentRequest.id === requestId) {
-        setCurrentRequest(DEFAULT_REQUEST);
+        openRequest(DEFAULT_REQUEST);
       }
     } catch (err: any) {
       showToast(err?.message || 'Falha ao excluir requisição.', 'error');
@@ -164,9 +206,23 @@ export function useHttpClientState() {
   };
 
   const handleDeleteCollection = async (id: string) => {
+    const target = collections.find((c) => c.id === id);
+    const count = target?.requests.length ?? 0;
+    const contents = count === 0 ? '' : count === 1 ? ' e a requisição dela' : ` e as ${count} requisições dela`;
+    const confirmed = await requestConfirm({
+      title: 'Excluir coleção?',
+      message: `Excluir "${target?.name || id}"${contents}? Não dá para desfazer.`,
+      confirmLabel: 'Excluir',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
     try {
       await api.httpDeleteCollection(id);
       showToast('Coleção removida.', 'info');
+      if (currentRequest.collectionId === id) {
+        baseline.current = null;
+        setCurrentRequest((prev) => ({ ...prev, collectionId: undefined, folderId: undefined }));
+      }
       const updatedCols = await api.httpListCollections();
       setCollections(updatedCols || []);
     } catch (err: any) {
@@ -177,8 +233,9 @@ export function useHttpClientState() {
   const handleImportSuccess = (result: PostmanImportResult) => {
     if (result.collection) {
       setCollections((prev) => [...prev, result.collection!]);
-      if (result.collection.requests.length > 0) {
-        setCurrentRequest(result.collection.requests[0]);
+      // Com algo por salvar na tela, a coleção entra na lista e a requisição aberta continua onde está.
+      if (result.collection.requests.length > 0 && !hasUnsavedEdits(currentRequest, baseline.current)) {
+        openRequest(result.collection.requests[0]);
       }
     } else {
       loadData();
@@ -204,7 +261,7 @@ export function useHttpClientState() {
         };
       } else {
         updatedVars.push({
-          id: Math.random().toString(36).substring(2, 9),
+          id: newHttpId(),
           key: 'TOKEN',
           value: newToken,
           enabled: true
@@ -218,24 +275,25 @@ export function useHttpClientState() {
     showToast('Variável {{TOKEN}} atualizada no ambiente ativo com sucesso!', 'success');
   };
 
-  const handleRestoreHistory = (historyItem: HttpResponseData) => {
-    if (historyItem.requestSnapshot) {
-      setCurrentRequest({
-        id: historyItem.requestId || Math.random().toString(36).substring(2, 9),
-        name: historyItem.requestSnapshot.name || 'Chamada do Histórico',
-        method: historyItem.requestSnapshot.method || 'GET',
-        url: historyItem.requestSnapshot.url || '',
-        params: historyItem.requestSnapshot.params || [],
-        headers: historyItem.requestSnapshot.headers || [],
-        body: historyItem.requestSnapshot.body || { mode: 'none' },
-        auth: historyItem.requestSnapshot.auth || { type: 'none' }
-      });
+  const handleRestoreHistory = async (historyItem: HttpResponseData) => {
+    const restored = requestFromHistory(historyItem, collections);
+    if (!restored) {
+      showToast('Esta chamada não guardou os dados da requisição.', 'info');
+      return;
     }
+    if (!(await confirmDiscardEdits())) return;
+    openRequest(restored);
     setResponse(historyItem);
-    showToast('Requisição restaurada do histórico!', 'info');
   };
 
   const handleClearHistory = async () => {
+    const confirmed = await requestConfirm({
+      title: 'Limpar histórico?',
+      message: `${history.length === 1 ? 'A chamada registrada será apagada' : `As ${history.length} chamadas registradas serão apagadas`}. As coleções continuam como estão.`,
+      confirmLabel: 'Limpar',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
     try {
       await api.httpClearHistory();
       setHistory([]);
@@ -245,19 +303,28 @@ export function useHttpClientState() {
     }
   };
 
-  const handleImportCurl = (parsed: Partial<HttpRequestItem>) => {
-    setCurrentRequest((prev) => ({
-      ...prev,
-      method: parsed.method || prev.method,
-      url: parsed.url || prev.url,
-      headers: parsed.headers && parsed.headers.length > 0 ? parsed.headers : prev.headers,
-      body: parsed.body || prev.body,
-      auth: parsed.auth || prev.auth
-    }));
+  /** Preenche a requisição aberta com o comando; devolve `false` se a pessoa preferiu manter o que editou. */
+  const handleImportCurl = async (parsed: Partial<HttpRequestItem>): Promise<boolean> => {
+    if (!(await confirmDiscardEdits())) return false;
+    // O comando é a chamada inteira: parâmetro, header ou body que ele não traz não fica do que estava antes.
+    openRequest(
+      {
+        ...currentRequest,
+        method: parsed.method || 'GET',
+        url: parsed.url || '',
+        params: [],
+        headers: parsed.headers || [],
+        body: parsed.body || { mode: 'none' },
+        auth: parsed.auth || { type: 'none' }
+      },
+      baseline.current
+    );
+    return true;
   };
 
   return {
     collections,
+    loadError,
     environments,
     selectedEnvId,
     setSelectedEnvId,
@@ -278,11 +345,10 @@ export function useHttpClientState() {
     setIsEnvModalOpen,
     isCurlModalOpen,
     setIsCurlModalOpen,
-    curlModalMode,
-    setCurlModalMode,
     isAiModalOpen,
     setIsAiModalOpen,
     handleExecute,
+    handleSelectRequest,
     handleSaveRequest,
     handleNewRequest,
     handleDeleteRequest,

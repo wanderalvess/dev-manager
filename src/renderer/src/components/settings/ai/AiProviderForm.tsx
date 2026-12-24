@@ -17,6 +17,10 @@ interface AiProviderFormProps {
   showKey: boolean;
   onToggleShowKey: (show: boolean) => void;
   onSave: () => void;
+  /** Motor que ainda não está na lista. */
+  isNew: boolean;
+  /** A chave já gravada continua valendo se o campo ficar em branco. */
+  hasSavedKey: boolean;
 }
 
 /**
@@ -57,12 +61,14 @@ export const AiProviderForm: React.FC<AiProviderFormProps> = ({
   onChange,
   showKey,
   onToggleShowKey,
-  onSave
+  onSave,
+  isNew,
+  hasSavedKey
 }) => {
   const rootRef = useRef<HTMLDivElement>(null);
 
   // O formulário abre abaixo da lista de motores, fora da tela de quem clicou num preset ou em
-  // "Novo Motor": traz ele para a vista ao abrir (ou ao trocar de motor).
+  // "Novo motor": traz ele para a vista ao abrir (ou ao trocar de motor).
   useEffect(() => {
     rootRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
   }, [provider.id]);
@@ -72,7 +78,7 @@ export const AiProviderForm: React.FC<AiProviderFormProps> = ({
     <div className="flex items-center justify-between pb-2 border-b border-border">
       <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
         <Sliders className="w-4 h-4 text-primary" />
-        {provider.id ? 'Configurar Motor de LLM' : 'Novo Motor de LLM'}
+        {isNew ? 'Novo motor' : `Editar ${provider.name || 'motor'}`}
       </h4>
       <button
         type="button"
@@ -103,7 +109,7 @@ export const AiProviderForm: React.FC<AiProviderFormProps> = ({
           <span className="text-2xs text-muted-foreground">
             {provider.provider === 'ollama'
               ? 'Opcional para Ollama local'
-              : 'Armazenada localmente e sanitizada em exportações'}
+              : 'Fica neste PC e não vai em "Exportar sem senhas"'}
           </span>
         </div>
         <div className="flex items-center gap-1.5">
@@ -111,7 +117,7 @@ export const AiProviderForm: React.FC<AiProviderFormProps> = ({
             type={showKey ? 'text' : 'password'}
             value={provider.apiKey || ''}
             onChange={(e) => onChange({ ...provider, apiKey: e.target.value })}
-            placeholder={apiKeyPlaceholder(provider.provider)}
+            placeholder={hasSavedKey ? 'Salva e protegida. Deixe em branco para manter.' : apiKeyPlaceholder(provider.provider)}
             className={`${SETTINGS_INPUT_CLASS} flex-1`}
           />
           <button
@@ -219,7 +225,7 @@ export const AiProviderForm: React.FC<AiProviderFormProps> = ({
         className={SETTINGS_PRIMARY_BUTTON_CLASS}
       >
         <Save className="w-3.5 h-3.5" />
-        {provider.id ? 'Aplicar' : 'Adicionar motor'}
+        Aplicar
       </button>
     </div>
   </div>

@@ -15,6 +15,8 @@ function generateId(): string {
   return crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 11);
 }
 
+const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
 export class HttpCollectionService {
   private dataDir: string;
   private collectionsFile: string;
@@ -38,12 +40,12 @@ export class HttpCollectionService {
   }
 
   public getCollections(): HttpCollection[] {
+    if (!fs.existsSync(this.collectionsFile)) return [];
     try {
-      if (!fs.existsSync(this.collectionsFile)) return [];
-      const content = fs.readFileSync(this.collectionsFile, 'utf-8');
-      return JSON.parse(content) || [];
-    } catch {
-      return [];
+      return JSON.parse(fs.readFileSync(this.collectionsFile, 'utf-8')) || [];
+    } catch (err) {
+      // Devolver [] aqui faria a próxima gravação apagar todas as coleções.
+      throw new Error(`Não foi possível ler as coleções em ${this.collectionsFile}: ${errorMessage(err)}`);
     }
   }
 
@@ -52,7 +54,7 @@ export class HttpCollectionService {
       this.ensureDir();
       fs.writeFileSync(this.collectionsFile, JSON.stringify(collections, null, 2), 'utf-8');
     } catch (err) {
-      console.error('[HttpCollectionService] Falha ao salvar coleções:', err);
+      throw new Error(`Não foi possível gravar as coleções em ${this.collectionsFile}: ${errorMessage(err)}`);
     }
   }
 
@@ -102,7 +104,7 @@ export class HttpCollectionService {
       return updatedReq;
     }
 
-    return request;
+    throw new Error('A coleção desta requisição não existe mais. Escolha outra coleção e salve de novo.');
   }
 
   public deleteRequest(collectionId: string, requestId: string): boolean {

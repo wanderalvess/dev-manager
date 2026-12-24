@@ -1,15 +1,22 @@
 import type { AutomationStep, AutomationStepType } from '../../../shared/types';
 
-const STEP_DEFAULT_NAMES: Partial<Record<AutomationStepType, string>> = {
-  command: 'Novo Comando',
-  'kill-port': 'Liberar Porta',
-  'service-start': 'Iniciar Serviço',
-  'service-stop': 'Parar Serviço',
-  'kill-process': 'Finalizar Processo',
-  ide: 'Iniciar IDE',
-  karaf: 'Iniciar Karaf Debug',
-  browser: 'Abrir Navegador',
+/** Nome de cada tipo de etapa para o usuário; o código (`kill-port`) nunca aparece na tela. */
+export const STEP_TYPE_LABEL: Record<AutomationStepType, string> = {
+  command: 'Comando',
+  'kill-port': 'Liberar porta',
+  'service-start': 'Iniciar serviço',
+  'service-stop': 'Parar serviço',
+  'kill-process': 'Encerrar processo',
+  ide: 'Abrir IDE',
+  karaf: 'Karaf',
+  browser: 'Abrir navegador',
   'db-query': 'Executar SQL'
+};
+
+const STEP_DEFAULT_NAMES: Partial<Record<AutomationStepType, string>> = {
+  ...STEP_TYPE_LABEL,
+  command: 'Novo comando',
+  karaf: 'Iniciar Karaf'
 };
 
 export const isNamedTargetStep = (type: AutomationStepType): boolean =>
@@ -20,7 +27,7 @@ export const isStepIncomplete = (step: AutomationStep): boolean =>
 
 export const createProfileEditorStep = (type: AutomationStepType = 'command'): AutomationStep => ({
   id: `step-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-  name: STEP_DEFAULT_NAMES[type] ?? 'Novo Passo',
+  name: STEP_DEFAULT_NAMES[type] ?? 'Nova etapa',
   type,
   enabled: true,
   command: type === 'command' ? '' : undefined,
@@ -92,12 +99,18 @@ export const normalizeStepForSave = (step: AutomationStep): AutomationStep => {
     cleaned.waitForPort = false;
     cleaned.cwd = '';
   } else if (cleaned.type === 'kill-port') {
+    // Esperar uma porta recém-liberada responder só atrasaria a sequência
+    cleaned.waitForPort = false;
     cleaned.command = undefined;
     cleaned.targetName = undefined;
     cleaned.cwd = '';
   } else if (cleaned.type === 'ide' || cleaned.type === 'karaf') {
+    // A porta do Karaf é a de debug só desta etapa; a IDE não tem porta
+    if (cleaned.type === 'ide') {
+      cleaned.port = undefined;
+      cleaned.waitForPort = false;
+    }
     cleaned.command = undefined;
-    cleaned.port = undefined;
     cleaned.targetName = undefined;
     cleaned.cwd = '';
   } else if (cleaned.type === 'browser') {
@@ -116,5 +129,5 @@ export const normalizeStepForSave = (step: AutomationStep): AutomationStep => {
 export const describeStepSubtitle = (step: AutomationStep, globalDebugPort: number): string => {
   const portPart = step.type === 'karaf' ? ` • :${step.port ?? globalDebugPort}` : step.port ? ` • :${step.port}` : '';
   const targetPart = isNamedTargetStep(step.type) && (step.targetName || step.name) ? ` • ${step.targetName || step.name}` : '';
-  return `${step.type}${portPart}${targetPart}`;
+  return `${STEP_TYPE_LABEL[step.type] ?? step.type}${portPart}${targetPart}`;
 };

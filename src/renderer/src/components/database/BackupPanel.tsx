@@ -1,7 +1,6 @@
 import React from 'react';
 import type { DatabaseConnectionConfig, AppSettings } from '../../../../shared/types';
 import { useBackupPanel } from '../../hooks/database/useBackupPanel';
-import { BackupPanelHeader } from './backup/BackupPanelHeader';
 import { BackupTabNav } from './backup/BackupTabNav';
 import { BackupRunTab } from './backup/BackupRunTab';
 import { BackupScheduleTab } from './backup/BackupScheduleTab';
@@ -25,7 +24,7 @@ export const BackupPanel: React.FC<BackupPanelProps> = ({
   settings,
   onSettingsUpdate
 }) => {
-  const { form, data, webhooks, actions, copyCellToClipboard, copyFeedback, handleExportBackupHistoryCsv } =
+  const { form, data, webhooks, actions, isScheduled, hasUnsavedConfig, copyCellToClipboard, copyFeedback, handleExportBackupHistoryCsv } =
     useBackupPanel({ isActive, activeConnection, connections, settings, onSettingsUpdate });
 
   if (!activeConnection) return null;
@@ -38,12 +37,10 @@ export const BackupPanel: React.FC<BackupPanelProps> = ({
 
   return (
     <div className="bg-card border border-border rounded-[14px] shadow-xs w-full overflow-hidden flex flex-col">
-      <BackupPanelHeader activeConnection={activeConnection} />
-
       <BackupTabNav
         activeTab={backupActiveTab}
         onChange={form.setBackupActiveTab}
-        scheduleActive={Boolean(form.backupCron && form.backupScheduleEnabled)}
+        scheduleActive={isScheduled}
         filesCount={data.backupFiles.length}
         historyCount={data.backupHistory.length}
         webhooksCount={webhooks.backupWebhooks.length}
@@ -66,10 +63,13 @@ export const BackupPanel: React.FC<BackupPanelProps> = ({
 
         {backupActiveTab === 'schedule' && (
           <BackupScheduleTab
+            activeConnection={activeConnection}
             connections={scratchCandidates}
             form={form}
+            hasUnsavedChanges={hasUnsavedConfig}
             isSavingSchedule={actions.isSavingSchedule}
             scheduleSaveResult={actions.scheduleSaveResult}
+            onSelectFolder={actions.handleSelectBackupFolder}
             onSave={actions.handleSaveBackupSchedule}
           />
         )}
@@ -80,13 +80,15 @@ export const BackupPanel: React.FC<BackupPanelProps> = ({
             backupFolder={form.backupFolder}
             backupFiles={data.backupFiles}
             isLoadingBackupFiles={data.isLoadingBackupFiles}
+            loadError={data.backupFilesError}
+            onSelectFolder={actions.handleSelectBackupFolder}
             scratchConnectionId={form.scratchConnectionId}
             onScratchConnectionChange={form.setScratchConnectionId}
             restoreResult={actions.restoreResult}
             drillResult={actions.drillResult}
             restoringFilePath={actions.restoringFilePath}
             drillingFilePath={actions.drillingFilePath}
-            onRefresh={() => data.refreshBackupFiles(form.backupFolder)}
+            onRefresh={() => data.refreshBackupFiles(form.backupFolder.trim())}
             onRestore={actions.handleRestoreBackup}
             onRestoreDrill={actions.handleRunRestoreDrill}
           />
@@ -96,6 +98,7 @@ export const BackupPanel: React.FC<BackupPanelProps> = ({
           <BackupHistoryTab
             backupHistory={data.backupHistory}
             isLoadingBackupHistory={data.isLoadingBackupHistory}
+            loadError={data.backupHistoryError}
             copyFeedback={copyFeedback}
             onCopyHash={copyCellToClipboard}
             onExportCsv={handleExportBackupHistoryCsv}

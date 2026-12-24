@@ -4,12 +4,16 @@ import type { RdpSessionStatus, TerminalServer, TerminalServerGroup } from '../.
 import type { ServerGroupView } from '../../../../shared/terminalServers';
 import { TerminalServerItem } from './TerminalServerItem';
 import { TerminalServerRail } from './TerminalServerRail';
+import { LoadState } from '../ui/LoadState';
 import { useRdpListCollapsed } from '../../hooks/terminalServers/useRdpListCollapsed';
 
 interface TerminalServerSidebarProps {
   views: ServerGroupView[];
   /** Há algum servidor ou grupo cadastrado (sem filtro)? */
   hasAny: boolean;
+  loading: boolean;
+  loadError: string | null;
+  onRetryLoad: () => void;
   query: string;
   onQuery: (query: string) => void;
   statusOf: (serverId: string) => RdpSessionStatus | undefined;
@@ -34,7 +38,7 @@ const iconButton =
 
 /** Lista lateral de conexões, em grupos recolhíveis, com busca e criação. Recolhe numa faixa estreita. */
 export const TerminalServerSidebar: React.FC<TerminalServerSidebarProps> = ({
-  views, hasAny, query, onQuery, statusOf, selectedId, launchingId, onSelect, onConnect, onEdit, onDelete, onNewServer, onNewGroup, onQuickConnect, onImport, onEditGroup, onDeleteGroup
+  views, hasAny, loading, loadError, onRetryLoad, query, onQuery, statusOf, selectedId, launchingId, onSelect, onConnect, onEdit, onDelete, onNewServer, onNewGroup, onQuickConnect, onImport, onEditGroup, onDeleteGroup
 }) => {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [railed, setRailed] = useRdpListCollapsed();
@@ -96,7 +100,14 @@ export const TerminalServerSidebar: React.FC<TerminalServerSidebarProps> = ({
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto pb-3">
-        {!hasAny && <p className="mx-3 mt-2 text-2xs text-muted-foreground leading-relaxed">Nenhuma conexão ainda. Crie um grupo (por exemplo, Homologação) e cadastre os servidores com o login para abrir com um clique.</p>}
+        <LoadState
+          loading={loading}
+          error={loadError}
+          errorTitle="Não consegui carregar os servidores"
+          onRetry={onRetryLoad}
+          isEmpty={!hasAny}
+          empty={<p className="mx-3 mt-2 text-xs text-muted-foreground leading-relaxed">Nenhuma conexão ainda. Cadastre um servidor com o login e abra com dois cliques.</p>}
+        />
         {hasAny && searching && views.length === 0 && <p className="mx-3 mt-2 text-2xs text-muted-foreground">Nada encontrado para &quot;{query}&quot;.</p>}
         {views.map(({ group, servers }) => {
           const key = group?.id ?? 'sem-grupo';

@@ -1,13 +1,25 @@
 import fs from 'fs';
 import path from 'path';
-import { LogWatchStatus, LogChunkEvent } from '../../shared/types';
+import iconv from 'iconv-lite';
+import { LogWatchStatus, LogChunkEvent, RealtimeLogSource } from '../../shared/types';
 import { isInsideDir, isLogFilePath, isSafeLocalPath } from '../utils/security';
 import { getAppDataDir } from './ConfigService';
+
+export type LogEncoding = NonNullable<RealtimeLogSource['encoding']>;
+type LogDecoder = ReturnType<typeof iconv.getDecoder>;
+
+/** O Buffer do Node não conhece windows-1252. O decodificador guarda o caractere cortado entre duas leituras. */
+function createLogDecoder(encoding: LogEncoding): LogDecoder {
+  return iconv.getDecoder(iconv.encodingExists(encoding) ? encoding : 'utf-8');
+}
 
 interface ActiveWatcher {
   sourceId: string;
   filePath: string;
-  encoding: BufferEncoding;
+  encoding: LogEncoding;
+  decoder: LogDecoder;
+  /** Última falha de leitura, devolvida no status até a leitura voltar a funcionar. */
+  readError?: string;
   lastOffset: number;
   lastMtimeMs: number;
   timer: NodeJS.Timeout | null;
@@ -48,7 +60,8 @@ export class LogWatcherService {
           exists: true,
           fileSizeBytes: stat.size,
           lastModified: stat.mtime.toISOString(),
-          watching: this.watchers.has(sourceId)
+          watching: this.watchers.has(sourceId),
+          error: this.watchers.get(sourceId)?.readError
         };
       }
       return {
@@ -77,7 +90,7 @@ export class LogWatcherService {
   public async readLastLines(
     filePath: string,
     maxLines: number = 300,
-    encoding: BufferEncoding = 'utf-8'
+    encoding: LogEncoding = 'utf-8'
   ): Promise<{ lines: string[]; fileSizeBytes: number }> {
     if (!filePath || !isReadableLogPath(filePath) || !fs.existsSync(filePath)) {
       return { lines: [], fileSizeBytes: 0 };
@@ -102,7 +115,7 @@ export class LogWatcherService {
       fs.closeSync(fd);
     }
 
-    const content = buffer.toString(encoding);
+    const content = createLogDecoder(encoding).write(buffer);
     const rawLines = content.split(/\r?\n/);
 
     // O buffer sempre vai até o fim do arquivo, então uma quebra de linha final gera
@@ -129,7 +142,7 @@ export class LogWatcherService {
     filePath: string,
     onChunk: (event: LogChunkEvent) => void,
     initialLinesCount: number = 300,
-    encoding: BufferEncoding = 'utf-8'
+    encoding: LogEncoding = 'utf-8'
   ): Promise<{ status: LogWatchStatus; initialLines: string[] }> {
     // Para watcher anterior desta fonte se já estiver ativo
     this.stopWatch(sourceId);
@@ -146,7 +159,8 @@ export class LogWatcherService {
         currentOffset = readResult.fileSizeBytes;
         const stat = fs.statSync(filePath);
         mtimeMs = stat.mtimeMs;
-      } catch (err) {
+      } catch (err: any) {
+        status.error = err?.message || 'Erro ao ler o arquivo';
         console.warn(`[LogWatcherService] Erro ao ler linhas iniciais de ${filePath}:`, err);
       }
     }
@@ -155,6 +169,8 @@ export class LogWatcherService {
       sourceId,
       filePath,
       encoding,
+      decoder: createLogDecoder(encoding),
+      readError: status.exists ? status.error : undefined,
       lastOffset: currentOffset,
       lastMtimeMs: mtimeMs,
       timer: null,
@@ -185,11 +201,17 @@ export class LogWatcherService {
     return { status, initialLines };
   }
 
+  /** O arquivo recomeçou: descarta a linha e o caractere que estavam pela metade. */
+  private resetText(watcher: ActiveWatcher) {
+    watcher.partialLine = '';
+    watcher.decoder = createLogDecoder(watcher.encoding);
+  }
+
   /**
    * Processa novos bytes adicionados ao arquivo (delta).
    */
   private pollFileDelta(watcher: ActiveWatcher) {
-    const { sourceId, filePath, encoding, onChunk } = watcher;
+    const { sourceId, filePath, onChunk } = watcher;
 
     try {
       if (!fs.existsSync(filePath)) {
@@ -197,7 +219,7 @@ export class LogWatcherService {
         if (watcher.lastOffset > 0) {
           watcher.lastOffset = 0;
           watcher.lastMtimeMs = 0;
-          watcher.partialLine = '';
+          this.resetText(watcher);
           onChunk({
             sourceId,
             filePath,
@@ -215,7 +237,7 @@ export class LogWatcherService {
       if (stat.size < watcher.lastOffset) {
         watcher.lastOffset = 0;
         watcher.lastMtimeMs = stat.mtimeMs;
-        watcher.partialLine = '';
+        this.resetText(watcher);
         onChunk({
           sourceId,
           filePath,
@@ -237,10 +259,9 @@ export class LogWatcherService {
           fs.closeSync(fd);
         }
 
+        const rawText = watcher.partialLine + watcher.decoder.write(buffer);
         watcher.lastOffset = stat.size;
         watcher.lastMtimeMs = stat.mtimeMs;
-
-        const rawText = watcher.partialLine + buffer.toString(encoding);
         const splitLines = rawText.split(/\r?\n/);
 
         // O último elemento pode ser uma linha incompleta ainda sem \n
@@ -254,10 +275,12 @@ export class LogWatcherService {
             timestamp: new Date().toISOString()
           });
         }
+        watcher.readError = undefined;
       }
     } catch (err: any) {
       // Ignora pequenos erros transitórios de EBUSY no Windows durante escrita concorrente
       if (err.code !== 'EBUSY') {
+        watcher.readError = err.message || 'Erro ao ler o arquivo';
         console.warn(`[LogWatcherService] Erro ao verificar delta de ${filePath}:`, err.message);
       }
     }
@@ -311,7 +334,7 @@ export class LogWatcherService {
         for (const watcher of this.watchers.values()) {
           if (path.resolve(watcher.filePath) === path.resolve(filePath)) {
             watcher.lastOffset = 0;
-            watcher.partialLine = '';
+            this.resetText(watcher);
           }
         }
         return true;

@@ -4,7 +4,7 @@ import {
   LlmProviderConfig,
   LlmTestResult
 } from '../../../../../shared/types';
-import { createNewLlmProviderDraft, findActiveLlmProvider } from '../../../utils/aiTabUtils';
+import { createNewLlmProviderDraft, findActiveLlmProvider, isNewLlmProvider, keepsSavedKey } from '../../../utils/aiTabUtils';
 import { AiTabHeader } from '../ai/AiTabHeader';
 import { AiPresetGrid } from '../ai/AiPresetGrid';
 import { AiProviderList } from '../ai/AiProviderList';
@@ -73,6 +73,8 @@ export const AiTab: React.FC<AiTabProps> = ({
               showKey={showLlmFormKey}
               onToggleShowKey={setShowLlmFormKey}
               onSave={handleSaveLlmProvider}
+              isNew={isNewLlmProvider(settings.llmProviders, editingLlmProvider.id)}
+              hasSavedKey={keepsSavedKey(editingLlmProvider, settings.llmProviders)}
             />
           )}
         </div>

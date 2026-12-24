@@ -25,7 +25,7 @@ export const OverviewTransferCard: React.FC<OverviewTransferCardProps> = ({ file
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <div className={`${OPTION} border-border`}>
         <span className="text-sm font-semibold text-foreground">Para o time</span>
-        <span className="text-xs text-muted-foreground flex-1">Sem as senhas do banco e do Karaf.</span>
+        <span className="text-xs text-muted-foreground flex-1">Sem senhas, tokens e chaves.</span>
         <button type="button" onClick={() => onExport(true)} className={BUTTON}>
           <Download className="w-3.5 h-3.5 text-muted-foreground" /> Exportar sem senhas
         </button>

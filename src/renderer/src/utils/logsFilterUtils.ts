@@ -1,13 +1,5 @@
 export type LogLevelFilter = 'ALL' | 'ERROR' | 'WARN' | 'INFO' | 'DEBUG';
 
-export interface LogTextFilter {
-  levelFilter: LogLevelFilter;
-  filterText: string;
-  isRegex: boolean;
-  isCaseSensitive: boolean;
-  invertFilter: boolean;
-}
-
 export interface LogLevelCounts {
   errorCount: number;
   warnCount: number;
@@ -22,57 +14,20 @@ export const isErrorLine = (line: string): boolean => {
   return upper.includes('ERROR') || upper.includes('FATAL') || upper.includes('EXCEPTION');
 };
 
-const matchesLevel = (line: string, level: LogLevelFilter): boolean => {
+export const matchesLevel = (line: string, level: LogLevelFilter): boolean => {
   const upper = line.toUpperCase();
   if (level === 'ERROR') {
     return upper.includes('ERROR') || upper.includes('FATAL') || upper.includes('EXCEPTION') || upper.includes('CAUSED BY:');
   }
-  if (level === 'WARN') return upper.includes('WARN') || upper.includes('WARNING');
+  if (level === 'WARN') return upper.includes('WARN');
   if (level === 'INFO') return upper.includes('INFO');
   if (level === 'DEBUG') return upper.includes('DEBUG') || upper.includes('TRACE');
   return true;
 };
 
-export const filterLogLines = (lines: string[], filter: LogTextFilter): string[] => {
-  const { levelFilter, filterText, isRegex, isCaseSensitive, invertFilter } = filter;
-  let result = lines;
-
-  if (levelFilter !== 'ALL') {
-    result = result.filter((line) => matchesLevel(line, levelFilter));
-  }
-
-  if (filterText.trim()) {
-    const query = filterText.trim();
-    let testFn: (line: string) => boolean;
-
-    if (isRegex) {
-      try {
-        const reg = new RegExp(query, isCaseSensitive ? '' : 'i');
-        testFn = (line) => reg.test(line);
-      } catch {
-        // Regex inválida não deve esconder o log inteiro enquanto o usuário digita
-        testFn = () => true;
-      }
-    } else if (isCaseSensitive) {
-      testFn = (line) => line.includes(query);
-    } else {
-      const lowered = query.toLowerCase();
-      testFn = (line) => line.toLowerCase().includes(lowered);
-    }
-
-    result = result.filter((line) => (invertFilter ? !testFn(line) : testFn(line)));
-  }
-
-  return result;
-};
-
-export const findErrorIndices = (lines: string[]): number[] => {
-  const indices: number[] = [];
-  lines.forEach((line, idx) => {
-    if (isErrorLine(line)) indices.push(idx);
-  });
-  return indices;
-};
+/** Erros entre as linhas exibidas, pela posição delas na lista completa (a mesma usada para rolar e destacar). */
+export const findErrorIndices = (lines: { text: string; originalIndex: number }[]): number[] =>
+  lines.filter((line) => isErrorLine(line.text)).map((line) => line.originalIndex);
 
 export const countLogLevels = (lines: string[]): LogLevelCounts => {
   let errorCount = 0;

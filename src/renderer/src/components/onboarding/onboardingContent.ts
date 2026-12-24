@@ -1,18 +1,13 @@
 import type { AppSettings } from '../../../../shared/types';
 import type { ThemeVariant } from '../../context/ThemeContext';
+import { NAV_THEME_GROUPS } from '../header/headerNavConfig';
+import { SETTINGS_SECTIONS, type SettingsTab } from '../settings/settingsSections';
 
 // Conteúdo da abertura e do onboarding em etapas (OnboardingWizard). Tudo aqui é dado puro para
 // poder ser testado sem montar os componentes.
 
 // Itens que a abertura marca como prontos, um por vez: as áreas do menu e, por fim, o servidor MCP.
-export const SPLASH_BOOT_ITEMS = [
-  'Infraestrutura & Ambiente',
-  'Observabilidade & Diagnóstico',
-  'Banco de Dados & Backups',
-  'Desenvolvimento & Entrega',
-  'Qualidade & Homologação',
-  'Servidor MCP'
-];
+export const SPLASH_BOOT_ITEMS = [...NAV_THEME_GROUPS.map((group) => group.title), 'Servidor MCP'];
 
 export type BootItemState = 'done' | 'loading' | 'queued';
 
@@ -101,6 +96,9 @@ export interface EnvSection {
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 const row = (label: string, hint: string, value: string, key?: string): EnvRow => ({ key, label, hint, value, done: value !== '' });
 
+/** Id e nome da seção como estão em Configurações: o botão da linha abre a seção de mesmo nome. */
+const section = (id: SettingsTab): Pick<EnvSection, 'id' | 'title'> => ({ id, title: SETTINGS_SECTIONS[id].label });
+
 /** Resumo do que está configurado, nas mesmas seções de Configurações. Valor vazio = ainda não configurado. */
 export function buildEnvSections(settings: Partial<AppSettings> | null): EnvSection[] {
   const s = settings ?? {};
@@ -108,8 +106,7 @@ export function buildEnvSections(settings: Partial<AppSettings> | null): EnvSect
     list && list.length > 0 ? `${list.length} ${noun}` : '';
   return [
     {
-      id: 'dirs',
-      title: 'Diretórios & IDE',
+      ...section('dirs'),
       rows: [
         row('Diretório de Repositórios Git', 'obrigatório', text(s.projectsPath), 'projectsPath'),
         row('IDE / Editor de Código', 'obrigatório', text(s.intellijPath), 'intellijPath'),
@@ -117,8 +114,7 @@ export function buildEnvSections(settings: Partial<AppSettings> | null): EnvSect
       ]
     },
     {
-      id: 'karaf',
-      title: 'Karaf',
+      ...section('karaf'),
       rows: [
         row('Pasta do Karaf', 'servidor OSGi', text(s.karafPath), 'karafPath'),
         row('Script de inicialização', 'karaf / karaf.bat', text(s.karafScript), 'karafScript'),
@@ -131,8 +127,7 @@ export function buildEnvSections(settings: Partial<AppSettings> | null): EnvSect
       ]
     },
     {
-      id: 'winthor',
-      title: 'Rotinas WinThor',
+      ...section('routines'),
       rows: [
         row('Pasta das rotinas', 'binários do catálogo', text(s.appPath), 'appPath'),
         row('Central de Controle WinThor', 'URL do CCW', text(s.ccwBaseUrl)),
@@ -141,21 +136,19 @@ export function buildEnvSections(settings: Partial<AppSettings> | null): EnvSect
       ]
     },
     {
-      id: 'azure',
-      title: 'Azure & Git',
-      rows: [
-        row('Azure DevOps', 'Personal Access Token', text(s.azureDevOpsToken) || s.hasAzureDevOpsToken ? 'configurado' : ''),
-        row('Banco de Dados', 'conexões salvas', count(s.databaseConnections, 'conexão(ões)'))
-      ]
+      ...section('azure'),
+      rows: [row('Azure DevOps', 'Personal Access Token', text(s.azureDevOpsToken) || s.hasAzureDevOpsToken ? 'configurado' : '')]
     },
     {
-      id: 'quality',
-      title: 'Qualidade & QA',
+      ...section('backup'),
+      rows: [row('Banco de Dados', 'conexões salvas', count(s.databaseConnections, 'conexão(ões)'))]
+    },
+    {
+      ...section('quality'),
       rows: [row('Projeto TAUT (Cypress)', 'testes automatizados', text(s.tautProjectPath))]
     },
     {
-      id: 'services',
-      title: 'Serviços & Portas',
+      ...section('debug'),
       rows: [
         row('Serviços monitorados', 'parados pela esteira', count(s.trackedServices, 'serviço(s)')),
         row('Processos monitorados', 'encerrados pela esteira', count(s.trackedProcesses, 'processo(s)')),

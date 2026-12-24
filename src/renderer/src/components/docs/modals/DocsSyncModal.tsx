@@ -1,5 +1,5 @@
 import React from 'react';
-import { Globe, Plus, Radio, Send, X } from 'lucide-react';
+import { Globe, Plus, Send, X } from 'lucide-react';
 import type {
   DocsIndexStatus,
   DocSyncProgress,
@@ -58,24 +58,19 @@ export const DocsSyncModal: React.FC<DocsSyncModalProps> = ({
     bare
     panelClassName="bg-card border border-border/80 rounded-xl shadow-lg max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden animate-in fade-in-0 zoom-in-95"
     closeOnBackdrop={false}
-    closeOnEscape={false}
-    ariaLabel="Sincronização de Documentação"
+    // Com o formulário aberto, Esc não fecha: perderia o que foi digitado.
+    closeOnEscape={!editingTarget}
+    ariaLabel="Enviar para outro sistema"
   >
-    {/* Cabeçalho do Modal com identidade clara de Cockpit */}
     <div className="p-4 border-b border-border/80 flex items-center justify-between bg-muted/40 shrink-0">
       <div className="flex items-center gap-3">
         <div className="p-2.5 rounded-xl bg-primary/10 text-primary shadow-2xs">
-          <Radio className="w-4 h-4 animate-pulse" />
+          <Send className="w-4 h-4" />
         </div>
         <div>
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-bold text-foreground tracking-tight">Sincronização de Documentação</h3>
-            <span className="text-2xs bg-primary/15 text-primary px-2 py-0.5 rounded-full font-mono font-bold">
-              RAG Agnóstico
-            </span>
-          </div>
+          <h3 className="text-sm font-bold text-foreground tracking-tight">Enviar para outro sistema</h3>
           <p className="text-2xs text-muted-foreground">
-            Exporte trechos e vetores locais de 384 dimensões para o Espaço Ágil ou APIs externas sem custos de IA.
+            Manda os documentos já preparados para o Espaço Ágil ou outra API.
           </p>
         </div>
       </div>
@@ -83,7 +78,8 @@ export const DocsSyncModal: React.FC<DocsSyncModalProps> = ({
         type="button"
         onClick={onClose}
         className="p-1.5 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition cursor-pointer"
-        title="Fechar (Esc)"
+        title="Fechar"
+        aria-label="Fechar"
       >
         <X className="w-4 h-4" />
       </button>
@@ -95,12 +91,9 @@ export const DocsSyncModal: React.FC<DocsSyncModalProps> = ({
       {/* Barra de Status do Índice Local + Ação Geral */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-muted/40 border border-border/80">
         <div className="text-xs">
-          <span className="font-semibold text-foreground">Base Local:</span>{' '}
-          <span className="text-foreground/90 font-mono font-semibold">
-            {status?.totalChunks || 0} trechos
-          </span>{' '}
-          <span className="text-muted-foreground text-2xs">
-            em {status?.totalFiles || 0} arquivos {!status?.isTextOnly && '· Vetorizado'}
+          <span className="font-semibold text-foreground">Pronto para enviar:</span>{' '}
+          <span className="text-muted-foreground">
+            {status?.totalFiles || 0} documentos, {status?.totalChunks || 0} trechos
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -110,8 +103,8 @@ export const DocsSyncModal: React.FC<DocsSyncModalProps> = ({
             disabled={isSyncing || !hasIndex || syncTargets.filter((t) => t.enabled).length === 0}
             className="px-3.5 py-1.5 bg-primary text-primary-foreground hover:bg-primary/90 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer active:scale-95"
           >
-            <Send className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-            <span>{isSyncing ? 'Transmitindo...' : 'Sincronizar Habilitados'}</span>
+            <Send className="w-3.5 h-3.5" />
+            <span>{isSyncing ? 'Enviando…' : 'Enviar aos destinos ligados'}</span>
           </button>
         </div>
       </div>
@@ -121,7 +114,7 @@ export const DocsSyncModal: React.FC<DocsSyncModalProps> = ({
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-bold text-foreground tracking-tight flex items-center gap-1.5">
             <Globe className="w-3.5 h-3.5 text-primary" />
-            Destinos de API Conectados ({syncTargets.length})
+            Destinos ({syncTargets.length})
           </h4>
           {!editingTarget && (
             <button
@@ -129,17 +122,17 @@ export const DocsSyncModal: React.FC<DocsSyncModalProps> = ({
               onClick={() => onEditingTargetChange({ ...NEW_TARGET_TEMPLATE })}
               className="text-xs text-primary hover:text-primary/80 font-semibold flex items-center gap-1 cursor-pointer transition"
             >
-              <Plus className="w-3.5 h-3.5" /> Adicionar Destino
+              <Plus className="w-3.5 h-3.5" /> Adicionar destino
             </button>
           )}
         </div>
 
         {syncTargets.length === 0 && !editingTarget && (
           <div className="text-center py-8 px-4 border border-dashed border-border rounded-xl text-xs text-muted-foreground space-y-2 bg-muted/10">
-            <Radio className="w-6 h-6 mx-auto text-muted-foreground/60" />
-            <p className="font-semibold text-foreground">Nenhum destino de API cadastrado ainda</p>
+            <Send className="w-6 h-6 mx-auto text-muted-foreground/60" />
+            <p className="font-semibold text-foreground">Nenhum destino cadastrado</p>
             <p className="text-2xs max-w-md mx-auto">
-              Cadastre o endpoint do <strong>Espaço Ágil</strong> (ex: <code>https://espacoagil.com.br/api/v1/knowledge/docs</code>) ou o novo backend local na VM para abastecer o chat.
+              Cadastre o endereço que recebe os documentos, como o do <strong>Espaço Ágil</strong>.
             </p>
           </div>
         )}

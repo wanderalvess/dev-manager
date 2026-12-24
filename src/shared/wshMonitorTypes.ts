@@ -137,7 +137,10 @@ export type WshScheduleResponse = { success: true; info: WshScheduleInfo } | { s
 
 export type WshLayoutResponse = { success: true; layouts: WshRouteLayout[] } | { success: false; error: string };
 
-export type WshRoutesResponse = { success: true; routes: WshRoute[] } | { success: false; error: string };
+export type WshRoutesResponse =
+  | { success: true; routes: WshRoute[] }
+  /** `missingConnection`: nenhuma conexão Oracle foi escolhida para o WSH; é cadastro que falta, não falha. */
+  | { success: false; error: string; missingConnection?: boolean };
 export type WshSearchResponse =
   | { success: true; items: WshItem[]; limit: number; lookbackHours: number }
   | { success: false; error: string };

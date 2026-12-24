@@ -4,6 +4,9 @@ import { requestSupportModal } from '../components/support/supportBus';
 import { MessageSquareText, RefreshCw } from 'lucide-react';
 import { APP_PAGES } from './appPages';
 
+/** O que a busca rápida acha; o botão do topo e o campo dizem o mesmo. */
+export const QUICK_SEARCH_HINT = 'Buscar telas, rotinas e repositórios';
+
 export interface QuickLauncherItem {
   id: string;
   category: 'action' | 'routine' | 'repo';
@@ -13,7 +16,7 @@ export interface QuickLauncherItem {
   /** Outros nomes que também acham o item na busca (não aparecem na lista). */
   keywords?: string[];
   icon: React.ElementType;
-  onSelect: () => void;
+  onSelect: () => void | Promise<void>;
   isFavorite?: boolean;
   /** Score de relevância fuzzy (maior = melhor). Ausente/0 quando a busca está vazia. */
   score?: number;
@@ -63,8 +66,8 @@ export function buildQuickLauncherActions({
     {
       id: 'act-refresh',
       category: 'action',
-      title: 'Recarregar esta tela',
-      subtitle: 'Atualizar os dados da tela aberta, serviços e repositórios',
+      title: 'Recarregar',
+      subtitle: 'Serviços, repositórios e os dados da tela aberta, quando ela permite',
       icon: RefreshCw,
       onSelect: () => {
         onRefreshAll();

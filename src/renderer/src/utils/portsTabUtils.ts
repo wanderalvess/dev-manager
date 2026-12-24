@@ -17,11 +17,6 @@ export const QUICK_PORT_PRESETS: QuickPortPreset[] = [
   { port: 8085, label: 'Serviço API Local', buttonLabel: '+ :8085 (API Local)', hoverBorderClass: 'hover:border-success/40' }
 ];
 
-/** Texto digitado -> número de porta; vazio/inválido vira 0 (como o campo já tratava). */
-export function parsePortInput(raw: string): number {
-  return parseInt(raw) || 0;
-}
-
 /** Caminho digitado (sem a barra inicial exibida no campo) -> valor salvo com "/" ou vazio. */
 export function normalizeWebPath(raw: string): string {
   return raw ? `/${raw.replace(/^\//, '')}` : '';

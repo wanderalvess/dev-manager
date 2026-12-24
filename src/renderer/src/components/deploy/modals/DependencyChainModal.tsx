@@ -8,12 +8,14 @@ import {
   ChevronDown,
   Play,
   Save,
-  CheckCircle2,
   ShieldCheck,
-  FolderGit2
+  FolderGit2,
+  UploadCloud
 } from 'lucide-react';
 import type { DependencyChainNode, DeployProfile, GitProjectInfo } from '../../../../../shared/types';
 import { Modal } from '../../ui/Modal';
+import { UI_BUTTON_CLASS, UI_PRIMARY_BUTTON_CLASS } from '../../ui/LoadState';
+import { readChainKarafCommands, useChainKarafCommands } from '../../../hooks/deploy/useChainKarafCommands';
 import { buildProfileFromDependencyChain, validateDependencyChain } from '../../../utils/dependencyChainUtils';
 import { showToast } from '../../ToastHost';
 
@@ -32,13 +34,17 @@ export const DependencyChainModal: React.FC<DependencyChainModalProps> = ({
   onSaveProfile,
   onRunProfile
 }) => {
-  const [chainName, setChainName] = useState('Esteira Multi-Camadas (Venda -> Pedido -> Varejo)');
+  const [chainName, setChainName] = useState('Cadeia multi-módulos');
   const [createPomBackups, setCreatePomBackups] = useState(true);
+  const [installOnKaraf, setInstallOnKaraf] = useState(true);
+  const [isBusy, setIsBusy] = useState(false);
   const [nodes, setNodes] = useState<DependencyChainNode[]>([
     { id: '1', projectName: '', projectPath: '', skipTests: true },
     { id: '2', projectName: '', projectPath: '', skipTests: true },
-    { id: '3', projectName: '', projectPath: '', skipTests: true, deployToKaraf: true }
+    { id: '3', projectName: '', projectPath: '', skipTests: true }
   ]);
+  const lastPath = nodes[nodes.length - 1]?.projectPath ?? '';
+  const karaf = useChainKarafCommands(lastPath, isOpen && installOnKaraf);
 
   if (!isOpen) return null;
 
@@ -77,61 +83,68 @@ export const DependencyChainModal: React.FC<DependencyChainModalProps> = ({
     setNodes((prev) => prev.filter((_, idx) => idx !== index));
   };
 
-  const handleToggleDeployKaraf = (index: number) => {
-    setNodes((prev) =>
-      prev.map((n, idx) => (idx === index ? { ...n, deployToKaraf: !n.deployToKaraf } : n))
-    );
-  };
-
-  const handleSaveOnly = async () => {
+  /** Monta e salva o perfil da cadeia; `null` quando falta algo ou não foi possível salvar. */
+  const saveChain = async (): Promise<DeployProfile | null> => {
     const val = validateDependencyChain(nodes);
     if (!val.valid) {
       showToast(val.error || 'Configuração inválida', 'error');
-      return;
+      return null;
     }
-    const profile = buildProfileFromDependencyChain(chainName, nodes, createPomBackups);
-    await onSaveProfile(profile);
-    showToast(`Perfil "${profile.name}" salvo com sucesso!`, 'success');
+    setIsBusy(true);
+    try {
+      // Relido no clique: a versão pode ter mudado desde que o projeto foi escolhido.
+      const commands = installOnKaraf ? await readChainKarafCommands(lastPath) : null;
+      if (installOnKaraf && !commands) {
+        showToast('A cadeia foi salva sem a instalação no Karaf: o pom.xml da última camada não informa a versão.', 'info');
+      }
+      const profile = buildProfileFromDependencyChain(chainName, nodes, createPomBackups, commands);
+      await onSaveProfile(profile);
+      return profile;
+    } catch (err: any) {
+      showToast(`Não foi possível salvar a cadeia: ${err?.message || err}`, 'error');
+      return null;
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleSaveOnly = async () => {
+    const profile = await saveChain();
+    if (!profile) return;
+    showToast(`Perfil "${profile.name}" salvo.`, 'success');
     onClose();
   };
 
   const handleRunNow = async () => {
-    const val = validateDependencyChain(nodes);
-    if (!val.valid) {
-      showToast(val.error || 'Configuração inválida', 'error');
-      return;
-    }
-    const profile = buildProfileFromDependencyChain(chainName, nodes, createPomBackups);
-    await onSaveProfile(profile);
+    const profile = await saveChain();
+    if (!profile) return;
     onClose();
-    if (onRunProfile) {
-      onRunProfile(profile);
-    }
+    onRunProfile?.(profile);
   };
 
   return (
     <Modal
       open={isOpen}
       onClose={onClose}
-      title="Cadeia Automatizada de Dependências Maven (Multi-Camadas)"
-      description="Compilação sequencial com extração de versão e atualização automática do pom.xml downstream"
+      title="Cadeia multi-módulos"
+      description="Compila os projetos em ordem e leva a versão de cada um para o pom.xml do próximo"
       size="xl"
     >
       <div className="p-5 space-y-5 select-text">
-        {/* Nome da Esteira e Opções Gerais */}
+        {/* Nome do perfil e opções gerais */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div className="md:col-span-2 space-y-1">
-            <label className="text-xs font-bold text-foreground">Nome da Esteira / Perfil</label>
+            <label className="text-xs font-bold text-foreground">Nome do perfil</label>
             <input
               type="text"
               value={chainName}
               onChange={(e) => setChainName(e.target.value)}
               className="w-full bg-background border border-input rounded-[10px] px-3 py-2.5 text-sm text-foreground focus:outline-hidden font-medium"
-              placeholder="Ex: Esteira Varejo (Venda -> Pedido -> Varejo)"
+              placeholder="Ex.: Varejo (Venda, Pedido, Varejo)"
             />
           </div>
 
-          <div className="flex items-center gap-2 pt-5">
+          <div className="flex flex-col justify-center gap-2 pt-4">
             <label className="flex items-center gap-2 cursor-pointer text-xs text-muted-foreground hover:text-foreground">
               <input
                 type="checkbox"
@@ -142,21 +155,45 @@ export const DependencyChainModal: React.FC<DependencyChainModalProps> = ({
               <ShieldCheck className="w-4 h-4 text-success" />
               <span>Gerar cópia .bak do pom.xml</span>
             </label>
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-muted-foreground hover:text-foreground">
+              <input
+                type="checkbox"
+                checked={installOnKaraf}
+                onChange={(e) => setInstallOnKaraf(e.target.checked)}
+                className="rounded border-border text-primary focus:ring-0"
+              />
+              <UploadCloud className="w-4 h-4 text-primary" />
+              <span>Instalar a última camada no Karaf</span>
+            </label>
           </div>
         </div>
+
+        {installOnKaraf && lastPath && !karaf.isReading && (
+          karaf.commands ? (
+            <div className="text-xs text-muted-foreground space-y-1">
+              <p>No fim, com a versão que está no projeto agora:</p>
+              <code className="block font-mono text-2xs text-foreground break-all">{karaf.commands.repoCommand}</code>
+              <code className="block font-mono text-2xs text-foreground break-all">{karaf.commands.installCommand}</code>
+            </div>
+          ) : (
+            <p role="alert" className="text-xs text-warning">
+              O pom.xml da última camada não informa a versão, então a cadeia não vai instalar no Karaf. Dá para acrescentar a etapa depois, em Editar perfil.
+            </p>
+          )
+        )}
 
         {/* Nós da Cadeia */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-              <GitMerge className="w-3.5 h-3.5 text-primary" /> Camadas em Sequência ({nodes.length})
+              <GitMerge className="w-3.5 h-3.5 text-primary" /> Camadas, na ordem ({nodes.length})
             </span>
             <button
               type="button"
               onClick={handleAddNode}
               className="flex items-center gap-1 text-xs text-primary hover:text-primary/90 bg-primary/10 hover:bg-primary/20 px-2.5 py-1 rounded-lg transition-colors cursor-pointer font-semibold"
             >
-              <Plus className="w-3.5 h-3.5" /> Adicionar Camada
+              <Plus className="w-3.5 h-3.5" /> Adicionar camada
             </button>
           </div>
 
@@ -169,8 +206,8 @@ export const DependencyChainModal: React.FC<DependencyChainModalProps> = ({
                 <div key={node.id} className="space-y-2">
                   {!isFirst && (
                     <div className="flex items-center justify-center gap-2 text-2xs text-muted-foreground font-mono py-0.5">
-                      <ArrowDown className="w-3.5 h-3.5 text-primary animate-bounce" />
-                      <span>atualiza versão no pom.xml downstream</span>
+                      <ArrowDown className="w-3.5 h-3.5 text-primary" />
+                      <span>leva a versão para o pom.xml do próximo</span>
                     </div>
                   )}
 
@@ -184,7 +221,7 @@ export const DependencyChainModal: React.FC<DependencyChainModalProps> = ({
                         <div className="flex items-center gap-2">
                           <FolderGit2 className="w-3.5 h-3.5 text-muted-foreground" />
                           <span className="text-xs font-bold text-foreground">
-                            {isFirst ? 'Camada Base (Upstream)' : isLast ? 'Camada Final (Alvo)' : `Camada Intermediária ${index}`}
+                            {isFirst ? 'Primeira camada' : isLast ? 'Última camada' : `Camada ${index + 1}`}
                           </span>
                         </div>
 
@@ -204,21 +241,6 @@ export const DependencyChainModal: React.FC<DependencyChainModalProps> = ({
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      {isLast && (
-                        <button
-                          type="button"
-                          onClick={() => handleToggleDeployKaraf(index)}
-                          className={`px-2.5 py-1 rounded-lg text-2xs font-semibold border transition-all cursor-pointer ${
-                            node.deployToKaraf
-                              ? 'bg-success/20 text-success border-success/40'
-                              : 'bg-muted text-muted-foreground border-border'
-                          }`}
-                          title="Instalar feature final no Apache Karaf"
-                        >
-                          Deploy Karaf
-                        </button>
-                      )}
-
                       <button
                         type="button"
                         onClick={() => handleMoveNode(index, 'up')}
@@ -255,30 +277,15 @@ export const DependencyChainModal: React.FC<DependencyChainModalProps> = ({
         </div>
 
         {/* Rodapé de Ações */}
-        <div className="pt-3 border-t border-border flex items-center justify-between">
-          <span className="text-2xs text-muted-foreground">
-            A esteira executa clean install na ordem, propaga as versões geradas e atualiza o Karaf.
-          </span>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleSaveOnly}
-              className="px-3.5 py-2 rounded-xl bg-card hover:bg-muted border border-border text-foreground font-semibold text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
-            >
-              <Save className="w-3.5 h-3.5 text-muted-foreground" />
-              <span>Salvar Perfil</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleRunNow}
-              className="px-4 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs flex items-center gap-2 cursor-pointer shadow-md"
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Executar Cadeia Completa</span>
-            </button>
-          </div>
+        <div className="pt-3 border-t border-border flex items-center justify-end gap-2">
+          <button type="button" onClick={handleSaveOnly} disabled={isBusy} className={UI_BUTTON_CLASS}>
+            <Save className="w-3.5 h-3.5 text-muted-foreground" />
+            Salvar perfil
+          </button>
+          <button type="button" onClick={handleRunNow} disabled={isBusy} className={UI_PRIMARY_BUTTON_CLASS}>
+            <Play className="w-3.5 h-3.5 fill-current" />
+            Salvar e executar
+          </button>
         </div>
       </div>
     </Modal>

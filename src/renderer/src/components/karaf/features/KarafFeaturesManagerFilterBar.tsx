@@ -11,7 +11,6 @@ interface KarafFeaturesManagerFilterBarProps {
   onSearchChange: (value: string) => void;
   featureFilterMode: KarafFeatureFilterMode;
   onFilterModeChange: (mode: KarafFeatureFilterMode) => void;
-  featuresCount: number;
   actionInProgress: string | null;
   onRefreshAll: () => void;
   onToggleAddRepo: () => void;
@@ -30,7 +29,6 @@ export const KarafFeaturesManagerFilterBar: React.FC<KarafFeaturesManagerFilterB
   onSearchChange,
   featureFilterMode,
   onFilterModeChange,
-  featuresCount,
   actionInProgress,
   onRefreshAll,
   onToggleAddRepo
@@ -68,16 +66,10 @@ export const KarafFeaturesManagerFilterBar: React.FC<KarafFeaturesManagerFilterB
           WinThor / TOTVS
         </button>
         <button
-          onClick={() => onFilterModeChange('installed')}
-          className={filterButtonClass(featureFilterMode === 'installed')}
-        >
-          Instaladas
-        </button>
-        <button
           onClick={() => onFilterModeChange('all')}
           className={filterButtonClass(featureFilterMode === 'all')}
         >
-          Todas ({featuresCount})
+          Todas
         </button>
       </div>
     )}
@@ -88,10 +80,10 @@ export const KarafFeaturesManagerFilterBar: React.FC<KarafFeaturesManagerFilterB
           onClick={onRefreshAll}
           disabled={actionInProgress !== null}
           className="px-2.5 py-1.5 rounded-md text-xs font-mono font-semibold flex items-center space-x-1.5 transition-colors bg-card hover:bg-muted border border-border text-foreground cursor-pointer disabled:opacity-50"
-          title="Recarregar todos os repositórios (feature:repo-refresh)"
+          title="Manda o Karaf reler o XML de todos os repositórios (feature:repo-refresh)"
         >
           <RefreshCw className="w-3 h-3 text-muted-foreground" />
-          <span>Atualizar Todos</span>
+          <span>Reler repositórios</span>
         </button>
 
         <button
@@ -99,7 +91,7 @@ export const KarafFeaturesManagerFilterBar: React.FC<KarafFeaturesManagerFilterB
           className="px-3 py-1.5 rounded-md text-xs font-mono font-semibold flex items-center space-x-1.5 transition-colors bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>Novo Repositório</span>
+          <span>Adicionar repositório</span>
         </button>
       </div>
     )}

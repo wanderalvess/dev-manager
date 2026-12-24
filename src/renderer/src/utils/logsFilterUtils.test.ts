@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  filterLogLines,
+  matchesLevel,
   findErrorIndices,
   countLogLevels,
   getLogRowKind,
@@ -8,17 +8,8 @@ import {
   pickNextErrorIndex,
   formatFileSize,
   buildLogExportFileName,
-  escapeRegExp,
-  type LogTextFilter
+  escapeRegExp
 } from './logsFilterUtils';
-
-const baseFilter: LogTextFilter = {
-  levelFilter: 'ALL',
-  filterText: '',
-  isRegex: false,
-  isCaseSensitive: false,
-  invertFilter: false
-};
 
 const lines = [
   '2024 INFO started',
@@ -29,27 +20,10 @@ const lines = [
   '2024 DEBUG detail'
 ];
 
-describe('filterLogLines', () => {
-  it('retorna tudo sem filtros', () => {
-    expect(filterLogLines(lines, baseFilter)).toEqual(lines);
-  });
-
-  it('filtra por nivel ERROR incluindo Caused by', () => {
-    const result = filterLogLines(lines, { ...baseFilter, levelFilter: 'ERROR' });
-    expect(result).toEqual(['2024 ERROR boom', 'Caused by: x']);
-  });
-
-  it('filtra por texto sem diferenciar caixa', () => {
-    expect(filterLogLines(lines, { ...baseFilter, filterText: 'SLOW' })).toEqual(['2024 WARN slow']);
-  });
-
-  it('respeita case sensitive e inversao', () => {
-    expect(filterLogLines(lines, { ...baseFilter, filterText: 'SLOW', isCaseSensitive: true })).toEqual([]);
-    expect(filterLogLines(lines, { ...baseFilter, filterText: 'INFO', invertFilter: true })).toHaveLength(5);
-  });
-
-  it('regex invalida nao filtra nada', () => {
-    expect(filterLogLines(lines, { ...baseFilter, filterText: '(', isRegex: true })).toEqual(lines);
+describe('matchesLevel', () => {
+  it('ALL aceita tudo e ERROR inclui Caused by', () => {
+    expect(lines.filter((line) => matchesLevel(line, 'ALL'))).toEqual(lines);
+    expect(lines.filter((line) => matchesLevel(line, 'ERROR'))).toEqual(['2024 ERROR boom', 'Caused by: x']);
   });
 });
 
@@ -58,8 +32,12 @@ describe('contagens e navegacao', () => {
     expect(countLogLevels(lines)).toEqual({ errorCount: 1, warnCount: 1, infoCount: 1, debugCount: 1 });
   });
 
-  it('encontra indices de erro', () => {
-    expect(findErrorIndices(lines)).toEqual([2]);
+  it('encontra erros pela posição na lista completa, não na filtrada', () => {
+    const filtered = [
+      { text: '2024 WARN slow', originalIndex: 1 },
+      { text: '2024 ERROR boom', originalIndex: 7 }
+    ];
+    expect(findErrorIndices(filtered)).toEqual([7]);
   });
 
   it('navega circularmente entre erros', () => {

@@ -87,7 +87,10 @@ describe('testRunnersUtils', () => {
 
   it('getExecutionToast por status', () => {
     expect(getExecutionToast('R', { status: 'passed', passedCount: 3, failedCount: 0 }).kind).toBe('success');
-    expect(getExecutionToast('R', { status: 'aborted', passedCount: 0, failedCount: 0 }).kind).toBe('info');
+    expect(getExecutionToast('R', { status: 'aborted', passedCount: 0, failedCount: 0 })).toEqual({
+      message: 'Execução de "R" interrompida.',
+      kind: 'info'
+    });
     const failed = getExecutionToast('R', { status: 'failed', passedCount: 0, failedCount: 2 });
     expect(failed.kind).toBe('error');
     expect(failed.message).toContain('2 erro(s)');
@@ -96,6 +99,7 @@ describe('testRunnersUtils', () => {
   it('buildExecutionStartMessage inclui nome e tipo', () => {
     const msg = buildExecutionStartMessage({ name: 'X', type: 'maven' });
     expect(msg).toContain('"X" (maven)');
+    expect(msg.startsWith('[Hub Manager]')).toBe(true);
     expect(msg.endsWith('\n\n')).toBe(true);
   });
 });

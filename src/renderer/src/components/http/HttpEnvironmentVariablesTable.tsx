@@ -122,6 +122,7 @@ export const HttpEnvironmentVariablesTable: React.FC<HttpEnvironmentVariablesTab
                     onClick={() => setRevealed((prev) => ({ ...prev, [v.id]: !prev[v.id] }))}
                     className={ICON_BUTTON}
                     title={isHidden ? 'Mostrar valor' : 'Ocultar valor'}
+                    aria-label={`${isHidden ? 'Mostrar' : 'Ocultar'} o valor de ${v.key || 'variável'}`}
                   >
                     {isHidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                   </button>
@@ -131,6 +132,8 @@ export const HttpEnvironmentVariablesTable: React.FC<HttpEnvironmentVariablesTab
                   onClick={() => update(v.id, { isSecret: !v.isSecret })}
                   className={ICON_BUTTON}
                   title={v.isSecret ? 'Segredo: o valor fica mascarado. Clique para tratar como texto comum.' : 'Marcar como segredo (mascara o valor)'}
+                  aria-label={`Tratar ${v.key || 'variável'} como segredo`}
+                  aria-pressed={Boolean(v.isSecret)}
                 >
                   {v.isSecret ? <Lock className="w-3.5 h-3.5 text-warning" /> : <Unlock className="w-3.5 h-3.5" />}
                 </button>
@@ -139,6 +142,7 @@ export const HttpEnvironmentVariablesTable: React.FC<HttpEnvironmentVariablesTab
                   onClick={() => onChange(variables.filter((item) => item.id !== v.id))}
                   className={`${ICON_BUTTON} hover:text-danger`}
                   title="Remover variável"
+                  aria-label={`Remover ${v.key || 'variável'}`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

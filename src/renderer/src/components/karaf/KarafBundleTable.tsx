@@ -1,7 +1,8 @@
 import React from 'react';
 import { GitProjectInfo, KarafBundleInfo } from '../../../../shared/types';
 import { isWorkspaceBundle, KarafContainerStatus } from '../../utils/karafBundleUtils';
-import { resolveKarafBundleTableView } from '../../utils/karafBundleTableView';
+import { isAllVisibleSelected, resolveKarafBundleTableView } from '../../utils/karafBundleTableView';
+import type { KarafBatchAction } from '../../utils/karafBundleBatch';
 import { KarafBundleTableToolbar } from './table/KarafBundleTableToolbar';
 import { KarafBundleEmptyState } from './table/KarafBundleEmptyState';
 import { KarafBundleTableHeader } from './table/KarafBundleTableHeader';
@@ -16,17 +17,17 @@ interface KarafBundleTableProps {
   onSearchChange: (search: string) => void;
   searchRef: React.RefObject<HTMLInputElement>;
   selectedBundleIds: Set<string>;
+  hiddenSelectedCount: number;
   onToggleSelectBundle: (id: string) => void;
   onSelectAllVisible: () => void;
   onClearSelection: () => void;
   karafStatus: KarafContainerStatus;
   isLoading: boolean;
-  isStartingKaraf: boolean;
   actionLoading: Record<string, string>;
   rebuildingBundleId: string | null;
   isBatchActionLoading: boolean;
-  onLaunchKarafDebug: () => void;
-  onFetchBundles: (isSilent?: boolean) => void;
+  onStartKaraf: () => void;
+  onFetchBundles: () => void;
   onOneClickRebuild: (bundle: KarafBundleInfo) => void;
   onBasicAction: (action: 'start' | 'stop' | 'restart' | 'refresh' | 'resolve', bundleId: string) => void;
   onOpenInlineDiag: (bundle: KarafBundleInfo) => void;
@@ -36,7 +37,7 @@ interface KarafBundleTableProps {
   onOpenUninstall: (bundle: KarafBundleInfo) => void;
   onOpenBundleLog: (bundle: KarafBundleInfo) => void;
   onWatchBundle: (bundle: KarafBundleInfo) => void;
-  onBatchAction: (action: 'start' | 'stop' | 'restart' | 'refresh' | 'uninstall') => void;
+  onBatchAction: (action: KarafBatchAction) => void;
 }
 
 export const KarafBundleTable: React.FC<KarafBundleTableProps> = ({
@@ -47,16 +48,16 @@ export const KarafBundleTable: React.FC<KarafBundleTableProps> = ({
   onSearchChange,
   searchRef,
   selectedBundleIds,
+  hiddenSelectedCount,
   onToggleSelectBundle,
   onSelectAllVisible,
   onClearSelection,
   karafStatus,
   isLoading,
-  isStartingKaraf,
   actionLoading,
   rebuildingBundleId,
   isBatchActionLoading,
-  onLaunchKarafDebug,
+  onStartKaraf,
   onFetchBundles,
   onOneClickRebuild,
   onBasicAction,
@@ -83,10 +84,8 @@ export const KarafBundleTable: React.FC<KarafBundleTableProps> = ({
         search={search}
         onSearchChange={onSearchChange}
         searchRef={searchRef}
-        selectedCount={selectedBundleIds.size}
         filteredCount={filteredBundles.length}
         totalCount={bundles.length}
-        onClearSelection={onClearSelection}
       />
 
       {/* Conteúdo da Tabela / Estados vazios */}
@@ -94,17 +93,15 @@ export const KarafBundleTable: React.FC<KarafBundleTableProps> = ({
         {view !== 'table' ? (
           <KarafBundleEmptyState
             kind={view}
-            isLoading={isLoading}
-            isStartingKaraf={isStartingKaraf}
-            onLaunchKarafDebug={onLaunchKarafDebug}
+            hasBundles={bundles.length > 0}
+            onStartKaraf={onStartKaraf}
             onFetchBundles={onFetchBundles}
           />
         ) : (
           <div className="min-w-full relative pb-28">
             <table className="min-w-full text-xs font-mono border-separate border-spacing-0">
               <KarafBundleTableHeader
-                filteredCount={filteredBundles.length}
-                selectedCount={selectedBundleIds.size}
+                allVisibleSelected={isAllVisibleSelected(filteredBundles, selectedBundleIds)}
                 onSelectAllVisible={onSelectAllVisible}
               />
               <tbody>
@@ -135,6 +132,7 @@ export const KarafBundleTable: React.FC<KarafBundleTableProps> = ({
             {selectedBundleIds.size > 0 && (
               <KarafBundleBatchBar
                 selectedCount={selectedBundleIds.size}
+                hiddenCount={hiddenSelectedCount}
                 isBatchActionLoading={isBatchActionLoading}
                 onBatchAction={onBatchAction}
                 onClearSelection={onClearSelection}

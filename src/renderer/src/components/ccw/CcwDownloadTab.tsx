@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { DownloadCloud, ShieldCheck, Loader2, RefreshCw } from 'lucide-react';
-import { DEFAULT_CCW_WINTHOR_CYCLES } from '../../../../shared/ccwRoutineCommon';
+import { DEFAULT_CCW_WINTHOR_CYCLES, DEFAULT_CCW_WINTHOR_VERSION } from '../../../../shared/ccwRoutineCommon';
+import { CcwDestination } from './CcwDestination';
 
 interface CcwDownloadTabProps {
   appPath: string;
@@ -23,6 +24,7 @@ interface CcwDownloadTabProps {
   onSubmit: (e: React.FormEvent) => void;
   /** Sem a pasta das rotinas configurada não há onde instalar. */
   canInstall: boolean;
+  onNavigateToSettings?: () => void;
 }
 
 export const CcwDownloadTab: React.FC<CcwDownloadTabProps> = ({
@@ -44,7 +46,8 @@ export const CcwDownloadTab: React.FC<CcwDownloadTabProps> = ({
   onBackupExistingChange,
   isSubmitting,
   onSubmit,
-  canInstall
+  canInstall,
+  onNavigateToSettings
 }) => {
   // O detalhe da rotina e a janela podem estar abertos juntos: o id fixo ligaria o rótulo ao campo do outro
   const uid = useId();
@@ -56,10 +59,11 @@ export const CcwDownloadTab: React.FC<CcwDownloadTabProps> = ({
     <form onSubmit={onSubmit} className="space-y-4">
       <div className="grid grid-cols-1 @lg:grid-cols-3 gap-3">
         <div className="@lg:col-span-2 space-y-1.5">
-          <label className="text-xs font-bold text-foreground">
-            Código ou Nome da Rotina <span className="text-primary">*</span>
+          <label htmlFor={`${uid}-routine`} className="text-xs font-bold text-foreground">
+            Código ou nome da rotina <span className="text-primary">*</span>
           </label>
           <input
+            id={`${uid}-routine`}
             type="text"
             required
             placeholder="Ex: 132, PCSIS132, PC1406, PCINFTAB"
@@ -77,76 +81,76 @@ export const CcwDownloadTab: React.FC<CcwDownloadTabProps> = ({
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-foreground">
-              Versão WinThor
+            <label htmlFor={`${uid}-version`} className="text-xs font-bold text-foreground">
+              Versão do WinThor
             </label>
             {onReloadCycles && (
               <button
                 type="button"
                 onClick={onReloadCycles}
                 disabled={isLoadingCycles}
-                title="Recarregar ciclos da API CCW"
+                title="Buscar na CCW as versões disponíveis"
                 className="text-muted-foreground hover:text-foreground text-2xs flex items-center gap-1 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`w-3 h-3 ${isLoadingCycles ? 'animate-spin text-primary' : ''}`} />
-                <span>Atualizar</span>
+                <span>Reler versões</span>
               </button>
             )}
           </div>
           <div className="relative">
             <input
+              id={`${uid}-version`}
               type="text"
-              list="ccw-cycles-options"
-              placeholder="Ex: 37.00 ou 38.00"
+              list={`${uid}-cycles`}
+              placeholder={DEFAULT_CCW_WINTHOR_VERSION}
               value={winthorVersion}
               onChange={(e) => onWinthorVersionChange(e.target.value)}
               className="w-full bg-card border border-input rounded-[10px] px-3 py-2.5 text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring font-mono"
             />
-            <datalist id="ccw-cycles-options">
+            <datalist id={`${uid}-cycles`}>
               {effectiveCycles.map((c) => (
-                <option key={c} value={c}>
-                  {c === '37.00' ? `${c} (Padrão WinThor)` : c}
-                </option>
+                <option key={c} value={c} />
               ))}
             </datalist>
           </div>
-          <p className="text-2xs text-muted-foreground font-mono truncate">
-            Ciclo: <span className="text-primary font-semibold">{winthorVersion || '37.00'}</span> (37.00, 38.00...)
-          </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 @lg:grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-foreground">
-            Pasta de Módulo (Opcional)
+          <label htmlFor={`${uid}-module`} className="text-xs font-bold text-foreground">
+            Pasta do módulo (opcional)
           </label>
           <input
+            id={`${uid}-module`}
             type="text"
-            placeholder="Auto-detectar (ex: MOD-001, Raiz)"
+            placeholder="MOD-001"
             value={targetModule}
             onChange={(e) => onTargetModuleChange(e.target.value)}
             className="w-full bg-card border border-input rounded-[10px] px-3.5 py-2.5 text-sm text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring font-mono"
           />
           <p className="text-2xs text-muted-foreground">
-            Se vazio, o Hub Manager detecta automaticamente se a rotina já existe em alguma subpasta ou calcula pelo código.
+            Vazio usa a pasta onde a rotina já está ou a do código dela.
           </p>
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-foreground">
-            URL Customizada (Opcional)
+          <label htmlFor={`${uid}-url`} className="text-xs font-bold text-foreground">
+            Outro endereço de download (opcional)
           </label>
           <input
+            id={`${uid}-url`}
             type="url"
-            placeholder="Deixe em branco para usar URL oficial da CCW"
+            placeholder="Vazio baixa da CCW"
             value={customDownloadUrl}
             onChange={(e) => onCustomDownloadUrlChange(e.target.value)}
             className="w-full bg-card border border-input rounded-[10px] px-3.5 py-2.5 text-sm text-foreground placeholder-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring font-mono"
           />
-          <p className="text-2xs text-muted-foreground truncate" title={estimatedDownloadUrl}>
-            URL padrão: {estimatedDownloadUrl || 'https://centraldecontrole.pcinformatica.com.br/api/rotinas/rotinaVersaoComDependencia/...'}
-          </p>
+          {estimatedDownloadUrl && (
+            <p className="text-2xs text-muted-foreground truncate" title={estimatedDownloadUrl}>
+              CCW: {estimatedDownloadUrl}
+            </p>
+          )}
         </div>
       </div>
 
@@ -165,9 +169,7 @@ export const CcwDownloadTab: React.FC<CcwDownloadTabProps> = ({
       </div>
 
       <div className="pt-3 border-t border-border/80 flex flex-wrap items-center justify-between gap-3">
-        <span className="min-w-0 break-all text-2xs text-muted-foreground font-mono">
-          {appPath ? `Destino: ${appPath}` : 'Configure a pasta das rotinas em Configurações → Diretórios para instalar.'}
-        </span>
+        <CcwDestination appPath={appPath} onNavigateToSettings={onNavigateToSettings} />
         <button
           type="submit"
           disabled={isSubmitting || !routineInput.trim() || !canInstall}

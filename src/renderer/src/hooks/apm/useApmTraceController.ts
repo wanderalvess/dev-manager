@@ -1,79 +1,73 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ApmFilter, ObservabilityOverview, TraceDetails, TraceSummary } from '../../../../shared/types';
+import type { ObservabilityOverview, TraceDetails, TraceSummary } from '../../../../shared/types';
 import { api } from '../../services/apiBridge';
 import { showToast } from '../../components/ToastHost';
-import { mergeLiveTraces, type FilterPreset, type TraceSortOrder } from '../../utils/apmUiUtils';
+import { requestConfirm } from '../../components/ui/confirmService';
+import { mergeLiveTraces } from '../../utils/apmUiUtils';
 
 const LIVE_TRACE_FLUSH_MS = 400;
+/** Igual ao teto de traces em memória: a lista vem inteira e os filtros rodam aqui, então as contagens batem. */
+const TRACE_FETCH_LIMIT = 5000;
 
-export interface ApmTraceFilters {
-  limit: number;
-  selectedService: string;
-  searchText: string;
-  preset: FilterPreset;
-  sortOrder: TraceSortOrder;
-}
+export type TraceDetailsState = 'loading' | 'ready' | 'missing' | 'error';
 
-interface LoadTraceOptions {
-  keepSelectedSpan?: boolean;
-}
+const messageOf = (err: unknown) => (err as Error)?.message || String(err);
 
-export function useApmTraceController({ isActive, filters }: { isActive: boolean; filters: ApmTraceFilters }) {
+export function useApmTraceController({ isActive, selectedService }: { isActive: boolean; selectedService: string }) {
   const [overview, setOverview] = useState<ObservabilityOverview | null>(null);
   const [rawTraces, setRawTraces] = useState<TraceSummary[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedTraceId, setSelectedTraceId] = useState<string | null>(null);
   const [traceDetails, setTraceDetails] = useState<TraceDetails | null>(null);
+  const [detailsState, setDetailsState] = useState<TraceDetailsState>('loading');
+  const [detailsError, setDetailsError] = useState<string | null>(null);
   const [selectedSpanId, setSelectedSpanId] = useState<string | null>(null);
-  const [isRecording, setIsRecording] = useState(true);
+  const [isUpdating, setIsUpdating] = useState(true);
   const selectedTraceIdRef = useRef<string | null>(null);
+  const refreshIdRef = useRef(0);
 
   const refreshData = useCallback(async () => {
     if (!api?.getApmOverview || !api?.getApmTraces) return;
+    const refreshId = ++refreshIdRef.current;
     try {
-      const serviceName = filters.selectedService !== 'ALL' ? filters.selectedService : undefined;
-      const filter: ApmFilter = {
-        limit: filters.limit,
-        serviceName,
-        search: filters.searchText.trim() || undefined,
-        hasError: filters.preset === 'ERRORS' ? true : undefined,
-        minDurationMs: filters.preset === 'SLOW' ? 400 : undefined,
-        hasDatabaseQuery: filters.preset === 'DB' || filters.preset === 'SLOW_QUERIES' ? true : undefined,
-        slowOnly:
-          filters.preset === 'SLOW' || filters.preset === 'SLOW_QUERIES' || filters.preset === 'SLOW_ENDPOINTS'
-            ? true
-            : undefined,
-        sortBy: filters.sortOrder
-      };
       const [nextOverview, traces] = await Promise.all([
-        api.getApmOverview({ serviceName }),
-        api.getApmTraces(filter)
+        api.getApmOverview({ serviceName: selectedService !== 'ALL' ? selectedService : undefined }),
+        api.getApmTraces({ limit: TRACE_FETCH_LIMIT })
       ]);
+      if (refreshId !== refreshIdRef.current) return;
       setOverview(nextOverview);
       setRawTraces(traces);
+      setLoadError(null);
     } catch (err) {
-      console.warn('[ApmPage] Falha ao atualizar dados de telemetria:', err);
+      if (refreshId === refreshIdRef.current) setLoadError(messageOf(err));
     }
-  }, [filters.limit, filters.selectedService, filters.searchText, filters.preset, filters.sortOrder]);
+  }, [selectedService]);
 
   useEffect(() => {
     if (!isActive) return;
     refreshData();
-    if (!isRecording) return;
+    if (!isUpdating) return;
     const interval = setInterval(refreshData, 3000);
     return () => clearInterval(interval);
-  }, [isActive, isRecording, refreshData]);
+  }, [isActive, isUpdating, refreshData]);
 
-  const loadTraceDetails = useCallback(async (traceId: string, options?: LoadTraceOptions) => {
+  const loadTraceDetails = useCallback(async (traceId: string, options?: { silent?: boolean }) => {
     if (!api?.getApmTraceDetails) return;
+    if (!options?.silent) {
+      setTraceDetails(null);
+      setDetailsState('loading');
+    }
     try {
       const details = await api.getApmTraceDetails(traceId);
       if (selectedTraceIdRef.current !== traceId) return;
       setTraceDetails(details);
-      if (!options?.keepSelectedSpan) {
-        setSelectedSpanId(details?.rootTree[0]?.span.spanId ?? null);
-      }
+      setDetailsState(details ? 'ready' : 'missing');
+      if (!options?.silent) setSelectedSpanId(details?.rootTree[0]?.span.spanId ?? null);
     } catch (err) {
-      console.warn('[ApmPage] Erro ao carregar detalhes do trace:', err);
+      // Atualização em segundo plano que falha mantém na tela o que já foi carregado
+      if (selectedTraceIdRef.current !== traceId || options?.silent) return;
+      setDetailsError(messageOf(err));
+      setDetailsState('error');
     }
   }, []);
 
@@ -96,17 +90,17 @@ export function useApmTraceController({ isActive, filters }: { isActive: boolean
   }, [selectedTraceId, closeTrace, openTrace]);
 
   useEffect(() => {
-    if (!isActive || !isRecording || !api?.onApmNewTrace) return;
+    if (!isActive || !isUpdating || !api?.onApmNewTrace) return;
     const pending = new Map<string, TraceSummary>();
     let flushTimer: ReturnType<typeof setTimeout> | null = null;
     const flush = () => {
       flushTimer = null;
       const batch = Array.from(pending.values());
       pending.clear();
-      setRawTraces((previous) => mergeLiveTraces(previous, batch, filters.limit));
+      setRawTraces((previous) => mergeLiveTraces(previous, batch, TRACE_FETCH_LIMIT));
       const openTraceId = selectedTraceIdRef.current;
       if (openTraceId && batch.some((trace) => trace.traceId === openTraceId)) {
-        loadTraceDetails(openTraceId, { keepSelectedSpan: true });
+        loadTraceDetails(openTraceId, { silent: true });
       }
     };
     const unsubscribe = api.onApmNewTrace((newTrace) => {
@@ -117,35 +111,50 @@ export function useApmTraceController({ isActive, filters }: { isActive: boolean
       unsubscribe?.();
       if (flushTimer) clearTimeout(flushTimer);
     };
-  }, [isActive, isRecording, filters.limit, loadTraceDetails]);
+  }, [isActive, isUpdating, loadTraceDetails]);
 
-  const clearBuffer = useCallback(async () => {
+  // O resumo é lido a cada 3 s e a lista também cresce ao vivo: vale o maior dos dois
+  const totalTraces = Math.max(overview?.receiverStatus.bufferSize ?? 0, rawTraces.length);
+
+  const clearTraces = useCallback(async () => {
     if (!api?.clearApmTraces) return;
+    const confirmed = await requestConfirm({
+      title: totalTraces === 1 ? 'Apagar o trace guardado?' : `Apagar os ${totalTraces} traces guardados?`,
+      message: 'Eles saem da memória do Hub, de todos os serviços, e não dá para recuperar. Os próximos continuam chegando.',
+      confirmLabel: 'Apagar traces',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
     try {
-      await api.clearApmTraces();
+      const result = await api.clearApmTraces();
+      if (!result?.success) throw new Error('o receptor não confirmou');
       setRawTraces([]);
       closeTrace();
-      showToast('Buffer de telemetria limpo.', 'info');
+      showToast('Traces apagados.', 'success');
       refreshData();
-    } catch {
-      showToast('Falha ao limpar buffer.', 'error');
+    } catch (err) {
+      showToast(`Não foi possível apagar os traces: ${messageOf(err)}`, 'error');
     }
-  }, [closeTrace, refreshData]);
+  }, [totalTraces, closeTrace, refreshData]);
 
   return {
     overview,
     rawTraces,
+    totalTraces,
+    loadError,
     selectedTraceId,
     traceDetails,
+    detailsState,
+    detailsError,
     selectedSpanId,
     setSelectedSpanId,
-    isRecording,
-    setIsRecording,
+    isUpdating,
+    setIsUpdating,
     refreshData,
     loadTraceDetails,
     openTrace,
     closeTrace,
-    handleSelectTrace: selectTrace,
-    handleClear: clearBuffer
+    selectTrace,
+    clearTraces
   };
 }

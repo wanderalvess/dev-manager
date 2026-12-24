@@ -4,21 +4,23 @@ import { useIntegrationConfig } from '../../../hooks/settings/useIntegrationConf
 import { IntegrationLayersEditor } from '../integration/IntegrationLayersEditor';
 import { IntegrationFlowsEditor } from '../integration/IntegrationFlowsEditor';
 import { IntegrationEssentialsCard } from '../integration/IntegrationEssentialsCard';
-import { IntegrationErrorLogPanel } from '../integration/IntegrationErrorLogPanel';
 import { IntegrationOptionalSection } from '../integration/IntegrationOptionalSection';
 import { hubDefaultsFrom } from '../../../../../shared/integrationInheritance';
+import { getAppPage } from '../../../utils/appPages';
 import { countConfiguredLayers } from '../../../utils/integrationSettingsUtils';
+import { SETTINGS_BUTTON_CLASS } from '../SettingsCard';
 
 interface IntegrationTabProps {
   settings: AppSettings;
   setSettings: React.Dispatch<React.SetStateAction<AppSettings>>;
+  onNavigate?: (page: string) => void;
 }
 
 /**
  * Aba "Integração ponta a ponta" (decisão 0003). Em cima, o essencial: a conexão Oracle que o Monitor do WSH lê.
  * Recolhidos, os opcionais: as camadas (só o pré-voo usa) e os fluxos com o PDVSync (só o Rastrear lote usa).
  */
-export const IntegrationTab: React.FC<IntegrationTabProps> = ({ settings, setSettings }) => {
+export const IntegrationTab: React.FC<IntegrationTabProps> = ({ settings, setSettings, onNavigate }) => {
   const config = useIntegrationConfig(settings, setSettings);
   const winthor = config.layers.find((layer) => layer.layer === 'winthor');
   return (
@@ -38,7 +40,6 @@ export const IntegrationTab: React.FC<IntegrationTabProps> = ({ settings, setSet
       >
         <IntegrationLayersEditor
           layers={config.layers}
-          connections={settings.databaseConnections || []}
           services={settings.trackedServices || []}
           processes={settings.trackedProcesses || []}
           ports={settings.monitoredPorts || []}
@@ -49,14 +50,6 @@ export const IntegrationTab: React.FC<IntegrationTabProps> = ({ settings, setSet
           onPatchLayerPdvSync={config.updateLayerPdvSync}
           onBrowseLog={(layer) => void config.browseLayerLog(layer)}
         />
-      </IntegrationOptionalSection>
-
-      <IntegrationOptionalSection
-        title="Log de erros da integração"
-        purpose="Os itens que o WSH recusou e os lotes que pararam no rastreio, com o motivo, para analisar sem caçar print. Só leitura."
-        summary="WSH e rastreio"
-      >
-        <IntegrationErrorLogPanel />
       </IntegrationOptionalSection>
 
       <IntegrationOptionalSection
@@ -71,6 +64,10 @@ export const IntegrationTab: React.FC<IntegrationTabProps> = ({ settings, setSet
           onRemove={(index) => void config.removeFlow(index)}
         />
       </IntegrationOptionalSection>
+
+      <button type="button" onClick={() => onNavigate?.('integration-trace')} className={`${SETTINGS_BUTTON_CLASS} self-start`}>
+        Abrir {getAppPage('integration-trace').label}
+      </button>
     </div>
   );
 };

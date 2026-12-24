@@ -23,6 +23,29 @@ export const resolveAltShortcutTab = (e: ShortcutKeyEvent): string | null => {
   return Object.prototype.hasOwnProperty.call(ALT_SHORTCUT_TABS, key) ? ALT_SHORTCUT_TABS[key] : null;
 };
 
+export interface GlobalShortcutContext {
+  /** Quantos diálogos estão abertos (a busca rápida e a tela de início também são diálogos). */
+  openModals: number;
+  isLauncherOpen: boolean;
+  isSplashOpen: boolean;
+  /** Primeiro uso: a abertura é o convite do onboarding, e atalho nenhum a pula. */
+  isNewUser: boolean;
+  /** Um tour guiado está na tela. */
+  isTourVisible: boolean;
+}
+
+export type GlobalShortcut = { kind: 'launcher' } | { kind: 'home' } | { kind: 'tab'; tab: string };
+
+/** O que a tecla faz agora, ou null. Com um diálogo ou tour na frente, nada muda na tela por trás dele. */
+export const resolveGlobalShortcut = (e: ShortcutKeyEvent, ctx: GlobalShortcutContext): GlobalShortcut | null => {
+  const isFree = ctx.openModals === 0 && !ctx.isTourVisible;
+  if (isQuickLauncherToggle(e)) return ctx.isLauncherOpen || isFree ? { kind: 'launcher' } : null;
+  if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'i') return isFree ? { kind: 'home' } : null;
+  const tab = resolveAltShortcutTab(e);
+  const isHomeAlone = ctx.isSplashOpen && !ctx.isNewUser && ctx.openModals <= 1;
+  return tab && (isFree || isHomeAlone) ? { kind: 'tab', tab } : null;
+};
+
 /** Última aba usada, para o app abrir nela da próxima vez. */
 export const LAST_TAB_STORAGE_KEY = 'devManager:lastTab';
 
@@ -30,14 +53,14 @@ export const LAST_TAB_STORAGE_KEY = 'devManager:lastTab';
 export const isKnownTab = (tab: string | null | undefined): tab is string =>
   !!tab && !!getAppPage(tab);
 
-// Primeira tela no primeiro uso é 'help' (Central de Ajuda); depois do onboarding, a última aba usada ('env' sem ela).
+// Primeira tela no primeiro uso é a Ajuda; depois do onboarding, a última aba usada ('env' sem ela).
 export const resolveInitialTab = (hasSeenOnboarding: boolean, lastTab?: string | null): string => {
   if (!hasSeenOnboarding) return 'help';
   return isKnownTab(lastTab) ? lastTab : 'env';
 };
 
 /**
- * Aba ao clicar em Entrar no Hub: a escolhida em Configurações (Aparência → Tela ao entrar), se ainda existir e estiver
+ * Aba ao clicar em Entrar no Hub: a escolhida em Configurações ("Tela ao entrar"), se ainda existir e estiver
  * ligada; senão null, e o app fica na aba em que abriu (a última usada).
  */
 export const resolveEnterTab = (startTab: string | undefined, disabledModules: readonly string[] | undefined): string | null =>

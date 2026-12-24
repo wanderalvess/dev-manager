@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
+import { settingsPath } from '../../utils/settingsPath';
 import { buildSkillPrompt, CODE_DOCS_SKILLS, SKILLS_NEXT_STEP } from '../../utils/codeDocsSkills';
 
 interface CodeDocsSkillsHintProps {
@@ -9,12 +11,7 @@ interface CodeDocsSkillsHintProps {
 
 /** Sugestão das skills que geram a documentação do código fora do Hub (sem IA conectada, ou quando o mapeamento achou nada). */
 export const CodeDocsSkillsHint: React.FC<CodeDocsSkillsHintProps> = ({ projectPath, reason, onNavigateToSettings }) => {
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const copy = (id: string, text: string) => {
-    void navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
-  };
+  const { copy, copiedKey } = useCopyToClipboard();
   return (
     <aside aria-label="Skills para gerar a documentação do código" className="shrink-0 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 space-y-2.5">
       <div className="text-xs text-foreground">
@@ -36,8 +33,8 @@ export const CodeDocsSkillsHint: React.FC<CodeDocsSkillsHintProps> = ({ projectP
               <div className="text-xs font-bold text-foreground">{skill.title} · <span className="font-mono text-primary">{skill.id}</span></div>
               <div className="text-2xs text-muted-foreground">{skill.covers}</div>
               <div className="rounded-md bg-muted/50 px-2 py-1.5 text-2xs font-mono text-foreground break-words">{prompt}</div>
-              <button type="button" onClick={() => copy(skill.id, prompt)} className="text-2xs font-semibold text-primary hover:underline cursor-pointer">
-                {copiedId === skill.id ? 'Copiado!' : 'Copiar pedido'}
+              <button type="button" onClick={() => void copy(prompt, skill.id)} className="text-2xs font-semibold text-primary hover:underline cursor-pointer">
+                {copiedKey === skill.id ? 'Copiado' : 'Copiar pedido'}
               </button>
             </div>
           );
@@ -48,7 +45,7 @@ export const CodeDocsSkillsHint: React.FC<CodeDocsSkillsHintProps> = ({ projectP
         {reason === 'no-ai' && onNavigateToSettings && (
           <>
             {' '}Ou conecte um provedor em{' '}
-            <button type="button" onClick={onNavigateToSettings} className="font-semibold text-primary hover:underline cursor-pointer">Configurações → IA &amp; LLM</button>.
+            <button type="button" onClick={onNavigateToSettings} className="font-semibold text-primary hover:underline cursor-pointer">{settingsPath('ai')}</button>.
           </>
         )}
       </p>

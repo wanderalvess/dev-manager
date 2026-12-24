@@ -34,7 +34,7 @@ export const KarafFeatureUninstallModal: React.FC<KarafFeatureUninstallModalProp
             <AlertTriangle className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="text-sm font-bold text-foreground">Confirmar Desinstalação</h4>
+            <h4 className="text-sm font-bold text-foreground">Desinstalar a feature?</h4>
             <p className="text-2xs font-mono text-danger">feature:uninstall -r</p>
           </div>
         </div>
@@ -50,10 +50,6 @@ export const KarafFeatureUninstallModal: React.FC<KarafFeatureUninstallModalProp
 
       {/* Corpo com Explicação e Detalhes */}
       <div className="p-5 space-y-3.5">
-        <p className="text-xs text-foreground leading-relaxed">
-          Tem certeza de que deseja remover permanentemente a feature abaixo do container Apache Karaf?
-        </p>
-
         <div className="p-3 rounded-xl bg-background border border-border font-mono space-y-1">
           <div className="flex items-center justify-between text-xs">
             <span className="text-muted-foreground">Feature:</span>
@@ -76,8 +72,7 @@ export const KarafFeatureUninstallModal: React.FC<KarafFeatureUninstallModalProp
         </div>
 
         <div className="p-3 rounded-xl bg-danger/5 border border-danger/20 text-2xs text-muted-foreground leading-relaxed">
-          <strong className="text-danger block mb-0.5 text-xs">Impacto OSGi:</strong>
-          A opção <code className="text-danger font-bold bg-danger/10 px-1 py-0.2 rounded">-r</code> desinstala a feature e limpa as referências de todos os bundles que não sejam dependência de outros módulos ativos, impedindo que retornem após reiniciar o Karaf.
+          Os bundles da feature também saem do Karaf, menos os que outra feature ainda usa. Eles não voltam ao reiniciar o Karaf.
         </div>
       </div>
 
@@ -106,7 +101,7 @@ export const KarafFeatureUninstallModal: React.FC<KarafFeatureUninstallModalProp
           ) : (
             <>
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Desinstalar (-r)</span>
+              <span>Desinstalar</span>
             </>
           )}
         </button>

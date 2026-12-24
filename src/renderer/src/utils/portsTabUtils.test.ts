@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { QUICK_PORT_PRESETS, normalizeWebPath, parsePortInput, webPathToInput } from './portsTabUtils';
+import { QUICK_PORT_PRESETS, normalizeWebPath, webPathToInput } from './portsTabUtils';
 
 describe('portsTabUtils', () => {
-  it('parsePortInput converte texto e zera inválidos', () => {
-    expect(parsePortInput('8101')).toBe(8101);
-    expect(parsePortInput('')).toBe(0);
-    expect(parsePortInput('abc')).toBe(0);
-  });
-
   it('normalizeWebPath garante uma única barra inicial', () => {
     expect(normalizeWebPath('web')).toBe('/web');
     expect(normalizeWebPath('/web')).toBe('/web');

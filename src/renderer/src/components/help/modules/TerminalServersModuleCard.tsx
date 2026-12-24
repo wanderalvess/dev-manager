@@ -1,23 +1,9 @@
 import React from 'react';
-import { Monitor } from 'lucide-react';
-import { ModuleBullets, ModuleCardShell, ModuleNavButton, type ModuleCardProps } from './ModuleCardShell';
+import { ModuleBullets, ModuleCardShell, type ModuleCardProps } from './ModuleCardShell';
 
 export const TerminalServersModuleCard: React.FC<ModuleCardProps> = ({ onNavigate }) => (
-  <ModuleCardShell
-    icon={<Monitor className="w-4 h-4" />}
-    iconBoxClass="p-2 rounded-xl bg-info/10 text-info"
-    title="15. Servidores (RDP)"
-    subtitle="Terminal Server em grupos, com sessões em abas dentro do Hub · menu lateral e Ctrl+K"
-    footer={
-      <ModuleNavButton
-        onNavigate={onNavigate}
-        target="terminal-servers"
-        colorClass="bg-info/10 hover:bg-info/20 text-info"
-        label="Abrir Servidores (RDP)"
-      />
-    }
-  >
-    <ModuleBullets intro="Abra os Terminal Servers com um clique, sem digitar o login toda vez:" checkClass="text-info">
+  <ModuleCardShell page="terminal-servers" onNavigate={onNavigate}>
+    <ModuleBullets intro="Abra os Terminal Servers (RDP) com um clique, sem digitar o login toda vez:">
       <span>
         <strong>Grupos e busca:</strong> organize os servidores em grupos (por exemplo, Homologação 38) e filtre pelo nome, pelo
         servidor, pelo usuário ou pela observação. Apagar um grupo não apaga os servidores: eles passam para <em>Sem grupo</em>.
@@ -55,7 +41,7 @@ export const TerminalServersModuleCard: React.FC<ModuleCardProps> = ({ onNavigat
       </span>
       <span>
         <strong>Gravar a tela:</strong> o botão de câmera na barra de abas grava o <em>monitor inteiro</em> em que o Hub está
-        (a sessão é uma janela do Windows sobre a página), com <em>Pausar</em> e <em>Parar</em>. Em <em>Onde salvar</em>
+        (a sessão é uma janela do Windows sobre a página), com <em>Pausar</em> e <em>Parar</em>. Em <em>Opções de gravação</em>,
         escolha outro monitor ou uma janela, a qualidade e onde salvar: numa pasta (<em>Escolher pasta…</em>) ou numa evidência.
       </span>
     </ModuleBullets>

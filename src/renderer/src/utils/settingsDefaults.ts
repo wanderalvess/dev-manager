@@ -9,6 +9,7 @@ import type {
   TrackedProcessConfig,
   TrackedServiceConfig
 } from '../../../shared/types';
+import { DEFAULT_CCW_WINTHOR_VERSION } from '../../../shared/ccwRoutineCommon';
 import { normalizeLauncherMap } from './settingsListEditors';
 
 export const DEFAULT_PORTS: MonitoredPortConfig[] = [
@@ -76,7 +77,7 @@ export function createInitialSettings(): AppSettings {
     mysqlPath: '',
     oracleTnsnamesPath: '',
     ccwBaseUrl: DEFAULT_CCW_BASE_URL,
-    ccwWinthorVersion: '37.00',
+    ccwWinthorVersion: DEFAULT_CCW_WINTHOR_VERSION,
     ccwAuthCookie: ''
   };
 }
@@ -101,9 +102,10 @@ export function normalizeLoadedSettings(st: AppSettings): AppSettings {
     winthorStartDefaultPayload: st.winthorStartDefaultPayload || '',
     karafSshPort: st.karafSshPort || 8101,
     karafDebugPort: st.karafDebugPort || 5005,
-    monitoredPorts: st.monitoredPorts && st.monitoredPorts.length > 0 ? st.monitoredPorts : DEFAULT_PORTS,
-    trackedServices: st.trackedServices && st.trackedServices.length > 0 ? st.trackedServices : DEFAULT_SERVICES,
-    trackedProcesses: st.trackedProcesses && st.trackedProcesses.length > 0 ? st.trackedProcesses : DEFAULT_PROCESSES,
+    // Lista vazia é escolha de quem a esvaziou: o padrão só entra quando ela nunca foi gravada
+    monitoredPorts: Array.isArray(st.monitoredPorts) ? st.monitoredPorts : DEFAULT_PORTS,
+    trackedServices: Array.isArray(st.trackedServices) ? st.trackedServices : DEFAULT_SERVICES,
+    trackedProcesses: Array.isArray(st.trackedProcesses) ? st.trackedProcesses : DEFAULT_PROCESSES,
     automationDefaults: st.automationDefaults || DEFAULT_AUTOMATION,
     pgDumpPath: st.pgDumpPath || '',
     expdpPath: st.expdpPath || '',
@@ -113,7 +115,7 @@ export function normalizeLoadedSettings(st: AppSettings): AppSettings {
     mysqlPath: st.mysqlPath || '',
     oracleTnsnamesPath: st.oracleTnsnamesPath || '',
     ccwBaseUrl: st.ccwBaseUrl || DEFAULT_CCW_BASE_URL,
-    ccwWinthorVersion: st.ccwWinthorVersion || '30',
+    ccwWinthorVersion: st.ccwWinthorVersion || DEFAULT_CCW_WINTHOR_VERSION,
     ccwAuthCookie: st.ccwAuthCookie || '',
     routineLauncherMap: normalizeLauncherMap(st.routineLauncherMap || {})
   };

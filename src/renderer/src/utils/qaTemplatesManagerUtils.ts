@@ -9,8 +9,8 @@ export function createBlankTemplate(now: number = Date.now()): QaRegressionTempl
   const iso = new Date(now).toISOString();
   return {
     id: `template-${now}`,
-    name: 'Novo Cenário de Teste Regressivo',
-    description: 'Descrição do fluxo a ser homologado',
+    name: 'Novo template',
+    description: '',
     category: 'Geral',
     author: 'QA',
     version: '1.0.0',
@@ -20,7 +20,7 @@ export function createBlankTemplate(now: number = Date.now()): QaRegressionTempl
     steps: [
       {
         id: `step-${now}`,
-        title: 'Passo 1 — Validação de Registro',
+        title: 'Passo 1',
         tableName: 'PCNFSAID',
         enabled: true,
         query: 'SELECT * FROM PCNFSAID WHERE CODFILIAL = :codFilial AND NUMNOTA = :numCupom',
@@ -54,7 +54,7 @@ export function duplicateTemplate(
 export function createNewStep(stepCount: number, now: number = Date.now()): QaRegressionStep {
   return {
     id: `step-${now}`,
-    title: `Novo Passo ${stepCount + 1}`,
+    title: `Passo ${stepCount + 1}`,
     tableName: 'PCPEDC',
     enabled: true,
     query: 'SELECT * FROM PCPEDC WHERE CODFILIAL = :codFilial AND NUMCUPOM = :numCupom',
@@ -69,6 +69,20 @@ export function createNewAssertion(now: number = Date.now()): QaRegressionAssert
     expectedType: 'jsonPath',
     expectedValue: '$.vlTotal'
   };
+}
+
+/** O que impede salvar o template (null = pode). */
+export function getTemplateSaveError(template: QaRegressionTemplate): string | null {
+  if (!template.name.trim()) return 'Informe o nome do template.';
+  const sample = template.sampleJson?.trim();
+  if (sample) {
+    try {
+      JSON.parse(sample);
+    } catch {
+      return 'O JSON de exemplo não é válido. Corrija ou deixe em branco.';
+    }
+  }
+  return null;
 }
 
 /** Substitui um passo por índice sem mutar o array original. */

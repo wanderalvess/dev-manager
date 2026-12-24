@@ -1,16 +1,15 @@
 import React from 'react';
-import { RefreshCw } from 'lucide-react';
 import { useKarafFeaturesManager } from '../../../hooks/karaf/useKarafFeaturesManager';
 import { useKarafInstalledFeatures } from '../../../hooks/karaf/useKarafInstalledFeatures';
-import { countInstalledFeatures } from '../../../utils/karafFeaturesModalUtils';
 import { KarafFeaturesManagerHeader } from '../features/KarafFeaturesManagerHeader';
 import { KarafFeaturesManagerFeedback } from '../features/KarafFeaturesManagerFeedback';
 import { KarafFeaturesManagerFilterBar } from '../features/KarafFeaturesManagerFilterBar';
 import { KarafFeaturesManagerAddRepoForm } from '../features/KarafFeaturesManagerAddRepoForm';
 import { KarafFeaturesManagerFeatureList } from '../features/KarafFeaturesManagerFeatureList';
 import { KarafFeaturesManagerRepoList } from '../features/KarafFeaturesManagerRepoList';
-import { KarafFeaturesManagerFooter } from '../features/KarafFeaturesManagerFooter';
 import { KarafFeaturesInstalledTab } from '../features/KarafFeaturesInstalledTab';
+import { KarafFeatureUninstallModal } from '../features/KarafFeatureUninstallModal';
+import { LoadState } from '../../ui/LoadState';
 import { Modal } from '../../ui/Modal';
 
 interface KarafFeaturesModalProps {
@@ -24,12 +23,13 @@ const noopChanged = () => {};
 
 /** Features e repositórios Maven do Karaf: abas Instaladas, Catálogo e Repositórios. */
 export const KarafFeaturesModal: React.FC<KarafFeaturesModalProps> = ({ isOpen, onClose, onBundlesChanged }) => {
-  const m = useKarafFeaturesManager(isOpen);
+  const m = useKarafFeaturesManager(isOpen, onBundlesChanged);
   const installed = useKarafInstalledFeatures(isOpen && m.activeTab === 'installed', onBundlesChanged ?? noopChanged);
 
   if (!isOpen) return null;
 
   const isInstalledTab = m.activeTab === 'installed';
+  const showLists = !m.isLoading && !m.loadError;
 
   return (
     <Modal
@@ -38,14 +38,14 @@ export const KarafFeaturesModal: React.FC<KarafFeaturesModalProps> = ({ isOpen, 
       bare
       panelClassName="relative w-full max-w-5xl bg-card border border-border rounded-xl shadow-lg overflow-hidden flex flex-col max-h-[90vh]"
       closeOnBackdrop={false}
-      closeOnEscape={!installed.uninstallTarget}
-      ariaLabel="Gerenciador de features e repositórios"
+      closeOnEscape={!installed.uninstallTarget && !m.uninstallTarget}
+      ariaLabel="Features do Karaf"
     >
       <KarafFeaturesManagerHeader
         activeTab={m.activeTab}
-        installedCount={installed.features.length}
-        featuresCount={m.features.length}
-        reposCount={m.repos.length}
+        installedCount={installed.hasLoaded ? installed.features.length : null}
+        featuresCount={m.hasLoaded ? m.features.length : null}
+        reposCount={m.hasLoaded ? m.repos.length : null}
         isLoading={isInstalledTab ? installed.isLoading : m.isLoading}
         onReload={isInstalledTab ? installed.fetchFeatures : m.loadData}
         onClose={onClose}
@@ -69,7 +69,6 @@ export const KarafFeaturesModal: React.FC<KarafFeaturesModalProps> = ({ isOpen, 
             onSearchChange={m.setSearchQuery}
             featureFilterMode={m.featureFilterMode}
             onFilterModeChange={m.setFeatureFilterMode}
-            featuresCount={m.features.length}
             actionInProgress={m.actionInProgress}
             onRefreshAll={() => m.handleRefreshRepo()}
             onToggleAddRepo={() => m.setIsAddRepoOpen((prev) => !prev)}
@@ -86,14 +85,17 @@ export const KarafFeaturesModal: React.FC<KarafFeaturesModalProps> = ({ isOpen, 
           )}
 
           <div className="flex-1 overflow-y-auto p-3.5 space-y-2">
-            {m.isLoading && (
-              <div className="p-8 flex flex-col items-center justify-center text-muted-foreground text-xs font-mono">
-                <RefreshCw className="w-5 h-5 animate-spin mb-2 text-primary" />
-                <span>Consultando Karaf OSGi...</span>
-              </div>
+            {(m.isLoading || m.loadError) && (
+              <LoadState
+                loading={m.isLoading}
+                loadingLabel="Lendo as features do Karaf…"
+                error={m.loadError}
+                errorTitle="Não foi possível ler o Karaf"
+                onRetry={() => void m.loadData()}
+              />
             )}
 
-            {!m.isLoading && m.activeTab === 'features' && (
+            {showLists && m.activeTab === 'features' && (
               <KarafFeaturesManagerFeatureList
                 features={m.filteredFeatures}
                 actionInProgress={m.actionInProgress}
@@ -101,7 +103,7 @@ export const KarafFeaturesModal: React.FC<KarafFeaturesModalProps> = ({ isOpen, 
               />
             )}
 
-            {!m.isLoading && m.activeTab === 'repos' && (
+            {showLists && m.activeTab === 'repos' && (
               <KarafFeaturesManagerRepoList
                 repos={m.filteredRepos}
                 actionInProgress={m.actionInProgress}
@@ -111,11 +113,11 @@ export const KarafFeaturesModal: React.FC<KarafFeaturesModalProps> = ({ isOpen, 
             )}
           </div>
 
-          <KarafFeaturesManagerFooter
-            total={m.features.length}
-            installed={countInstalledFeatures(m.features)}
-            reposCount={m.repos.length}
-            onClose={onClose}
+          <KarafFeatureUninstallModal
+            feature={m.uninstallTarget}
+            onClose={() => m.setUninstallTarget(null)}
+            onConfirm={m.confirmUninstall}
+            isProcessing={m.actionInProgress === `feat_${m.uninstallTarget?.name}`}
           />
         </>
       )}

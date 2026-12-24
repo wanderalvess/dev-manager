@@ -9,6 +9,7 @@ import {
   Trash2
 } from 'lucide-react';
 import { AiLimitStatus, AiUsageGroup, LlmProviderConfig, LlmTestResult } from '../../../../../shared/types';
+import { Switch } from '../../ui/Switch';
 import { formatEndpoint, formatTimeoutSeconds, maskApiKey } from '../../../utils/aiTabUtils';
 import { evaluateLimit } from '../../../../../shared/aiUsageLimits';
 import { describeLimits, formatCost, formatTokens } from '../../../utils/aiUsageViewUtils';
@@ -71,18 +72,18 @@ export const AiProviderCard: React.FC<AiProviderCardProps> = ({
 
         <div className="flex items-center gap-1.5 shrink-0">
           {isActive ? (
-            <span className="px-2 py-0.5 text-2xs font-mono font-bold rounded-lg bg-success/10 text-success flex items-center gap-1">
+            <span className="px-2 py-0.5 text-2xs font-bold rounded-lg bg-success/10 text-success flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-success" />
-              ATIVO
+              Em uso
             </span>
           ) : (
             <button
               type="button"
               onClick={() => onSetActive(provider.id)}
-              className="px-2 py-0.5 text-2xs font-mono font-bold rounded-lg bg-muted hover:bg-primary/10 text-muted-foreground hover:text-primary border border-border transition-colors cursor-pointer"
-              title="Definir como motor ativo"
+              className="px-2 py-0.5 text-2xs font-bold rounded-lg bg-muted hover:bg-primary/10 text-muted-foreground hover:text-primary border border-border transition-colors cursor-pointer"
+              aria-label={`Usar ${provider.name}`}
             >
-              Ativar
+              Usar este
             </button>
           )}
         </div>
@@ -161,7 +162,7 @@ export const AiProviderCard: React.FC<AiProviderCardProps> = ({
           </div>
           {testResult.latencyMs !== undefined && (
             <span className="px-1.5 py-0.5 rounded bg-background/80 border border-current text-2xs font-bold shrink-0">
-              ⚡ {testResult.latencyMs}ms
+              {testResult.latencyMs}ms
             </span>
           )}
         </div>
@@ -185,13 +186,15 @@ export const AiProviderCard: React.FC<AiProviderCardProps> = ({
           <span>{isTesting ? 'Testando...' : 'Testar Conexão'}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => onToggle(provider.id, !provider.enabled)}
-          className="px-2.5 py-1.5 rounded-xl bg-card hover:bg-muted text-muted-foreground hover:text-foreground text-2xs border border-border transition-all cursor-pointer shadow-2xs"
-        >
-          {provider.enabled ? 'Desativar' : 'Habilitar'}
-        </button>
+        <span className="flex items-center gap-1.5 pl-1 text-2xs text-muted-foreground">
+          <Switch
+            size="sm"
+            checked={provider.enabled}
+            onChange={(enabled) => onToggle(provider.id, enabled)}
+            label={`${provider.name} disponível`}
+          />
+          Disponível
+        </span>
       </div>
 
       <div className="flex items-center gap-1">
@@ -199,7 +202,7 @@ export const AiProviderCard: React.FC<AiProviderCardProps> = ({
           type="button"
           onClick={() => onEdit({ ...provider })}
           className="p-1.5 rounded-xl bg-card hover:bg-muted text-muted-foreground hover:text-foreground border border-border transition-all cursor-pointer shadow-2xs"
-          title="Editar parâmetros" aria-label="Editar parâmetros"
+          title={`Editar ${provider.name}`} aria-label={`Editar ${provider.name}`}
         >
           <Sliders className="w-3.5 h-3.5" />
         </button>
@@ -207,7 +210,7 @@ export const AiProviderCard: React.FC<AiProviderCardProps> = ({
           type="button"
           onClick={() => onDelete(provider.id)}
           className="p-1.5 rounded-xl text-danger hover:bg-danger/10 border border-transparent hover:border-danger/20 transition-all cursor-pointer"
-          title="Remover este motor" aria-label="Remover este motor"
+          title={`Remover ${provider.name}`} aria-label={`Remover ${provider.name}`}
         >
           <Trash2 className="w-3.5 h-3.5" />
         </button>

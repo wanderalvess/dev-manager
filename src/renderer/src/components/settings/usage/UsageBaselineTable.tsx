@@ -43,7 +43,7 @@ const MinutesInput: React.FC<{ label: string; minutes: number; onCommit: (minute
 
 /** Uma linha por automação com equivalente manual: tempo que você levava à mão, origem e economia. */
 export const UsageBaselineTable: React.FC<UsageBaselineTableProps> = ({ rows, onChange, onReset }) => (
-  <div className="overflow-x-auto" id="field-usageBaselines">
+  <div className="overflow-x-auto">
     <table className="w-full text-xs">
       <thead>
         <tr className="text-left text-xs text-muted-foreground border-b border-border/60">

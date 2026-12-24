@@ -1,9 +1,13 @@
 import { useState } from 'react';
 import type { DockerContainerInfo, DockerContainerInspect } from '../../../../shared/types';
+import { requestConfirm } from '../../components/ui/confirmService';
+import { cleanContainerName } from '../../utils/containerListFilters';
 import type { DockerDataState } from './useDockerData';
 import type { ContainerErrorsState } from './useContainerErrors';
 
 type ContainerAction = 'start' | 'stop' | 'restart' | 'remove';
+
+const ACTION_VERB: Record<ContainerAction, string> = { start: 'iniciar', stop: 'parar', restart: 'reiniciar', remove: 'remover' };
 
 /** Ações por container: start/stop/restart/remove, pause, terminal, inspect e prune. */
 export function useContainerActions(data: DockerDataState, errors: ContainerErrorsState) {
@@ -34,18 +38,16 @@ export function useContainerActions(data: DockerDataState, errors: ContainerErro
     if (!window.electronAPI) return;
     setActionLoading((prev) => ({ ...prev, [container.id]: action }));
     try {
-      if (action === 'start') {
-        await window.electronAPI.startDockerContainer(container.id);
-      } else if (action === 'stop') {
-        await window.electronAPI.stopDockerContainer(container.id);
-      } else if (action === 'restart') {
-        await window.electronAPI.restartDockerContainer(container.id);
-      } else if (action === 'remove') {
-        await window.electronAPI.removeDockerContainer(container.id);
-      }
+      const run: Record<ContainerAction, (id: string) => Promise<boolean>> = {
+        start: window.electronAPI.startDockerContainer,
+        stop: window.electronAPI.stopDockerContainer,
+        restart: window.electronAPI.restartDockerContainer,
+        remove: window.electronAPI.removeDockerContainer
+      };
+      if (!(await run[action](container.id))) throw new Error('O Docker não confirmou a ação.');
       await loadDockerData();
     } catch (err: any) {
-      handleShowError(`Falha ao executar ${action} no container`, err, {
+      handleShowError(`Não foi possível ${ACTION_VERB[action]} o container`, err, {
         containerName: container.names,
         retryAction: () => executeContainerAction(container, action)
       });
@@ -64,6 +66,21 @@ export function useContainerActions(data: DockerDataState, errors: ContainerErro
     if (action === 'remove') {
       setContainerToRemove(container);
       return;
+    }
+
+    if (action === 'stop' || action === 'restart') {
+      const name = cleanContainerName(container);
+      const verb = action === 'stop' ? 'Parar' : 'Reiniciar';
+      const confirmed = await requestConfirm({
+        title: `${verb} o container "${name}"?`,
+        message:
+          action === 'stop'
+            ? 'Quem estiver usando este container perde a conexão até ele subir de novo.'
+            : 'Quem estiver usando este container perde a conexão enquanto ele reinicia.',
+        confirmLabel: verb,
+        tone: 'warning'
+      });
+      if (!confirmed) return;
     }
 
     await executeContainerAction(container, action);

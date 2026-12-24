@@ -1,4 +1,4 @@
-import type { TautCoverageReport, TautSpecSummary } from '../../../shared/types';
+import type { TautCoverageReport, TautProjectStatus, TautSpecSummary } from '../../../shared/types';
 
 export type TautCoverageStatusFilter = 'all' | 'automated' | 'pending';
 
@@ -34,6 +34,22 @@ export function filterCoverageItems(
 
     return matchSearch && matchStatus;
   });
+}
+
+/** Endereço que o projeto usa quando o .env não informa outro. */
+export const TAUT_DEFAULT_BASE_URL = 'http://localhost:8889';
+
+/** Fatos do projeto encontrado, na ordem em que aparecem na linha de estado. O que falta é dito, não escondido. */
+export function describeTautProject(status: TautProjectStatus, specs: Pick<TautSpecSummary, 'testCount'>[]): string[] {
+  const env = status.envVariables;
+  return [
+    status.projectPath,
+    status.cypressVersion ? `Cypress ${status.cypressVersion}` : 'Cypress não detectado',
+    ...(status.hasCypressConfig ? [] : ['sem arquivo de configuração do Cypress']),
+    env?.hasOracleConnectString ? `Oracle ${env.oracleConnectString ?? 'definido'}` : 'Oracle não definido no .env',
+    env?.baseUrl ? `WTA ${env.baseUrl}` : `endereço do WTA não definido (padrão ${TAUT_DEFAULT_BASE_URL})`,
+    `${specs.length} arquivo(s), ${countSpecTests(specs)} teste(s)`
+  ];
 }
 
 export function countSpecTests(specs: Pick<TautSpecSummary, 'testCount'>[]): number {

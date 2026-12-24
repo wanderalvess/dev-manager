@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { registerPageRefresh, runPageRefresh } from './pageRefreshBus';
+import { hasPageRefresh, onPageRefreshChange, registerPageRefresh, runPageRefresh } from './pageRefreshBus';
 
 describe('pageRefreshBus', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -32,6 +32,20 @@ describe('pageRefreshBus', () => {
     await runPageRefresh('docs');
     expect(current).toHaveBeenCalledTimes(1);
     offCurrent();
+  });
+
+  it('diz se a tela tem recarga própria e avisa quando isso muda', () => {
+    const changed = vi.fn();
+    const stop = onPageRefreshChange(changed);
+    expect(hasPageRefresh('karaf')).toBe(false);
+    const off = registerPageRefresh('karaf', vi.fn());
+    expect(hasPageRefresh('karaf')).toBe(true);
+    off();
+    expect(hasPageRefresh('karaf')).toBe(false);
+    expect(changed).toHaveBeenCalledTimes(2);
+    stop();
+    registerPageRefresh('karaf', vi.fn())();
+    expect(changed).toHaveBeenCalledTimes(2);
   });
 
   it('falha da tela não estoura no recarregar geral', async () => {

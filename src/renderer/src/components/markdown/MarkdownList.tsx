@@ -4,10 +4,12 @@ import { MarkdownInline } from './MarkdownInline';
 
 interface MarkdownListProps {
   items: MarkdownListItem[];
+  /** Número do primeiro item ordenado. */
+  start?: number;
   searchTerm: string;
 }
 
-export const MarkdownList: React.FC<MarkdownListProps> = ({ items, searchTerm }) => (
+export const MarkdownList: React.FC<MarkdownListProps> = ({ items, start = 1, searchTerm }) => (
   <ul className="my-3 space-y-1.5 pl-2">
     {items.map((li, idx) => (
       <li key={idx} className="flex items-start gap-2.5 text-foreground/90 leading-relaxed text-[13.5px]">
@@ -23,7 +25,7 @@ export const MarkdownList: React.FC<MarkdownListProps> = ({ items, searchTerm })
           </span>
         ) : li.isOrdered ? (
           <span className="text-2xs font-bold text-primary font-mono shrink-0 mt-0.5 w-4 text-right">
-            {idx + 1}.
+            {start + items.slice(0, idx).filter((item) => item.isOrdered).length}.
           </span>
         ) : (
           <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0 inline-block" />

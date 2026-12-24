@@ -22,7 +22,9 @@ export const DeployEditorHeader: React.FC<DeployEditorHeaderProps> = ({ isEditin
       </div>
     </div>
     <button
+      type="button"
       onClick={onClose}
+      aria-label="Fechar"
       className="p-2 text-muted-foreground hover:text-foreground rounded-xl hover:bg-muted transition-colors cursor-pointer"
     >
       <X className="w-5 h-5" />

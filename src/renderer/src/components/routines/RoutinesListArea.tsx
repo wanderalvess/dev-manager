@@ -2,14 +2,18 @@ import React, { useState } from 'react';
 import { DownloadCloud, FolderOpen, Layers, Play, RefreshCw, Search, Settings, Star } from 'lucide-react';
 import type { RoutineItem } from '../../../../shared/types';
 import { buildModuleOptions, filterRoutines, isAzureRoutineName, splitFavorites, type CcwInitialTab } from '../../utils/routinesPageUtils';
+import type { RoutinesFolderState } from '../../hooks/routines/useMappedPrograms';
 import { showToast } from '../ToastHost';
-import { AREA_GRID, EmptyState, FIELD_CLASS, LIST_HEAD_CLASS, PANEL_CLASS, PRIMARY_CLASS, rowClass, SECONDARY_CLASS, Segmented, TOOLBAR_CLASS } from './areaUi';
+import { EmptyState, LoadState } from '../ui/LoadState';
+import { AREA_GRID, FIELD_CLASS, LIST_HEAD_CLASS, Note, PANEL_CLASS, PRIMARY_CLASS, rowClass, SECONDARY_CLASS, Segmented, TOOLBAR_CLASS } from './areaUi';
 import { RoutineDetail } from './RoutineDetail';
 
 interface RoutinesListAreaProps {
   routines: RoutineItem[];
   appPath: string;
+  folderState: RoutinesFolderState;
   isLoading: boolean;
+  loadError: string | null;
   runningId: string | null;
   onRefresh: () => void;
   onToggleFavorite: (id: string) => void;
@@ -21,8 +25,14 @@ interface RoutinesListAreaProps {
 
 const GRID = 'grid grid-cols-[1.75rem_minmax(0,1fr)_5.5rem_2.25rem] @3xl:grid-cols-[1.75rem_minmax(0,1fr)_7rem_9rem_7rem_6rem]';
 
+const EMPTY_FOLDER = {
+  unset: { title: 'Falta a pasta das rotinas', description: 'Informe onde ficam os executáveis do WinThor neste computador, por exemplo P:\\.' },
+  missing: { title: 'A pasta das rotinas não foi encontrada', description: 'Ela foi movida ou a unidade de rede está desconectada. Confira o caminho nas Configurações.' },
+  ok: { title: 'Nenhuma rotina na pasta', description: 'Confira se a pasta configurada é a dos executáveis do WinThor.' }
+};
+
 /** Rotinas da pasta configurada: abrir, favoritar e, no detalhe, atualizar ou voltar uma versão. */
-export const RoutinesListArea: React.FC<RoutinesListAreaProps> = ({ routines, appPath, isLoading, runningId, onRefresh, onToggleFavorite, onLaunch, onInspect, onOpenCcwModal, onNavigateToSettings }) => {
+export const RoutinesListArea: React.FC<RoutinesListAreaProps> = ({ routines, appPath, folderState, isLoading, loadError, runningId, onRefresh, onToggleFavorite, onLaunch, onInspect, onOpenCcwModal, onNavigateToSettings }) => {
   const [search, setSearch] = useState('');
   const [module, setModule] = useState('TODOS');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
@@ -73,12 +83,15 @@ export const RoutinesListArea: React.FC<RoutinesListAreaProps> = ({ routines, ap
             <DownloadCloud className="w-4 h-4" /> Baixar outra
           </button>
           <button type="button" onClick={() => onOpenCcwModal(undefined, 'batch')} className={SECONDARY_CLASS} title="Atualizar as favoritas, um módulo ou uma lista de rotinas pela CCW">
-            <Layers className="w-4 h-4" /> Atualizar em lote
+            <Layers className="w-4 h-4" /> Atualizar várias
           </button>
           <button type="button" data-tour="atualizar-catalogo" onClick={onRefresh} disabled={isLoading} className={SECONDARY_CLASS} title="Reler a pasta das rotinas" aria-label="Reler pasta">
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
         </div>
+        {loadError && visible.length > 0 && (
+          <Note tone="danger" role="alert">Não consegui reler a pasta; a lista é a da última leitura. {loadError}</Note>
+        )}
         <div className="@container flex-1 min-h-0 overflow-y-auto" data-tour="rotinas-favoritas">
           <div className={`${GRID} ${LIST_HEAD_CLASS} items-center gap-3 px-3.5`}>
             <span />
@@ -89,24 +102,32 @@ export const RoutinesListArea: React.FC<RoutinesListAreaProps> = ({ routines, ap
             <span />
           </div>
           {visible.length === 0 && (
-            <EmptyState>
-              {isLoading ? (
-                'Lendo a pasta das rotinas…'
-              ) : routines.length > 0 ? (
-                onlyFavorites && !search ? 'Nenhuma favorita. Clique na estrela de uma rotina para marcá-la.' : 'Nenhuma rotina com estes filtros.'
+            <LoadState
+              loading={isLoading || (folderState === 'loading' && routines.length === 0)}
+              loadingLabel="Lendo a pasta das rotinas…"
+              error={loadError ?? (folderState === 'error' && routines.length === 0 ? 'As Configurações não responderam.' : null)}
+              errorTitle="Não consegui ler a pasta das rotinas"
+              onRetry={onRefresh}
+            >
+              {routines.length > 0 ? (
+                <EmptyState
+                  title={onlyFavorites && !search ? 'Nenhuma favorita' : 'Nenhuma rotina com estes filtros'}
+                  description={onlyFavorites && !search ? 'Clique na estrela de uma rotina para marcá-la.' : undefined}
+                />
               ) : (
-                <>
-                  <FolderOpen className="w-8 h-8 mx-auto" />
-                  <p className="text-foreground font-semibold">Nenhuma rotina encontrada</p>
-                  <p>Confira a pasta das rotinas nas Configurações ou clique em Reler pasta.</p>
-                  {onNavigateToSettings && (
-                    <button type="button" onClick={onNavigateToSettings} className={PRIMARY_CLASS}>
-                      <Settings className="w-3.5 h-3.5" /> Configurar a pasta
-                    </button>
-                  )}
-                </>
+                <EmptyState
+                  icon={FolderOpen}
+                  {...EMPTY_FOLDER[folderState === 'unset' || folderState === 'missing' ? folderState : 'ok']}
+                  action={
+                    onNavigateToSettings && (
+                      <button type="button" onClick={onNavigateToSettings} className={PRIMARY_CLASS}>
+                        <Settings className="w-3.5 h-3.5" /> Configurar a pasta
+                      </button>
+                    )
+                  }
+                />
               )}
-            </EmptyState>
+            </LoadState>
           )}
           <ul>
             {visible.map((r) => (
@@ -147,9 +168,10 @@ export const RoutinesListArea: React.FC<RoutinesListAreaProps> = ({ routines, ap
             onInspect={onInspect}
             onChanged={onRefresh}
             onBusyChange={setDetailBusy}
+            onNavigateToSettings={onNavigateToSettings}
           />
         ) : (
-          <EmptyState>Escolha uma rotina da lista para abrir, atualizar ou voltar uma versão.</EmptyState>
+          routines.length > 0 && <EmptyState title="Nenhuma rotina escolhida" />
         )}
       </aside>
     </div>

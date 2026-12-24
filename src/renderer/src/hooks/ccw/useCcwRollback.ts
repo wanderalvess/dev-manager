@@ -1,6 +1,7 @@
-import { useState, useCallback } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { RoutineBackupEntry } from '../../../../shared/types';
-import { getBackupPath, getRestoredVersionSuffix } from '../../utils/ccwModalUtils';
+import { requestConfirm } from '../../components/ui/confirmService';
+import { getBackupPath, getPathBaseName, getRestoredVersionSuffix } from '../../utils/ccwModalUtils';
 
 interface UseCcwRollbackParams {
   initialRoutineName: string;
@@ -8,62 +9,73 @@ interface UseCcwRollbackParams {
   setErrorMsg: (m: string | null) => void;
 }
 
-/** Estado e ações da aba "Histórico & Rollback" (.bak). */
+/** Estado e ações do Histórico: as cópias .bak de uma rotina. */
 export function useCcwRollback({ initialRoutineName, onSuccess, setErrorMsg }: UseCcwRollbackParams) {
-  const [rollbackRoutine, setRollbackRoutine] = useState<string>(initialRoutineName || '');
+  const [rollbackRoutine, setRoutineText] = useState<string>(initialRoutineName || '');
   const [backups, setBackups] = useState<RoutineBackupEntry[]>([]);
+  /** Texto da última busca que terminou bem: só sobre ele se afirma que não há cópia. */
+  const [searchedFor, setSearchedFor] = useState<string | null>(null);
   const [isLoadingBackups, setIsLoadingBackups] = useState<boolean>(false);
   const [restoringBackupPath, setRestoringBackupPath] = useState<string | null>(null);
   const [deletingBackupPath, setDeletingBackupPath] = useState<string | null>(null);
-  const [confirmingRestorePath, setConfirmingRestorePath] = useState<string | null>(null);
-  const [confirmingDeletePath, setConfirmingDeletePath] = useState<string | null>(null);
   const [rollbackSuccessMsg, setRollbackSuccessMsg] = useState<string | null>(null);
+  const seq = useRef(0);
+
+  /** Outro texto: as cópias na tela eram da busca anterior. */
+  const setRollbackRoutine = (text: string) => {
+    seq.current++;
+    setRoutineText(text);
+    setBackups([]);
+    setSearchedFor(null);
+    setIsLoadingBackups(false);
+  };
 
   // keepSuccessMsg: depois de restaurar, a lista é recarregada sem apagar o aviso de sucesso
   const fetchBackups = useCallback(async (routineNameOrCode: string, keepSuccessMsg = false) => {
-    if (!routineNameOrCode.trim() || !window.electronAPI?.listRoutineBackups) {
-      setBackups([]);
-      return;
-    }
+    const term = routineNameOrCode.trim();
+    if (!term || !window.electronAPI?.listRoutineBackups) return;
+    const mine = ++seq.current;
     setIsLoadingBackups(true);
+    setErrorMsg(null);
     if (!keepSuccessMsg) setRollbackSuccessMsg(null);
-    setConfirmingRestorePath(null);
-    setConfirmingDeletePath(null);
     try {
-      const items = await window.electronAPI.listRoutineBackups(routineNameOrCode.trim());
+      const items = await window.electronAPI.listRoutineBackups(term);
+      if (mine !== seq.current) return;
       setBackups(items || []);
+      setSearchedFor(term);
     } catch (err: any) {
+      if (mine !== seq.current) return;
       // Falha na consulta não é "nenhum backup": mostra o motivo
       setBackups([]);
-      setErrorMsg(`Não foi possível listar os backups: ${err?.message || 'erro desconhecido'}.`);
+      setSearchedFor(null);
+      setErrorMsg(`Não foi possível listar as cópias: ${err?.message || 'erro desconhecido'}.`);
     } finally {
-      setIsLoadingBackups(false);
+      if (mine === seq.current) setIsLoadingBackups(false);
     }
   }, [setErrorMsg]);
 
   const handleRestoreBackup = async (entry: RoutineBackupEntry) => {
-    if (!window.electronAPI?.restoreRoutineBackup) return;
     const backupPath = getBackupPath(entry);
     const targetPath = entry.targetRoutinePath;
-    if (!backupPath || !targetPath) return;
+    if (!window.electronAPI?.restoreRoutineBackup || !backupPath || !targetPath) return;
 
-    // Primeiro clique só pede confirmação; o segundo executa.
-    if (confirmingRestorePath !== backupPath) {
-      setConfirmingRestorePath(backupPath);
-      setConfirmingDeletePath(null);
-      return;
-    }
+    const version = entry.version?.fileVersion ? `a versão ${entry.version.fileVersion}` : `a cópia de ${entry.dateFormatted}`;
+    const confirmed = await requestConfirm({
+      title: `Restaurar ${getPathBaseName(targetPath)}?`,
+      message: `O arquivo em uso é trocado por ${version}. Uma cópia do atual é guardada antes.`,
+      details: targetPath,
+      confirmLabel: 'Restaurar',
+      tone: 'warning'
+    });
+    if (!confirmed) return;
 
-    setConfirmingRestorePath(null);
     setRestoringBackupPath(backupPath);
     setRollbackSuccessMsg(null);
     setErrorMsg(null);
-
     try {
       const res = await window.electronAPI.restoreRoutineBackup(backupPath, targetPath);
       if (res.success) {
-        const verStr = getRestoredVersionSuffix(res.restoredVersion);
-        setRollbackSuccessMsg(`Versão restaurada com sucesso${verStr}! Cópia pré-rollback salva como segurança.`);
+        setRollbackSuccessMsg(`Versão restaurada${getRestoredVersionSuffix(res.restoredVersion)}. A anterior ficou guardada nesta lista.`);
         onSuccess();
         await fetchBackups(rollbackRoutine, true);
       } else {
@@ -77,18 +89,19 @@ export function useCcwRollback({ initialRoutineName, onSuccess, setErrorMsg }: U
   };
 
   const handleDeleteBackup = async (entry: RoutineBackupEntry) => {
-    if (!window.electronAPI?.deleteRoutineBackup) return;
     const backupPath = getBackupPath(entry);
-    if (!backupPath) return;
+    if (!window.electronAPI?.deleteRoutineBackup || !backupPath) return;
 
-    if (confirmingDeletePath !== backupPath) {
-      setConfirmingDeletePath(backupPath);
-      setConfirmingRestorePath(null);
-      return;
-    }
+    const confirmed = await requestConfirm({
+      title: `Excluir a cópia ${entry.fileName}?`,
+      message: 'O arquivo é apagado do disco e não dá mais para voltar a esta versão por ele. A rotina em uso não muda.',
+      confirmLabel: 'Excluir',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
 
-    setConfirmingDeletePath(null);
     setDeletingBackupPath(backupPath);
+    setErrorMsg(null);
     try {
       const res = await window.electronAPI.deleteRoutineBackup(backupPath);
       if (res.success) {
@@ -107,15 +120,11 @@ export function useCcwRollback({ initialRoutineName, onSuccess, setErrorMsg }: U
     rollbackRoutine,
     setRollbackRoutine,
     backups,
+    searchedFor,
     isLoadingBackups,
     restoringBackupPath,
     deletingBackupPath,
-    confirmingRestorePath,
-    setConfirmingRestorePath,
-    confirmingDeletePath,
-    setConfirmingDeletePath,
     rollbackSuccessMsg,
-    setRollbackSuccessMsg,
     fetchBackups,
     handleRestoreBackup,
     handleDeleteBackup

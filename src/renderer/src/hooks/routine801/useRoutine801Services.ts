@@ -13,8 +13,8 @@ import { useRoutine801Catalog } from './useRoutine801Catalog';
 
 /** Listas da 801 (para atualizar, em dia, disponíveis), a versão escolhida de cada serviço e os marcados. */
 export function useRoutine801Services(open: boolean, target?: { serverUrl: string; search: string }) {
-  const catalog = useRoutine801Catalog(open, target?.serverUrl);
-  const { updatesCatalog, installsCatalog, serverUrlInput } = catalog;
+  const catalog = useRoutine801Catalog(target?.serverUrl);
+  const { updatesCatalog, installsCatalog, activeUrl } = catalog;
   const [list, setListState] = useState<Routine801List>(target ? 'available' : 'updates');
   const [search, setSearch] = useState(target?.search ?? '');
   const [onlyReleased, setOnlyReleased] = useState(false);
@@ -23,6 +23,7 @@ export function useRoutine801Services(open: boolean, target?: { serverUrl: strin
   const [selectedName, setSelectedName] = useState<string | null>(null);
   const [installed, setInstalled] = useState<Routine801InstalledResult | null>(null);
   const [loadingInstalled, setLoadingInstalled] = useState(false);
+  const [reloads, setReloads] = useState(0);
   const seq = useRef(0);
 
   const updates = useMemo(() => groupRoutine801(updatesCatalog, 'updates'), [updatesCatalog]);
@@ -42,12 +43,19 @@ export function useRoutine801Services(open: boolean, target?: { serverUrl: strin
     }
   }, []);
 
+  // Outro WTA: o que estava marcado, a versão escolhida e os instalados eram do anterior
+  useEffect(() => {
+    seq.current++;
+    setInstalled(null);
+    setLoadingInstalled(false);
+    setMarked(new Set());
+    setPicked({});
+  }, [activeUrl]);
+
   // Perguntar ao console do Karaf leva alguns segundos: só quando a lista "Em dia" é aberta
   useEffect(() => {
-    if (open && list === 'current') void loadInstalled(serverUrlInput);
-    // O endereço muda a cada tecla no campo: a releitura vem do Reconsultar ou do Salvar
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, list, loadInstalled]);
+    if (open && list === 'current') void loadInstalled(activeUrl);
+  }, [open, list, activeUrl, reloads, loadInstalled]);
 
   const lists: Record<Routine801List, Routine801Service[]> = { updates, current, available };
   const visible = filterRoutine801Services(lists[list], search, onlyReleased && list !== 'current');
@@ -66,7 +74,8 @@ export function useRoutine801Services(open: boolean, target?: { serverUrl: strin
 
   const refresh = async () => {
     setMarked(new Set());
-    await Promise.all([catalog.fetchCatalogs(), list === 'current' ? loadInstalled(serverUrlInput) : undefined]);
+    setReloads((n) => n + 1);
+    await catalog.syncAddress(true);
   };
 
   const toggle = (nome: string) =>

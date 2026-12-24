@@ -20,9 +20,8 @@ export const FeedbackSettingsCard: React.FC<FeedbackSettingsCardProps> = ({ sett
             Feedback
           </h3>
           <p className="text-xs text-muted-foreground">
-            O feedback vai para o Google Chat de quem mantém o Hub, e uma cópia fica nesta máquina (sem esse canal na instalação, fica só aqui).
-            Se você escolher um webhook abaixo (Teams, Slack, Discord ou outro, cadastrado em Banco &amp; Backup), a tela oferece
-            &quot;Enviar também para o webhook&quot;, desmarcado por padrão. Seu nome só vai se você se identificar.
+            O feedback vai para o Google Chat de quem mantém o Hub, e uma cópia fica neste PC. O webhook abaixo é um destino extra, que você
+            marca a cada envio; os webhooks são cadastrados em Banco de Dados › Backup. Seu nome só vai se você se identificar.
           </p>
         </div>
         <button

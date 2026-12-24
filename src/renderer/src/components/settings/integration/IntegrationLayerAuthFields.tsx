@@ -4,6 +4,7 @@ import type {
   IntegrationLayerAuthType,
   IntegrationLayerId
 } from '../../../../../shared/integrationTypes';
+import { SETTINGS_SECTIONS } from '../settingsSections';
 import { INPUT_CLASS, IntegrationField } from './IntegrationField';
 import { authOptionsFor, defaultAuthType } from './authOptions';
 import { SecretInput } from './SecretInput';
@@ -39,8 +40,8 @@ export const IntegrationLayerAuthFields: React.FC<IntegrationLayerAuthFieldsProp
       {type === 'hub-winthor' && (
         <p className="md:col-span-2 self-end text-2xs text-muted-foreground pb-2">
           {hubLogin
-            ? `Usa o login "${hubLogin}" salvo em Diretórios & IDE → WinThor Start. Nada é digitado de novo aqui.`
-            : 'Nenhum login do WinThor salvo em Diretórios & IDE → WinThor Start: o pré-voo não testa o login até ele ser preenchido lá.'}
+            ? `Usa o login "${hubLogin}", salvo em ${SETTINGS_SECTIONS.routines.label}.`
+            : `Sem login do WinThor em ${SETTINGS_SECTIONS.routines.label}, o pré-voo não testa o login.`}
         </p>
       )}
       {usesUser && (

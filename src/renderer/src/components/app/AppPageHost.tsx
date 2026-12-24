@@ -5,6 +5,7 @@ import { QualityValidationProvider } from '../../hooks/quality/page/QualityValid
 import { ZEPHYR_PUBLISH_QUESTION } from '../../utils/helpQuestions';
 import { requestSettingsTab } from '../../utils/settingsDeepLink';
 import { onRoutinesAreaRequested } from '../../utils/routinesDeepLink';
+import type { HelpRequest } from '../../utils/helpRequest';
 import type { TdnDocRequest } from '../../hooks/docs/useTdnDoc';
 import type { SettingsTab } from '../settings/settingsSearchData';
 
@@ -74,7 +75,7 @@ export interface AppPageHostProps {
   services: ServiceStatus[];
   projects: GitProjectInfo[];
   isRefreshing: boolean;
-  helpSearch: string;
+  helpRequest: HelpRequest | null;
   fetchServices: () => Promise<void>;
   fetchProjects: () => Promise<void>;
   navigateToHelp: (search?: string) => void;
@@ -91,7 +92,7 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
   services,
   projects,
   isRefreshing,
-  helpSearch,
+  helpRequest,
   fetchServices,
   fetchProjects,
   navigateToHelp,
@@ -104,7 +105,7 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
     requestSettingsTab(tab);
     setActiveTab('settings');
   };
-  // Karaf & OSGi e Deploy mandam para Rotinas → Serviços em vez de abrir a 801 numa janela própria
+  // Karaf e Deploy mandam para Rotinas › Serviços em vez de abrir a 801 numa janela própria
   useEffect(() => onRoutinesAreaRequested(() => setActiveTab('routines')), [setActiveTab]);
   const slot = { activeTab, visitedTabs };
   const [tdnRequest, setTdnRequest] = useState<TdnDocRequest | null>(null);
@@ -165,7 +166,7 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
             projects={projects}
             onRefreshProjects={fetchProjects}
             isRefreshing={isRefreshing}
-            onNavigateToSettings={() => goSettings('dirs')}
+            onNavigateToSettings={goSettings}
             settingsVersion={settingsVersion}
           />
         </PageSlot>
@@ -193,7 +194,6 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
         <PageSlot id="apm" {...slot}>
           <ApmPage
             isActive={activeTab === 'apm'}
-            onNavigateToSettings={() => goSettings('karaf')}
             onNavigateToDatabase={() => setActiveTab('database')}
           />
         </PageSlot>
@@ -202,11 +202,7 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
         </PageSlot>
         <QualityValidationProvider>
           <PageSlot id="quality" {...slot}>
-            <QualityPage
-              isActive={activeTab === 'quality'}
-              onNavigate={(tab) => setActiveTab(tab)}
-              settingsVersion={settingsVersion}
-            />
+            <QualityPage />
           </PageSlot>
           <PageSlot id="quality-regression" {...slot}>
             <QualityRegressionPage
@@ -216,11 +212,7 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
             />
           </PageSlot>
           <PageSlot id="quality-runners" {...slot}>
-            <QualityRunnersPage
-              isActive={activeTab === 'quality-runners'}
-              onNavigate={(tab) => setActiveTab(tab)}
-              settingsVersion={settingsVersion}
-            />
+            <QualityRunnersPage />
           </PageSlot>
           <PageSlot id="quality-taut" {...slot}>
             <QualityTautPage
@@ -230,7 +222,7 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
             />
           </PageSlot>
           <PageSlot id="quality-scenarios" {...slot}>
-            <QualityScenariosPage isActive={activeTab === 'quality-scenarios'} />
+            <QualityScenariosPage />
           </PageSlot>
         </QualityValidationProvider>
         <PageSlot id="quality-testcomplete" {...slot}>
@@ -239,7 +231,7 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
         <PageSlot id="issue-run" {...slot}>
           <IssueRunPage
             isActive={activeTab === 'issue-run'}
-            onOpenAzureSettings={() => goSettings('azure')}
+            onOpenAzureSettings={() => goSettings('routines')}
             onOpenTokenSettings={() => goSettings('tokens')}
             onGenerateTdnDoc={openTdnDoc}
             settingsVersion={settingsVersion}
@@ -257,6 +249,7 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
         </PageSlot>
         <PageSlot id="integrations" {...slot}>
           <IntegrationsPage
+            isActive={activeTab === 'integrations'}
             projects={projects}
             settingsVersion={settingsVersion}
             onNavigate={(tab) => setActiveTab(tab)}
@@ -264,12 +257,17 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
           />
         </PageSlot>
         <PageSlot id="settings" {...slot}>
-          <SettingsPage onSettingsSaved={onSettingsSaved} onNavigate={(tab) => setActiveTab(tab)} />
+          <SettingsPage
+            isActive={activeTab === 'settings'}
+            settingsVersion={settingsVersion}
+            onSettingsSaved={onSettingsSaved}
+            onNavigate={(tab) => setActiveTab(tab)}
+          />
         </PageSlot>
         <PageSlot id="help" {...slot}>
           <HelpPage
             onNavigate={(tab) => setActiveTab(tab)}
-            initialSearch={helpSearch}
+            request={helpRequest}
             settingsVersion={settingsVersion}
             onRestartTour={onRestartTour}
             onResetPageTours={onResetPageTours}

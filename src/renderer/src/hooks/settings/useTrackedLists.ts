@@ -45,8 +45,8 @@ export function useTrackedLists(settings: AppSettings, setSettings: SetSettings)
     count === 0 || (await requestConfirm({ title, message, confirmLabel: 'Remover', tone: 'danger' }));
 
   return {
-    handleAddService: (name = 'NovoServico', displayName = 'Novo Serviço Windows') =>
-      services.add({ name, displayName, enabled: true, autoStop: true, autoStart: false }),
+    // Linha nova nasce em branco; a que ficar sem nome não é gravada (dropUnnamedRows)
+    handleAddService: () => services.add({ name: '', displayName: '', enabled: true, autoStop: true, autoStart: false }),
     handleUpdateService: (index: number, field: keyof TrackedServiceConfig, value: unknown) =>
       services.update(index, { [field]: value } as Partial<TrackedServiceConfig>),
     handleRemoveService: services.remove,
@@ -57,8 +57,7 @@ export function useTrackedLists(settings: AppSettings, setSettings: SetSettings)
       }
     },
 
-    handleAddProcess: (name = 'processo.exe', displayName = 'Processo em Segundo Plano') =>
-      processes.add({ name, displayName, enabled: true, autoKill: true }),
+    handleAddProcess: () => processes.add({ name: '', displayName: '', enabled: true, autoKill: true }),
     handleUpdateProcess: (index: number, field: keyof TrackedProcessConfig, value: unknown) =>
       processes.update(index, { [field]: value } as Partial<TrackedProcessConfig>),
     handleRemoveProcess: processes.remove,
@@ -69,14 +68,14 @@ export function useTrackedLists(settings: AppSettings, setSettings: SetSettings)
       }
     },
 
-    handleAddPort: (port = 8080, label = 'Nova Porta') => ports.add({ port, label, enabled: true }),
+    handleAddPort: (port = 0, label = '') => ports.add({ port, label, enabled: true }),
     handleUpdatePort: (index: number, field: keyof MonitoredPortConfig, value: unknown) =>
       ports.update(index, { [field]: coercePortFieldValue(field, value) } as Partial<MonitoredPortConfig>),
     handleRemovePort: ports.remove,
     handleResetPorts: async () => {
       const confirmed = await requestConfirm({
         title: 'Restaurar portas padrão?',
-        message: 'Restaurar a lista de portas monitoradas para o padrão (:8889, :9195, :8101, :5005, :1521)? Qualquer porta personalizada adicionada será perdida ao salvar.',
+        message: `A lista volta a ter ${DEFAULT_PORTS.map((p) => p.port).join(', ')}. As portas que você adicionou saem ao salvar.`,
         confirmLabel: 'Restaurar',
         tone: 'warning'
       });

@@ -2,15 +2,18 @@ import React, { useState } from 'react';
 import { Clock, Loader2, Search, Trash2 } from 'lucide-react';
 import type { IssueRunListItem } from '../../../../shared/issueRun';
 import { formatUpdatedAt, listItemHint } from '../../utils/issueRunView';
+import { LoadState } from '../ui/LoadState';
 
 /** Tela inicial: campo da issue (chave ou link do Jira) e a lista de testes em andamento para retomar. */
 export const IssueStart: React.FC<{
-  list: IssueRunListItem[];
+  list: IssueRunListItem[] | null;
+  listError: string | null;
+  onReloadList: () => void;
   busy: boolean;
   onCreate: (issue: string) => void;
   onOpen: (id: string) => void;
   onDelete: (item: IssueRunListItem) => void;
-}> = ({ list, busy, onCreate, onOpen, onDelete }) => {
+}> = ({ list, listError, onReloadList, busy, onCreate, onOpen, onDelete }) => {
   const [issue, setIssue] = useState('');
   const canSearch = issue.trim().length > 0 && !busy;
   const submit = (event: React.FormEvent) => {
@@ -19,7 +22,7 @@ export const IssueStart: React.FC<{
   };
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto px-8 pb-6 grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4 content-start">
+    <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4 content-start">
       <form onSubmit={submit} className="rounded-2xl border border-border bg-card p-5 self-start">
         <label htmlFor="issue-run-issue" className="block text-xs font-medium text-muted-foreground mb-2">
           Issue (chave ou link do Jira)
@@ -48,11 +51,16 @@ export const IssueStart: React.FC<{
         <h2 id="issue-run-resume" className="text-base font-semibold text-foreground mb-3">
           Retomar um teste
         </h2>
-        {list.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhum teste em andamento.</p>
-        ) : (
+        <LoadState
+          loading={list === null}
+          error={listError}
+          errorTitle="Não foi possível ler os testes salvos"
+          onRetry={onReloadList}
+          isEmpty={!list?.length}
+          empty={<p className="text-sm text-muted-foreground">Nenhum teste em andamento.</p>}
+        >
           <ul className="flex flex-col gap-2.5">
-            {list.map((item) => (
+            {list?.map((item) => (
               <li key={item.id} className="flex items-center gap-3">
                 <Clock className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
                 <div className="min-w-0 flex-1">
@@ -82,7 +90,7 @@ export const IssueStart: React.FC<{
               </li>
             ))}
           </ul>
-        )}
+        </LoadState>
       </section>
     </div>
   );

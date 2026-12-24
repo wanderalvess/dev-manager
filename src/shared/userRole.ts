@@ -13,7 +13,7 @@ export const USER_ROLE_LABELS: Record<UserRole, string> = {
 
 export const USER_ROLE_HINTS: Record<UserRole, string> = {
   dev: 'Destaca Ambiente, Karaf, Banco e Git.',
-  qa: 'Destaca Regressivo, TAUT, Test Runners e payloads, e põe Qualidade no topo do menu.',
+  qa: 'Destaca Validador Regressivo, TAUT e Test Runners, e põe Qualidade no topo do menu.',
   both: 'Não destaca nem reordena nada.'
 };
 

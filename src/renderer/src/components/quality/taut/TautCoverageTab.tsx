@@ -1,11 +1,13 @@
 import React from 'react';
-import { CheckCircle2, AlertTriangle, Search, RefreshCw } from 'lucide-react';
+import { Search, RefreshCw, ShieldCheck } from 'lucide-react';
 import type { TautCoverageReport } from '../../../../../shared/types';
 import type { TautCoverageStatusFilter } from '../../../utils/tautPanelUtils';
+import { EmptyState, LoadState, UI_BUTTON_CLASS } from '../../ui/LoadState';
 
 interface TautCoverageTabProps {
   coverageReport: TautCoverageReport | null;
   loadingCoverage: boolean;
+  coverageError: string | null;
   onRecalculate: () => void;
   filteredCoverageItems: TautCoverageReport['items'];
   coverageSearch: string;
@@ -17,171 +19,112 @@ interface TautCoverageTabProps {
 export const TautCoverageTab: React.FC<TautCoverageTabProps> = ({
   coverageReport,
   loadingCoverage,
+  coverageError,
   onRecalculate,
   filteredCoverageItems,
   coverageSearch,
-  onSearchChange: setCoverageSearch,
+  onSearchChange,
   coverageStatusFilter,
-  onStatusFilterChange: setCoverageStatusFilter
-}) => {
-  return (
-    <div className="space-y-4">
-      {/* Cards de Métricas */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="p-4 rounded-xl bg-card border border-border shadow-2xs space-y-1">
-          <span className="text-xs text-muted-foreground">Total de Cenários no Zephyr</span>
-          <div className="text-2xl font-extrabold text-foreground font-mono">
-            {coverageReport?.totalScenarios || 0}
-          </div>
-          <p className="text-2xs text-muted-foreground">Extraídos dos arquivos .csv em /Insumo</p>
-        </div>
-
-        <div className="p-4 rounded-xl bg-card border border-border shadow-2xs space-y-1">
-          <span className="text-xs text-muted-foreground">Cenários Automatizados</span>
-          <div className="text-2xl font-extrabold text-success font-mono flex items-center gap-2">
-            <span>{coverageReport?.automatedCount || 0}</span>
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
-          <p className="text-2xs text-success/80">Cobertos em arquivos .cy.ts</p>
-        </div>
-
-        <div className="p-4 rounded-xl bg-card border border-border shadow-2xs space-y-1">
-          <span className="text-xs text-muted-foreground">Cenários Pendentes</span>
-          <div className="text-2xl font-extrabold text-warning font-mono flex items-center gap-2">
-            <span>{coverageReport?.pendingCount || 0}</span>
-            <AlertTriangle className="w-5 h-5" />
-          </div>
-          <p className="text-2xs text-warning/80">Aguardando implementação</p>
-        </div>
-
-        <div className="p-4 rounded-xl bg-card border border-border shadow-2xs space-y-1">
-          <span className="text-xs text-muted-foreground">Índice de Cobertura</span>
-          <div className="text-2xl font-extrabold text-primary font-mono">
-            {coverageReport?.coveragePercentage || 0}%
-          </div>
-          <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden mt-1">
-            <div
-              className="h-full bg-primary rounded-full transition-all"
-              style={{ width: `${Math.min(100, coverageReport?.coveragePercentage || 0)}%` }}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Tabela de Cenários com Busca e Filtros */}
-      <div className="rounded-xl bg-card border border-border shadow-2xs overflow-hidden space-y-3 p-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-md w-full">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="text"
-              value={coverageSearch}
-              onChange={(e) => setCoverageSearch(e.target.value)}
-              placeholder="Filtrar por ID (ex.: PROJ-T123) ou arquivo..."
-              className="w-full pl-9 pr-3 py-2.5 rounded-[10px] bg-background border border-input text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
-            />
-          </div>
-
-          <div className="flex items-center space-x-2 shrink-0">
-            <div className="flex items-center space-x-1 text-xs">
-              <button
-                type="button"
-                onClick={() => setCoverageStatusFilter('all')}
-                className={`px-2.5 py-1 rounded text-xs transition cursor-pointer ${
-                  coverageStatusFilter === 'all'
-                    ? 'bg-primary text-primary-foreground font-bold'
-                    : 'bg-muted text-muted-foreground'
-                }`}
-              >
-                Todos ({coverageReport?.items.length || 0})
-              </button>
-              <button
-                type="button"
-                onClick={() => setCoverageStatusFilter('automated')}
-                className={`px-2.5 py-1 rounded text-xs transition cursor-pointer ${
-                  coverageStatusFilter === 'automated'
-                    ? 'bg-success text-background font-bold'
-                    : 'bg-muted text-muted-foreground'
-                }`}
-              >
-                Automatizados ({coverageReport?.automatedCount || 0})
-              </button>
-              <button
-                type="button"
-                onClick={() => setCoverageStatusFilter('pending')}
-                className={`px-2.5 py-1 rounded text-xs transition cursor-pointer ${
-                  coverageStatusFilter === 'pending'
-                    ? 'bg-warning text-background font-bold'
-                    : 'bg-muted text-muted-foreground'
-                }`}
-              >
-                Pendentes ({coverageReport?.pendingCount || 0})
-              </button>
+  onStatusFilterChange
+}) => (
+  <div className="rounded-xl bg-card border border-border p-4">
+    <LoadState
+      loading={loadingCoverage}
+      loadingLabel="Lendo os CSVs e os arquivos de teste…"
+      error={coverageError}
+      errorTitle="Não foi possível calcular a cobertura"
+      onRetry={onRecalculate}
+      isEmpty={!coverageReport?.items.length}
+      empty={
+        <EmptyState
+          icon={ShieldCheck}
+          title="Nenhum caso do Zephyr encontrado"
+          description="Coloque na pasta Insumo do projeto os CSVs exportados do Zephyr e leia de novo."
+          action={
+            <button type="button" onClick={onRecalculate} className={UI_BUTTON_CLASS}>
+              Ler de novo
+            </button>
+          }
+        />
+      }
+    >
+      {coverageReport && (
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <p className="text-sm text-foreground">
+              <b className="tabular-nums">{coverageReport.coveragePercentage}%</b> dos casos do Zephyr automatizados
+              <span className="text-muted-foreground">
+                {' '}
+                ({coverageReport.automatedCount} de {coverageReport.totalScenarios})
+              </span>
+            </p>
+            <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
+              <div className="h-full bg-primary rounded-full" style={{ width: `${Math.min(100, coverageReport.coveragePercentage)}%` }} />
             </div>
+          </div>
 
-            <button
-              type="button"
-              onClick={onRecalculate}
-              disabled={loadingCoverage}
-              className="px-3 py-1.5 rounded-lg bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold border border-border/70 flex items-center space-x-1.5 transition cursor-pointer"
-              title="Recalcula a cobertura lendo os arquivos CSV e specs"
-            >
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[16rem] max-w-md">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <input
+                type="text"
+                value={coverageSearch}
+                onChange={(e) => onSearchChange(e.target.value)}
+                aria-label="Buscar caso"
+                placeholder="Buscar por chave (PROJ-T123) ou arquivo"
+                className="w-full pl-9 pr-3 h-9 rounded-lg bg-background border border-input text-sm text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+              />
+            </div>
+            {(
+              [
+                ['all', 'Todos', coverageReport.items.length],
+                ['automated', 'Automatizados', coverageReport.automatedCount],
+                ['pending', 'Pendentes', coverageReport.pendingCount]
+              ] as const
+            ).map(([value, label, count]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={coverageStatusFilter === value}
+                onClick={() => onStatusFilterChange(value)}
+                className={`px-2.5 h-7 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                  coverageStatusFilter === value ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {label} ({count})
+              </button>
+            ))}
+            <button type="button" onClick={onRecalculate} disabled={loadingCoverage} className={`${UI_BUTTON_CLASS} ml-auto`} title="Lê de novo os CSVs e os arquivos de teste">
               <RefreshCw className={`w-3.5 h-3.5 ${loadingCoverage ? 'animate-spin' : ''}`} />
-              <span>Recalcular</span>
+              Recalcular
             </button>
           </div>
-        </div>
 
-        {/* Listagem em Tabela */}
-        <div className="max-h-96 overflow-y-auto border border-border/60 rounded-lg">
-          <table className="w-full text-xs text-left border-collapse">
-            <thead className="bg-muted/60 text-muted-foreground sticky top-0 border-b border-border/60">
-              <tr>
-                <th className="py-2 px-3 font-semibold w-40">Chave Zephyr</th>
-                <th className="py-2 px-3 font-semibold w-32">Status</th>
-                <th className="py-2 px-3 font-semibold">Arquivo de Automação</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/40">
-              {filteredCoverageItems.length > 0 ? (
-                filteredCoverageItems.map((item) => (
-                  <tr key={item.key} className="hover:bg-muted/30 transition">
-                    <td className="py-2 px-3 font-mono font-bold text-foreground">
-                      {item.key}
-                    </td>
-                    <td className="py-2 px-3">
-                      {item.status === 'automated' ? (
-                        <span className="inline-flex items-center gap-1 text-2xs font-bold px-2 py-0.5 rounded bg-success/10 text-success">
-                          <CheckCircle2 className="w-3 h-3" />
-                          <span>Automatizado</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-2xs font-bold px-2 py-0.5 rounded bg-warning/10 text-warning">
-                          <AlertTriangle className="w-3 h-3" />
-                          <span>Pendente</span>
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-2 px-3 font-mono text-2xs text-muted-foreground truncate max-w-md">
-                      {item.filePath ? (
-                        <span className="text-foreground">{item.filePath}</span>
-                      ) : (
-                        <span className="text-muted-foreground/60 italic">—</span>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              ) : (
+          <div className="max-h-[max(24rem,calc(100vh-26rem))] overflow-y-auto border border-border rounded-lg">
+            <table className="w-full text-xs text-left border-collapse">
+              <thead className="bg-muted text-muted-foreground sticky top-0">
                 <tr>
-                  <td colSpan={3} className="py-6 text-center text-muted-foreground">
-                    Nenhum cenário correspondente aos filtros.
-                  </td>
+                  <th className="py-2 px-3 font-semibold w-40">Caso</th>
+                  <th className="py-2 px-3 font-semibold w-32">Situação</th>
+                  <th className="py-2 px-3 font-semibold">Arquivo de teste</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {filteredCoverageItems.map((item) => (
+                  <tr key={item.key}>
+                    <td className="py-2 px-3 font-mono font-semibold text-foreground">{item.key}</td>
+                    <td className={`py-2 px-3 font-medium ${item.status === 'automated' ? 'text-success' : 'text-warning'}`}>
+                      {item.status === 'automated' ? 'Automatizado' : 'Pendente'}
+                    </td>
+                    <td className="py-2 px-3 font-mono text-2xs text-muted-foreground break-all">{item.filePath}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {filteredCoverageItems.length === 0 && <EmptyState title="Nenhum caso com estes filtros" />}
+          </div>
         </div>
-      </div>
-    </div>
-  );
-};
+      )}
+    </LoadState>
+  </div>
+);

@@ -44,10 +44,12 @@ describe('TestRunnerService', () => {
   });
 
   describe('getRunners & saveRunner & deleteRunner', () => {
-    it('retorna presets padrão quando nenhum runner estiver salvo', () => {
-      const runners = service.getRunners();
-      expect(runners.length).toBeGreaterThan(0);
-      expect(runners[0].type).toBe('maven');
+    it('lista vazia fica vazia: não semeia exemplos nem os grava junto com o primeiro runner', () => {
+      expect(service.getRunners()).toEqual([]);
+      const saved = service.saveRunner({ name: 'Único', type: 'maven' });
+      expect(service.getRunners()).toEqual([saved]);
+      service.deleteRunner(saved.id);
+      expect(service.getRunners()).toEqual([]);
     });
 
     it('salva novo runner e persiste no configService', () => {

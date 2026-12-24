@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../../../services/apiBridge';
 import { showToast } from '../../ToastHost';
+import { copyText } from '../../../utils/clipboard';
 import { generateCurlCommand } from '../../../utils/curlUtils';
 import { exampleFromSchema } from '../../../utils/swagger/specSchema';
 import { buildSpecRequest, initialValues, missingRequired, usesEnvironmentToken } from '../../../utils/swagger/specRequest';
@@ -60,12 +61,8 @@ export function useSpecExecution(document: SpecObject, operation: SpecOperationM
       context.environmentVariables,
       withToken ? context.activeToken : undefined
     );
-    try {
-      await navigator.clipboard.writeText(command);
-      showToast('Comando cURL copiado.');
-    } catch {
-      showToast('Não foi possível copiar o cURL.', 'error');
-    }
+    if (await copyText(command)) showToast('Comando cURL copiado.');
+    else showToast('Não foi possível copiar o cURL.', 'error');
   };
 
   return {

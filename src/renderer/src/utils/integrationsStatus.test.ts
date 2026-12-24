@@ -45,6 +45,25 @@ describe('integrationsStatus', () => {
     expect(byId(items, 'ccw')).toMatchObject({ status: 'active', statusLabel: 'Cookie salvo' });
   });
 
+  it('Jira e Confluence: o token único das Configurações é o que liga', () => {
+    const source = (baseUrl = '') => ({ id: 's', name: 'S', baseUrl, authToken: '', enabled: true }) as never;
+    const status = (settings: Parameters<typeof buildIntegrations>[0], id = 'jira') => {
+      const { status: value, statusLabel } = byId(buildIntegrations(settings), id);
+      return [value, statusLabel];
+    };
+    const saved = { baseUrl: 'https://jira', token: '', hasToken: true };
+
+    expect(status({ integrationCredentials: { jira: saved } })).toEqual(['active', 'Token salvo, sem fonte na Documentação']);
+    expect(status({ integrationCredentials: { jira: saved }, jiraSources: [source()] })).toEqual(['active', 'Token salvo · 1 fonte(s)']);
+    expect(status({ integrationCredentials: { confluence: saved } }, 'confluence')[0]).toBe('active');
+    expect(status({ integrationCredentials: { confluence: saved } })).toEqual(['unconfigured', 'Não configurado']);
+    expect(status({ integrationCredentials: { jira: { ...saved, hasToken: false } } })).toEqual(['unconfigured', 'Falta o token']);
+    expect(status({ jiraSources: [source()] })).toEqual(['unconfigured', 'Falta o token']);
+    expect(status({ jiraSources: [source('https://antigo')] })).toEqual(['active', '1 fonte(s)']);
+    expect(status({})).toEqual(['unconfigured', 'Não configurado']);
+    expect(byId(buildIntegrations({}), 'jira').target).toEqual({ kind: 'settings', tab: 'tokens' });
+  });
+
   it('usa o estado real do receptor OTLP', () => {
     expect(byId(buildIntegrations({}), 'otlp').status).toBe('none');
     const listening = buildIntegrations({}, [], { apmReceiver: { listening: true, port: 4319 } });

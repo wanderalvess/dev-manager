@@ -17,17 +17,7 @@ export const KarafDeployHistoryHeader: React.FC<KarafDeployHistoryHeaderProps> =
       <div className="p-2.5 rounded-xl bg-info/10 text-info shadow-xs shadow-info/10">
         <History className="w-5 h-5" />
       </div>
-      <div>
-        <div className="flex items-center gap-2">
-          <h3 className="text-base font-semibold text-foreground tracking-tight">Histórico & Telemetria de Deploys</h3>
-          <span className="text-xs px-2 py-0.5 rounded-md bg-info/10 text-info font-semibold">
-            OSGi Audit Rail
-          </span>
-        </div>
-        <p className="text-2xs text-muted-foreground mt-0.5">
-          Auditoria de compilações Maven, hot-deploys e ativações em tempo real (UI & MCP Agent).
-        </p>
-      </div>
+      <h3 className="text-base font-semibold text-foreground tracking-tight">Histórico de deploys no Karaf</h3>
     </div>
 
     <div className="flex items-center space-x-2">

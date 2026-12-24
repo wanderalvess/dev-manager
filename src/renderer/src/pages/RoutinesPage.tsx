@@ -19,7 +19,7 @@ import { useRoutineLaunch } from '../hooks/routines/useRoutineLaunch';
 import { useRoutineRequirements } from '../hooks/routines/useRoutineRequirements';
 import { RoutinesHeader } from '../components/routines/RoutinesHeader';
 import { areaPanelId, areaTabId, RoutinesAreaTabs } from '../components/routines/RoutinesAreaTabs';
-import { KarafWarningBanner, AppPathWarning } from '../components/routines/RoutinesAlerts';
+import { KarafWarningBanner } from '../components/routines/RoutinesAlerts';
 import { LaunchFeedbackBanner } from '../components/routines/LaunchFeedbackBanner';
 import { MappedProgramsPanel } from '../components/routines/MappedProgramsPanel';
 import { RoutinesListArea } from '../components/routines/RoutinesListArea';
@@ -50,12 +50,14 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({ onNavigateToSettings
   useEffect(() => onRoutinesAreaRequested(openArea), [openArea]);
 
   const { karafStatus, setKarafStatus, isCheckingKaraf, checkKaraf } = useKarafStatus();
-  const { routines, isLoading, loadRoutines, handleToggleFavorite } = useRoutinesCatalog(checkKaraf);
+  const { routines, isLoading, loadError, loadRoutines, handleToggleFavorite } = useRoutinesCatalog();
   const {
     mappedPrograms,
     runningMappedId,
     isAddingProgram,
     appPath,
+    folderState,
+    reload,
     winthorStartActive,
     handleAddMappedProgram,
     handleRenameMappedProgram,
@@ -64,7 +66,13 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({ onNavigateToSettings
     handleLaunchMappedProgram,
     mappedLaunchError
   } = useMappedPrograms(settingsVersion, loadRoutines);
-  usePageRefresh('routines', loadRoutines);
+  // O estado do WTA vem à parte: um WTA lento não atrasa a lista
+  useEffect(() => void checkKaraf(), [checkKaraf, settingsVersion]);
+  const refresh = () => {
+    void checkKaraf();
+    return reload();
+  };
+  usePageRefresh('routines', refresh);
   const { runningId, launchFeedback, setLaunchFeedback, handleLaunchRoutine } = useRoutineLaunch(setKarafStatus);
   // Antes de abrir, confere no banco o que a rotina exige
   const requirements = useRoutineRequirements(handleLaunchRoutine);
@@ -101,7 +109,7 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({ onNavigateToSettings
         area={area}
         onChange={openArea}
         info={{
-          routines: { text: `${routines.length} ${routines.length === 1 ? 'arquivo' : 'arquivos'}` },
+          routines: routines.length ? { text: `${routines.length} ${routines.length === 1 ? 'arquivo' : 'arquivos'}` } : undefined,
           objects: objectsCount ? { text: objectsCount, attention: !objectsCount.startsWith('0 ') } : undefined,
           services: servicesCount === undefined ? undefined : { text: `${servicesCount} para atualizar`, attention: servicesCount > 0 }
         }}
@@ -121,15 +129,15 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({ onNavigateToSettings
         />
       )}
 
-      {area === 'routines' && !appPath && <AppPathWarning onNavigateToSettings={onNavigateToSettings} />}
-
       <div {...panelProps('routines')}>
         <RoutinesListArea
           routines={routines}
           appPath={appPath}
+          folderState={folderState}
           isLoading={isLoading}
+          loadError={loadError}
           runningId={runningId ?? requirements.checkingId}
-          onRefresh={loadRoutines}
+          onRefresh={() => void refresh()}
           onToggleFavorite={handleToggleFavorite}
           onLaunch={(routine) => void requirements.open(routine)}
           onInspect={(routine) => void inspectRequirements(routine)}
@@ -147,7 +155,7 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({ onNavigateToSettings
           />
         )}
       </div>
-      <div {...panelProps('services')}>{visited.has('services') && <Routine801Area open onCountChange={setServicesCount} />}</div>
+      <div {...panelProps('services')}>{visited.has('services') && <Routine801Area open settingsVersion={settingsVersion} onCountChange={setServicesCount} />}</div>
 
       <Modal open={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} size="xl" title="Atalhos">
         <MappedProgramsPanel
@@ -172,6 +180,7 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({ onNavigateToSettings
           initialTab={ccwModal.tab}
           appPath={appPath}
           moduleOptions={buildModuleOptions(routines).filter((m) => m !== 'TODOS' && m !== 'Raiz')}
+          onNavigateToSettings={onNavigateToSettings}
         />
       )}
 
