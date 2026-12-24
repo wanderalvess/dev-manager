@@ -4,10 +4,10 @@ import { classifySqlStatement, normalizeSqlForExecution } from '../../../shared/
 import { readOnlyRefusal } from '../../../shared/connectionGuard';
 import type { DbImportBatch, DbImportBatchResult } from '../../../shared/databaseImportTypes';
 import type { DatabaseContext } from './databaseContext';
-import { insertBatch } from './databaseImport';
 import { runOracleStatement } from './databaseOracle';
 import { runPostgresStatement } from './databasePostgres';
 import { runMysqlStatement } from './databaseMysql';
+import { insertBatch } from './databaseImport';
 
 const MAX_SESSIONS = 8;
 const IDLE_CLOSE_MS = 30 * 60 * 1000;
