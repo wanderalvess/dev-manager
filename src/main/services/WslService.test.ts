@@ -20,6 +20,23 @@ describe('WslService', () => {
     }
   });
 
+  it('não grava por cima de um arquivo de grupos que não abre', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'grupos-'));
+    try {
+      const file = path.join(root, 'environments.json');
+      fs.writeFileSync(file, '{ quebrado');
+      const service = new WslService();
+      service.getContainerManagerConfigPath = () => file;
+      expect(() => service.saveContainerManagerEnvironment({ id: 'n', name: 'n', color: '#000000', containers: [] })).toThrow(file);
+      expect(() => service.deleteContainerManagerEnvironment('n')).toThrow(file);
+      expect(() => service.setSnapshotsDir('C:\\WSL')).toThrow(file);
+      expect(service.getSnapshotsDir()).toBeTruthy();
+      expect(fs.readFileSync(file, 'utf-8')).toBe('{ quebrado');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('rejeita nomes de distribuição maliciosos ou inválidos', async () => {
     const service = new WslService();
 
