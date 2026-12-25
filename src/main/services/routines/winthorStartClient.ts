@@ -2,6 +2,7 @@ import fs from 'fs';
 import http from 'http';
 import type { RoutineLaunchResult } from '../../../shared/types';
 import { readWStartLog, type RoutineLaunchOutcome } from '../../../shared/winthorStartLog';
+import { WATCH_STARTUP_MS, watchRoutineWindow, type RoutineWatcher } from './routineWindowWatcher';
 
 /** Onde o WinThor Start escreve o desfecho de cada abertura; o caminho é fixo nele, como o resto do spool. */
 export const WSTART_LOG = 'C:\\WinThor\\Spool\\WStart\\WStart.log';
@@ -14,9 +15,11 @@ export interface WinthorStartTiming {
   pollMs: number;
   /** Depois da resposta, quanto esperar o pedido aparecer no log antes de dizer só "pedido enviado" */
   logGraceMs: number;
+  /** Depois de carregada, quanto esperar a janela da rotina */
+  windowMs: number;
 }
 
-const DEFAULT_TIMING: WinthorStartTiming = { timeoutMs: 55_000, pollMs: 300, logGraceMs: 2500 };
+const DEFAULT_TIMING: WinthorStartTiming = { timeoutMs: 55_000, pollMs: 300, logGraceMs: 2500, windowMs: 15_000 };
 
 export interface OpenRoutineRequest {
   routineCode: string;
@@ -26,6 +29,7 @@ export interface OpenRoutineRequest {
   origin: string;
   logFile?: string;
   timing?: WinthorStartTiming;
+  watchWindow?: RoutineWatcher;
 }
 
 /** O WinThor Start responde na porta local? Qualquer resposta HTTP abaixo de 500 serve: o formato varia por versão. */
@@ -108,14 +112,27 @@ function postOpenRoutine({ routineCode, port, payload, origin }: OpenRoutineRequ
 }
 
 function fromOutcome(outcome: RoutineLaunchOutcome, routineCode: string, elapsedMs: number): RoutineLaunchResult {
-  return outcome.kind === 'opened'
-    ? { success: true, outcome, elapsedMs, message: `Rotina ${routineCode} aberta pelo WinThor Start.` }
-    : { success: false, outcome, elapsedMs, error: 'WINTHOR_START_NOT_OPENED', message: `A rotina ${routineCode} não abriu. O WinThor Start registrou: ${outcome.detail}` };
+  const ok = (message: string): RoutineLaunchResult => ({ success: true, outcome, elapsedMs, message });
+  const failed = (message: string): RoutineLaunchResult => ({ success: false, outcome, elapsedMs, error: 'WINTHOR_START_NOT_OPENED', message });
+  switch (outcome.kind) {
+    case 'opened':
+      return ok(`Rotina ${routineCode} aberta pelo WinThor Start.`);
+    case 'loaded':
+      return ok(`O WinThor Start iniciou a rotina ${routineCode}, mas o Hub não confirmou se a janela dela abriu.`);
+    case 'notice':
+      return ok(`A rotina ${routineCode} iniciou e parou num aviso. Leia o aviso na tela: ${outcome.detail || 'sem título'}`);
+    case 'closed':
+      return failed(`A rotina ${routineCode} iniciou e fechou em seguida.`);
+    case 'missing-file':
+      return failed(`A rotina ${routineCode} não abriu: falta o arquivo ${outcome.objects?.[0]}.`);
+    default:
+      return failed(`A rotina ${routineCode} não abriu. O WinThor Start registrou: ${outcome.detail}`);
+  }
 }
 
 /** Pede a abertura e acompanha o log até saber o desfecho. O pedido vai uma vez só: repetir abriria a rotina duas vezes. */
 export async function openViaWinthorStart(request: OpenRoutineRequest): Promise<RoutineLaunchResult> {
-  const { routineCode, port, logFile = WSTART_LOG, timing = DEFAULT_TIMING } = request;
+  const { routineCode, port, logFile = WSTART_LOG, timing = DEFAULT_TIMING, watchWindow = watchRoutineWindow } = request;
   const from = logSize(logFile);
   const startedAt = Date.now();
   let reply: RoutineLaunchResult | undefined;
@@ -130,6 +147,12 @@ export async function openViaWinthorStart(request: OpenRoutineRequest): Promise<
     // A resposta é vista antes do log: o que ela já causou no log entra nesta mesma leitura
     const answered = reply;
     const reading = readWStartLog(readLogSince(logFile, from), routineCode);
+    if (reading.outcome?.kind === 'loaded') {
+      // O que sobra da espera inteira, já descontado o início do PowerShell
+      const limitMs = Math.min(timing.windowMs, timing.timeoutMs - (Date.now() - startedAt) - WATCH_STARTUP_MS);
+      const seen = limitMs > 0 ? await watchWindow({ routineCode, since: startedAt, limitMs }) : undefined;
+      return fromOutcome(seen ?? reading.outcome, routineCode, Date.now() - startedAt);
+    }
     if (reading.outcome) return fromOutcome(reading.outcome, routineCode, Date.now() - startedAt);
     if (answered && !answered.success) return answered;
     if (answered && !reading.requested && Date.now() - repliedAt >= timing.logGraceMs) break;

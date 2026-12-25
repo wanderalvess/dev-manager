@@ -46,7 +46,7 @@ para aquela rotina. O arquivo está em Latin-1. Sem o log ou sem desfecho, a tel
 
 | No log | O que a tela sugere |
 | :--- | :--- |
-| `Rotina foi carregada` | Aberta, com o tempo |
+| `Rotina foi carregada` | O programa iniciou: a janela diz o resto (abaixo) |
 | `dependências desatualizadas` | Ir para Objetos de banco (814) com os itens |
 | `Não é possível utilizar o arquivo` | Fechar a rotina e tentar de novo; se repetir, trocar a versão |
 | `Parâmetros necessários faltando` | Entrar de novo no WTA |
@@ -54,6 +54,17 @@ para aquela rotina. O arquivo está em Latin-1. Sem o log ou sem desfecho, a tel
 | `Invalid Oracle Home` | Falta o Oracle Client de 32 bits: pedir por chamado, com o texto pronto |
 | `ORA-` | Conferir se o banco responde |
 | `Access violation` | Reiniciar o WinThor Start e tentar de novo |
+
+**Janela.** `Rotina foi carregada` sai antes de a rotina mostrar qualquer coisa. O Hub acompanha por até 15 segundos o
+`PCSIS<código>.EXE` iniciado depois do pedido, só lendo as janelas dele:
+
+| O que aparece | O que a tela diz |
+| :--- | :--- |
+| Janela comum, por 1,5 segundo | Aberta, com o tempo |
+| Aviso (`TMessageForm` do Delphi ou caixa do Windows) | Parou num aviso, com o título; o texto do Delphi não é legível de fora |
+| Erro do Windows por falta de DLL, com o programa 3 segundos sem criar janela | O arquivo que falta e o texto do chamado |
+| O programa encerrou | Iniciou e fechou em seguida |
+| Nada a tempo, ou não deu para ler | Iniciada, janela não confirmada |
 
 **Tempo.** A espera passa a acompanhar o log, com limite de 55 segundos (abaixo dos 60 do cliente MCP). Enquanto espera, a tela não repete o pedido.
 

@@ -7,7 +7,7 @@ const kind = (line: string) => readWStartLog(`${request('316')}${at}${line}\r\n`
 
 describe('readWStartLog', () => {
   it.each([
-    ['Rotina foi carregada', 'opened'],
+    ['Rotina foi carregada', 'loaded'],
     ['O diretório de rede é inválido! []', 'network-dir'],
     ['Parâmetros necessários faltando. Obrigatórios: [token]', 'session'],
     ['Erro ao carregar a rotina: Não é possível utilizar o arquivo "PCSIS316.PC".', 'file-in-use'],

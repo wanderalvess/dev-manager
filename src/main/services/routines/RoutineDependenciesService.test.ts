@@ -14,7 +14,7 @@ const mig = (nome: string, over: Record<string, unknown> = {}) => ({
 const json = (body: unknown, status = 200) =>
   ({ ok: status >= 200 && status < 300, status, json: async () => body }) as unknown as Response;
 
-function setup(handler: (url: string, init: RequestInit) => Response, access: Partial<WtaAccess> = {}) {
+function setup(handler: (url: string, init: RequestInit) => Response, access: Partial<WtaAccess> = {}, recheckMs = 1) {
   const calls: { url: string; init: RequestInit }[] = [];
   const fetchFn = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
     calls.push({ url: String(url), init: init ?? {} });
@@ -26,7 +26,7 @@ function setup(handler: (url: string, init: RequestInit) => Response, access: Pa
     login: async () => null,
     ...access
   };
-  return { service: new RoutineDependenciesService(wta, fetchFn), calls };
+  return { service: new RoutineDependenciesService(wta, fetchFn, recheckMs), calls };
 }
 
 /** WTA de mentira: busca por trecho, em páginas de 25, e a atualização muda a versão instalada. */
@@ -98,6 +98,36 @@ describe('RoutineDependenciesService', () => {
     const ok = wtaHandler([mig('A1'), mig('B1')]);
     const { service } = setup((url, init) => (init.method === 'POST' && String(init.body).includes('A1') ? json({}, 500) : ok(url, init)));
     expect(await service.update(['A1', 'B1'])).toMatchObject({ success: false, updated: ['B1'], failed: [{ nome: 'A1', error: 'HTTP 500' }] });
+  });
+
+  describe('conexão que cai depois do pedido', () => {
+    const drop = (code: string) => Object.assign(new TypeError('fetch failed'), { cause: { code } });
+    /** O WTA termina depois de `searches` conferências */
+    const slow = (code: string, searches: number) => {
+      const db = [mig('PCMOV')];
+      let left = Infinity;
+      return setup((url, init) => {
+        if (init.method === 'POST') {
+          left = searches;
+          throw drop(code);
+        }
+        if (left-- <= 0) db[0].versaoAtual = db[0].versao;
+        return wtaHandler(db)(url, init);
+      });
+    };
+
+    it('estouro da espera acompanha a versão até o WTA terminar, sem repetir o pedido', async () => {
+      const { service, calls } = slow('UND_ERR_HEADERS_TIMEOUT', 3);
+      expect(await service.update(['PCMOV'])).toMatchObject({ success: true, updated: ['PCMOV'], items: [{ versaoAtual: '2.1.01.000' }] });
+      expect(posts(calls)).toHaveLength(1);
+    });
+
+    it('queda de verdade confere uma vez e avisa que ainda pode estar atualizando', async () => {
+      expect(await slow('ECONNRESET', 0).service.update(['PCMOV'])).toMatchObject({ success: true });
+      const { service, calls } = slow('ECONNRESET', 3);
+      expect((await service.update(['PCMOV'])).failed[0].error).toMatch(/ainda pode estar atualizando/);
+      expect(calls).toHaveLength(3);
+    });
   });
 
   it('mostra o motivo que o WTA devolve ao recusar', async () => {
