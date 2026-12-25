@@ -7,9 +7,21 @@ import { queryTimeoutMs } from '../../../shared/dbQueryTimeout';
 import type { DatabaseContext, OracleConnection } from './databaseContext';
 import { buildOracleConnectDescriptor } from '../../../shared/oracleCliConnect';
 
-/** `host:porta/serviço`; por SID vai o descritor completo, porque o driver recusa `host:porta:SID` (NJS-515). */
+/** Conectar inclui o login, que demora num banco carregado ou por VPN; só alcançar o servidor é bem mais rápido. */
+const ORACLE_CONNECT_TIMEOUT_SECONDS = 30;
+const ORACLE_REACH_TIMEOUT_SECONDS = 10;
+
+/**
+ * Descritor completo com limite para conectar. Sem ele, no Modo Thick, um servidor que aceita a porta e não responde
+ * (banco travado, máquina suspensa) segura a chamada para sempre. O `callTimeout` não ajuda: só existe depois de conectar.
+ * Serviço escrito com extras do Easy Connect (`orcl:dedicated`) segue na forma curta, porque não cabe no descritor.
+ */
 export function oracleConnectString(config: Pick<DatabaseConnectionConfig, 'host' | 'port' | 'database' | 'oracleMode'>): string {
-  return config.oracleMode === 'sid' ? buildOracleConnectDescriptor(config) : `${config.host}:${config.port || 1521}/${config.database}`;
+  const database = (config.database || '').trim();
+  const host = (config.host || '').trim();
+  if (config.oracleMode !== 'sid' && !/^[\w.$#-]+$/.test(database)) return `${host}:${config.port || 1521}/${database}`;
+  const limits = `(CONNECT_TIMEOUT=${ORACLE_CONNECT_TIMEOUT_SECONDS})(TRANSPORT_CONNECT_TIMEOUT=${ORACLE_REACH_TIMEOUT_SECONDS})`;
+  return buildOracleConnectDescriptor({ ...config, host, database }, limits);
 }
 
 /**

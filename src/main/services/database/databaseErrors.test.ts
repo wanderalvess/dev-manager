@@ -25,6 +25,18 @@ describe('formatErrorMessage', () => {
     }
     expect(await formatErrorMessage(new Error('connect ETIMEDOUT'), config)).toContain('ao tentar conectar');
   });
+  it('Oracle que não responde ao conectar diz onde e o que conferir', async () => {
+    for (const text of ['ORA-12170: TNS:Connect timeout occurred', 'NJS-510: connection to host srv-ora port 1521 timed out. Request exceeded "connectTimeout" of 20 seconds.']) {
+      const msg = await formatErrorMessage(new Error(text), config);
+      expect(msg).toContain('srv-ora:1521 não respondeu a tempo');
+      expect(msg).toContain('Como resolver');
+    }
+  });
+  it('ORA-28547 aponta o servidor do banco, não a senha', async () => {
+    const msg = await formatErrorMessage(new Error('ORA-28547: connection to server failed, probable Oracle Net admin error'), config);
+    expect(msg).toContain('srv-ora:1521 respondeu');
+    expect(msg).toContain('Como resolver');
+  });
   it('conexão que caiu diz isso e mantém a mensagem do banco', async () => {
     const msg = await formatErrorMessage(new Error('NJS-500: connection to Oracle Database was closed or broken'), config);
     expect(msg).toContain('A conexão com o banco caiu');

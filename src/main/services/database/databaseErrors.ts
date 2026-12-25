@@ -66,6 +66,25 @@ export async function formatErrorMessage(err: any, config: DatabaseConnectionCon
   if (/NJS-500|DPI-1080|ORA-03113|ORA-03114|ORA-03135|Connection lost|Connection terminated|terminating connection|in closed state|encountered a connection error/.test(msg)) {
     return `A conexão com o banco caiu. Confira a rede ou a VPN e tente de novo: o Hub abre outra conexão.\nMensagem do banco: ${msg}`;
   }
+  if (/ORA-12170|ORA-12535|ORA-12609|NJS-510/.test(msg)) {
+    return [
+      `O Oracle em ${config.host}:${config.port || 1521} não respondeu a tempo, e o Hub parou de esperar.`,
+      'Como resolver:',
+      '1. Confira se a máquina do banco está ligada e fora de suspensão, e se a rede ou a VPN está conectada.',
+      '2. Se a porta abre e o banco não responde, reinicie o serviço do Oracle e o Listener nesse servidor.',
+      '3. No servidor, "lsnrctl status" mostra se o Listener está ativo e conhece o serviço.',
+      '4. Se outros programas conectam deste computador, confira o Host e a Porta no cadastro da conexão.'
+    ].join('\n');
+  }
+  if (msg.includes('ORA-28547')) {
+    return [
+      `O Listener em ${config.host}:${config.port || 1521} respondeu, mas o Oracle não abriu a sessão (ORA-28547). O problema está no servidor do banco, não no usuário nem na senha.`,
+      'Como resolver:',
+      '1. No servidor, confira se o serviço do Oracle está iniciado e se há memória e disco livres.',
+      '2. Reinicie o serviço do Oracle, espere o banco abrir e teste de novo.',
+      '3. Se continuar, veja o fim do arquivo alert do banco (alert_<SID>.log): ele diz por que a sessão não abriu.'
+    ].join('\n');
+  }
   if (msg.includes('ETIMEDOUT') || msg.includes('timeout')) {
     return `Tempo limite esgotado ao tentar conectar ao servidor ${type.toUpperCase()}. Verifique o firewall e o endereço de host.`;
   }

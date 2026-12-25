@@ -5,11 +5,11 @@ type OracleCliTarget = {
   oracleMode?: 'serviceName' | 'sid';
 };
 
-/** Descritor TNS completo da conexão (SERVICE_NAME, ou SID no modo SID). */
-export function buildOracleConnectDescriptor(config: OracleCliTarget): string {
+/** Descritor TNS completo da conexão (SERVICE_NAME, ou SID no modo SID). `options` entra antes do endereço, já entre parênteses. */
+export function buildOracleConnectDescriptor(config: OracleCliTarget, options = ''): string {
   const port = config.port || 1521;
   const target = config.oracleMode === 'sid' ? `SID=${config.database || ''}` : `SERVICE_NAME=${config.database || ''}`;
-  return `(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=${config.host || ''})(PORT=${port}))(CONNECT_DATA=(${target})))`;
+  return `(DESCRIPTION=${options}(ADDRESS=(PROTOCOL=TCP)(HOST=${config.host || ''})(PORT=${port}))(CONNECT_DATA=(${target})))`;
 }
 
 /**
