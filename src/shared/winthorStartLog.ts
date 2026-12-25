@@ -1,15 +1,27 @@
 /**
- * Leitura do `WStart.log`, onde o WinThor Start escreve o que aconteceu com cada pedido de abertura. É a única prova de
- * que a rotina abriu: a resposta do pedido só diz que ele foi aceito. Lógica pura sobre o texto (spec abertura-de-rotina).
+ * Leitura do `WStart.log`, onde o WinThor Start escreve o que aconteceu com cada pedido de abertura: a resposta do pedido
+ * só diz que ele foi aceito. "Foi carregada" (`loaded`) é o programa iniciado; se a rotina ficou aberta, quem diz são as
+ * janelas dela (`routineWindow.ts`). Lógica pura sobre o texto (spec abertura-de-rotina).
  */
 
-export type RoutineLaunchOutcomeKind = 'opened' | 'dependencies' | 'file-in-use' | 'session' | 'network-dir' | 'oracle-client' | 'oracle' | 'crash' | 'failed';
+export type RoutineLaunchOutcomeKind =
+  /** Janela da rotina vista na tela */
+  | 'opened'
+  /** O WinThor Start iniciou o programa, mas a janela não foi confirmada */
+  | 'loaded'
+  /** A rotina parou num aviso */
+  | 'notice'
+  /** Fechou logo depois de iniciar */
+  | 'closed'
+  /** O Windows não achou uma DLL que ela usa */
+  | 'missing-file'
+  | 'dependencies' | 'file-in-use' | 'session' | 'network-dir' | 'oracle-client' | 'oracle' | 'crash' | 'failed';
 
 export interface RoutineLaunchOutcome {
   kind: RoutineLaunchOutcomeKind;
-  /** A linha do log que decidiu o desfecho */
+  /** A linha do log, ou o texto da janela, que decidiu o desfecho */
   detail: string;
-  /** Objetos do banco abaixo do exigido (só em `dependencies`) */
+  /** Objetos do banco abaixo do exigido (`dependencies`) ou o arquivo que falta (`missing-file`) */
   objects?: string[];
 }
 
@@ -24,7 +36,7 @@ const MAX_DETAIL = 400;
 
 /** O arquivo é Latin-1, mas os acentos variam com a versão: os padrões não dependem deles. */
 const PATTERNS: [RegExp, RoutineLaunchOutcomeKind][] = [
-  [/Rotina foi carregada/i, 'opened'],
+  [/Rotina foi carregada/i, 'loaded'],
   [/possui depend\S*ncias desatualizadas/i, 'dependencies'],
   [/N\S*o \S+ poss\S*vel utilizar o arquivo/i, 'file-in-use'],
   [/Par\S*metros necess\S*rios faltando/i, 'session'],

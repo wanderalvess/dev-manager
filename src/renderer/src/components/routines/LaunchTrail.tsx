@@ -74,7 +74,7 @@ export const LaunchHelpPanel: React.FC<{ help: LaunchHelp; onAction: (action: La
         ))}
       </div>
       {help.raw && (
-        <p className="border-t border-border pt-2 font-mono text-xs text-muted-foreground break-words select-text">WStart.log: {help.raw}</p>
+        <p className="border-t border-border pt-2 font-mono text-xs text-muted-foreground break-words select-text">{help.raw.from}: {help.raw.text}</p>
       )}
     </section>
   );

@@ -31,6 +31,8 @@ const DATABASE_UPDATE = '/winthor/ferramenta/servidor/v1/database/update?versao-
 const SEARCH_TIMEOUT_MS = 60_000;
 /** Alterar uma tabela grande (ex.: PCMOV) demora bem mais do que uma consulta. */
 const UPDATE_TIMEOUT_MS = 10 * 60_000;
+/** Entre as conferências da versão, quando a conexão caiu antes de o WTA terminar */
+const RECHECK_MS = 10_000;
 /** Teto de páginas ao procurar o nome exato: a busca do WTA é por trecho e pode devolver muitos parecidos. */
 const MAX_EXACT_PAGES = 40;
 const MAX_UPDATE = 500;
@@ -43,6 +45,9 @@ class WtaRefusedError extends Error {}
 
 const sameName = (a: string | undefined, b: string) => a?.toUpperCase() === b.toUpperCase();
 const errorText = (err: unknown) => (err as Error)?.message || 'erro de conexão';
+/** O `fetch` do Node desiste aos 5 min sem resposta, antes do nosso limite; o WTA segue atualizando. */
+const gaveUpWaiting = (err: unknown) => (err as { cause?: { code?: string } })?.cause?.code === 'UND_ERR_HEADERS_TIMEOUT';
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
  * Objetos de banco (migrations) do WTA, os mesmos da rotina 814. O aviso "É necessário atualizar as rotinas abaixo"
@@ -52,7 +57,8 @@ const errorText = (err: unknown) => (err as Error)?.message || 'erro de conexão
 export class RoutineDependenciesService {
   constructor(
     private readonly wta: WtaAccess,
-    private readonly fetchFn: typeof fetch = fetch
+    private readonly fetchFn: typeof fetch = fetch,
+    private readonly recheckMs = RECHECK_MS
   ) {}
 
   /** Chamada autenticada ao WTA (cookie suukie + Bearer); em 401/403 refaz o login uma vez e repete. */
@@ -106,6 +112,19 @@ export class RoutineDependenciesService {
       if (exact || rows.length < MIGRATIONS_PAGE_SIZE) return exact;
     }
     return undefined;
+  }
+
+  /**
+   * A conexão caiu depois do pedido: só a versão no banco diz se ele terminou. Quando foi a espera que estourou, acompanha
+   * até o limite; numa queda de verdade, confere uma vez.
+   */
+  private async updatedAfterDrop(nome: string, err: unknown, deadline: number): Promise<WtaMigration | undefined> {
+    for (;;) {
+      const row = await this.findExact(nome).catch(() => undefined);
+      if (row && !isMigrationPending(row)) return row;
+      if (!gaveUpWaiting(err) || Date.now() + this.recheckMs > deadline) return undefined;
+      await wait(this.recheckMs);
+    }
   }
 
   /** Uma página dos objetos do WTA. Aceita vários nomes (vírgula, espaço ou linha); vazio lista todos. */
@@ -187,12 +206,25 @@ export class RoutineDependenciesService {
           failed.push({ nome, error: 'o WTA não permite atualizar este objeto' });
           continue;
         }
-        const res = await this.wtaFetch(DATABASE_UPDATE, {
-          method: 'POST',
-          // Lista de um item, como a própria 814 envia: com o objeto solto o WTA responde 400
-          body: [toMigrationPayload(current as WtaMigration & Record<string, unknown>)],
-          timeoutMs: UPDATE_TIMEOUT_MS
-        });
+        const deadline = Date.now() + UPDATE_TIMEOUT_MS;
+        let res: Response;
+        try {
+          res = await this.wtaFetch(DATABASE_UPDATE, {
+            method: 'POST',
+            // Lista de um item, como a própria 814 envia: com o objeto solto o WTA responde 400
+            body: [toMigrationPayload(current as WtaMigration & Record<string, unknown>)],
+            timeoutMs: UPDATE_TIMEOUT_MS
+          });
+        } catch (err) {
+          const row = await this.updatedAfterDrop(nome, err, deadline);
+          if (row) {
+            items.push(row);
+            updated.push(nome);
+          } else {
+            failed.push({ nome, error: `a conexão com o WTA caiu antes da resposta (${errorText(err)}). Ele ainda pode estar atualizando: reconsulte antes de tentar de novo` });
+          }
+          continue;
+        }
         if (!res.ok) {
           failed.push({ nome, error: describeUpdateFailure(res.status, await res.json().catch(() => null)) });
           continue;

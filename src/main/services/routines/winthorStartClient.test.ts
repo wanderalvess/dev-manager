@@ -4,11 +4,14 @@ import os from 'os';
 import path from 'path';
 import type { AddressInfo } from 'net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RoutineLaunchOutcome } from '../../../shared/winthorStartLog';
+import { WATCH_STARTUP_MS } from './routineWindowWatcher';
 import { isWinthorStartRunning, openViaWinthorStart } from './winthorStartClient';
 
 const at = '05/02/2026 13:55:33| ';
 const REQUEST = `${at}Solicitação de abertura da rotina [ 316 ]\r\n`;
-const timing = { timeoutMs: 1500, pollMs: 20, logGraceMs: 80 };
+const timing = { timeoutMs: 1500, pollMs: 20, logGraceMs: 80, windowMs: 500 };
+const longTiming = { ...timing, timeoutMs: WATCH_STARTUP_MS + 2000 };
 
 describe('winthorStartClient', () => {
   let dir: string;
@@ -32,17 +35,32 @@ describe('winthorStartClient', () => {
     return (server.address() as AddressInfo).port;
   };
   const log = (text: string) => fs.appendFileSync(logFile, text, 'latin1');
-  const open = (port: number, payload = { p: 'segredo-banco', t: 'segredo-token' }) =>
-    openViaWinthorStart({ routineCode: '316', port, payload, origin: 'http://localhost', logFile, timing });
+  const watchWindow = vi.fn(async (): Promise<RoutineLaunchOutcome | undefined> => ({ kind: 'opened', detail: 'Tela' }));
+  const open = (port: number, payload = { p: 'segredo-banco', t: 'segredo-token' }, times = timing) =>
+    openViaWinthorStart({ routineCode: '316', port, payload, origin: 'http://localhost', logFile, timing: times, watchWindow });
 
-  it('só diz que abriu quando o log confirma, e ignora o que já estava nele', async () => {
+  it.each([
+    [{ kind: 'notice', detail: 'Atenção' }, { success: true, message: expect.stringContaining('Atenção') }],
+    [{ kind: 'closed', detail: '' }, { success: false, error: 'WINTHOR_START_NOT_OPENED' }],
+    [{ kind: 'missing-file', detail: 'x', objects: ['A.dll'] }, { success: false, message: expect.stringContaining('A.dll') }],
+    [undefined, { success: true, outcome: { kind: 'loaded' }, message: expect.stringContaining('não confirmou') }]
+  ] as [RoutineLaunchOutcome | undefined, object][])('carregada no log, a janela decide: %o', async (seen, expected) => {
+    watchWindow.mockResolvedValueOnce(seen);
+    const port = await listen((_req, res) => {
+      log(`${REQUEST}${at}Rotina foi carregada\r\n`);
+      res.end('{}');
+    });
+    expect(await open(port, undefined, longTiming)).toMatchObject(expected);
+  });
+
+  it('só diz que abriu depois do log e da janela, e ignora o que já estava no log', async () => {
     log(`${REQUEST}${at}Access violation\r\n`);
     const port = await listen((_req, res) => {
       log(REQUEST);
       res.end('{}');
       setTimeout(() => log(`${at}Rotina foi carregada\r\n`), 150);
     });
-    expect(await open(port)).toMatchObject({ success: true, outcome: { kind: 'opened' } });
+    expect(await open(port, undefined, longTiming)).toMatchObject({ success: true, outcome: { kind: 'opened' } });
   });
 
   it('pedido aceito e rotina que não abriu é falha', async () => {

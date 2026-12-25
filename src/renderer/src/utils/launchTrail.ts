@@ -15,8 +15,8 @@ export interface LaunchHelp {
   detail: string;
   steps: string[];
   actions: LaunchAction[];
-  /** Linha original do log do WinThor Start */
-  raw?: string;
+  /** Linha original do log do WinThor Start, ou o texto do aviso na tela */
+  raw?: { from: string; text: string };
   /** Texto pronto para o chamado, quando quem resolve é a infraestrutura */
   ticket?: string;
 }
@@ -36,8 +36,17 @@ export const winthorStartInstallerUrl = (wtaUrl?: string) => `${(wtaUrl || DEFAU
 const isPackage = (name: string) => /\.pc$/i.test(name);
 const seconds = (ms = 0) => `${Math.max(1, Math.round(ms / 1000))} s`;
 
+type ProblemKind = Exclude<RoutineLaunchOutcomeKind, 'opened' | 'loaded'>;
+const problemOf = (feedback: LaunchFeedback): ProblemKind | undefined => {
+  const kind = feedback.outcome?.kind;
+  return kind === 'opened' || kind === 'loaded' ? undefined : kind;
+};
+
 /** Etapa em que cada desfecho do log parou */
-const STOPPED_AT: Record<Exclude<RoutineLaunchOutcomeKind, 'opened'>, TrailStep['id']> = {
+const STOPPED_AT: Record<ProblemKind, TrailStep['id']> = {
+  notice: 'routine',
+  closed: 'routine',
+  'missing-file': 'routine',
   session: 'wta',
   dependencies: 'database',
   'oracle-client': 'database',
@@ -55,23 +64,27 @@ const FAIL_TEXT: Record<TrailStep['id'], string> = { wta: 'Sessão recusada', da
 function stoppedAt(feedback: LaunchFeedback): TrailStep['id'] {
   if (feedback.karafOffline || feedback.authFailed) return 'wta';
   if (feedback.winthorStartOffline || /^WINTHOR_START_(?!NOT_OPENED)|^PACKAGE_NEEDS/.test(feedback.error ?? '')) return 'start';
-  const kind = feedback.outcome?.kind;
-  return kind && kind !== 'opened' ? STOPPED_AT[kind] : 'routine';
+  const kind = problemOf(feedback);
+  return kind ? STOPPED_AT[kind] : 'routine';
 }
 
-/** As quatro etapas da abertura, com o que se sabe agora. Nunca diz "aberta" sem o log do WinThor Start confirmar. */
+/** As quatro etapas da abertura, com o que se sabe agora. Nunca diz "aberta" sem a janela da rotina ter sido vista. */
 export function buildLaunchTrail({ fileName, karaf, startEnabled, phase, feedback }: TrailInput): TrailStep[] {
   const make = (states: Record<TrailStep['id'], [TrailState, string]>): TrailStep[] => ORDER.map((id) => ({ id, label: LABELS[id], state: states[id][0], text: states[id][1] }));
 
   if (feedback && phase === 'idle') {
     if (feedback.success) {
       if (feedback.fallbackDirect) return make({ wta: ['idle', 'Não usada'], database: ['idle', 'Não conferido'], start: ['idle', 'Não usado'], routine: ['ok', 'Aberta direto'] });
-      const opened = feedback.outcome?.kind === 'opened';
+      const { outcome } = feedback;
+      const routine: [TrailState, string] =
+        outcome?.kind === 'opened' ? ['ok', `Aberta em ${seconds(feedback.elapsedMs)}`]
+        : outcome?.kind === 'notice' ? ['warn', 'Parou num aviso']
+        : ['warn', outcome ? 'Iniciada, janela não confirmada' : 'Pedido enviado, sem confirmação'];
       return make({
         wta: ['ok', 'Sessão criada'],
-        database: opened ? ['ok', 'Sem pendências'] : ['idle', 'Não confirmado'],
+        database: outcome ? ['ok', 'Sem pendências'] : ['idle', 'Não confirmado'],
         start: ['ok', 'Pedido aceito'],
-        routine: opened ? ['ok', `Aberta em ${seconds(feedback.elapsedMs)}`] : ['warn', 'Pedido enviado, sem confirmação']
+        routine
       });
     }
     const stop = ORDER.indexOf(stoppedAt(feedback));
@@ -124,7 +137,17 @@ const ORACLE_CLIENT_TICKET = [
   'O client precisa ser de 32 bits, com o tnsnames.ora apontando para o banco do ambiente.'
 ].join('\n');
 
-const OUTCOME_HELP: Record<Exclude<RoutineLaunchOutcomeKind, 'opened'>, Omit<LaunchHelp, 'raw'>> = {
+const missingFileTicket = (file: string) => [
+  `Solicito a cópia do arquivo ${file} na pasta do WinThor desta máquina.`,
+  '',
+  `A rotina não abre: o Windows informa que ${file} não foi encontrado.`,
+  'Essas bibliotecas costumam ficar em Prod\\Lib; peço a pasta completa, da mesma versão do ambiente.'
+].join('\n');
+
+const OUTCOME_HELP: Record<ProblemKind, Omit<LaunchHelp, 'raw'>> = {
+  notice: { title: 'A rotina iniciou e mostrou um aviso', detail: 'Pode ser só uma pergunta ou o motivo de ela não abrir. O texto está na janela da própria rotina.', steps: ['Leia o aviso na tela da rotina.', 'Se ele falar de acesso ou de objeto que não existe no banco, resolva isso antes.', 'Tente abrir de novo.'], actions: ['retry', 'objects'] },
+  closed: { title: 'A rotina iniciou e fechou em seguida', detail: 'O WinThor Start carregou a rotina, mas ela não ficou aberta.', steps: ['Tente abrir de novo e leia o aviso que aparecer.', 'Se fechar sem mostrar nada, troque a versão da rotina.'], actions: ['retry', 'version'] },
+  'missing-file': { title: 'Falta um arquivo que a rotina usa', detail: '', steps: ['Feche o erro do Windows na tela.', 'Peça o arquivo por chamado, com o texto pronto abaixo.', 'Tente abrir de novo.'], actions: ['retry'] },
   dependencies: { title: 'O banco está atrás do que esta rotina exige', detail: '', steps: ['Atualize os objetos em Objetos de banco (814).', 'Volte e abra a rotina de novo.'], actions: ['objects', 'retry'] },
   'file-in-use': {
     title: 'O pacote da rotina está em uso ou corrompido',
@@ -150,16 +173,20 @@ const OUTCOME_HELP: Record<Exclude<RoutineLaunchOutcomeKind, 'opened'>, Omit<Lau
 export function launchHelp({ fileName, karaf, startEnabled, phase, feedback }: TrailInput): LaunchHelp | null {
   if (phase !== 'idle') return null;
   if (!feedback) return startEnabled && karaf?.winthorStart?.running === false && isPackage(fileName) ? START_MISSING : null;
-  if (feedback.success) return null;
+  if (feedback.success && !problemOf(feedback)) return null;
 
   const direct: LaunchAction[] = canLaunchDirect(feedback) && !isPackage(fileName) ? ['direct'] : [];
   if (feedback.karafOffline) return { title: 'O WTA não está respondendo', detail: feedback.message, steps: ['Ligue o WTA no Ambiente WinThor e espere o login responder.', 'Tente abrir de novo.'], actions: ['winthor', 'retry', ...direct] };
   if (feedback.authFailed) return { title: 'O WTA recusou a sessão', detail: feedback.message, steps: ['Confira o usuário e a senha do WTA nas Configurações.', 'Tente abrir de novo.'], actions: ['settings', 'retry', ...direct] };
   const { outcome } = feedback;
-  if (outcome && outcome.kind !== 'opened') {
-    const help = OUTCOME_HELP[outcome.kind];
-    const detail = outcome.kind === 'dependencies' && outcome.objects?.length ? `Precisam ser atualizados: ${outcome.objects.join(', ')}.` : help.detail;
-    return { ...help, detail, raw: outcome.kind === 'dependencies' ? undefined : outcome.detail };
+  const kind = problemOf(feedback);
+  if (outcome && kind) {
+    const help = OUTCOME_HELP[kind];
+    const [first] = outcome.objects ?? [];
+    if (kind === 'dependencies') return { ...help, detail: first ? `Precisam ser atualizados: ${outcome.objects!.join(', ')}.` : help.detail };
+    const raw = outcome.detail ? { from: kind === 'notice' || kind === 'missing-file' ? 'Aviso na tela' : 'WStart.log', text: outcome.detail } : undefined;
+    if (kind === 'missing-file' && first) return { ...help, title: `Falta o arquivo ${first}`, detail: 'O Windows não encontrou uma biblioteca que a rotina usa.', ticket: missingFileTicket(first), raw };
+    return { ...help, raw };
   }
   if (feedback.error === 'PACKAGE_NEEDS_WINTHOR_START') {
     return startEnabled ? START_MISSING : { title: 'Este pacote só abre pelo WinThor Start', detail: 'O WinThor Start está desativado, e não há um .EXE ao lado para abrir direto.', steps: ['Ative o WinThor Start nas Configurações.', 'Tente abrir de novo.'], actions: ['settings', 'retry'] };
