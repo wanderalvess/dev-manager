@@ -14,8 +14,7 @@ const search = (term: string) =>
     onNavigate: vi.fn(),
     onRefreshAll: vi.fn(),
     onClose: vi.fn(),
-    onLaunchError: vi.fn(),
-    launchRoutine: vi.fn()
+    openRoutine: vi.fn()
   });
 
 describe('APP_PAGES', () => {
