@@ -21,7 +21,7 @@ describe('buildLaunchTrail', () => {
   it('pronta para abrir', () => expect(states(input())).toEqual(['ok', 'idle', 'ok', 'idle']));
 
   it.each([
-    ['session', 0], ['dependencies', 1], ['oracle', 1], ['crash', 2], ['network-dir', 2], ['file-in-use', 3], ['failed', 3]
+    ['session', 0], ['dependencies', 1], ['oracle-client', 1], ['oracle', 1], ['crash', 2], ['network-dir', 2], ['file-in-use', 3], ['failed', 3]
   ] as const)('%s para na etapa certa', (kind, step) => {
     const got = states(failed(kind));
     expect(got.indexOf('fail')).toBe(step);
@@ -32,6 +32,10 @@ describe('buildLaunchTrail', () => {
     const last = (f: Partial<LaunchFeedback>) => buildLaunchTrail(input({ feedback: feedback({ success: true, ...f }) }))[3];
     expect(last({ outcome: { kind: 'opened', detail: '' }, elapsedMs: 3100 })).toMatchObject({ state: 'ok', text: 'Aberta em 3 s' });
     expect(last({})).toMatchObject({ state: 'warn', text: 'Pedido enviado, sem confirmação' });
+  });
+
+  it('com desfecho no log, o WinThor Start recebeu o pedido', () => {
+    expect(buildLaunchTrail(failed('oracle-client'))[2]).toMatchObject({ state: 'ok', text: 'Recebeu o pedido' });
   });
 
   it('falha antes de qualquer pedido não marca etapas como certas', () => {
@@ -55,6 +59,12 @@ describe('launchHelp', () => {
 
   it('banco atrasado lista os objetos e leva à 814', () => {
     expect(launchHelp(failed('dependencies'))).toMatchObject({ detail: expect.stringContaining('PCPEDIFV'), actions: ['objects', 'retry'] });
+  });
+
+  it('sem o Oracle Client, traz o texto do chamado e não manda trocar a versão', () => {
+    const help = launchHelp(failed('oracle-client'));
+    expect(help?.ticket).toContain('Oracle Client de 32 bits');
+    expect(help?.actions).not.toContain('version');
   });
 
   it('abrir direto só aparece para .EXE', () => {

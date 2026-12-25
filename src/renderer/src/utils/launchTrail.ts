@@ -9,7 +9,7 @@ export interface TrailStep {
   state: TrailState;
   text: string;
 }
-export type LaunchAction = 'retry' | 'direct' | 'objects' | 'version' | 'download-start' | 'recheck' | 'env' | 'settings';
+export type LaunchAction = 'retry' | 'direct' | 'objects' | 'version' | 'download-start' | 'recheck' | 'winthor' | 'settings';
 export interface LaunchHelp {
   title: string;
   detail: string;
@@ -17,6 +17,8 @@ export interface LaunchHelp {
   actions: LaunchAction[];
   /** Linha original do log do WinThor Start */
   raw?: string;
+  /** Texto pronto para o chamado, quando quem resolve é a infraestrutura */
+  ticket?: string;
 }
 
 export interface TrailInput {
@@ -38,6 +40,7 @@ const seconds = (ms = 0) => `${Math.max(1, Math.round(ms / 1000))} s`;
 const STOPPED_AT: Record<Exclude<RoutineLaunchOutcomeKind, 'opened'>, TrailStep['id']> = {
   session: 'wta',
   dependencies: 'database',
+  'oracle-client': 'database',
   oracle: 'database',
   'network-dir': 'start',
   crash: 'start',
@@ -77,6 +80,8 @@ export function buildLaunchTrail({ fileName, karaf, startEnabled, phase, feedbac
     return ORDER.map((id, i): TrailStep => {
       const base = { id, label: LABELS[id] };
       if (i === stop) return { ...base, state: 'fail', text: feedback.karafOffline ? 'WTA não responde' : FAIL_TEXT[id] };
+      // O desfecho veio do log dele: recebeu o pedido, mesmo quando a causa é a sessão ou o banco
+      if (id === 'start' && feedback.outcome) return { ...base, state: 'ok', text: 'Recebeu o pedido' };
       if (i > stop) return { ...base, state: 'idle', text: 'Não chegou aqui' };
       return passed(id) ? { ...base, state: 'ok', text: 'Passou' } : { ...base, state: 'idle', text: 'Sem confirmação' };
     });
@@ -112,6 +117,13 @@ const START_MISSING: LaunchHelp = {
   actions: ['download-start', 'recheck']
 };
 
+const ORACLE_CLIENT_TICKET = [
+  'Solicito a instalação do Oracle Client de 32 bits nesta máquina.',
+  '',
+  'As rotinas do WinThor não abrem: o WinThor Start registra "Invalid Oracle Home".',
+  'O client precisa ser de 32 bits, com o tnsnames.ora apontando para o banco do ambiente.'
+].join('\n');
+
 const OUTCOME_HELP: Record<Exclude<RoutineLaunchOutcomeKind, 'opened'>, Omit<LaunchHelp, 'raw'>> = {
   dependencies: { title: 'O banco está atrás do que esta rotina exige', detail: '', steps: ['Atualize os objetos em Objetos de banco (814).', 'Volte e abra a rotina de novo.'], actions: ['objects', 'retry'] },
   'file-in-use': {
@@ -122,7 +134,14 @@ const OUTCOME_HELP: Record<Exclude<RoutineLaunchOutcomeKind, 'opened'>, Omit<Lau
   },
   session: { title: 'O WTA não entregou todos os dados da sessão', detail: 'O WinThor Start recebeu o pedido sem token, matrícula ou dados do banco.', steps: ['Confira o usuário e a senha do WTA nas Configurações.', 'Confira se esse usuário tem matrícula no WinThor.', 'Tente abrir de novo.'], actions: ['settings', 'retry'] },
   'network-dir': { title: 'O diretório de rede do WinThor está vazio ou errado', detail: 'O WinThor Start não sabe em que pasta estão as rotinas.', steps: ['No WinThor, confira a pasta do sistema cadastrada para a filial.', 'Confira se essa pasta abre no Explorador de Arquivos.', 'Tente abrir de novo.'], actions: ['retry'] },
-  oracle: { title: 'O banco recusou ou derrubou a conexão', detail: 'O pedido chegou ao WinThor Start, mas a rotina não conseguiu usar o banco.', steps: ['Confira se o banco está no ar no Ambiente WinThor.', 'Se ele acabou de reiniciar, espere um minuto.', 'Tente abrir de novo.'], actions: ['retry', 'env'] },
+  'oracle-client': {
+    title: 'Falta o Oracle Client de 32 bits neste computador',
+    detail: 'As rotinas do WinThor são de 32 bits e precisam dele para acessar o banco. O client de 64 bits não serve.',
+    steps: ['Peça a instalação por chamado, com o texto pronto abaixo.', 'Depois de instalado, feche o WinThor Start no ícone ao lado do relógio e abra de novo.', 'Tente abrir a rotina.'],
+    actions: ['retry', 'winthor'],
+    ticket: ORACLE_CLIENT_TICKET
+  },
+  oracle: { title: 'O banco recusou ou derrubou a conexão', detail: 'O pedido chegou ao WinThor Start, mas a rotina não conseguiu usar o banco.', steps: ['Confira se o banco está no ar no Ambiente WinThor.', 'Se ele acabou de reiniciar, espere um minuto.', 'Tente abrir de novo.'], actions: ['retry', 'winthor'] },
   crash: { title: 'O WinThor Start teve um erro interno', detail: 'Costuma se resolver ao reiniciar o programa.', steps: ['Feche o WinThor Start no ícone ao lado do relógio e abra de novo.', 'Tente abrir a rotina.', 'Se só esta rotina falhar, troque a versão dela.'], actions: ['retry', 'version'] },
   failed: { title: 'O WinThor Start não conseguiu carregar a rotina', detail: 'O motivo que ele registrou está abaixo.', steps: ['Leia o motivo registrado.', 'Tente abrir de novo.', 'Se repetir, troque a versão da rotina.'], actions: ['retry', 'version'] }
 };
@@ -134,7 +153,7 @@ export function launchHelp({ fileName, karaf, startEnabled, phase, feedback }: T
   if (feedback.success) return null;
 
   const direct: LaunchAction[] = canLaunchDirect(feedback) && !isPackage(fileName) ? ['direct'] : [];
-  if (feedback.karafOffline) return { title: 'O WTA não está respondendo', detail: feedback.message, steps: ['Ligue o WTA no Ambiente WinThor e espere o login responder.', 'Tente abrir de novo.'], actions: ['env', 'retry', ...direct] };
+  if (feedback.karafOffline) return { title: 'O WTA não está respondendo', detail: feedback.message, steps: ['Ligue o WTA no Ambiente WinThor e espere o login responder.', 'Tente abrir de novo.'], actions: ['winthor', 'retry', ...direct] };
   if (feedback.authFailed) return { title: 'O WTA recusou a sessão', detail: feedback.message, steps: ['Confira o usuário e a senha do WTA nas Configurações.', 'Tente abrir de novo.'], actions: ['settings', 'retry', ...direct] };
   const { outcome } = feedback;
   if (outcome && outcome.kind !== 'opened') {

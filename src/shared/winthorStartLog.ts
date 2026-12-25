@@ -3,7 +3,7 @@
  * que a rotina abriu: a resposta do pedido só diz que ele foi aceito. Lógica pura sobre o texto (spec abertura-de-rotina).
  */
 
-export type RoutineLaunchOutcomeKind = 'opened' | 'dependencies' | 'file-in-use' | 'session' | 'network-dir' | 'oracle' | 'crash' | 'failed';
+export type RoutineLaunchOutcomeKind = 'opened' | 'dependencies' | 'file-in-use' | 'session' | 'network-dir' | 'oracle-client' | 'oracle' | 'crash' | 'failed';
 
 export interface RoutineLaunchOutcome {
   kind: RoutineLaunchOutcomeKind;
@@ -29,6 +29,8 @@ const PATTERNS: [RegExp, RoutineLaunchOutcomeKind][] = [
   [/N\S*o \S+ poss\S*vel utilizar o arquivo/i, 'file-in-use'],
   [/Par\S*metros necess\S*rios faltando/i, 'session'],
   [/diret\S*rio de rede/i, 'network-dir'],
+  // Sem o Oracle Client de 32 bits, nem chega a tentar o banco
+  [/Invalid Oracle Home|Cannot load OCI|\boci\.dll/i, 'oracle-client'],
   [/\bORA-\d{5}/, 'oracle'],
   [/Access violation/i, 'crash'],
   [/Erro ao carregar a rotina/i, 'failed']

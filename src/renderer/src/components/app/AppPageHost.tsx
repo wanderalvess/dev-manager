@@ -174,6 +174,7 @@ export const AppPageHost: React.FC<AppPageHostProps> = ({
           <RoutinesPage
             onNavigateToSettings={() => goSettings('routines')}
             onNavigateToEnv={() => setActiveTab('env')}
+            onNavigateToWinthor={() => setActiveTab('winthor')}
             settingsVersion={settingsVersion}
           />
         </PageSlot>
