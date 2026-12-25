@@ -117,6 +117,15 @@ describe('buildQuickLauncherItems', () => {
     expect(thrown.handlers.onClose).toHaveBeenCalled();
   });
 
+  it('rotina aceita que parou num aviso, ou sem janela confirmada, avisa; aberta, não', async () => {
+    for (const [kind, calls] of [['notice', 1], ['loaded', 1], ['opened', 0]] as const) {
+      const ctx = setup();
+      ctx.launchRoutine.mockResolvedValue({ success: true, message: 'texto', outcome: { kind, detail: '' } });
+      await selectRoutine(ctx);
+      expect(ctx.handlers.onLaunchError).toHaveBeenCalledTimes(calls);
+    }
+  });
+
   it('repositório abre a tela Git já nele', () => {
     const { handlers, launchRoutine } = setup();
     const items = buildQuickLauncherItems({ ...handlers, launchRoutine, search: '', routines: [], projects: [project({})] });

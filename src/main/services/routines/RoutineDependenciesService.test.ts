@@ -122,6 +122,10 @@ describe('RoutineDependenciesService', () => {
       expect(posts(calls)).toHaveLength(1);
     });
 
+    it('WTA fora do ar não diz que ainda pode estar atualizando', async () => {
+      expect((await slow('ECONNREFUSED', 3).service.update(['PCMOV'])).failed[0].error).toMatch(/fora do ar/);
+    });
+
     it('queda de verdade confere uma vez e avisa que ainda pode estar atualizando', async () => {
       expect(await slow('ECONNRESET', 0).service.update(['PCMOV'])).toMatchObject({ success: true });
       const { service, calls } = slow('ECONNRESET', 3);

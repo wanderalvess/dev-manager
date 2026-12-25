@@ -145,7 +145,7 @@ const missingFileTicket = (file: string) => [
 ].join('\n');
 
 const OUTCOME_HELP: Record<ProblemKind, Omit<LaunchHelp, 'raw'>> = {
-  notice: { title: 'A rotina iniciou e mostrou um aviso', detail: 'Pode ser só uma pergunta ou o motivo de ela não abrir. O texto está na janela da própria rotina.', steps: ['Leia o aviso na tela da rotina.', 'Se ele falar de acesso ou de objeto que não existe no banco, resolva isso antes.', 'Tente abrir de novo.'], actions: ['retry', 'objects'] },
+  notice: { title: 'A rotina iniciou e mostrou um aviso', detail: 'Pode ser só uma pergunta ou o motivo de ela não abrir. O texto está na janela da própria rotina.', steps: ['Leia o aviso na tela da rotina.', 'Se disser "Acesso não permitido" e citar V_$SESS_INFO, crie a view pela rotina 500: DBA, View, View Sessão Winthor.', 'Se citar outro objeto que não existe no banco, atualize-o em Objetos de banco (814).', 'Feche o aviso e a rotina antes de tentar de novo, para não ficar com duas abertas.'], actions: ['retry', 'objects'] },
   closed: { title: 'A rotina iniciou e fechou em seguida', detail: 'O WinThor Start carregou a rotina, mas ela não ficou aberta.', steps: ['Tente abrir de novo e leia o aviso que aparecer.', 'Se fechar sem mostrar nada, troque a versão da rotina.'], actions: ['retry', 'version'] },
   'missing-file': { title: 'Falta um arquivo que a rotina usa', detail: '', steps: ['Feche o erro do Windows na tela.', 'Peça o arquivo por chamado, com o texto pronto abaixo.', 'Tente abrir de novo.'], actions: ['retry'] },
   dependencies: { title: 'O banco está atrás do que esta rotina exige', detail: '', steps: ['Atualize os objetos em Objetos de banco (814).', 'Volte e abra a rotina de novo.'], actions: ['objects', 'retry'] },

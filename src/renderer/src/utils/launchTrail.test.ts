@@ -72,6 +72,7 @@ describe('launchHelp', () => {
   it('parada num aviso mostra a ajuda mesmo com o pedido aceito; só iniciada não', () => {
     const success = (kind: RoutineLaunchOutcomeKind) => launchHelp(input({ feedback: feedback({ success: true, outcome: { kind, detail: 'Atenção' } }) }));
     expect(success('notice')?.raw).toEqual({ from: 'Aviso na tela', text: 'Atenção' });
+    expect(success('notice')?.steps.join(' ')).toContain('rotina 500');
     expect(success('loaded')).toBeNull();
   });
 

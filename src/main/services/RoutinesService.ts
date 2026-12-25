@@ -244,7 +244,7 @@ export class RoutinesService {
   /**
    * Tenta disparar a rotina através do serviço Winthor Start (DataSnap REST na porta 9195).
    */
-  public async launchViaWinthorStart(routineCode: string): Promise<RoutineLaunchResult> {
+  public async launchViaWinthorStart(routineCode: string, programName?: string): Promise<RoutineLaunchResult> {
     let settings = this.configService.getSettings();
     const port = settings.winthorStartPort || 9195;
     const wtaUrl = (settings.wtaUrl || 'http://localhost:8889').trim();
@@ -358,7 +358,7 @@ export class RoutinesService {
       }
 
       // 2. Pedir a abertura e acompanhar o log dele. O payload leva token e senha do banco: não vai para log nenhum
-      const result = await openViaWinthorStart({ routineCode, port, payload, origin: wtaUrl });
+      const result = await openViaWinthorStart({ routineCode, programName, port, payload, origin: wtaUrl });
       console.log(`[RoutinesService] WinThor Start, rotina ${routineCode}: ${result.outcome?.kind ?? result.error ?? 'pedido enviado'}`);
       return result;
     } catch (err: any) {
@@ -513,7 +513,7 @@ export class RoutinesService {
       const routineCode = extractRoutineCode(normalizedPath);
       let winthorStartOffline: boolean | undefined;
       if (shouldUseWinthorStart(winthorStartEnabled, routineCode) && !forceDirect) {
-        const wsResult = await this.launchViaWinthorStart(routineCode!);
+        const wsResult = await this.launchViaWinthorStart(routineCode!, path.parse(normalizedPath).name);
         if (wsResult.success) {
           return wsResult;
         }
