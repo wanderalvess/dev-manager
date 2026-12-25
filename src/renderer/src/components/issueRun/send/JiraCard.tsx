@@ -23,7 +23,7 @@ export const JiraCard: React.FC<{ run: IssueRun; preview: IssueRunSendPreview; b
           {jira.commentPosted ? 'Comentário publicado na issue' : 'Comentário que vai para a issue'}
         </div>
         <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-[10px] border border-border bg-muted/40 p-3 text-xs font-mono text-foreground select-text">
-          {preview.jiraComment}
+          {(jira.commentPosted && jira.comment) || preview.jiraComment}
         </pre>
       </div>
       <div className="space-y-1.5">

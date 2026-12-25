@@ -84,4 +84,8 @@ export function caseSendText(s: IssueRunCaseSend | undefined): string {
   return s.attachFailed > 0 ? `${prints}, ${s.attachFailed} ${s.attachFailed === 1 ? 'falhou' : 'falharam'}` : prints;
 }
 
+/** Rótulo do botão principal: depois de uma tentativa, ele só completa o que falta. */
+export const sendAllLabel = (zephyr: IssueRunDestinationStatus, jira: IssueRunDestinationStatus): string =>
+  zephyr === 'idle' && jira === 'idle' ? 'Enviar para o Zephyr e o Jira' : 'Enviar o que falta';
+
 export const joinCount = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;

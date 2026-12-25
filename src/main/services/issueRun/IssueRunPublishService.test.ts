@@ -184,6 +184,9 @@ describe('IssueRunPublishService', () => {
     jiraReply = (url) => (url.endsWith('/attachments') ? refuse(403) : reply({}, 201));
     const first = await service.send(run.id, { ...everything, zephyr: false });
     expect(first.jira).toMatchObject({ status: 'partial', failedStep: 'attach', commentPosted: true, attached: [] });
+    // Guarda o texto que foi ao Jira, sem a lista de anexos que não subiram
+    expect(first.jira.comment).toContain('WIN-T1');
+    expect(first.jira.comment).not.toContain('[^');
     expect(first.jira.error).toMatch(/anexo/);
     expect(urls(/\/comment$/)).toHaveLength(1);
 

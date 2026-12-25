@@ -4,6 +4,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Corrigido
+- **Testar pela issue: o envio mostra o comentário que foi ao Jira**: quando um anexo falhava, a tela mostrava como publicado um texto com a lista de anexos, que não era o comentário gravado.
+- **Testar pela issue: acertos vistos na tela**: depois de um envio parcial o botão principal passa a dizer **Enviar o que falta**; o campo **Dados de teste** vazio não parece mais preenchido com "Cliente, pedido, parâmetros"; o tipo da issue (História, Bug...) volta a aparecer na etapa Issue; e a trilha diz quantos casos estão prontos em vez de "caso 2 de 2" com o caso 1 aberto.
+
 ## [1.125.0] - 2026-12-24
 ### Adicionado
 - **Conectar ao assistente**: em Configurações › Integrações & Tokens, um clique registra as ferramentas do Hub no VS Code, no IntelliJ (GitHub Copilot) ou no Claude Code. O Hub testa o servidor antes, guarda uma cópia do arquivo do VS Code e do IntelliJ e não mexe nos outros servidores. Dá para conectar em somente leitura.

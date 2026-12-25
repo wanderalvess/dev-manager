@@ -78,7 +78,7 @@ export const RunStepCard: React.FC<RunStepCardProps> = ({ step, index, sessionId
       </div>
       <div className="flex items-start gap-4 pl-10">
         <div className="flex-1 min-w-0 grid gap-x-4 gap-y-2 sm:grid-cols-3">
-          <Field label="Dados de teste" mono value={step.testData ?? ''} placeholder="Cliente, pedido, parâmetros" onSave={(testData) => onUpdate({ testData })} />
+          <Field label="Dados de teste" mono value={step.testData ?? ''} placeholder="Nenhum dado informado" onSave={(testData) => onUpdate({ testData })} />
           <Field label="Resultado esperado" value={step.expected ?? ''} placeholder="O que deveria acontecer" onSave={(expected) => onUpdate({ expected })} />
           <Field label="Obtido" value={step.actual ?? ''} placeholder={step.result === 'blocked' ? 'Por que ficou bloqueado?' : 'Ainda não preenchido'} onSave={(actual) => onUpdate({ actual })} />
         </div>

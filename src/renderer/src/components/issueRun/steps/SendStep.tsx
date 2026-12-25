@@ -5,7 +5,7 @@ import { zephyrNeedsResend } from '../../../../../shared/issueRun';
 import type { IssueRunStepProps } from '../stepProps';
 import { StepFooter } from '../StepFooter';
 import { useIssueRunSend } from '../../../hooks/issueRun/useIssueRunSend';
-import { VERDICT_TONE, allProblems, overallVerdict } from '../../../utils/issueRunSend';
+import { VERDICT_TONE, allProblems, overallVerdict, sendAllLabel } from '../../../utils/issueRunSend';
 import { SummaryTable } from '../send/SummaryTable';
 import { ZephyrCard } from '../send/ZephyrCard';
 import { JiraCard } from '../send/JiraCard';
@@ -69,7 +69,7 @@ export const SendStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBack
         onBack={onBack}
         backLabel="Voltar à execução"
         hint={done ? undefined : 'Pede confirmação antes de gravar no Zephyr e no Jira.'}
-        nextLabel={done ? undefined : sending === 'both' ? 'Enviando…' : 'Enviar para o Zephyr e o Jira'}
+        nextLabel={done ? undefined : sending === 'both' ? 'Enviando…' : sendAllLabel(run.zephyr.status, run.jira.status)}
         nextIcon={sending === 'both' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
         onNext={() => void send('both')}
         nextDisabled={busy || loading || !preview?.canSend}

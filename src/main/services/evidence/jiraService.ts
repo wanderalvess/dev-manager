@@ -203,17 +203,18 @@ export class EvidenceJiraService {
     const baseUrl = source.baseUrl.trim().replace(/\/+$/, '');
     if (!isSafeUrl(baseUrl)) return { success: false, error: 'URL do Jira inválida.' };
     try {
-      const res = await this.deps.fetchImpl(`${baseUrl}/rest/api/2/issue/${issueKey}?fields=summary,status,assignee,description,subtasks,timetracking`, {
+      const res = await this.deps.fetchImpl(`${baseUrl}/rest/api/2/issue/${issueKey}?fields=summary,status,issuetype,assignee,description,subtasks,timetracking`, {
         headers: { Authorization: buildJiraAuthorization(source.authToken), Accept: 'application/json' }
       });
       if (res.status === 404) return { success: false, error: `Issue ${issueKey} não encontrada.` };
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as {
-        fields?: { summary?: string; status?: { name?: string }; assignee?: { displayName?: string }; timetracking?: { originalEstimateSeconds?: number; timeSpentSeconds?: number } };
+        fields?: { summary?: string; status?: { name?: string }; issuetype?: { name?: string }; assignee?: { displayName?: string }; timetracking?: { originalEstimateSeconds?: number; timeSpentSeconds?: number } };
       };
       const hours = (seconds: number | undefined): number | undefined => (typeof seconds === 'number' && seconds >= 0 ? Math.round((seconds / 3600) * 100) / 100 : undefined);
       const brief = parseIssueBrief(baseUrl, data);
       return {
+        type: data.fields?.issuetype?.name,
         description: brief.description,
         subtasks: brief.subtasks,
         success: true,

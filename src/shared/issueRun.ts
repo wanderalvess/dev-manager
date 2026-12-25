@@ -95,6 +95,8 @@ export interface IssueRunJiraSend {
   attached: string[];
   /** O comentário já está na issue: reenviar só o que falta não pode repeti-lo. */
   commentPosted?: boolean;
+  /** Texto que foi de fato publicado: com anexo que falhou, difere da prévia. */
+  comment?: string;
 }
 
 export interface IssueRun {

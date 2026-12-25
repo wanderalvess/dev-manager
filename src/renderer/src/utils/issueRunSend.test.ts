@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IssueRunSendPreviewCase } from '../../../shared/issueRun';
-import { allProblems, caseSendText, destinationState, formatSendTime, overallVerdict, sendErrorText, sendTotals } from './issueRunSend';
+import { allProblems, caseSendText, destinationState, formatSendTime, overallVerdict, sendAllLabel, sendErrorText, sendTotals } from './issueRunSend';
 
 const mk = (verdict: 'passed' | 'failed' | 'blocked' | 'pending', passed: number, failed: number, blocked: number, prints: number): IssueRunSendPreviewCase => ({
   caseKey: 'P-T1',
@@ -12,6 +12,12 @@ const mk = (verdict: 'passed' | 'failed' | 'blocked' | 'pending', passed: number
 });
 
 describe('issueRunSend', () => {
+  it('o botão principal só promete os dois envios antes da primeira tentativa', () => {
+    expect(sendAllLabel('idle', 'idle')).toBe('Enviar para o Zephyr e o Jira');
+    expect(sendAllLabel('sent', 'partial')).toBe('Enviar o que falta');
+    expect(sendAllLabel('idle', 'failed')).toBe('Enviar o que falta');
+  });
+
   it('soma aprovados, reprovados, bloqueados e prints', () => {
     expect(sendTotals([mk('passed', 3, 0, 0, 2), mk('failed', 1, 1, 1, 4)])).toEqual({ passed: 4, failed: 1, blocked: 1, pending: 0, prints: 6 });
   });

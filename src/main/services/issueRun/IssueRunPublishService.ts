@@ -133,12 +133,13 @@ export class IssueRunPublishService {
     if (includeVideos) files.push(...this.videoFiles(planned, prior.attached));
 
     const needsComment = !prior.commentPosted;
+      let sentComment: string | undefined;
     let result: { attached: readonly string[]; commentPosted: boolean; failedStep?: 'attach' | 'comment'; error?: string } = { attached: [], commentPosted: false };
     if (files.length || needsComment) {
       try {
         result = await this.deps.evidence.attachAndCommentOnIssue(run.issueKey, {
           files,
-          buildComment: needsComment ? (attachedNow) => commentFor(run, planned, union(prior.attached, attachedNow)) : null,
+          buildComment: needsComment ? (attachedNow) => (sentComment = commentFor(run, planned, union(prior.attached, attachedNow))) : null,
           onProgress: (state) =>
             this.commit(id, (r) => {
               r.jira.attached = union(r.jira.attached, state.attached);
@@ -157,6 +158,7 @@ export class IssueRunPublishService {
       const commentPosted = r.jira.commentPosted === true || result.commentPosted;
       r.jira.attached = attached;
       r.jira.commentPosted = commentPosted;
+      if (result.commentPosted && sentComment) r.jira.comment = sentComment;
       r.jira.at = new Date().toISOString();
       r.jira.status = !error ? 'sent' : attached.length || commentPosted ? 'partial' : 'failed';
       r.jira.error = error;
