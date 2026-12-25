@@ -16,7 +16,7 @@ import { useStepListEditor } from '../useStepListEditor';
 interface UseDeployProfileEditorParams {
   profile: DeployProfile | null;
   isOpen: boolean;
-  onSave: (savedProfile: DeployProfile) => Promise<void>;
+  onSave: (savedProfile: DeployProfile) => Promise<boolean>;
   onClose: () => void;
 }
 
@@ -107,8 +107,7 @@ export function useDeployProfileEditor({
         description: description.trim(),
         steps
       };
-      await onSave(savedProfile);
-      onClose();
+      if (await onSave(savedProfile)) onClose();
     } finally {
       setIsSaving(false);
     }

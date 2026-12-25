@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { DatabaseConnectionConfig, SqlSnippet } from '../../../../shared/types';
 import { requestConfirm } from '../../components/ui/confirmService';
+import { saveSettingsOrWarn } from '../../utils/saveSettingsOrWarn';
 
 interface UseDatabaseSnippetsParams {
   customSnippets: SqlSnippet[];
@@ -39,16 +40,16 @@ export function useDatabaseSnippets({
   const [snippetDesc, setSnippetDesc] = useState<string>('');
   const [snippetSql, setSnippetSql] = useState<string>('');
 
-  const saveSnippets = async (newSnippets: SqlSnippet[]) => {
+  /** A lista só muda depois de gravada; em falha avisa e devolve `false`. */
+  const saveSnippets = async (newSnippets: SqlSnippet[], failure: string): Promise<boolean> => {
+    if (!(await saveSettingsOrWarn({ savedSqlSnippets: newSnippets }, failure))) return false;
     setCustomSnippets(newSnippets);
     try {
       localStorage.setItem('devManager:customSnippets', JSON.stringify(newSnippets));
     } catch {
       // Ignore storage errors
     }
-    if (window.electronAPI?.saveSettings) {
-      await window.electronAPI.saveSettings({ savedSqlSnippets: newSnippets });
-    }
+    return true;
   };
 
   const handleOpenCreateSnippet = (initialSql?: string) => {
@@ -74,8 +75,9 @@ export function useDatabaseSnippets({
     e.preventDefault();
     if (!snippetTitle.trim() || !snippetSql.trim()) return;
 
+    let next: SqlSnippet[];
     if (editingSnippetId) {
-      const updated = customSnippets.map((s) =>
+      next = customSnippets.map((s) =>
         s.id === editingSnippetId
           ? {
               ...s,
@@ -86,7 +88,6 @@ export function useDatabaseSnippets({
             }
           : s
       );
-      await saveSnippets(updated);
     } else {
       const newSnip: SqlSnippet = {
         id: `custom_${Date.now()}`,
@@ -96,8 +97,9 @@ export function useDatabaseSnippets({
         sql: snippetSql.trim(),
         dbType: activeConnection?.type || 'all'
       };
-      await saveSnippets([newSnip, ...customSnippets]);
+      next = [newSnip, ...customSnippets];
     }
+    if (!(await saveSnippets(next, 'A consulta não foi salva.'))) return;
 
     setIsSaveSnippetModalOpen(false);
     setEditingSnippetId(null);
@@ -110,7 +112,7 @@ export function useDatabaseSnippets({
     e?.stopPropagation();
     if (await requestConfirm({ title: 'Excluir consulta?', message: 'Deseja excluir esta consulta salva?', confirmLabel: 'Excluir', tone: 'danger' })) {
       const updated = customSnippets.filter((s) => s.id !== id);
-      await saveSnippets(updated);
+      await saveSnippets(updated, 'A consulta não foi excluída.');
     }
   };
 

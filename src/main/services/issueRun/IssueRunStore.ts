@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { ISSUE_RUN_STAGES, isValidIssueRunId, type IssueRun, type IssueRunCase, type IssueRunListItem, type IssueRunStage } from '../../../shared/issueRun';
+import { writeUserFileSync } from '../../utils/atomicWrite';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -51,7 +52,7 @@ export class IssueRunStore {
     }
     const iso = now.toISOString();
     const run: IssueRun = { id, issueKey, stage: 'issue', cases: [], zephyr: emptyDestination(), jira: { status: 'idle', attached: [] }, createdAt: iso, updatedAt: iso };
-    fs.writeFileSync(this.fileOf(id), JSON.stringify(run, null, 2), 'utf-8');
+    writeUserFileSync(this.fileOf(id), JSON.stringify(run, null, 2), 'o fluxo da issue');
     return run;
   }
 
@@ -67,7 +68,7 @@ export class IssueRunStore {
     const file = this.fileOf(run.id);
     fs.mkdirSync(this.rootDir, { recursive: true });
     const saved = { ...run, updatedAt: this.now().toISOString() };
-    fs.writeFileSync(file, JSON.stringify(saved, null, 2), 'utf-8');
+    writeUserFileSync(file, JSON.stringify(saved, null, 2), 'o fluxo da issue');
     return saved;
   }
 
