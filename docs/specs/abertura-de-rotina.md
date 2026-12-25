@@ -51,6 +51,7 @@ para aquela rotina. O arquivo está em Latin-1. Sem o log ou sem desfecho, a tel
 | `Não é possível utilizar o arquivo` | Fechar a rotina e tentar de novo; se repetir, trocar a versão |
 | `Parâmetros necessários faltando` | Entrar de novo no WTA |
 | `diretório de rede é inválido` | Conferir a pasta do WinThor configurada no WTA |
+| `Invalid Oracle Home` | Falta o Oracle Client de 32 bits: pedir por chamado, com o texto pronto |
 | `ORA-` | Conferir se o banco responde |
 | `Access violation` | Reiniciar o WinThor Start e tentar de novo |
 
@@ -66,6 +67,6 @@ para aquela rotina. O arquivo está em Latin-1. Sem o log ou sem desfecho, a tel
 
 ## A confirmar numa máquina com tudo ligado
 
-- O formato da resposta do `GetVersao`.
-- Se o link do instalador funciona sem sessão do WTA.
+- ~~O formato da resposta do `GetVersao`~~: `{"status":"OK","msg":"6.0.0.0"}` (2026-12-24).
+- ~~Se o link do instalador funciona sem sessão do WTA~~: funciona, mas dá 404 por alguns segundos depois que o login sobe.
 - Se o WinThor Start responde ao pedido antes ou depois de carregar a rotina.

@@ -30,10 +30,11 @@ import { WtaObjectsArea } from '../components/routines/WtaObjectsArea';
 interface RoutinesPageProps {
   onNavigateToSettings?: () => void;
   onNavigateToEnv?: () => void;
+  onNavigateToWinthor?: () => void;
   settingsVersion?: number;
 }
 
-export const RoutinesPage: React.FC<RoutinesPageProps> = ({ onNavigateToSettings, onNavigateToEnv, settingsVersion }) => {
+export const RoutinesPage: React.FC<RoutinesPageProps> = ({ onNavigateToSettings, onNavigateToEnv, onNavigateToWinthor, settingsVersion }) => {
   const tour = usePageTour(ROUTINES_TOUR_STORAGE_KEY);
   const [area, setArea] = useState<RoutinesArea>(initialRoutinesArea);
   // Uma área só consulta o WTA depois de aberta, e fica montada para não perder busca e seleção
@@ -95,7 +96,7 @@ export const RoutinesPage: React.FC<RoutinesPageProps> = ({ onNavigateToSettings
     if (action === 'retry') void requirements.open(routine);
     else if (action === 'direct') void handleLaunchRoutine(routine, true);
     else if (action === 'objects') openArea('objects');
-    else if (action === 'env') onNavigateToEnv?.();
+    else if (action === 'winthor') onNavigateToWinthor?.();
     else if (action === 'settings') onNavigateToSettings?.();
     else if (action === 'download-start') void window.electronAPI?.openExternal?.(winthorStartInstallerUrl(karafStatus?.wtaUrl));
     else {

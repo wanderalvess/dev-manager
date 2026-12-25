@@ -11,6 +11,7 @@ describe('readWStartLog', () => {
     ['O diretório de rede é inválido! []', 'network-dir'],
     ['Parâmetros necessários faltando. Obrigatórios: [token]', 'session'],
     ['Erro ao carregar a rotina: Não é possível utilizar o arquivo "PCSIS316.PC".', 'file-in-use'],
+    ['Erro ao carregar a rotina: Invalid Oracle Home: ', 'oracle-client'],
     ['Erro ao carregar a rotina: ORA-03135: connection lost contact', 'oracle'],
     ["Erro ao carregar a rotina: Access violation at address 00 in module 'WinthorStart.exe'", 'crash'],
     ['Erro ao carregar a rotina: motivo novo', 'failed']
