@@ -47,6 +47,12 @@ banco calcula um resumo por tabela, e o Hub compara os resumos. Só a tabela abe
 
 O valor padrão no Oracle é a exceção: a coluna é do tipo LONG, que o banco não resume. O Hub lê só as colunas que têm um.
 
+A leitura usa uma conexão própria, para não segurar as outras telas, e espera pelo menos 5 minutos por consulta, mesmo que o
+limite da conexão seja menor. Com o catálogo fora da memória do banco, a mesma leitura que leva 3 segundos passou de 100.
+
+No Oracle, as consultas de resumo pedem para manter o plano da primeira execução. Sem isso ele replaneja a segunda com a
+contagem da primeira e junta o catálogo em disco temporário: no banco de teste, uma comparação foi de 25 segundos a 8 minutos.
+
 ## O que não conta como diferença
 
 - ordem das colunas e comentários;
@@ -75,5 +81,10 @@ O valor padrão no Oracle é a exceção: a coluna é do tipo LONG, que o banco 
 ## Validação
 
 Os testes automáticos usam um catálogo falso. O roteiro `databaseStructure.integration.test.ts` cria dois bancos num PostgreSQL e
-num MySQL reais, confere que o resumo e o detalhe concordam, roda o SQL gerado e compara de novo. No Oracle, falta conferir
-entre duas bases do WinThor.
+num MySQL reais, confere que o resumo e o detalhe concordam, roda o SQL gerado e compara de novo. O `databaseStructure.oracle.integration.test.ts` faz o mesmo entre dois usuários de um
+Oracle 26ai descartável, e passou.
+
+Nesse mesmo Oracle, comparar 2.919 tabelas (172 mil colunas) com 2.732 achou todas as diferenças plantadas. Levou de 3 a 5
+segundos com o catálogo em memória e até 75 segundos lendo de um disco saturado.
+
+Falta conferir entre duas bases do WinThor, em Oracle 11g.

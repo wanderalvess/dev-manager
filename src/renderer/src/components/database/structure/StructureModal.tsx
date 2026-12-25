@@ -138,7 +138,7 @@ export const StructureModal: React.FC<StructureModalProps> = ({ table, source, c
           )
         ) : (
           <p className="flex-1 text-xs text-muted-foreground">
-            {isRunning ? 'O Hub lê o catálogo dos dois bancos. Numa rede lenta pode levar um minuto.' : !result && 'Mostra as tabelas que só um dos bancos tem e, nas outras, o que muda em colunas, chave primária e índices.'}
+            {isRunning ? 'O Hub lê o catálogo dos dois bancos. Numa base grande ou rede lenta pode levar alguns minutos.' : !result && 'Mostra as tabelas que só um dos bancos tem e, nas outras, o que muda em colunas, chave primária e índices.'}
           </p>
         )}
 

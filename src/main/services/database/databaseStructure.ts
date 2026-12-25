@@ -1,7 +1,9 @@
 import type { DbCompareSideName } from '../../../shared/databaseCompareTypes';
 import type { DbStructurePart, DbStructureRequest, DbStructureResult } from '../../../shared/databaseStructureTypes';
 import { normalizeColumnDefault } from '../../../shared/columnDefault';
+import { queryTimeoutSeconds } from '../../../shared/dbQueryTimeout';
 import type { DatabaseConnectionConfig } from '../../../shared/types';
+import { withOwnConnection } from './databaseConnection';
 import type { DatabaseContext } from './databaseContext';
 
 type Row = Record<string, any>;
@@ -9,6 +11,9 @@ type Signatures = Map<string, string>;
 
 /** Schema de ERP: 10 mil tabelas, e dezenas de milhares de colunas com valor padrão. */
 const MAX_CATALOG_ROWS = 300_000;
+
+/** Com o catálogo fora da memória do banco, uma leitura que leva 3 s passou de 100 s: os 60 s do editor não bastam. */
+const MIN_CATALOG_TIMEOUT_SECONDS = 300;
 
 /** Tabelas que o próprio Oracle cria (lixeira, log de view materializada, índice de texto, Data Pump). */
 const ORACLE_INTERNAL = /^(BIN\$|MLOG\$_|RUPD\$_|DR\$|SYS_IOT_OVER_|SYS_EXPORT_|SYS_IMPORT_|AQ\$)/;
@@ -24,6 +29,12 @@ interface StructureQueries {
   defaults?: string;
 }
 
+/**
+ * Mantém o plano da primeira execução. Sem isto o Oracle replaneja a segunda com a contagem da primeira, junta o catálogo
+ * em disco temporário, e a leitura de segundos passa a minutos.
+ */
+const ORACLE_KEEP_PLAN = "/*+ OPT_PARAM('_optimizer_use_feedback' 'false') */";
+
 const PG_USER_SCHEMAS = "n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg_toast%'";
 const PG_TABLE = "n.nspname || '.' || t.relname";
 
@@ -34,23 +45,24 @@ const PG_TABLE = "n.nspname || '.' || t.relname";
 const QUERIES: Record<DatabaseConnectionConfig['type'], StructureQueries> = {
   oracle: {
     tables: 'SELECT TABLE_NAME AS table_name FROM USER_TABLES',
-    columns: `SELECT TABLE_NAME AS table_name,
+    columns: `SELECT ${ORACLE_KEEP_PLAN} TABLE_NAME AS table_name,
                      SUM(ORA_HASH(COLUMN_NAME || '|' || DATA_TYPE || '|' || CASE WHEN DATA_TYPE = 'RAW' THEN DATA_LENGTH ELSE CHAR_LENGTH END || '|' ||
                          CHAR_USED || '|' || DATA_PRECISION || '|' || DATA_SCALE || '|' || NULLABLE)) AS sig
                 FROM USER_TAB_COLUMNS GROUP BY TABLE_NAME`,
-    primaryKey: `SELECT c.TABLE_NAME AS table_name, SUM(ORA_HASH(cc.POSITION || '|' || cc.COLUMN_NAME)) AS sig
+    primaryKey: `SELECT ${ORACLE_KEEP_PLAN} c.TABLE_NAME AS table_name, SUM(ORA_HASH(cc.POSITION || '|' || cc.COLUMN_NAME)) AS sig
                    FROM USER_CONSTRAINTS c
                    JOIN USER_CONS_COLUMNS cc ON cc.OWNER = c.OWNER AND cc.CONSTRAINT_NAME = c.CONSTRAINT_NAME
                   WHERE c.CONSTRAINT_TYPE = 'P' GROUP BY c.TABLE_NAME`,
     // Coluna SYS_NC é a expressão de um índice por função: o nome muda de banco para banco
-    indexes: `SELECT x.TABLE_NAME AS table_name, SUM(ORA_HASH(x.UNIQUENESS || '|' || x.INDEX_TYPE || '|' || x.COLS || '|' || x.SIG)) AS sig
+    indexes: `SELECT ${ORACLE_KEEP_PLAN} x.TABLE_NAME AS table_name, SUM(ORA_HASH(x.UNIQUENESS || '|' || x.INDEX_TYPE || '|' || x.COLS || '|' || x.SIG)) AS sig
                 FROM (SELECT i.TABLE_NAME, i.INDEX_NAME, i.UNIQUENESS, i.INDEX_TYPE, COUNT(*) AS COLS,
                              SUM(ORA_HASH(ic.COLUMN_POSITION || '|' || CASE WHEN ic.COLUMN_NAME LIKE 'SYS!_NC%' ESCAPE '!' THEN '?' ELSE ic.COLUMN_NAME END || '|' || ic.DESCEND)) AS SIG
                         FROM USER_INDEXES i
                         JOIN USER_IND_COLUMNS ic ON ic.INDEX_NAME = i.INDEX_NAME
                        GROUP BY i.TABLE_NAME, i.INDEX_NAME, i.UNIQUENESS, i.INDEX_TYPE) x
                GROUP BY x.TABLE_NAME`,
-    defaults: 'SELECT TABLE_NAME AS table_name, COLUMN_NAME AS column_name, DATA_DEFAULT AS default_value FROM USER_TAB_COLUMNS WHERE DEFAULT_LENGTH IS NOT NULL'
+    defaults: `SELECT ${ORACLE_KEEP_PLAN} TABLE_NAME AS table_name, COLUMN_NAME AS column_name, DATA_DEFAULT AS default_value
+                 FROM USER_TAB_COLUMNS WHERE DEFAULT_LENGTH IS NOT NULL`
   },
   postgres: {
     tables: `SELECT ${PG_TABLE} AS table_name FROM pg_class t JOIN pg_namespace n ON n.oid = t.relnamespace WHERE t.relkind IN ('r', 'p') AND ${PG_USER_SCHEMAS}`,
@@ -160,11 +172,16 @@ export async function compareStructure(ctx: DatabaseContext, request: DbStructur
   const empty = { equal: 0, different: [], onlySource: [], onlyTarget: [], skipped: [] };
   const fail = (error: string, side?: DbCompareSideName): DbStructureResult => ({ success: false, error, side, executionTimeMs: Date.now() - started, ...empty });
 
-  const configs = { source: ctx.resolveConnectionConfig(request.source), target: ctx.resolveConnectionConfig(request.target) };
+  const patient = (config: DatabaseConnectionConfig): DatabaseConnectionConfig => {
+    const resolved = ctx.resolveConnectionConfig(config);
+    return { ...resolved, queryTimeoutSeconds: Math.max(queryTimeoutSeconds(resolved), MIN_CATALOG_TIMEOUT_SECONDS) };
+  };
+  const configs = { source: patient(request.source), target: patient(request.target) };
   if (!QUERIES[configs.source.type]) return fail(`Tipo de banco '${configs.source.type}' não suportado.`);
   if (configs.source.type !== configs.target.type) return fail('Só dá para comparar a estrutura de bancos do mesmo tipo.');
 
-  const [source, target] = await Promise.allSettled([readSide(ctx, configs.source), readSide(ctx, configs.target)]);
+  // Conexão própria: são minutos de leitura, e a compartilhada atende as outras telas uma por vez
+  const [source, target] = await withOwnConnection('structure', () => Promise.allSettled([readSide(ctx, configs.source), readSide(ctx, configs.target)]));
   if (source.status === 'rejected') return fail(await ctx.formatErrorMessage(source.reason, configs.source), 'source');
   if (target.status === 'rejected') return fail(await ctx.formatErrorMessage(target.reason, configs.target), 'target');
 

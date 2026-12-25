@@ -40,6 +40,13 @@ describe('compareStructure', () => {
     for (const sql of sent) expect(classifySqlStatement(sql)).toBe('select');
   });
 
+  it('lê o catálogo com pelo menos 5 minutos de limite, e respeita um limite maior', async () => {
+    const { ctx } = setup({ a: { tables: tables('PCA') }, b: { tables: tables('PCA') } });
+    await compareStructure(ctx, { source: conn('a'), target: { ...conn('b'), queryTimeoutSeconds: 900 } });
+    const limits = vi.mocked(ctx.executeQuery).mock.calls.map(([config]) => `${config.id}:${config.queryTimeoutSeconds}`);
+    expect([...new Set(limits)].sort()).toEqual(['a:300', 'b:900']);
+  });
+
   it('valor padrão no Oracle: espaço, NULL escrito e número da sequence não contam', async () => {
     const row = (TABLE_NAME: string, COLUMN_NAME: string, DEFAULT_VALUE: string | null) => ({ TABLE_NAME, COLUMN_NAME, DEFAULT_VALUE });
     const base = { tables: tables('PCA', 'PCB'), columns: sig({ PCA: 1, PCB: 2 }) };
