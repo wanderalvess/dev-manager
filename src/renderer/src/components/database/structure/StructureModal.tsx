@@ -120,7 +120,7 @@ export const StructureModal: React.FC<StructureModalProps> = ({ table, source, c
             <CheckCircle2 className="w-4 h-4 text-success" /> As {result.equal.toLocaleString('pt-BR')} tabelas têm a mesma estrutura nos dois bancos.
           </p>
         ) : isWholeBase ? (
-          <div className="grid min-h-0 flex-1 grid-cols-[minmax(18rem,2fr)_minmax(0,5fr)] gap-3">
+          <div className="grid min-h-0 flex-1 grid-cols-[minmax(20rem,2fr)_minmax(0,5fr)] gap-3">
             <StructureTableList result={result} opened={opened} onOpen={(t) => void state.open(t)} marked={marked} onMark={setMarked} />
             {details}
           </div>
