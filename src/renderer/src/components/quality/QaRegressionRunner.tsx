@@ -12,6 +12,7 @@ import { QaRunnerResultHeader } from './runner/QaRunnerResultHeader';
 import { QaRunnerResultFilters } from './runner/QaRunnerResultFilters';
 import { QaRunnerStepCard } from './runner/QaRunnerStepCard';
 import { QaRunnerSqlModal, QaRunnerRowsModal } from './runner/QaRunnerInspectModals';
+import { useTabActivity } from '../../hooks/app/useTabActivity';
 
 interface QaRegressionRunnerProps {
   settings: AppSettings | null;
@@ -41,6 +42,7 @@ export const QaRegressionRunner: React.FC<QaRegressionRunnerProps> = ({
     removedVariables: inputs.removedVariables
   });
   const { executionResult, isRunning } = exec;
+  useTabActivity('quality-regression', 'running', 'Cenário em execução', isRunning);
 
   const [stepSqlModal, setStepSqlModal] = useState<{ title: string; sql: string } | null>(null);
   const [rowsModal, setRowsModal] = useState<{ title: string; rows: any[] } | null>(null);
