@@ -128,15 +128,11 @@ export function createWslApi({ apiFetch, wsManager }: BridgeDeps) {
       }
     },
     setWslSnapshotsDir: async (dir: string): Promise<boolean> => {
-      try {
-        const res = await apiFetch<{ success: boolean }>('/api/wsl/snapshots-dir', {
-          method: 'PUT',
-          body: JSON.stringify({ dir })
-        });
-        return res.success;
-      } catch {
-        return false;
-      }
+      const res = await apiFetch<{ success: boolean }>('/api/wsl/snapshots-dir', {
+        method: 'PUT',
+        body: JSON.stringify({ dir })
+      });
+      return res.success;
     },
     listWslSnapshots: async (dir?: string): Promise<WslSnapshotFileInfo[]> => {
       try {
