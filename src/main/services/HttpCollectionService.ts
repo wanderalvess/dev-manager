@@ -10,6 +10,7 @@ import {
   PostmanImportResult
 } from '../../shared/httpClientTypes';
 import { parsePostmanCollection } from '../utils/postmanParser';
+import { writeUserFileSync } from '../utils/atomicWrite';
 
 function generateId(): string {
   return crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 11);
@@ -50,12 +51,8 @@ export class HttpCollectionService {
   }
 
   public saveCollections(collections: HttpCollection[]): void {
-    try {
-      this.ensureDir();
-      fs.writeFileSync(this.collectionsFile, JSON.stringify(collections, null, 2), 'utf-8');
-    } catch (err) {
-      throw new Error(`Não foi possível gravar as coleções em ${this.collectionsFile}: ${errorMessage(err)}`);
-    }
+    this.ensureDir();
+    writeUserFileSync(this.collectionsFile, JSON.stringify(collections, null, 2), `as coleções em ${this.collectionsFile}`);
   }
 
   public saveCollection(collection: HttpCollection): HttpCollection {
@@ -152,12 +149,8 @@ export class HttpCollectionService {
   public saveEnvironments(environments: HttpEnvironment[]): void {
     // Arquivo que não abre não é sobrescrito: ainda dá para consertar à mão.
     this.readEnvironments();
-    try {
-      this.ensureDir();
-      fs.writeFileSync(this.environmentsFile, JSON.stringify(environments, null, 2), 'utf-8');
-    } catch (err) {
-      throw new Error(`Não foi possível gravar os ambientes em ${this.environmentsFile}: ${errorMessage(err)}`);
-    }
+    this.ensureDir();
+    writeUserFileSync(this.environmentsFile, JSON.stringify(environments, null, 2), `os ambientes em ${this.environmentsFile}`);
   }
 
   public updateEnvironmentToken(environmentId: string, token: string): boolean {

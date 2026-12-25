@@ -24,6 +24,7 @@ import { requestConfirm } from '../components/ui/confirmService';
 import { OpenTokensButton } from '../components/ui/OpenTokensButton';
 import { useEvidence } from '../hooks/evidence/useEvidence';
 import { useSpike } from '../hooks/evidence/useSpike';
+import { saveSettingsOrWarn } from '../utils/saveSettingsOrWarn';
 import { SpikeHome } from '../components/evidence/spike/SpikeHome';
 import { SpikeWorkspace } from '../components/evidence/spike/SpikeWorkspace';
 import { VideoRecordingControls } from '../components/evidence/VideoRecordingControls';
@@ -370,9 +371,10 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true, onO
     setProofRequest({ kinds: [kind], n: Date.now(), stepId: null });
   };
 
-  const changeAfterCapture = (mode: AfterCaptureMode) => {
+  const changeAfterCapture = async (mode: AfterCaptureMode) => {
+    const previous = afterCapture;
     setAfterCapture(mode);
-    void window.electronAPI.saveSettings({ evidenceAfterCapture: mode });
+    if (!(await saveSettingsOrWarn({ evidenceAfterCapture: mode }, 'A escolha não foi salva.'))) setAfterCapture((now) => (now === mode ? previous : now));
   };
 
   useEffect(() => {
@@ -563,7 +565,7 @@ export const EvidencePage: React.FC<EvidencePageProps> = ({ isActive = true, onO
                       <label className="text-xs text-muted-foreground whitespace-nowrap" htmlFor="evidence-after-capture" title="O que o Hub abre ou sugere logo depois de um print ou vídeo: prova por API, por banco, pelos dois ou só a mídia">
                         Provar também com
                       </label>
-                      <select id="evidence-after-capture" className={`${INPUT} !h-8 !text-xs w-[260px]`} title={AFTER_CAPTURE_OPTIONS.find((o) => o.value === afterCapture)?.hint} value={afterCapture} onChange={(e) => changeAfterCapture(e.target.value as AfterCaptureMode)}>
+                      <select id="evidence-after-capture" className={`${INPUT} !h-8 !text-xs w-[260px]`} title={AFTER_CAPTURE_OPTIONS.find((o) => o.value === afterCapture)?.hint} value={afterCapture} onChange={(e) => void changeAfterCapture(e.target.value as AfterCaptureMode)}>
                         {AFTER_CAPTURE_OPTIONS.map((o) => (
                           <option key={o.value} value={o.value}>
                             {o.label}

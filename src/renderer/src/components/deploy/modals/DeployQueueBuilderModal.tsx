@@ -13,7 +13,7 @@ interface DeployQueueBuilderModalProps {
   isOpen: boolean;
   activeProfile: DeployProfile | null;
   onClose: () => void;
-  onApply: (profile: DeployProfile) => Promise<void>;
+  onApply: (profile: DeployProfile) => Promise<boolean>;
 }
 
 /** Escolhe projetos do workspace e gera as etapas de build já ordenadas por dependência. */
@@ -44,8 +44,7 @@ export const DeployQueueBuilderModal: React.FC<DeployQueueBuilderModalProps> = (
     }
     setIsApplying(true);
     try {
-      await onApply(builder.applyTo(activeProfile, mode));
-      onClose();
+      if (await onApply(builder.applyTo(activeProfile, mode))) onClose();
     } finally {
       setIsApplying(false);
     }

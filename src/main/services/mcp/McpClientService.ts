@@ -19,6 +19,7 @@ import {
 } from '../../../shared/mcpHub';
 import { parseElicitationFields, type McpElicitationAnswer, type McpElicitationRequest } from '../../../shared/mcpElicitation';
 import { decryptSecret, encryptSecret } from '../../utils/secretsCrypto';
+import { writeUserFileSync } from '../../utils/atomicWrite';
 
 const CONNECT_TIMEOUT_MS = 20_000;
 const CALL_TIMEOUT_MS = 120_000;
@@ -85,9 +86,7 @@ export class McpClientService {
       env: mapValues(s.env, (v) => encryptSecret(v, this.dir()))
     }));
     fs.mkdirSync(this.dir(), { recursive: true });
-    const tmp = `${this.file}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(forDisk, null, 2), 'utf-8');
-    fs.renameSync(tmp, this.file);
+    writeUserFileSync(this.file, JSON.stringify(forDisk, null, 2), 'os servidores MCP');
   }
 
   /** Arquivos mcp.json comuns na máquina (VS Code, Claude, Copilot CLI). Só os que existem e têm servidor aparecem. */
