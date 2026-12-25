@@ -116,7 +116,7 @@ import type {
   DocSyncProgress,
   DocSyncResult,
   DatabaseConnectionConfig,
-  DbObjectInfo,
+  DbObjectsResult,
   DbObjectType,
   DbSessionQueryResult,
   DbSessionState,
@@ -692,7 +692,7 @@ const electronAPI = {
     ipcRenderer.invoke('db:list-tables-with-column', config, column),
   getDbObjectDdl: (config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string): Promise<ObjectDdlResult> =>
     ipcRenderer.invoke('db:get-object-ddl', config, objectType, objectName),
-  listDbObjects: (config: DatabaseConnectionConfig): Promise<DbObjectInfo[]> => ipcRenderer.invoke('db:list-objects', config),
+  listDbObjects: (config: DatabaseConnectionConfig): Promise<DbObjectsResult> => ipcRenderer.invoke('db:list-objects', config),
   openDbSession: (config: DatabaseConnectionConfig, autoCommit?: boolean): Promise<DbSessionState> =>
     ipcRenderer.invoke('db:session-open', config, autoCommit),
   executeDbSession: (sessionId: string, sql: string, maxRows?: number, binds?: Record<string, any>): Promise<DbSessionQueryResult> =>

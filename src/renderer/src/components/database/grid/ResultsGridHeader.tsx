@@ -9,7 +9,7 @@ interface ResultsGridHeaderProps {
   columnFilters: Record<string, string>;
   setColumnFilters: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   sortConfig: { column: string; direction: 'asc' | 'desc' } | null;
-  onToggleSort: (column: string) => void;
+  onToggleSort: (column: string, direction?: 'asc' | 'desc') => void;
   activeColumnMenu: string | null;
   setActiveColumnMenu: (col: string | null) => void;
   columnWidths?: Record<string, number>;

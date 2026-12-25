@@ -192,6 +192,29 @@ export function getDatabaseFaq(onNavigate?: (tab: string) => void): FaqItem[] {
       )
     },
     {
+      id: 'database-compare-structure',
+      question: 'Como saber se falta tabela, coluna ou índice em uma das bases?',
+      category: CATEGORY,
+      tags: ['estrutura', 'schema', 'comparar', 'coluna', 'índice', 'chave primária', 'falta', 'alter table', 'versão', 'ora-00904', 'ora-00942', 'base', 'cliente', 'homologação', 'banco'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Na lateral, clique em <strong className="text-foreground">Comparar estrutura</strong> (ícone de colunas), escolha o destino e{' '}
+            <strong className="text-foreground">Comparar todas as tabelas</strong>. Para uma tabela só, use o botão direito nela.
+          </p>
+          <p>
+            A lista mostra as tabelas que só um lado tem e, nas outras, o que muda em colunas, valor padrão, chave primária e índices. Ordem das colunas, comentários e nome de índice
+            não contam. Chaves estrangeiras, CHECK, triggers e procedures não são comparados.
+          </p>
+          <p>
+            Marque as tabelas e use <strong className="text-foreground">Gerar SQL para o destino</strong>. Os comandos abrem numa aba, sem executar, com aviso nos que o banco pode recusar.
+            O que só o destino tem nunca é apagado.
+          </p>
+          {openStudio}
+        </div>
+      )
+    },
+    {
       id: 'database-ora-02291',
       question: 'O que fazer com o erro ORA-02291 (parent key not found) e outros erros do banco?',
       category: CATEGORY,

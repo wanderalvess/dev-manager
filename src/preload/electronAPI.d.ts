@@ -82,7 +82,7 @@ import type {
   DocSyncResult,
   DatabaseConnectionConfig,
   QueryResult,
-  DbObjectInfo,
+  DbObjectsResult,
   DbObjectType,
   DbSessionQueryResult,
   DbSessionState,
@@ -409,7 +409,7 @@ export interface ElectronAPI {
   listDbLocks: (config: DatabaseConnectionConfig) => Promise<DbLocksResult>;
   recompileDbObject: (config: DatabaseConnectionConfig, ref: DbObjectRef) => Promise<DbRecompileResult>;
   getDbObjectDdl: (config: DatabaseConnectionConfig, objectType: DbObjectType, objectName: string) => Promise<ObjectDdlResult>;
-  listDbObjects: (config: DatabaseConnectionConfig) => Promise<DbObjectInfo[]>;
+  listDbObjects: (config: DatabaseConnectionConfig) => Promise<DbObjectsResult>;
   /** Sessão dedicada do editor SQL: conexão própria com auto-commit/manual, commit, rollback e cancelamento. */
   openDbSession: (config: DatabaseConnectionConfig, autoCommit?: boolean) => Promise<DbSessionState>;
   executeDbSession: (sessionId: string, sql: string, maxRows?: number, binds?: Record<string, any>) => Promise<DbSessionQueryResult>;

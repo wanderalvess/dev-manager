@@ -3,7 +3,7 @@ import type {
   OracleClientDetection,
   ParseTnsNamesResult,
   QueryResult,
-  DbObjectInfo,
+  DbObjectsResult,
   DbObjectType,
   DbSessionQueryResult,
   DbSessionState,
@@ -26,6 +26,7 @@ import type {
   BackupWebhookConfig
 } from '../../../../shared/types';
 import type { DbCompareRequest, DbCompareResult } from '../../../../shared/databaseCompareTypes';
+import type { DbStructureRequest, DbStructureResult } from '../../../../shared/databaseStructureTypes';
 import type { DbImportBatch, DbImportBatchResult } from '../../../../shared/databaseImportTypes';
 import type { DbLocksResult } from '../../../../shared/databaseLockTypes';
 import type { DbCodeSearchRequest, DbCodeSearchResult, DbInvalidObjectsResult, DbObjectRef, DbRecompileResult } from '../../../../shared/databaseCodeTypes';
@@ -75,6 +76,10 @@ export function createDatabaseApi({ apiFetch, wsManager }: BridgeDeps) {
       return apiFetch('/api/db/compare', { method: 'POST', body: JSON.stringify(request) });
     },
 
+    compareDbStructure: async (request: DbStructureRequest): Promise<DbStructureResult> => {
+      return apiFetch('/api/db/compare-structure', { method: 'POST', body: JSON.stringify(request) });
+    },
+
     searchDbCode: async (config: DatabaseConnectionConfig, request: DbCodeSearchRequest): Promise<DbCodeSearchResult> => {
       return apiFetch('/api/db/code/search', { method: 'POST', body: JSON.stringify({ config, request }) });
     },
@@ -95,7 +100,7 @@ export function createDatabaseApi({ apiFetch, wsManager }: BridgeDeps) {
       return apiFetch('/api/db/object-ddl', { method: 'POST', body: JSON.stringify({ config, objectType, objectName }) });
     },
 
-    listDbObjects: async (config: DatabaseConnectionConfig): Promise<DbObjectInfo[]> => {
+    listDbObjects: async (config: DatabaseConnectionConfig): Promise<DbObjectsResult> => {
       return apiFetch('/api/db/objects', { method: 'POST', body: JSON.stringify({ config }) });
     },
 

@@ -58,8 +58,10 @@ export function useDatabaseResultView(
     setCellContextMenu(null);
   };
 
-  const handleToggleSort = (column: string) => {
+  /** Sem direção (clique no cabeçalho), alterna: crescente, decrescente, sem ordem. O menu da coluna diz qual quer. */
+  const handleToggleSort = (column: string, direction?: 'asc' | 'desc') => {
     setSortConfig((prev) => {
+      if (direction) return { column, direction };
       if (!prev || prev.column !== column) {
         return { column, direction: 'asc' };
       }

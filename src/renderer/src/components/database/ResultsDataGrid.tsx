@@ -26,7 +26,7 @@ export interface ResultsDataGridProps {
   columnFilters: Record<string, string>;
   setColumnFilters: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   sortConfig: { column: string; direction: 'asc' | 'desc' } | null;
-  onToggleSort: (column: string) => void;
+  onToggleSort: (column: string, direction?: 'asc' | 'desc') => void;
   hasActiveFilters: boolean;
   onClearAllFilters: () => void;
   columnDataTypes: Record<string, 'number' | 'date' | 'boolean' | 'object' | 'string'>;

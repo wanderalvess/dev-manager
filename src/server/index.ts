@@ -1153,9 +1153,9 @@ app.post('/api/db/object-ddl', async (req, res) => {
 
 app.post('/api/db/objects', async (req, res) => {
   try {
-    res.json(await databaseService.listObjects(req.body.config ?? req.body));
-  } catch {
-    res.json([]);
+    res.json({ objects: await databaseService.listObjects(req.body.config ?? req.body) });
+  } catch (err: any) {
+    res.json({ objects: [], error: err?.message || 'Falha ao listar os objetos do banco.' });
   }
 });
 

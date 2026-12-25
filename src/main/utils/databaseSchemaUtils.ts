@@ -76,7 +76,8 @@ export function mapOracleColumns(rows: Row[], primaryKeyColumns: Set<string>): T
     nullable: r.NULLABLE !== 'N',
     defaultValue: text(r.DATA_DEFAULT),
     comment: text(r.COMMENTS),
-    isPrimaryKey: primaryKeyColumns.has(String(r.COLUMN_NAME))
+    isPrimaryKey: primaryKeyColumns.has(String(r.COLUMN_NAME)),
+    ...(r.VIRTUAL_COLUMN === 'YES' ? { virtual: true } : {})
   }));
 }
 
