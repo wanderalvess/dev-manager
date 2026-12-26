@@ -70,6 +70,8 @@ Abrir ou executar um item usa outra aba quando o editor tem texto. Um comando de
 
 ## Validação
 
-Testes automáticos cobrem formato, soma, cópia, exportação e o SQL gerado para cada banco. `databaseMutations.temporal.integration.test.ts` grava e relê datas em bancos descartáveis e confere a hora pelo texto que o próprio banco devolve.
+Testes automáticos cobrem formato, soma, cópia, exportação e o SQL gerado para cada banco. `databaseMutations.temporal.integration.test.ts` grava e relê datas em bancos descartáveis (Oracle 26ai, PostgreSQL 16 e MySQL 8.4) e confere a hora pelo texto que o próprio banco devolve. Script, histórico e edição de data também foram conferidos na tela, em Oracle e PostgreSQL.
+
+Cancelar um `DBMS_SESSION.SLEEP` no Oracle só devolve a tela quando a espera termina. Os comandos seguintes não rodam.
 
 Falta conferir numa base WinThor real (Oracle 11g).
