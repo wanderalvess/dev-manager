@@ -47,7 +47,7 @@ export function stageSubtitle(run: IssueRun, stage: IssueRunStage): string {
         return `${started.length} ${started.length === 1 ? 'caso' : 'casos'}`;
       }
       const done = started.filter((c) => c.summary && c.summary.total > 0 && c.summary.pending === 0).length;
-      return `${done} de ${started.length} ${started.length === 1 ? 'caso pronto' : 'casos prontos'}`;
+      return `${done} de ${started.length} ${started.length === 1 ? 'pronto' : 'prontos'}`;
     }
     case 'send':
       if (!reached) return '';

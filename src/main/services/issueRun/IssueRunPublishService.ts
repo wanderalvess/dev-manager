@@ -139,6 +139,7 @@ export class IssueRunPublishService {
       try {
         result = await this.deps.evidence.attachAndCommentOnIssue(run.issueKey, {
           files,
+          commentAlreadyPosted: !needsComment,
           buildComment: needsComment ? (attachedNow) => (sentComment = commentFor(run, planned, union(prior.attached, attachedNow))) : null,
           onProgress: (state) =>
             this.commit(id, (r) => {

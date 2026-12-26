@@ -61,7 +61,7 @@ describe('stageSubtitle', () => {
       stage: 'run',
       cases: [makeCase('W-T1', { selected: true, sessionId: 'a', summary: done }), makeCase('W-T2', { selected: true, sessionId: 'b', summary: todo })]
     });
-    expect(stageSubtitle(run, 'run')).toBe('1 de 2 casos prontos');
+    expect(stageSubtitle(run, 'run')).toBe('1 de 2 prontos');
     expect(runIncomplete(run)).toBe(false);
     // Já no Envio, com passos sem resultado: a trilha avisa em vez de dar a etapa por concluída.
     expect(stageSubtitle({ ...run, stage: 'send' }, 'run')).toBe('2 passos pendentes');
