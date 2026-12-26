@@ -15,4 +15,15 @@ describe('getTableColumns', () => {
     expect(columns).toHaveLength(802);
     expect(columns.at(-1)).toMatchObject({ name: 'C801', isPrimaryKey: true });
   });
+
+  it('aceita espaço, acento e # no nome, e tira o que fecharia as aspas', async () => {
+    const executeQuery = vi.fn().mockResolvedValue({ success: true, rows: [] });
+    const ctx = { executeQuery } as unknown as DatabaseContext;
+    await getTableColumns(ctx, { type: 'postgres' } as DatabaseConnectionConfig, 'public.Pedido Praça#');
+    expect(executeQuery.mock.calls[0][1]).toContain("LOWER('Pedido Praça#')");
+    await getTableColumns(ctx, { type: 'postgres' } as DatabaseConnectionConfig, "x'; DROP TABLE y; --");
+    expect(executeQuery.mock.calls[1][1]).toContain("LOWER('x DROP TABLE y --')");
+    await getTableColumns(ctx, { type: 'mysql' } as DatabaseConnectionConfig, 'a`b\\ c');
+    expect(executeQuery.mock.calls[2][1]).toBe('SHOW FULL COLUMNS FROM `ab c`');
+  });
 });

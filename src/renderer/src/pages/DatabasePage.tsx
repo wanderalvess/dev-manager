@@ -152,7 +152,8 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
     openCompare: (table) => dialogs.openCompare({ table }),
     openStructure: dialogs.openStructure,
     openCode: dialogs.openCode,
-    openImport: dialogs.openImport
+    openImport: dialogs.openImport,
+    openDiagram: dialogs.openDiagram
   });
 
   const layoutProps = {

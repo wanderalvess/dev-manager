@@ -13,7 +13,7 @@ const labels = (type: Parameters<typeof tableMenuEntries>[1]) =>
 describe('menu da tabela na lateral', () => {
   it('tabela tem leitura, gravação e cópia', () => {
     expect(labels('TABLE')).toEqual([
-      'Ver dados', 'Contar registros', 'Inserir registro...', 'Importar CSV ou Excel...', 'Descrever tabela', 'Onde aparece no código...', 'Comparar com outra base ou filial...', 'Comparar estrutura com outra base...', 'SELECT com as colunas', 'INSERT', 'UPDATE', 'DELETE', 'Nome', 'Lista de colunas', 'DDL'
+      'Ver dados', 'Contar registros', 'Inserir registro...', 'Importar CSV ou Excel...', 'Descrever tabela', 'Diagrama das tabelas ligadas...', 'Onde aparece no código...', 'Comparar com outra base ou filial...', 'Comparar estrutura com outra base...', 'SELECT com as colunas', 'INSERT', 'UPDATE', 'DELETE', 'Nome', 'Lista de colunas', 'DDL'
     ]);
   });
 

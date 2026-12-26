@@ -48,7 +48,9 @@ export async function getTableColumns(
   config: DatabaseConnectionConfig,
   tableName: string
 ): Promise<DbTableColumnsResult> {
-  const cleanTable = tableName.trim().replace(/[^a-zA-Z0-9_$.]/g, '');
+  // O nome vai entre aspas no SQL: sai só o que fecharia essas aspas. Espaço, acento e # são nomes válidos
+  // eslint-disable-next-line no-control-regex
+  const cleanTable = tableName.trim().replace(/["'`\\;\x00-\x1f]/g, '');
   if (!cleanTable) return { columns: [] };
 
   try {

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { RotateCw, Search } from 'lucide-react';
 import type { DatabaseConnectionConfig, DbTablesResult } from '../../../../../shared/types';
-import { canFollow, canSearchByName, usageLinks, type RecordLink, type RelationIndex } from '../../../utils/tableRelations';
+import { canFollow, canSearchByName, sizeLabel, usageLinks, type RecordLink, type RelationIndex } from '../../../utils/tableRelations';
 import { formatFilterValueLabel } from '../../../utils/resultsGridUtils';
 import { Modal } from '../../ui/Modal';
 import { linkHint } from '../grid/linkMenuEntries';
@@ -15,11 +15,6 @@ interface RecordUsageModalProps {
   onOpen: (link: RecordLink, row: Record<string, unknown>) => void;
   onClose: () => void;
 }
-
-const sizeLabel = (rows: number | null): string => {
-  if (rows === null) return 'tamanho desconhecido';
-  return rows === 0 ? 'vazia' : `${rows.toLocaleString('pt-BR')} ${rows === 1 ? 'linha' : 'linhas'}`;
-};
 
 /** Tabelas ligadas ao valor de uma célula: as que têm chave estrangeira para ele e as que têm coluna de mesmo nome. */
 export const RecordUsageModal: React.FC<RecordUsageModalProps> = ({ connection, index, table, column, row, onOpen, onClose }) => {

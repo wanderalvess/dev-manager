@@ -14,7 +14,7 @@ e DBeaver (modo de transação auto/manual, padrão manual em conexões de produ
 | 2 Monaco | feito: autocomplete por contexto, Ctrl+Enter (seleção/comando), F5 (script), F11/F12 |
 | 3 Spec da tabela | feito: painel, DDL, árvore de objetos por tipo, F4 |
 | 4 Resultados | feito: exportar xlsx/csv-br/csv/json, carregar mais, edição em lote, plano em árvore (Oracle/PostgreSQL). Virtualização já existia. Tabela Oracle sem PK edita por ROWID |
-| 5 Opcional | feito: favoritas, importar CSV/Excel, comparar dados, comparar estrutura e histórico persistente com data. Falta: diagrama ER e túnel SSH |
+| 5 Opcional | feito: favoritas, importar CSV/Excel, comparar dados, comparar estrutura e histórico persistente com data e diagrama das tabelas ligadas. Falta: túnel SSH |
 
 **Validação:** drivers simulados e interface com API simulada, mais o roteiro real abaixo.
 

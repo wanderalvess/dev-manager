@@ -77,6 +77,32 @@ export function getDatabaseFaq(onNavigate?: (tab: string) => void): FaqItem[] {
       )
     },
     {
+      id: 'database-diagram',
+      question: 'Como ver quais tabelas se ligam a uma tabela?',
+      category: CATEGORY,
+      tags: ['diagrama', 'der', 'relacionamento', 'ligação', 'chave estrangeira', 'join', 'mermaid', 'tabela', 'banco'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            Na lateral, clique com o botão direito na tabela e escolha <strong className="text-foreground">Diagrama das tabelas ligadas</strong>. À direita ficam as tabelas para as quais ela
+            aponta; à esquerda, as que apontam para ela.
+          </p>
+          <ul className="list-disc pl-4 space-y-1.5">
+            <li>
+              <strong className="text-foreground">Linha tracejada:</strong> o banco não declara a chave, e a ligação foi deduzida pelo nome da coluna. No WinThor quase todas são assim. Confira antes de usar.
+            </li>
+            <li>
+              <strong className="text-foreground">Mais tabelas:</strong> clique numa tabela do desenho e marque as vizinhas na lista ao lado.
+            </li>
+            <li>
+              <strong className="text-foreground">Gerar SELECT com JOIN:</strong> abre no editor a consulta que junta as tabelas do desenho, sem executar.
+            </li>
+          </ul>
+          {openStudio}
+        </div>
+      )
+    },
+    {
       id: 'database-script-history',
       question: 'Como ver o resultado de cada comando de um script e reusar o que já executei?',
       category: CATEGORY,
