@@ -90,6 +90,45 @@ describe('isReadOnlySql', () => {
     expect(isReadOnlySql('TRUNCATE TABLE t')).toBe(false);
   });
 
+  it('EXPLAIN com ANALYZE executa o comando explicado: só vale para consulta', () => {
+    for (const sql of [
+      'EXPLAIN ANALYZE DELETE FROM t',
+      'explain analyze verbose update t set a = 1',
+      'EXPLAIN (ANALYZE, BUFFERS) INSERT INTO t VALUES (1)',
+      'EXPLAIN (VERBOSE, "analyze") DELETE FROM t',
+      'EXPLAIN /* plano */ ANALYSE DELETE FROM t',
+      'EXPLAIN ANALYZE WITH x AS (DELETE FROM t RETURNING *) SELECT * FROM x',
+      'EXPLAIN ANALYZE CREATE TABLE n AS SELECT 1',
+      'DESC ANALYZE DELETE t FROM t JOIN u ON u.id = t.id',
+      'SELECT 1; EXPLAIN ANALYZE DELETE FROM t'
+    ])
+      expect(isReadOnlySql(sql), sql).toBe(false);
+    for (const sql of [
+      'EXPLAIN ANALYZE SELECT * FROM t',
+      'EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) WITH x AS (SELECT 1) SELECT * FROM x',
+      'EXPLAIN DELETE FROM t',
+      'EXPLAIN (FORMAT TEXT) UPDATE t SET a = 1',
+      'EXPLAIN FORMAT=TREE SELECT 1',
+      'EXPLAIN PLAN FOR DELETE FROM t',
+      'DESCRIBE t',
+      'DESC t'
+    ])
+      expect(isReadOnlySql(sql), sql).toBe(true);
+  });
+
+  it('SELECT ... INTO cria tabela ou grava arquivo', () => {
+    expect(isReadOnlySql('SELECT * INTO copia FROM t')).toBe(false);
+    expect(isReadOnlySql('WITH x AS (SELECT 1 a) SELECT * INTO copia FROM x')).toBe(false);
+    expect(isReadOnlySql("SELECT * FROM t INTO OUTFILE '/tmp/t.csv'")).toBe(false);
+    expect(isReadOnlySql("SELECT 'copiar into x' AS a, b AS \"into\" FROM t -- into y")).toBe(true);
+  });
+
+  it('comentário que o MySQL executa não passa despercebido', () => {
+    expect(isReadOnlySql("SELECT * FROM t /*!50000 INTO OUTFILE '/tmp/t.csv' */")).toBe(false);
+    expect(isReadOnlySql('SELECT 1; /*! DELETE FROM t */')).toBe(false);
+    expect(isReadOnlySql('SELECT /*+ FULL(t) */ * FROM t')).toBe(true);
+  });
+
   it('texto vazio ou só comentário não conta como leitura', () => {
     expect(isReadOnlySql('')).toBe(false);
     expect(isReadOnlySql('-- nada')).toBe(false);

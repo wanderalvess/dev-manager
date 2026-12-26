@@ -312,6 +312,22 @@ describe.skipIf(!enabled)('Database Studio contra PostgreSQL real', () => {
     expect((await svc.executeInSession(sessionId, 'SELECT 3')).error).toContain('A conexão com o banco caiu');
   }, 40000);
 
+  it('(l) conexão somente leitura: nem EXPLAIN ANALYZE nem SELECT INTO gravam, e a consulta analisada roda', async () => {
+    const locked = { ...config, readOnly: true };
+    await q('DROP TABLE IF EXISTS dm_validation_ro');
+    await q('CREATE TABLE dm_validation_ro AS SELECT 1 AS id');
+    const { sessionId } = await svc.openSession(locked);
+    for (const sql of ['EXPLAIN ANALYZE DELETE FROM dm_validation_ro', 'EXPLAIN (ANALYZE) DELETE FROM dm_validation_ro', 'SELECT * INTO dm_validation_ro2 FROM dm_validation_ro']) {
+      expect((await svc.executeQuery(locked, sql)).blocked, sql).toBe(true);
+      expect((await svc.executeInSession(sessionId, sql)).blocked, sql).toBe(true);
+    }
+    expect(await count('dm_validation_ro')).toBe(1);
+    expect((await q("SELECT to_regclass('dm_validation_ro2') AS t")).rows[0].t).toBeNull();
+    expect((await svc.executeQuery(locked, 'EXPLAIN ANALYZE SELECT * FROM dm_validation_ro')).success).toBe(true);
+    await svc.closeSession(sessionId);
+    await q('DROP TABLE dm_validation_ro');
+  }, 40000);
+
   it('(j) passou do limite da conexão: o servidor interrompe e a próxima consulta segue; a aba do editor não tem limite', async () => {
     const limited = { ...config, queryTimeoutSeconds: 10 };
     const start = Date.now();

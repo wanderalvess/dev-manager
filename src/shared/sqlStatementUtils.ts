@@ -55,7 +55,7 @@ export function applyRowLimit(sql: string, dialect: SqlDialect, maxRows: number)
 export type SqlStatementKind = 'select' | 'dml' | 'ddl' | 'plsql' | 'commit' | 'rollback' | 'savepoint' | 'other';
 
 /** Remove comentários e literais de texto, para procurar palavras-chave sem falso positivo. */
-function maskCommentsAndStrings(sql: string): string {
+export function maskCommentsAndStrings(sql: string): string {
   return sql
     .replace(/\/\*[\s\S]*?\*\//g, ' ')
     .replace(/--[^\r\n]*/g, ' ')
