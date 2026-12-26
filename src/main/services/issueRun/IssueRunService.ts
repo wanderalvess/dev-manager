@@ -39,6 +39,7 @@ export class IssueRunService {
     if (!res.success) throw new Error(res.error || 'Não foi possível ler a issue no Jira.');
     const run = this.deps.store.create(key);
     run.issueSummary = res.summary;
+    run.issueType = res.type;
     run.issueStatus = res.status;
     run.issueAssignee = res.assignee;
     run.issueUrl = res.url;

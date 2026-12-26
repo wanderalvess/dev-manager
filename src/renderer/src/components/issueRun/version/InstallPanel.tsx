@@ -50,7 +50,7 @@ interface InstallPanelProps {
 export const InstallPanel: React.FC<InstallPanelProps> = (p) => {
   const running = p.phase === 'running';
   const locked = running || Boolean(p.locked);
-  const stages = installStages(p.phase, true, p.installResult?.backupPath);
+  const stages = installStages(p.phase, true, p.installResult?.backupPath, p.progress?.phase);
   const percent = running ? progressPercent(p.progress) : p.phase === 'done' ? 100 : 0;
   const installedVersion = p.installedRoutine?.fileVersion;
   const state = compareInstalled(installedVersion, p.targetVersion ?? undefined);

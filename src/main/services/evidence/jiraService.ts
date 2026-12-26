@@ -134,13 +134,14 @@ export class EvidenceJiraService {
 
   /**
    * Anexa arquivos e posta um comentário numa issue (o fluxo "Testar pela issue": vários casos, um comentário só).
-   * Falha ao anexar para os anexos, mas o comentário ainda é tentado: ele é a entrega principal. `buildComment` null = sem comentário.
+   * Falha ao anexar para os anexos, mas o comentário ainda é tentado: ele é a entrega principal. `buildComment` null = sem comentário (`commentAlreadyPosted` se ele já saiu numa tentativa anterior).
    */
   async attachAndComment(
     rawKey: string,
     opts: {
       files: readonly { path: string; name: string }[];
       buildComment: ((attached: readonly string[]) => string) | null;
+      commentAlreadyPosted?: boolean;
       onProgress?: (state: { attached: readonly string[]; commentPosted: boolean }) => void;
     }
   ): Promise<JiraIssueUpload> {
@@ -154,6 +155,7 @@ export class EvidenceJiraService {
     const attached: string[] = [];
     const out: JiraIssueUpload = { success: true, attached, commentPosted: false };
     const send = createJiraSender(this.deps.fetchImpl, buildJiraAuthorization(source.authToken));
+    let attachError: unknown;
     try {
       for (const file of opts.files) {
         const data = fs.readFileSync(file.path);
@@ -173,9 +175,14 @@ export class EvidenceJiraService {
     } catch (err) {
       out.success = false;
       out.failedStep = 'attach';
-      out.error = err instanceof JiraStepError ? err.describe(attached) : describeJiraError(err);
+      attachError = err;
     }
-    if (!opts.buildComment) return out;
+    // A mensagem do anexo só é montada depois do comentário: ela diz o que ficou publicado.
+    const describeAttach = (commented: boolean) => (attachError instanceof JiraStepError ? attachError.describe(attached, commented) : describeJiraError(attachError));
+    if (!opts.buildComment) {
+      if (!out.success) out.error = describeAttach(opts.commentAlreadyPosted === true);
+      return out;
+    }
     try {
       const body = opts.buildComment(attached);
       await send('comment', `${baseUrl}/rest/api/2/issue/${issueKey}/comment`, () => ({
@@ -192,6 +199,7 @@ export class EvidenceJiraService {
         out.error = err instanceof JiraStepError ? err.describe(attached) : describeJiraError(err);
       }
     }
+    if (out.failedStep === 'attach') out.error = describeAttach(out.commentPosted);
     return out;
   }
 
@@ -203,17 +211,18 @@ export class EvidenceJiraService {
     const baseUrl = source.baseUrl.trim().replace(/\/+$/, '');
     if (!isSafeUrl(baseUrl)) return { success: false, error: 'URL do Jira inválida.' };
     try {
-      const res = await this.deps.fetchImpl(`${baseUrl}/rest/api/2/issue/${issueKey}?fields=summary,status,assignee,description,subtasks,timetracking`, {
+      const res = await this.deps.fetchImpl(`${baseUrl}/rest/api/2/issue/${issueKey}?fields=summary,status,issuetype,assignee,description,subtasks,timetracking`, {
         headers: { Authorization: buildJiraAuthorization(source.authToken), Accept: 'application/json' }
       });
       if (res.status === 404) return { success: false, error: `Issue ${issueKey} não encontrada.` };
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as {
-        fields?: { summary?: string; status?: { name?: string }; assignee?: { displayName?: string }; timetracking?: { originalEstimateSeconds?: number; timeSpentSeconds?: number } };
+        fields?: { summary?: string; status?: { name?: string }; issuetype?: { name?: string }; assignee?: { displayName?: string }; timetracking?: { originalEstimateSeconds?: number; timeSpentSeconds?: number } };
       };
       const hours = (seconds: number | undefined): number | undefined => (typeof seconds === 'number' && seconds >= 0 ? Math.round((seconds / 3600) * 100) / 100 : undefined);
       const brief = parseIssueBrief(baseUrl, data);
       return {
+        type: data.fields?.issuetype?.name,
         description: brief.description,
         subtasks: brief.subtasks,
         success: true,

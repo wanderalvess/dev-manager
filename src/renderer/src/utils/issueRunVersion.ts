@@ -1,3 +1,4 @@
+import type { AzureInstallPhase } from '../../../shared/azureInstallProgress';
 // Funções puras da etapa Versão do fluxo "Testar pela issue".
 import type { JiraVersionMention, RoutineItem } from '../../../shared/types';
 import type { IssueRunBranch, IssueRunVersion } from '../../../shared/issueRun';
@@ -136,22 +137,24 @@ export interface InstallStage {
 }
 
 /**
- * Etapas da instalação. O Hub faz backup, download e instalação numa chamada só e não avisa entre elas: enquanto roda,
- * as três aparecem em andamento; ao terminar, o resultado diz se houve backup (havia uma rotina antes).
+ * Etapas da instalação, na ordem em que acontecem. `at` é a fase avisada pelo Hub durante o download: o backup só é
+ * feito junto da instalação. Sem aviso ainda, conta como download.
  */
-export function installStages(phase: InstallPhase, backupRequested: boolean, backupPath?: string): InstallStage[] {
+export function installStages(phase: InstallPhase, backupRequested: boolean, backupPath?: string, at?: AzureInstallPhase): InstallStage[] {
   const running = phase === 'running';
   const done = phase === 'done';
-  const pick = (finished: StageStatus): StageStatus => (running ? 'active' : done ? finished : 'pending');
+  const writing = at === 'installing';
+  const pick = (whileRunning: StageStatus, finished: StageStatus): StageStatus => (running ? whileRunning : done ? finished : 'pending');
   const backupDone: StageStatus = backupRequested && backupPath ? 'done' : 'skipped';
+  const atWrite: StageStatus = writing ? 'active' : 'pending';
   return [
+    { id: 'download', label: 'Download pelo Azure', detail: 'busca a build da versão escolhida', status: pick(writing ? 'done' : 'active', 'done') },
     {
       id: 'backup',
       label: 'Backup da versão atual',
       detail: !backupRequested ? 'desligado' : done && !backupPath ? 'não havia rotina instalada' : 'guardada para restaurar',
-      status: pick(backupDone)
+      status: pick(atWrite, backupDone)
     },
-    { id: 'download', label: 'Download pelo Azure', detail: 'busca a build da versão escolhida', status: pick('done') },
-    { id: 'install', label: 'Instalação', detail: 'substitui o executável da rotina', status: pick('done') }
+    { id: 'install', label: 'Instalação', detail: 'substitui o executável da rotina', status: pick(atWrite, 'done') }
   ];
 }

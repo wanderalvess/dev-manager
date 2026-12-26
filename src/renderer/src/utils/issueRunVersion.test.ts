@@ -155,13 +155,16 @@ describe('compareInstalled', () => {
 });
 
 describe('installStages', () => {
-  it('em andamento, todas ativas', () => {
-    expect(installStages('running', true).map((s) => s.status)).toEqual(['active', 'active', 'active']);
+  it('em andamento, segue a fase avisada: o backup só começa junto da instalação', () => {
+    const at = (fase?: 'downloading' | 'extracting' | 'installing') => installStages('running', true, undefined, fase).map((s) => `${s.id}:${s.status}`);
+    expect(at()).toEqual(['download:active', 'backup:pending', 'install:pending']);
+    expect(at('extracting')).toEqual(at('downloading'));
+    expect(at('installing')).toEqual(['download:done', 'backup:active', 'install:active']);
   });
   it('concluída: backup feito só se houve arquivo anterior', () => {
     expect(installStages('done', true, 'x.bak').map((s) => s.status)).toEqual(['done', 'done', 'done']);
-    expect(installStages('done', true)[0]).toMatchObject({ status: 'skipped', detail: 'não havia rotina instalada' });
-    expect(installStages('done', false)[0]).toMatchObject({ status: 'skipped', detail: 'desligado' });
+    expect(installStages('done', true)[1]).toMatchObject({ status: 'skipped', detail: 'não havia rotina instalada' });
+    expect(installStages('done', false)[1]).toMatchObject({ status: 'skipped', detail: 'desligado' });
   });
   it('antes de começar ou com erro, pendentes', () => {
     expect(installStages('idle', true).every((s) => s.status === 'pending')).toBe(true);

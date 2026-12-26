@@ -381,6 +381,8 @@ export interface EvidenceJiraIssue {
   issueKey?: string;
   summary?: string;
   status?: string;
+  /** Tipo da issue (História, Bug...). */
+  type?: string;
   assignee?: string;
   /** Endereço da issue no Jira (`<base>/browse/<chave>`). */
   url?: string;

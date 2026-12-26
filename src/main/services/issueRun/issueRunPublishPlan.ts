@@ -58,7 +58,7 @@ export function planSend(run: IssueRun, getSession: (id: string) => EvidenceSess
       comment: { caseKey: c.key, name: c.name, summary, bugKeys: session.steps.map((s) => s.bugKey).filter((k): k is string => !!k), environment: session.environment }
     });
   }
-  if (!run.cycleKey) problems.push('Informe o ciclo do Zephyr (PROJETO-C123) antes de enviar.');
+  if (!run.cycleKey) problems.push('Informe o ciclo do Zephyr (PROJETO-C123): volte até a etapa Casos, preencha e siga de novo até o envio. O que você já testou continua salvo.');
   if (planned.length === 0) problems.push('Nenhum caso com evidência para enviar. Execute ao menos um caso.');
   for (const p of planned) {
     if (p.runCase.inCycle === false) problems.push(`O caso ${p.runCase.key} não está no ciclo${run.cycleKey ? ` ${run.cycleKey}` : ''}: o Zephyr recusaria o resultado.`);

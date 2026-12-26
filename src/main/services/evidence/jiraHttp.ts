@@ -51,13 +51,15 @@ export class JiraStepError extends Error {
     super(`HTTP ${status}`);
   }
 
-  describe(alreadyAttached: readonly string[]): string {
+  describe(alreadyAttached: readonly string[], commentPosted = false): string {
     const where = this.url ? ` Endereço chamado: ${this.url}. Se o seu Jira usa um caminho extra (ex.: /jira), inclua-o na URL base.` : '';
     const why = this.detail ? ` Resposta do Jira: "${this.detail}".` : '';
     if (this.status === 401) return 'O Jira recusou o token (HTTP 401). Confira o token em Configurações › Integrações & Tokens.';
     if (this.step === 'attach') {
       const cause = this.status === 403 || this.status === 404 ? ' Costuma ser anexo desativado no Jira ou falta da permissão "Criar anexos" nessa tarefa.' : '';
-      const state = alreadyAttached.length ? ` Já foram enviados: ${alreadyAttached.join(', ')}.` : ' Nada foi publicado ainda; dá para publicar só o comentário.';
+      const sent = alreadyAttached.length ? ` Já foram enviados: ${alreadyAttached.join(', ')}.` : '';
+      const comment = commentPosted ? ' O comentário está na issue; ao reenviar, só os anexos que faltam são enviados.' : '';
+      const state = sent + comment || ' Nada foi publicado ainda; dá para publicar só o comentário.';
       return `O Jira não aceitou o anexo${this.file ? ` ${this.file}` : ''} (HTTP ${this.status}).${cause}${why}${where}${state}`;
     }
     const cause = this.status === 403 || this.status === 404 ? ' Costuma ser falta da permissão "Adicionar comentários" nessa tarefa.' : '';

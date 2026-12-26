@@ -4,6 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Corrigido
+- **Download que caía no meio travava para sempre**: se a conexão caísse durante uma resposta (por exemplo, ao baixar uma rotina do Azure), a tela ficava em "Instalando" até fechar o app. Agora o Hub avisa que a conexão caiu e deixa tentar de novo.
+- **Testar pela issue: etapas da instalação**: durante o download as três etapas não aparecem mais girando juntas; o backup e a instalação só começam depois que o arquivo chega.
+- **Testar pela issue: o envio mostra o comentário que foi ao Jira**: quando um anexo falhava, a tela mostrava como publicado um texto com a lista de anexos, que não era o comentário gravado.
+- **Testar pela issue: mensagens do envio**: quando o anexo falha mas o comentário é publicado, o erro do Jira não diz mais "Nada foi publicado ainda"; e o aviso de ciclo do Zephyr em falta explica que ele é informado na etapa Casos.
+- **Testar pela issue: acertos vistos na tela**: depois de um envio parcial o botão principal passa a dizer **Enviar o que falta**; o campo **Dados de teste** vazio não parece mais preenchido com "Cliente, pedido, parâmetros"; o tipo da issue (História, Bug...) volta a aparecer na etapa Issue; e a trilha diz quantos casos estão prontos em vez de "caso 2 de 2" com o caso 1 aberto.
+
 ## [1.126.0] - 2026-12-25
 ### Adicionado
 - **Abas**: um ponto na aba avisa quando a página está gravando a tela, executando deploy, testes ou consulta, ou com alterações pendentes, mesmo com outra tela na frente.
