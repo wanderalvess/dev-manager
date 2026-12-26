@@ -11,8 +11,8 @@ interface DeployModalsHostProps {
   modals: DeployModalsState;
   projects: GitProjectInfo[];
   activeProfile: DeployProfile | null;
-  onSaveProfile: (profile: DeployProfile) => Promise<void>;
-  onDeleteProfile: (id: string) => Promise<void>;
+  onSaveProfile: (profile: DeployProfile) => Promise<boolean>;
+  onDeleteProfile: (id: string) => Promise<boolean>;
   onRunProfile?: (profile: DeployProfile) => void;
 }
 

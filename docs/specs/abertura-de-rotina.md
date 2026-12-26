@@ -66,6 +66,10 @@ para aquela rotina. O arquivo está em Latin-1. Sem o log ou sem desfecho, a tel
 | O programa encerrou | Iniciou e fechou em seguida |
 | Nada a tempo, ou não deu para ler | Iniciada, janela não confirmada |
 
+Aviso de "Acesso não permitido" (PC-0007 e PC-0120) é a falta da view `SYS.V_$SESS_INFO`, que a rotina 500 cria. O Hub só
+mostra o caminho: a view faz parte do controle de acesso do WinThor, e ele não a recria. Com a view criada, um banco novo
+ainda para no PC-0060 (o ID do banco não é o registrado), que só a ativação da licença resolve. Conferido em 2026-12-25.
+
 **Tempo.** A espera passa a acompanhar o log, com limite de 55 segundos (abaixo dos 60 do cliente MCP). Enquanto espera, a tela não repete o pedido.
 
 ## Como saber que está pronto

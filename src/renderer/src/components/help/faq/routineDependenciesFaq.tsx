@@ -21,7 +21,7 @@ export function getRoutineDependenciesFaq(): FaqItem[] {
             é onde eles são atualizados.
           </p>
           <p>
-            <B>Pelo Hub é automático:</B> ao abrir a rotina na tela <B>Rotinas</B>, o Hub lê o que ela exige (o arquivo <C>.DEP</C>), compara com o
+            <B>Pelo Hub é automático:</B> ao abrir a rotina na tela <B>Rotinas</B> ou na busca rápida (<B>Ctrl+K</B>), o Hub lê o que ela exige (o arquivo <C>.DEP</C>), compara com o
             banco e, se faltar algo, mostra só esses objetos com o botão <B>Atualizar e abrir</B>. Numa rotina recém-instalada, a lista só existe depois que
             o WinThor a abre pela primeira vez: aí a tela aparece alguns segundos depois do aviso dele.
           </p>

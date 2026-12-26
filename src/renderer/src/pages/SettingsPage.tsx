@@ -23,6 +23,7 @@ import { useSettingsSearch } from '../hooks/settings/useSettingsSearch';
 import { useSetupChecklist } from '../hooks/settings/useSetupChecklist';
 import { computeSectionStatuses } from '../utils/settingsSectionStatus';
 import { clearPendingSettingsTab, onSettingsTabRequested, peekPendingSettingsTab } from '../utils/settingsDeepLink';
+import { useTabActivity } from '../hooks/app/useTabActivity';
 
 interface SettingsPageProps {
   isActive: boolean;
@@ -47,6 +48,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ isActive, settingsVe
   }, []);
 
   const draft = useSettingsDraft({ onSettingsSaved, isActive, settingsVersion });
+  useTabActivity('settings', 'unsaved', 'Alterações não salvas', draft.changedCount > 0);
   const { settings, setSettings, loadedSettings } = draft;
   const paths = usePathValidation(settings, setSettings);
   const launcher = useLauncherRows(setSettings);

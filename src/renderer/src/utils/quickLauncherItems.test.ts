@@ -1,7 +1,7 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import type { GitProjectInfo, RoutineItem } from '../../../shared/types';
 import { onGitRepoRequested } from './gitDeepLink';
-import { buildQuickLauncherItems, applyQuickLauncherMatch } from './quickLauncherItems';
+import { buildQuickLauncherItems, applyQuickLauncherMatch, launchAndReport } from './quickLauncherItems';
 import { buildQuickLauncherActions } from './quickLauncherActions';
 
 const routine = (partial: Partial<RoutineItem>): RoutineItem => ({
@@ -18,9 +18,8 @@ const project = (partial: Partial<GitProjectInfo>): GitProjectInfo =>
   ({ name: 'api', path: 'C:\\api', currentBranch: 'main', branches: [], isAzure: false, ...partial }) as GitProjectInfo;
 
 const setup = () => {
-  const handlers = { onNavigate: vi.fn(), onRefreshAll: vi.fn(), onClose: vi.fn(), onLaunchError: vi.fn() };
-  const launchRoutine = vi.fn().mockResolvedValue({ success: true });
-  return { handlers, launchRoutine };
+  const handlers = { onNavigate: vi.fn(), onRefreshAll: vi.fn(), onClose: vi.fn() };
+  return { handlers, openRoutine: vi.fn() };
 };
 
 beforeEach(() => vi.stubGlobal('window', new EventTarget()));
@@ -59,10 +58,10 @@ describe('buildQuickLauncherActions', () => {
 
 describe('buildQuickLauncherItems', () => {
   it('sem busca: ações, rotinas e repositórios na ordem original', () => {
-    const { handlers, launchRoutine } = setup();
+    const { handlers, openRoutine } = setup();
     const items = buildQuickLauncherItems({
       ...handlers,
-      launchRoutine,
+      openRoutine,
       search: '  ',
       routines: [routine({})],
       projects: [project({ uncommittedCount: 2 })]
@@ -74,10 +73,10 @@ describe('buildQuickLauncherItems', () => {
   });
 
   it('filtra por busca e ordena por score decrescente', () => {
-    const { handlers, launchRoutine } = setup();
+    const { handlers, openRoutine } = setup();
     const items = buildQuickLauncherItems({
       ...handlers,
-      launchRoutine,
+      openRoutine,
       search: 'deploy',
       routines: [],
       projects: []
@@ -88,38 +87,19 @@ describe('buildQuickLauncherItems', () => {
     expect(scores).toEqual([...scores].sort((a, b) => b - a));
   });
 
-  const selectRoutine = async ({ handlers, launchRoutine }: ReturnType<typeof setup>) => {
-    const items = buildQuickLauncherItems({ ...handlers, launchRoutine, search: '', routines: [routine({ isFavorite: true })], projects: [] });
-    const rt = items.find((i) => i.id === 'rt-801')!;
+  it('rotina fecha a busca e vai para a conferência do banco, sem abrir direto', () => {
+    const { handlers, openRoutine } = setup();
+    const target = routine({ isFavorite: true });
+    const rt = buildQuickLauncherItems({ ...handlers, openRoutine, search: '', routines: [target], projects: [] }).find((i) => i.id === 'rt-801')!;
     expect(rt.isFavorite).toBe(true);
-    await rt.onSelect();
-  };
-
-  it('rotina lança o executável e fecha, sem aviso', async () => {
-    const ctx = setup();
-    await selectRoutine(ctx);
-    expect(ctx.launchRoutine).toHaveBeenCalledWith('C:\\r\\801.exe');
-    expect(ctx.handlers.onClose).toHaveBeenCalled();
-    expect(ctx.handlers.onLaunchError).not.toHaveBeenCalled();
-  });
-
-  it('rotina que não abre diz o motivo, venha ele na resposta ou numa exceção', async () => {
-    const refused = setup();
-    refused.launchRoutine.mockResolvedValue({ success: false, message: 'O Karaf está parado.' });
-    await selectRoutine(refused);
-    expect(refused.handlers.onLaunchError).toHaveBeenCalledWith('A rotina 801 não abriu. O Karaf está parado.');
-    expect(refused.handlers.onClose).toHaveBeenCalled();
-
-    const thrown = setup();
-    thrown.launchRoutine.mockRejectedValue(new Error('sem resposta'));
-    await selectRoutine(thrown);
-    expect(thrown.handlers.onLaunchError).toHaveBeenCalledWith('A rotina 801 não abriu. sem resposta');
-    expect(thrown.handlers.onClose).toHaveBeenCalled();
+    void rt.onSelect();
+    expect(openRoutine).toHaveBeenCalledWith(target);
+    expect(handlers.onClose).toHaveBeenCalled();
   });
 
   it('repositório abre a tela Git já nele', () => {
-    const { handlers, launchRoutine } = setup();
-    const items = buildQuickLauncherItems({ ...handlers, launchRoutine, search: '', routines: [], projects: [project({})] });
+    const { handlers, openRoutine } = setup();
+    const items = buildQuickLauncherItems({ ...handlers, openRoutine, search: '', routines: [], projects: [project({})] });
     void items.at(-1)!.onSelect();
     const listener = vi.fn();
     onGitRepoRequested(listener)();
@@ -128,10 +108,10 @@ describe('buildQuickLauncherItems', () => {
   });
 
   it('esconde páginas desligadas e, com Rotinas/Git desligados, as rotinas e os repositórios', () => {
-    const { handlers, launchRoutine } = setup();
+    const { handlers, openRoutine } = setup();
     const items = buildQuickLauncherItems({
       ...handlers,
-      launchRoutine,
+      openRoutine,
       search: '',
       routines: [routine({})],
       projects: [project({})],
@@ -154,5 +134,35 @@ describe('applyQuickLauncherMatch', () => {
     const item = buildQuickLauncherActions(handlers)[0];
     expect(applyQuickLauncherMatch('', item)).toBe(item);
     expect(applyQuickLauncherMatch('zzzzqqqq', item)).toBeNull();
+  });
+});
+
+describe('launchAndReport', () => {
+  it('abre pelo caminho completo e não avisa nada quando dá certo', async () => {
+    const launchRoutine = vi.fn().mockResolvedValue({ success: true });
+    const onLaunchError = vi.fn();
+    expect(await launchAndReport(routine({}), { launchRoutine, onLaunchError })).toBe(true);
+    expect(launchRoutine).toHaveBeenCalledWith('C:\\r\\801.exe');
+    expect(onLaunchError).not.toHaveBeenCalled();
+  });
+
+  it('rotina que não abre diz o motivo, venha ele na resposta ou numa exceção', async () => {
+    const onLaunchError = vi.fn();
+    const refused = vi.fn().mockResolvedValue({ success: false, message: 'O Karaf está parado.' });
+    expect(await launchAndReport(routine({}), { launchRoutine: refused, onLaunchError })).toBe(false);
+    expect(onLaunchError).toHaveBeenLastCalledWith('A rotina 801 não abriu. O Karaf está parado.');
+
+    const thrown = vi.fn().mockRejectedValue(new Error('sem resposta'));
+    expect(await launchAndReport(routine({}), { launchRoutine: thrown, onLaunchError })).toBe(false);
+    expect(onLaunchError).toHaveBeenLastCalledWith('A rotina 801 não abriu. sem resposta');
+  });
+
+  it('rotina aceita que parou num aviso, ou sem janela confirmada, avisa; aberta, não', async () => {
+    for (const [kind, calls] of [['notice', 1], ['loaded', 1], ['opened', 0]] as const) {
+      const launchRoutine = vi.fn().mockResolvedValue({ success: true, message: 'texto', outcome: { kind, detail: '' } });
+      const onLaunchError = vi.fn();
+      expect(await launchAndReport(routine({}), { launchRoutine, onLaunchError })).toBe(true);
+      expect(onLaunchError).toHaveBeenCalledTimes(calls);
+    }
   });
 });

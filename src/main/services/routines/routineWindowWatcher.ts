@@ -3,7 +3,7 @@ import { createRoutineWatch, type RoutineSnapshot } from '../../../shared/routin
 import type { RoutineLaunchOutcome } from '../../../shared/winthorStartLog';
 
 /**
- * Observa o programa da rotina (PCSIS<código>.EXE) iniciado depois do pedido e emite uma linha JSON por leitura. Só lê:
+ * Observa o programa da rotina (PCSIS<código>.EXE ou o nome do arquivo pedido) iniciado depois do pedido e emite uma linha JSON por leitura. Só lê:
  * não clica, não foca e não encerra nada. O texto vem por WM_GETTEXT com limite de tempo, para uma janela travada não prender.
  */
 const WATCH_SCRIPT = `
@@ -56,7 +56,7 @@ $end = [DateTime]::UtcNow.AddMilliseconds(__LIMIT__)
 $id = 0
 while ([DateTime]::UtcNow -lt $end) {
   if (-not $id) {
-    $found = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^PCSIS0*__CODE__$' -and $_.StartTime -ge $since } | Sort-Object StartTime | Select-Object -Last 1
+    $found = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^(__NAMES__)$' -and $_.StartTime -ge $since } | Sort-Object StartTime | Select-Object -Last 1
     if ($found) { $id = $found.Id; $name = $found.ProcessName }
   }
   $running = $id -and [bool](Get-Process -Id $id -ErrorAction SilentlyContinue)
@@ -71,6 +71,8 @@ export const WATCH_STARTUP_MS = 3000;
 
 export interface RoutineWatchRequest {
   routineCode: string;
+  /** Nome do arquivo da rotina sem a extensão, quando não segue o padrão PCSIS<código> (ex.: PCINF000) */
+  programName?: string;
   /** Quando o pedido saiu: uma janela da mesma rotina aberta antes não conta */
   since: number;
   limitMs: number;
@@ -78,11 +80,12 @@ export interface RoutineWatchRequest {
 
 export type RoutineWatcher = (request: RoutineWatchRequest) => Promise<RoutineLaunchOutcome | undefined>;
 
-export function buildWatchScript({ routineCode, since, limitMs }: RoutineWatchRequest): string {
-  // Os três são números: nenhum texto de fora entra no script
+export function buildWatchScript({ routineCode, programName, since, limitMs }: RoutineWatchRequest): string {
+  // Só números e um nome de letras, dígitos, _ e -: nenhum outro texto de fora entra no script
   const code = String(Number(routineCode));
   if (!/^\d+$/.test(code)) throw new Error('Código de rotina inválido.');
-  return WATCH_SCRIPT.replace('__CODE__', code).replace('__SINCE__', String(Math.trunc(since))).replace('__LIMIT__', String(Math.trunc(limitMs)));
+  const names = [`PCSIS0*${code}`, ...(programName && /^[\w-]+$/.test(programName) ? [programName] : [])].join('|');
+  return WATCH_SCRIPT.replace('__NAMES__', names).replace('__SINCE__', String(Math.trunc(since))).replace('__LIMIT__', String(Math.trunc(limitMs)));
 }
 
 /** O desfecho visto nas janelas, ou `undefined` quando não deu para saber a tempo. Nunca rejeita. */

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { AppSettings, DatabaseConnectionConfig } from '../../../shared/types';
-import { removeConnection, storeConnection } from './dbConnectionStore';
+import type { AppSettings, BackupConfig, DatabaseConnectionConfig } from '../../../shared/types';
+import { dropBackupConfig, removeConnection, storeConnection } from './dbConnectionStore';
 
 const conn = (id: string, name: string): DatabaseConnectionConfig => ({ id, name, type: 'postgres', host: 'h', port: 5432, database: 'd', user: 'u', password: '' });
 
@@ -28,5 +28,24 @@ describe('storeConnection', () => {
 describe('removeConnection', () => {
   it('tira só a pedida', async () => {
     expect((await removeConnection(fakeApi([conn('a', 'A'), conn('b', 'B')]), 'a')).map((c) => c.id)).toEqual(['b']);
+  });
+});
+
+describe('dropBackupConfig', () => {
+  const backup = (connectionId: string) => ({ connectionId }) as BackupConfig;
+  const apiWith = (backupConfigs: BackupConfig[]) => ({
+    getSettings: vi.fn(async () => ({ backupConfigs }) as AppSettings),
+    saveSettings: vi.fn(async (patch: Partial<AppSettings>) => patch as AppSettings)
+  });
+
+  it('parte do que está gravado agora e tira só a conexão excluída', async () => {
+    const api = apiWith([backup('a'), backup('b')]);
+    await dropBackupConfig(api, 'a');
+    expect(api.saveSettings).toHaveBeenCalledWith({ backupConfigs: [backup('b')] });
+  });
+  it('não grava nada quando a conexão não tinha backup', async () => {
+    const api = apiWith([backup('b')]);
+    await dropBackupConfig(api, 'a');
+    expect(api.saveSettings).not.toHaveBeenCalled();
   });
 });

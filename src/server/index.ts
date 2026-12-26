@@ -1374,8 +1374,11 @@ app.post('/api/backup/test-webhook', async (req, res) => {
 
 // 9. Gerenciador de Containers (Docker / Podman / WSL)
 app.get(['/api/wsl/environments', '/api/config/environments'], (_req, res) => {
-  const cfg = wslService.loadContainerManagerConfig();
-  res.json(cfg);
+  try {
+    res.json(wslService.loadContainerManagerConfig());
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 app.put(['/api/wsl/environments', '/api/config/environments'], (req, res) => {
@@ -1383,13 +1386,19 @@ app.put(['/api/wsl/environments', '/api/config/environments'], (req, res) => {
   if (!env || !env.name) {
     return res.status(400).json({ success: false, error: 'Dados de ambiente inválidos.' });
   }
-  const success = wslService.saveContainerManagerEnvironment(env);
-  res.json({ success });
+  try {
+    res.json({ success: wslService.saveContainerManagerEnvironment(env) });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 app.delete(['/api/wsl/environments/:id', '/api/config/environments/:id'], (req, res) => {
-  const success = wslService.deleteContainerManagerEnvironment(req.params.id);
-  res.json({ success });
+  try {
+    res.json({ success: wslService.deleteContainerManagerEnvironment(req.params.id) });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 app.get('/api/wsl/distros', async (_req, res) => {
@@ -1486,8 +1495,11 @@ app.get('/api/wsl/snapshots-dir', (_req, res) => {
 app.put('/api/wsl/snapshots-dir', (req, res) => {
   const { dir } = req.body || {};
   if (!dir) return res.status(400).json({ error: 'dir obrigatório' });
-  const success = wslService.setSnapshotsDir(dir);
-  res.json({ success, dir });
+  try {
+    res.json({ success: wslService.setSnapshotsDir(dir), dir });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
 });
 
 app.post('/api/wsl/import', async (req, res) => {

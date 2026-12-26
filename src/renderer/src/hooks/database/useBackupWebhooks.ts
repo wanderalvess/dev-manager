@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import type { AppSettings, BackupWebhookConfig } from '../../../../shared/types';
 import { normalizeWebhook, upsertWebhook } from '../../utils/backupModalUtils';
 import { requestConfirm } from '../../components/ui/confirmService';
+import { saveSettingsOrWarn } from '../../utils/saveSettingsOrWarn';
 
 interface UseBackupWebhooksParams {
   onSettingsUpdate?: (updater: (prev: AppSettings | null) => AppSettings | null) => void;
@@ -14,10 +15,12 @@ export function useBackupWebhooks({ onSettingsUpdate }: UseBackupWebhooksParams)
   const [isTestingWebhookId, setIsTestingWebhookId] = useState<string | null>(null);
   const [webhookTestResults, setWebhookTestResults] = useState<Record<string, { success: boolean; message: string }>>({});
 
-  const persistWebhooks = async (updated: BackupWebhookConfig[]) => {
+  /** A lista só muda depois de gravada; em falha avisa e devolve `false`. */
+  const persistWebhooks = async (updated: BackupWebhookConfig[], failure: string): Promise<boolean> => {
+    if (!(await saveSettingsOrWarn({ backupWebhooks: updated }, failure))) return false;
     setBackupWebhooks(updated);
-    await window.electronAPI?.saveSettings({ backupWebhooks: updated });
     onSettingsUpdate?.((prev) => (prev ? { ...prev, backupWebhooks: updated } : prev));
+    return true;
   };
 
   const loadWebhooks = useCallback((webhooks: BackupWebhookConfig[]) => setBackupWebhooks(webhooks), []);
@@ -29,10 +32,7 @@ export function useBackupWebhooks({ onSettingsUpdate }: UseBackupWebhooksParams)
     const webhookToSave = normalizeWebhook(editingWebhook, Date.now());
     const updated = upsertWebhook(backupWebhooks, webhookToSave, Boolean(editingWebhook.id));
 
-    setBackupWebhooks(updated);
-    await window.electronAPI?.saveSettings({ backupWebhooks: updated });
-    onSettingsUpdate?.((prev) => (prev ? { ...prev, backupWebhooks: updated } : prev));
-    setEditingWebhook(null);
+    if (await persistWebhooks(updated, 'O webhook não foi salvo.')) setEditingWebhook(null);
   };
 
   const handleDeleteWebhook = async (id: string) => {
@@ -46,13 +46,13 @@ export function useBackupWebhooks({ onSettingsUpdate }: UseBackupWebhooksParams)
     if (!confirmed) return;
 
     const updated = backupWebhooks.filter((w) => w.id !== id);
-    await persistWebhooks(updated);
+    if (!(await persistWebhooks(updated, 'O webhook não foi excluído.'))) return;
     if (editingWebhook?.id === id) setEditingWebhook(null);
   };
 
   const handleToggleWebhookEnabled = async (webhook: BackupWebhookConfig, enabled: boolean) => {
     const updated = backupWebhooks.map((w) => (w.id === webhook.id ? { ...w, enabled } : w));
-    await persistWebhooks(updated);
+    await persistWebhooks(updated, `O webhook "${webhook.name}" não foi ${enabled ? 'ligado' : 'desligado'}.`);
   };
 
   const handleTestWebhook = async (webhook: BackupWebhookConfig) => {

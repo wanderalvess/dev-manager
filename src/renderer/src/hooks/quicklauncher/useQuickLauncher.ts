@@ -12,10 +12,8 @@ interface UseQuickLauncherParams {
   disabledModules: readonly string[];
   projects: GitProjectInfo[];
   onRefreshAll: () => void;
+  openRoutine: (routine: RoutineItem) => void;
 }
-
-const launchRoutine = async (fullPath: string) => window.electronAPI?.launchRoutine(fullPath);
-const showLaunchError = (message: string) => showToast(message, 'error');
 
 export function useQuickLauncher({
   isOpen,
@@ -23,7 +21,8 @@ export function useQuickLauncher({
   onNavigate,
   disabledModules,
   projects,
-  onRefreshAll
+  onRefreshAll,
+  openRoutine
 }: UseQuickLauncherParams) {
   const [search, setSearchText] = useState<string>('');
   const [routines, setRoutines] = useState<RoutineItem[]>([]);
@@ -66,11 +65,10 @@ export function useQuickLauncher({
         onNavigate,
         onRefreshAll,
         onClose,
-        launchRoutine,
-        onLaunchError: showLaunchError,
+        openRoutine,
         disabledModules
       }),
-    [search, routines, projects, onNavigate, onRefreshAll, onClose, disabledModules]
+    [search, routines, projects, onNavigate, onRefreshAll, openRoutine, onClose, disabledModules]
   );
 
   // As rotinas chegam depois de abrir: a seleção nunca aponta para fora da lista

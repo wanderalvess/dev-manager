@@ -13,9 +13,13 @@ export interface BuildQuickLauncherItemsParams extends QuickLauncherActionHandle
   search: string;
   routines: RoutineItem[];
   projects: GitProjectInfo[];
-  /** Injetado para manter esta função livre de acesso direto a window/IPC. */
+  /** Confere o banco e abre a rotina. Injetado para manter esta função livre de acesso direto a window/IPC. */
+  openRoutine: (routine: RoutineItem) => void;
+}
+
+interface LaunchDeps {
   launchRoutine: (fullPath: string) => Promise<RoutineLaunchResult | undefined>;
-  /** Mostra por que a rotina não abriu; sem isso a busca fecharia em silêncio. */
+  /** Mostra por que a rotina não abriu, ou que ela parou num aviso; sem isso a busca fecharia em silêncio. */
   onLaunchError: (message: string) => void;
 }
 
@@ -42,23 +46,24 @@ export function applyQuickLauncherMatch(
   };
 }
 
-/** Abre a rotina e avisa a falha, venha ela como resposta (o caso comum) ou como exceção. */
-async function launchAndReport(
-  routine: RoutineItem,
-  { launchRoutine, onLaunchError }: Pick<BuildQuickLauncherItemsParams, 'launchRoutine' | 'onLaunchError'>
-): Promise<void> {
+/** Abre a rotina e avisa a falha, venha ela como resposta (o caso comum) ou como exceção. Devolve se o pedido foi aceito. */
+export async function launchAndReport(routine: RoutineItem, { launchRoutine, onLaunchError }: LaunchDeps): Promise<boolean> {
   const fail = (reason?: string) => onLaunchError(`A rotina ${routine.id} não abriu. ${reason || 'Tente pela tela Rotinas.'}`);
   try {
     const result = await launchRoutine(routine.fullPath);
     if (result && !result.success) fail(result.message);
+    // O pedido deu certo, mas a rotina parou num aviso ou não teve a janela confirmada
+    else if (result?.message && (result.outcome?.kind === 'notice' || result.outcome?.kind === 'loaded')) onLaunchError(result.message);
+    return result?.success ?? false;
   } catch (err) {
     fail(err instanceof Error ? err.message : undefined);
+    return false;
   }
 }
 
 /** Monta, filtra e ordena (ações → rotinas → repositórios; por score quando há busca). */
 export function buildQuickLauncherItems(params: BuildQuickLauncherItemsParams): QuickLauncherItem[] {
-  const { search, routines, projects, onNavigate, onClose, disabledModules } = params;
+  const { search, routines, projects, openRoutine, onNavigate, onClose, disabledModules } = params;
   const q = search.trim().toLowerCase();
   const items: QuickLauncherItem[] = [];
   const push = (item: QuickLauncherItem) => {
@@ -80,9 +85,9 @@ export function buildQuickLauncherItems(params: BuildQuickLauncherItemsParams): 
       badge: r.id,
       icon: Grid,
       isFavorite: r.isFavorite,
-      onSelect: async () => {
-        await launchAndReport(r, params);
+      onSelect: () => {
         onClose();
+        openRoutine(r);
       }
     })
   );

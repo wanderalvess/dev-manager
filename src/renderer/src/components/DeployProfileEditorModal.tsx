@@ -13,8 +13,8 @@ interface DeployProfileEditorModalProps {
   onClose: () => void;
   profile: DeployProfile | null;
   projects: GitProjectInfo[];
-  onSave: (savedProfile: DeployProfile) => Promise<void>;
-  onDelete?: (profileId: string) => Promise<void>;
+  onSave: (savedProfile: DeployProfile) => Promise<boolean>;
+  onDelete?: (profileId: string) => Promise<boolean>;
 }
 
 export const DeployProfileEditorModal: React.FC<DeployProfileEditorModalProps> = ({

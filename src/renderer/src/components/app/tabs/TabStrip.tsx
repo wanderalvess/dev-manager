@@ -3,6 +3,9 @@ import { X } from 'lucide-react';
 import type { OpenTabs } from '../../../hooks/app/useOpenTabs';
 import { splitTabs } from '../../../utils/openTabs';
 import { getTabInfo } from './tabInfo';
+import { useTabActivities } from '../../../hooks/app/useTabActivity';
+import { summarizeTabActivity } from '../../../utils/tabActivity';
+import { TabActivityDot } from './TabActivityDot';
 import { TabItem } from './TabItem';
 import { TabMenuButton, TabPopover } from './TabPopover';
 
@@ -44,6 +47,9 @@ export const TabStrip: React.FC<TabStripProps> = ({ activeTab, onSelect, openTab
   const closeOverflow = useCallback(() => setOverflow(null), []);
   const closeMenu = useCallback(() => setMenu(null), []);
   const { visible, hidden } = splitTabs(tabs, activeTab, max);
+  const activities = useTabActivities();
+  // O botão "+N telas" também avisa, senão a gravação de uma aba escondida passa despercebida
+  const hiddenActivity = hidden.map((id) => summarizeTabActivity(activities, id)).find((activity) => !!activity);
   const run = (action: (id: string) => void, id: string) => {
     action(id);
     setMenu(null);
@@ -64,6 +70,7 @@ export const TabStrip: React.FC<TabStripProps> = ({ activeTab, onSelect, openTab
               info={info}
               isActive={id === activeTab}
               closable={tabs.length > 1}
+              activity={summarizeTabActivity(activities, id)}
               onSelect={() => onSelect(id)}
               onClose={() => close(id)}
               onMenu={(e) => {
@@ -92,6 +99,11 @@ export const TabStrip: React.FC<TabStripProps> = ({ activeTab, onSelect, openTab
           className="h-7 mb-1.5 px-2.5 shrink-0 rounded-lg border border-border/80 bg-card text-xs font-semibold text-foreground whitespace-nowrap cursor-pointer hover:bg-muted"
         >
           +{hidden.length} {hidden.length === 1 ? 'tela' : 'telas'}
+          {hiddenActivity && (
+            <span className="ml-1.5 inline-flex align-middle">
+              <TabActivityDot activity={hiddenActivity} />
+            </span>
+          )}
         </button>
       )}
 
@@ -101,6 +113,7 @@ export const TabStrip: React.FC<TabStripProps> = ({ activeTab, onSelect, openTab
             const info = getTabInfo(id);
             if (!info) return null;
             const Icon = info.icon;
+            const activity = summarizeTabActivity(activities, id);
             return (
               <div key={id} className="flex items-center gap-1">
                 <TabMenuButton
@@ -111,6 +124,7 @@ export const TabStrip: React.FC<TabStripProps> = ({ activeTab, onSelect, openTab
                 >
                   <Icon aria-hidden="true" className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
                   <span className="truncate">{info.label}</span>
+                  {activity && <TabActivityDot activity={activity} />}
                 </TabMenuButton>
                 <button
                   type="button"

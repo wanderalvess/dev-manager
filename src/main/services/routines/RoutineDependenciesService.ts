@@ -45,8 +45,9 @@ class WtaRefusedError extends Error {}
 
 const sameName = (a: string | undefined, b: string) => a?.toUpperCase() === b.toUpperCase();
 const errorText = (err: unknown) => (err as Error)?.message || 'erro de conexão';
+const causeCode = (err: unknown) => (err as { cause?: { code?: string } })?.cause?.code;
 /** O `fetch` do Node desiste aos 5 min sem resposta, antes do nosso limite; o WTA segue atualizando. */
-const gaveUpWaiting = (err: unknown) => (err as { cause?: { code?: string } })?.cause?.code === 'UND_ERR_HEADERS_TIMEOUT';
+const gaveUpWaiting = (err: unknown) => causeCode(err) === 'UND_ERR_HEADERS_TIMEOUT';
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
@@ -220,6 +221,8 @@ export class RoutineDependenciesService {
           if (row) {
             items.push(row);
             updated.push(nome);
+          } else if (causeCode(err) === 'ECONNREFUSED') {
+            failed.push({ nome, error: 'o WTA está fora do ar. Inicie o WTA e tente de novo' });
           } else {
             failed.push({ nome, error: `a conexão com o WTA caiu antes da resposta (${errorText(err)}). Ele ainda pode estar atualizando: reconsulte antes de tentar de novo` });
           }
