@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type {
   DatabaseConnectionConfig,
-  ExplainPlanResult,
   QueryResult,
   TableColumnInfo
 } from '../../../../shared/types';
@@ -15,10 +14,13 @@ import { useDatabaseResultView } from './useDatabaseResultView';
 import { useDatabaseRowMutations } from './useDatabaseRowMutations';
 import { findRiskyStatement, normalizeSqlForExecution } from '../../../../shared/sqlStatementUtils';
 import { splitSqlStatements } from '../../../../shared/sqlSplitUtils';
-import { extractSqlVariables, substituteBindVariables } from '../../utils/sqlBinds';
+import { substituteBindVariables, type PreparedStatement } from '../../utils/sqlBinds';
+import { canRunAgain, stepTitle, summarizeScript, type ScriptStep } from '../../utils/scriptSteps';
 import { showToast } from '../../components/ToastHost';
 import { buildRiskConfirmMessage } from '../../utils/databaseSessionUtils';
 import { useDatabaseSession } from './useDatabaseSession';
+import { useExplainPlan } from './useExplainPlan';
+import { useScriptRun } from './useScriptRun';
 import { nextRowLimit } from '../../utils/rowLimitUtils';
 import { pendingCount } from '../../utils/gridPendingChanges';
 import { requestConfirm } from '../../components/ui/confirmService';
@@ -53,8 +55,6 @@ export function useDatabaseQuery({
   // Comando que gerou o resultado na tela, com os parâmetros já no lugar: é dele que a ajuda do erro tira os valores
   const [resultSql, setResultSql] = useState<string>('');
   const [activeResultTab, setActiveResultTab] = useState<ResultTab>('grid');
-  const [isExplaining, setIsExplaining] = useState<boolean>(false);
-  const [explainResult, setExplainResult] = useState<ExplainPlanResult | null>(null);
   // Só existe quando o resultado atual veio de um SELECT * FROM <tabela única>
   const [editableTable, setEditableTable] = useState<EditableTableState | null>(null);
 
@@ -63,10 +63,9 @@ export function useDatabaseQuery({
   const binds = useDatabaseBinds({
     sql,
     setSql,
-    onExecute: (sqlToRun, overrideBinds) => {
-      handleExecuteSql(sqlToRun, overrideBinds);
-    }
+    onExecute: (statement) => void handleExecuteSql(statement.sql, statement.binds)
   });
+  const explain = useExplainPlan(activeConnection, sql, () => setActiveResultTab('explain'));
   const mutations = useDatabaseRowMutations({
     activeConnection,
     editableTable,
@@ -80,6 +79,7 @@ export function useDatabaseQuery({
     if (activeConnectionId) {
       setQueryResult(null);
       setEditableTable(null);
+      script.clear();
       mutations.discardPending();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -87,6 +87,33 @@ export function useDatabaseQuery({
 
   // Última consulta executada com sucesso, para "carregar mais" repetir com um limite maior
   const lastRun = useRef<{ sql: string; binds?: Record<string, any> } | null>(null);
+  const scriptText = useRef('');
+  const script = useScriptRun({
+    execute: tx.execute,
+    setIsExecuting,
+    onShow: ({ sql: ran, binds: used, shownSql, result }) => {
+      setQueryResult(result);
+      setResultSql(shownSql);
+      setEditableTable(null);
+      lastRun.current = result?.success && result.isQuery && canRunAgain(ran) ? { sql: ran, binds: used } : null;
+      view.handleClearAllFilters();
+      setActiveResultTab('grid');
+    }
+  });
+
+  /** Alterações do grid ainda não gravadas se perderiam com o novo resultado. Falso: a pessoa preferiu ficar com elas. */
+  const confirmDiscardPending = async (): Promise<boolean> => {
+    const count = pendingCount(mutations.pendingRef.current);
+    if (count === 0) return true;
+    const discard = await requestConfirm({
+      title: 'Alterações do grid pendentes',
+      message: `Há ${count} alteração(ões) no grid ainda não aplicadas.\n\nDescartá-las e executar?`,
+      confirmLabel: 'Descartar e executar',
+      tone: 'warning'
+    });
+    if (discard) mutations.discardPending();
+    return discard;
+  };
 
   /**
    * Oracle: ROWID existe em toda tabela (em view a consulta reescrita falha e cai no fallback). PostgreSQL: ctid só serve
@@ -117,24 +144,14 @@ export function useDatabaseQuery({
     const cleanSql = normalizeSqlForExecution(customSql ?? sql, activeConnection.type);
     if (!cleanSql) return;
 
-    if (!overrideBinds && binds.promptIfHasVariables(cleanSql)) return;
+    if (!overrideBinds && binds.promptIfHasVariables(cleanSql, [cleanSql], ([s]) => void handleExecuteSql(s.sql, s.binds))) return;
 
     const riskMessage = buildRiskConfirmMessage(findRiskyStatement(cleanSql), tx.mode);
     if (riskMessage && !(await requestConfirm({ title: 'Comando de risco', message: riskMessage, confirmLabel: 'Executar', tone: 'warning' }))) return;
 
-    // Alterações do grid ainda não aplicadas se perderiam com o novo resultado
-    const pendingChanges = mutations.pendingRef.current;
-    if (pendingCount(pendingChanges) > 0) {
-      const discard = await requestConfirm({
-        title: 'Alterações do grid pendentes',
-        message: `Há ${pendingCount(pendingChanges)} alteração(ões) no grid ainda não aplicadas.\n\nDescartá-las e executar a consulta?`,
-        confirmLabel: 'Descartar e executar',
-        tone: 'warning'
-      });
-      if (!discard) return;
-      mutations.discardPending();
-    }
+    if (!(await confirmDiscardPending())) return;
 
+    script.clear();
     setIsExecuting(true);
     setQueryResult(null);
     setResultSql(overrideBinds ? substituteBindVariables(cleanSql, overrideBinds) : cleanSql);
@@ -144,7 +161,7 @@ export function useDatabaseQuery({
     try {
       const rowLimit = limitOverride ?? maxRows;
       let res = await tx.execute(cleanSql, rowLimit, overrideBinds);
-      if (res.success && res.isQuery) lastRun.current = { sql: cleanSql, binds: overrideBinds };
+      if (res.success) lastRun.current = res.isQuery && canRunAgain(cleanSql) ? { sql: cleanSql, binds: overrideBinds } : null;
 
       // Detecta se o resultado veio de um SELECT * FROM <tabela única> — só nesse caso a grid
       // consegue editar/inserir/excluir linhas com segurança (sabe de qual tabela e, com sorte,
@@ -191,7 +208,7 @@ export function useDatabaseQuery({
       setQueryResult(res);
       setEditableTable(nextEditable);
 
-      historyState.addHistoryItem(toHistoryItem(cleanSql, activeConnection.name, res));
+      historyState.addHistoryItem(toHistoryItem(cleanSql, activeConnection, res));
       if (res.success && changesSchema(cleanSql)) onSchemaChanged?.(activeConnection);
     } catch (err) {
       setQueryResult(failedResult(err, 'Erro inesperado ao executar comando.'));
@@ -203,7 +220,8 @@ export function useDatabaseQuery({
   /** Repete a consulta que está na grade. O texto do editor pode já ser outro (até um DELETE), por isso não serve aqui. */
   const rerunLast = async (): Promise<void> => {
     const last = lastRun.current;
-    if (last) await handleExecuteSql(last.sql, last.binds ?? {});
+    if (last && script.steps) await script.reload(script.selected, maxRows);
+    else if (last) await handleExecuteSql(last.sql, last.binds ?? {});
   };
 
   /** Roda um comando montado por uma janela (formulário de registro) na sessão do editor, sem trocar o resultado da tela. */
@@ -211,7 +229,7 @@ export function useDatabaseQuery({
     if (!activeConnection) return failedResult(null, 'Nenhuma conexão selecionada.');
     const clean = normalizeSqlForExecution(statement, activeConnection.type);
     const res = await tx.execute(clean, 1).catch((err) => failedResult(err, 'Erro inesperado ao gravar.'));
-    historyState.addHistoryItem(toHistoryItem(clean, activeConnection.name, res));
+    historyState.addHistoryItem(toHistoryItem(clean, activeConnection, res));
     return res;
   };
 
@@ -221,32 +239,49 @@ export function useDatabaseQuery({
     const last = lastRun.current;
     if (next === null || !last) return;
     setMaxRows(next);
-    await handleExecuteSql(last.sql, last.binds ?? {}, next);
+    if (script.steps) await script.reload(script.selected, next);
+    else await handleExecuteSql(last.sql, last.binds ?? {}, next);
   };
 
-  /** F5: executa todos os comandos em sequência, parando no primeiro erro. Mostra o resultado do último comando. */
-  const handleExecuteScript = async (script: string): Promise<void> => {
+  /** Roda o script a partir de um comando. O histórico guarda o script inteiro como um item só. */
+  const runScript = async (connection: DatabaseConnectionConfig, text: string, steps: ScriptStep[], from: number): Promise<void> => {
+    setQueryResult(null);
+    setEditableTable(null);
+    setActiveResultTab('grid');
+    view.handleClearAllFilters();
+    scriptText.current = text;
+
+    const done = await script.run(steps, from, maxRows);
+    const { failed, skipped, total, timeMs } = summarizeScript(done);
+    const failedAt = done.findIndex((s) => s.status === 'error');
+    const error = failed > 0 ? `Comando ${failedAt + 1} de ${total}: ${done[failedAt].result?.error ?? ''}` : undefined;
+    historyState.addHistoryItem(toHistoryItem(text, connection, { success: failed === 0, executionTimeMs: timeMs, rowCount: 0, error }, total));
+    if (skipped === 0 && done[done.length - 1].status === 'ok') {
+      showToast(failed === 0 ? `Script concluído: ${total} comandos executados.` : `Script chegou ao fim, com ${failed} comando(s) com erro.`, failed === 0 ? 'success' : 'info');
+    }
+    if (done.slice(from).some((s) => s.status === 'ok' && changesSchema(s.sql))) onSchemaChanged?.(connection);
+  };
+
+  /** F5: executa todos os comandos em sequência, parando no primeiro erro. Cada um guarda o próprio resultado. */
+  const handleExecuteScript = async (text: string, prepared?: PreparedStatement[]): Promise<void> => {
     if (!activeConnection) {
       showToast('Selecione ou crie uma conexão antes de executar consultas.', 'info');
       return;
     }
-    const statements = splitSqlStatements(script);
+    const statements = splitSqlStatements(text).map((s) => normalizeSqlForExecution(s.text, activeConnection.type));
     if (statements.length === 0) return;
     if (statements.length === 1) {
-      await handleExecuteSql(statements[0].text);
+      await handleExecuteSql(statements[0]);
       return;
     }
-    if (extractSqlVariables(script).length > 0) {
-      showToast('Scripts com variáveis (:VAR, &VAR) não são suportados. Execute cada comando com Ctrl+Enter.', 'info');
-      return;
-    }
+    if (!prepared && binds.promptIfHasVariables(text, statements, (ready) => void handleExecuteScript(text, ready))) return;
+    const ready = prepared ?? statements.map((statement) => ({ sql: statement, binds: {} }));
 
-    const cleaned = statements.map((s) => normalizeSqlForExecution(s.text, activeConnection.type));
-    const risky = cleaned
-      .map((sqlText, i) => ({ i, message: buildRiskConfirmMessage(findRiskyStatement(sqlText), tx.mode) }))
+    const risky = ready
+      .map((s, i) => ({ i, message: buildRiskConfirmMessage(findRiskyStatement(s.sql), tx.mode) }))
       .filter((r) => r.message);
     if (risky.length > 0) {
-      const list = risky.map((r) => `  • comando ${r.i + 1}: ${cleaned[r.i].split('\n')[0].slice(0, 70)}`).join('\n');
+      const list = risky.map((r) => `  • comando ${r.i + 1}: ${stepTitle(ready[r.i].sql).slice(0, 70)}`).join('\n');
       const proceed = await requestConfirm({
         title: 'Script com comandos de risco',
         message: `Este script tem ${risky.length} comando(s) que exigem atenção:\n${list}\n\nExecutar o script mesmo assim?`,
@@ -255,60 +290,19 @@ export function useDatabaseQuery({
       });
       if (!proceed) return;
     }
+    if (!(await confirmDiscardPending())) return;
 
-    setIsExecuting(true);
-    setQueryResult(null);
-    setEditableTable(null);
-    setActiveResultTab('grid');
-    view.handleClearAllFilters();
-
-    let last: QueryResult | null = null;
-    let done = 0;
-    try {
-      for (let i = 0; i < cleaned.length; i++) {
-        const res = await tx.execute(cleaned[i], maxRows);
-        historyState.addHistoryItem(toHistoryItem(cleaned[i], activeConnection.name, res, `_${i}`));
-        setResultSql(cleaned[i]);
-        last = res;
-        if (!res.success) {
-          setQueryResult({ ...res, error: `Comando ${i + 1} de ${cleaned.length} falhou (${done} executado(s) antes):\n${res.error ?? ''}` });
-          return;
-        }
-        done++;
-      }
-      if (last) setQueryResult(last);
-      showToast(`Script concluído: ${done} comando(s) executado(s).`, 'success');
-    } catch (err) {
-      setQueryResult(failedResult(err, 'Erro inesperado ao executar o script.'));
-    } finally {
-      setIsExecuting(false);
-      if (cleaned.slice(0, done).some(changesSchema)) onSchemaChanged?.(activeConnection);
-    }
+    const steps = ready.map((s): ScriptStep => ({ ...s, shownSql: substituteBindVariables(s.sql, s.binds), status: 'waiting', result: null }));
+    await runScript(activeConnection, text, steps, 0);
   };
 
-  const handleExplainPlan = async (customSql?: string) => {
-    const statement = customSql ?? sql;
-    if (!activeConnection) {
-      showToast('Selecione ou crie uma conexão antes de gerar o Explain Plan.', 'info');
-      return;
-    }
-    if (!statement.trim()) return;
+  const cancelExecution = () => {
+    script.stop();
+    return tx.cancel();
+  };
 
-    setIsExplaining(true);
-    setActiveResultTab('explain');
-    try {
-      const res = await window.electronAPI.explainDbPlan(activeConnection, statement);
-      setExplainResult(res);
-    } catch (err: any) {
-      setExplainResult({
-        success: false,
-        planLines: [],
-        executionTimeMs: 0,
-        error: err?.message || 'Erro inesperado ao gerar Explain Plan.'
-      });
-    } finally {
-      setIsExplaining(false);
-    }
+  const handleContinueScript = async (from: number): Promise<void> => {
+    if (activeConnection && script.steps) await runScript(activeConnection, scriptText.current, script.steps, from);
   };
 
   return {
@@ -319,16 +313,17 @@ export function useDatabaseQuery({
     resultSql,
     activeResultTab,
     setActiveResultTab,
-    isExplaining,
-    explainResult,
+    ...explain,
+    script,
     editableTable,
     handleExecuteSql,
-    handleLoadMore,
+    handleLoadMore: canRunAgain(resultSql) ? handleLoadMore : undefined,
     rerunLast,
     runStatement,
     nextLimit: nextRowLimit(maxRows),
     handleExecuteScript,
-    handleExplainPlan,
+    handleContinueScript,
+    cancelExecution,
     tx,
     view,
     historyState,

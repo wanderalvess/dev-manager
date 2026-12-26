@@ -54,7 +54,8 @@ for (const target of TARGETS) {
   const get = (name: string) => env[`${target.prefix}_${name}`];
   const enabled = Boolean(get('HOST') && get('USER') && get('PASSWORD'));
 
-  describe.skipIf(!enabled)(`datas gravadas pela grade: ${target.type}`, () => {
+  // Num Oracle recém-aberto, a primeira gravação passa dos 5 s padrão
+  describe.skipIf(!enabled)(`datas gravadas pela grade: ${target.type}`, { timeout: 60_000 }, () => {
     const svc = new DatabaseService();
     const config: DatabaseConnectionConfig = {
       id: `it-${target.type}`,

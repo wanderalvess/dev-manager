@@ -1,4 +1,4 @@
-# Datas legíveis e seleção de várias células no resultado do banco
+# Datas, seleção, script e histórico no resultado do banco
 
 - **Issue:** a criar
 - **Estado:** Em andamento
@@ -12,6 +12,8 @@ O resultado mostrava a data como `2026-12-25T03:00:00.000Z` para 25/12 à meia-n
 
 Copiar só era possível uma célula ou uma linha por vez. Somar uma coluna ou montar um `IN (...)` pedia outra consulta ou uma planilha.
 
+Um script com cinco consultas mostrava só a última. O histórico guardava a hora sem a data, e reusar um comando apagava o que estava no editor.
+
 ## Escopo
 
 **Entra:**
@@ -20,6 +22,8 @@ Copiar só era possível uma célula ou uma linha por vez. Somar uma coluna ou m
 - Edição de data digitada em português, com aviso quando ela não existe.
 - Seleção de várias células, com contagem, soma, média, menor e maior.
 - Cópia da seleção como valores, para o Excel, como condição `IN` e como INSERTs.
+- Resultado de cada comando de um script, com continuação depois de um erro.
+- Histórico com data, busca e filtros, que não apaga o editor.
 
 **Não entra:**
 
@@ -36,21 +40,38 @@ A soma é feita com casas decimais exatas. Acima de 200 mil células, o rodapé 
 
 Ao gravar, a coluna de data recebe a conversão própria de cada banco. Uma coluna de texto com algo parecido com data continua sendo texto: quem decide é o tipo da coluna no catálogo.
 
+### Script
+
+O F5 roda os comandos em ordem e para no primeiro erro. A lista à esquerda da grade mostra a situação de cada um; escolher um comando leva o resultado dele para a grade. "Continuar do comando N" segue sem repetir os anteriores. Cancelar também para o script entre dois comandos curtos.
+
+As variáveis são pedidas uma vez para o script inteiro. O Oracle recusa um bind que o comando não usa, então cada comando recebe só os seus.
+
+O script guarda até 50 mil linhas ao todo. Passando disso, as consultas mais antigas soltam as linhas e rodam de novo ao serem abertas. Só SELECT é repetido: um comando que grava nunca roda duas vezes sozinho.
+
+### Histórico
+
+Guarda os últimos 300 comandos, até 1 milhão de caracteres. Um script é um item só; acima de 200 mil caracteres ele fica de fora, para não expulsar os outros. Comando com senha no texto não é guardado.
+
+Abrir ou executar um item usa outra aba quando o editor tem texto. Um comando de outra conexão pode ser aberto nela, sem executar.
+
 ## Impacto
 
 | Área | O que muda |
 | :--- | :--- |
 | Modo Web/Docker e MCP | Seleção funciona; a data não é convertida |
 | Sistemas externos em que grava | `INSERT` e `UPDATE` da grade em coluna de data, nos três bancos |
-| Métrica de uso e Central de Ajuda | Nova pergunta na Ajuda do Banco |
+| Armazenamento local | Itens antigos do histórico continuam, no grupo "Sem data" |
+| Métrica de uso e Central de Ajuda | Duas perguntas novas na Ajuda do Banco |
 
 ## Entregas
 
 1. Datas, seleção, soma e cópia na grade.
-2. Resultado de cada comando do script e histórico com data (próximo PR).
+2. Resultado de cada comando do script e histórico com data.
 
 ## Validação
 
-Testes automáticos cobrem formato, soma, cópia, exportação e o SQL gerado para cada banco. `databaseMutations.temporal.integration.test.ts` grava e relê datas em bancos descartáveis e confere a hora pelo texto que o próprio banco devolve.
+Testes automáticos cobrem formato, soma, cópia, exportação e o SQL gerado para cada banco. `databaseMutations.temporal.integration.test.ts` grava e relê datas em bancos descartáveis (Oracle 26ai, PostgreSQL 16 e MySQL 8.4) e confere a hora pelo texto que o próprio banco devolve. Script, histórico e edição de data também foram conferidos na tela, em Oracle e PostgreSQL.
+
+Cancelar um `DBMS_SESSION.SLEEP` no Oracle só devolve a tela quando a espera termina. Os comandos seguintes não rodam.
 
 Falta conferir numa base WinThor real (Oracle 11g).

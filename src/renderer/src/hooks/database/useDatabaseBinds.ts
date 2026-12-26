@@ -1,18 +1,26 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   extractSqlVariables,
-  castBindValue,
+  applyVariables,
   substituteBindVariables,
   loadBindCache,
   saveBindCache,
-  BindInputState
+  BindInputState,
+  type PreparedStatement
 } from '../../utils/sqlBinds';
 
 interface UseDatabaseBindsParams {
   sql: string;
   setSql: React.Dispatch<React.SetStateAction<string>>;
-  /** Executa o SQL já com as variáveis resolvidas (overrideBinds evita reabrir o modal). */
-  onExecute: (sql: string, overrideBinds: Record<string, any>) => void;
+  /** Executa o texto do editor quando a janela foi aberta pelo botão, e não por uma execução. */
+  onExecute: (statement: PreparedStatement) => void;
+}
+
+interface PendingRun {
+  /** O trecho do editor que a janela representa. */
+  text: string;
+  statements: string[];
+  run: (prepared: PreparedStatement[]) => void;
 }
 
 function buildInitialInputs(cleanSql: string): BindInputState[] {
@@ -31,68 +39,45 @@ function buildInitialInputs(cleanSql: string): BindInputState[] {
 export function useDatabaseBinds({ sql, setSql, onExecute }: UseDatabaseBindsParams) {
   const [isBindModalOpen, setIsBindModalOpen] = useState<boolean>(false);
   const [bindInputs, setBindInputs] = useState<BindInputState[]>([]);
-  const [pendingSqlToExecute, setPendingSqlToExecute] = useState<string | null>(null);
+  const pending = useRef<PendingRun | null>(null);
 
-  /** Abre o modal se o SQL tiver variáveis; retorna true quando a execução deve aguardar o usuário. */
-  const promptIfHasVariables = (cleanSql: string): boolean => {
-    if (extractSqlVariables(cleanSql).length === 0) return false;
-    setBindInputs(buildInitialInputs(cleanSql));
-    setPendingSqlToExecute(cleanSql);
+  const open = (next: PendingRun) => {
+    pending.current = next;
+    setBindInputs(buildInitialInputs(next.text));
     setIsBindModalOpen(true);
+  };
+
+  /**
+   * Abre a janela se houver variáveis; true quando a execução deve aguardar a pessoa. Num script, cada variável é pedida
+   * uma vez só e cada comando recebe as suas.
+   */
+  const promptIfHasVariables = (text: string, statements: string[], run: PendingRun['run']): boolean => {
+    if (extractSqlVariables(text).length === 0) return false;
+    open({ text, statements, run });
     return true;
   };
 
   const handleOpenBindModalManually = () => {
     const cleanSql = sql.trim().replace(/;+\s*$/, '');
-    setBindInputs(buildInitialInputs(cleanSql));
-    setPendingSqlToExecute(cleanSql || sql);
-    setIsBindModalOpen(true);
+    open({ text: cleanSql, statements: [cleanSql], run: ([statement]) => onExecute(statement) });
   };
+
+  const rememberValues = () => saveBindCache(Object.fromEntries(bindInputs.filter((i) => i.value).map((i) => [i.name, i.value])));
 
   const handleConfirmExecuteBinds = (e?: React.FormEvent) => {
     e?.preventDefault();
-    const sqlToRun = pendingSqlToExecute || sql;
-    const bindsRecord: Record<string, any> = {};
-    const cacheToSave: Record<string, string> = {};
-
-    for (const item of bindInputs) {
-      bindsRecord[item.name] = castBindValue(item.value, item.type);
-      if (item.value) {
-        cacheToSave[item.name] = item.value;
-      }
-    }
-
-    saveBindCache(cacheToSave);
+    rememberValues();
     setIsBindModalOpen(false);
-
-    // Se a consulta possui variáveis de substituição (&VAR, @VAR, ${VAR}),
-    // interpolamos com os literais formatados para evitar erros de sintaxe (ex: ORA-00911).
-    const hasSubstitutionVars = /(?<!&)&(?!=)[a-zA-Z_]|&&[a-zA-Z_]|@[a-zA-Z_]|\$\{[a-zA-Z_]|#\{[a-zA-Z_]/.test(sqlToRun);
-    if (hasSubstitutionVars) {
-      const bindsForSub: Record<string, { value: any; type: any }> = {};
-      for (const item of bindInputs) {
-        bindsForSub[item.name] = { value: item.value, type: item.type };
-      }
-      onExecute(substituteBindVariables(sqlToRun, bindsForSub), {});
-    } else {
-      onExecute(sqlToRun, bindsRecord);
-    }
+    const next = pending.current;
+    if (next) next.run(next.statements.map((s) => applyVariables(s, bindInputs)));
   };
 
+  /** Escreve os valores no editor, só no trecho que a janela representa: o resto do texto fica como está. */
   const handleSubstituteBindsInline = () => {
-    const sqlToRun = pendingSqlToExecute || sql;
-    const bindsRecord: Record<string, { value: any; type: any }> = {};
-    const cacheToSave: Record<string, string> = {};
-
-    for (const item of bindInputs) {
-      bindsRecord[item.name] = { value: item.value, type: item.type };
-      if (item.value) {
-        cacheToSave[item.name] = item.value;
-      }
-    }
-
-    saveBindCache(cacheToSave);
-    setSql(substituteBindVariables(sqlToRun, bindsRecord));
+    rememberValues();
+    const text = pending.current?.text ?? sql;
+    const replaced = substituteBindVariables(text, Object.fromEntries(bindInputs.map((i) => [i.name, { value: i.value, type: i.type }])));
+    setSql((current) => (current.includes(text) ? current.replace(text, () => replaced) : replaced));
     setIsBindModalOpen(false);
   };
 

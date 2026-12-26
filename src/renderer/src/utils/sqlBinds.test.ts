@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyVariables,
   extractBindVariables,
   extractSqlVariables,
   castBindValue,
-  substituteBindVariables
+  substituteBindVariables,
+  type BindInputState
 } from './sqlBinds';
 
 describe('sqlBinds utils', () => {
@@ -132,5 +134,36 @@ describe('sqlBinds utils', () => {
 
     const substituted = substituteBindVariables(sql, binds);
     expect(substituted).toBe("SELECT 'Meu :ID não muda', -- :ID e &ID comentário\n /* :ID bloco */ ID FROM TAB WHERE ID = 99 AND COD = 55");
+  });
+});
+
+describe('variáveis em script e em código gravado', () => {
+  const trigger = 'CREATE OR REPLACE TRIGGER TRG BEFORE INSERT ON T FOR EACH ROW\nBEGIN\n  :NEW.DT := SYSDATE;\n  IF :OLD.ID IS NULL THEN NULL; END IF;\nEND;';
+
+  it(':NEW e :OLD de uma trigger não são variáveis', () => {
+    expect(extractSqlVariables(trigger)).toEqual([]);
+    expect(extractSqlVariables(`${trigger}\n/\nSELECT * FROM T WHERE ID = :ID`).map((v) => v.name)).toEqual(['ID']);
+    expect(extractSqlVariables('BEGIN P(:ID); END;').map((v) => v.name)).toEqual(['ID']);
+  });
+
+  it('variável de substituição dentro da trigger continua sendo pedida', () => {
+    expect(extractSqlVariables(trigger.replace('SYSDATE', '&DATA')).map((v) => v.raw)).toEqual(['&DATA']);
+  });
+
+  it('database link do Oracle não é variável', () => {
+    expect(extractSqlVariables('SELECT * FROM PCPEDC@MATRIZ WHERE ID = @ID').map((v) => v.name)).toEqual(['ID']);
+    expect(substituteBindVariables('SELECT * FROM PCPEDC@ID WHERE ID = @ID', { ID: 1 })).toBe('SELECT * FROM PCPEDC@ID WHERE ID = 1');
+  });
+
+  it('cada comando recebe só as suas variáveis', () => {
+    const inputs: BindInputState[] = [
+      { name: 'A', value: '1', type: 'auto' },
+      { name: 'B', value: 'x', type: 'auto' },
+      { name: 'L', value: '1, 2', type: 'list' }
+    ];
+    expect(applyVariables('SELECT :A FROM DUAL', inputs)).toEqual({ sql: 'SELECT :A FROM DUAL', binds: { A: 1 } });
+    expect(applyVariables('COMMIT', inputs)).toEqual({ sql: 'COMMIT', binds: {} });
+    expect(applyVariables("UPDATE T SET N = '&B' || &B", inputs)).toEqual({ sql: "UPDATE T SET N = '&B' || 'x'", binds: {} });
+    expect(applyVariables('SELECT * FROM T WHERE ID IN (:L)', inputs)).toEqual({ sql: 'SELECT * FROM T WHERE ID IN (1, 2)', binds: {} });
   });
 });

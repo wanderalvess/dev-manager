@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import type { ExecutionHistoryItem } from '../../utils/dbPageTypes';
+import { addHistoryEntry } from '../../utils/historyEntries';
 import { requestConfirm } from '../../components/ui/confirmService';
 
 const HISTORY_KEY = 'devManager:dbHistory';
-const HISTORY_LIMIT = 50;
 
-/** Histórico persistente de execuções (deduplicado por SQL, limitado a 50 itens). */
+/** Histórico persistente de execuções (ver os limites em `historyEntries`). */
 export function useDatabaseHistory() {
   const [history, setHistory] = useState<ExecutionHistoryItem[]>(() => {
     try {
@@ -18,7 +18,7 @@ export function useDatabaseHistory() {
 
   const addHistoryItem = (item: ExecutionHistoryItem) => {
     setHistory((prev) => {
-      const updated = [item, ...prev.filter((h) => h.sql !== item.sql).slice(0, HISTORY_LIMIT - 1)];
+      const updated = addHistoryEntry(prev, item);
       try {
         localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
       } catch {
