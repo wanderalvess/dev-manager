@@ -4,6 +4,39 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [1.126.0] - 2026-12-25
+### Adicionado
+- **Abas**: um ponto na aba avisa quando a página está gravando a tela, executando deploy, testes ou consulta, ou com alterações pendentes, mesmo com outra tela na frente.
+- **Banco de Dados**: comparar a estrutura das tabelas entre duas bases. Mostra as tabelas que só um lado tem e, nas outras, o que muda em colunas, chave primária e índices. O SQL para igualar o destino abre no editor, sem executar e sem apagar nada. Fica no botão da lateral e no botão direito da tabela.
+- **Rotinas**: o detalhe mostra em que etapa a abertura está (sessão no WTA, banco, WinThor Start e rotina). Se ela parar, aparece o motivo e "Como resolver", com o botão certo para cada caso.
+- **Ambiente WinThor**: o assistente do ambiente local agora também instala o WinThor. Escolha a pasta compartilhada pelo time ou um zip dela: o Hub copia para C:\Winthor sem apagar nada, confere o que falta e deixa pronto o texto do chamado de ativação.
+
+### Alterado
+- **Banco de Dados**: a barra do editor cabe em uma linha. Em janela estreita, a conexão fica em cima e os botões menos usados viram só o ícone.
+- **Banco de Dados**: o Explain Plan usa a seleção ou o comando sob o cursor, como o Executar. Antes ia o editor inteiro.
+- **Busca rápida (Ctrl+K)**: abrir uma rotina por ela agora também confere o que a rotina exige do banco. Se faltar algo, aparece a mesma janela da tela Rotinas, com **Atualizar e abrir**, em qualquer tela do Hub.
+- **Rotinas**: quando a rotina para em "Acesso não permitido" por falta da view de sessão, a ajuda mostra onde criá-la na rotina 500. Se o ID do banco não confere (PC-0060), ela orienta o chamado de ativação.
+- **Rotinas**: quando a rotina não abre porque falta o Oracle Client de 32 bits, o Hub diz isso e traz o texto do chamado pronto para copiar.
+
+### Corrigido
+- **Banco de Dados**: no menu da coluna do resultado, ordenar do maior para o menor ordenava ao contrário.
+- **Banco de Dados**: falha ao listar views, procedures e outros objetos aparecia como lista vazia. Agora mostra o erro e o botão de tentar de novo.
+- **Banco de Dados**: no cadastro da conexão Oracle, o Modo Thick não desmarcava quando havia uma pasta informada.
+- **Containers, grupos**: se o arquivo dos grupos não pudesse ser lido, a tela mostrava a lista vazia e o próximo salvar apagava todos. Agora o Hub diz qual arquivo não abriu e não grava nada por cima.
+- **Containers, pasta de snapshots**: quando a pasta não pode ser salva, a tela avisa.
+- **Busca rápida**: rotina que parava num aviso, ou sem a janela confirmada, não dizia nada. Agora o aviso aparece.
+- **Rotinas**: a janela de programas fora do padrão `PCSISnnnn`, como o `PCINF000`, também é reconhecida, e a ajuda lembra de fechar a rotina parada antes de tentar de novo.
+- **Objetos de banco (814)**: com o WTA fora do ar no meio da atualização, a mensagem diz isso em vez de "ainda pode estar atualizando".
+- **Rotinas**: o Hub dizia "aberta" assim que o pedido era aceito, mesmo quando a rotina parava num aviso ou fechava em seguida. Agora ele confere o log do WinThor Start e a janela e, se faltar uma DLL, diz qual e traz o texto do chamado.
+- **Rotinas**: abertura demorada não é mais dada como falha em 8 segundos. A espera agora vai até 55 segundos.
+- **Objetos de banco (814)**: atualizações com mais de 5 minutos apareciam como falha com o WTA ainda trabalhando. Agora o Hub acompanha até 10 minutos e confere a versão no banco.
+- **Salvar sem falha escondida**: consultas SQL salvas, webhooks de backup, perfis de deploy, atalhos de Rotinas e a opção "depois do print" das Evidências mudavam na tela mesmo quando a gravação falhava, e o valor antigo voltava depois. Agora o Hub diz que não salvou e por quê, e o formulário continua aberto.
+- **API Studio, Evidências, servidores MCP e feedback**: a gravação espera quando outro programa está com o arquivo aberto, e uma queda no meio não deixa o arquivo pela metade.
+- **Banco de Dados, excluir conexão**: tirar o backup agendado da conexão excluída não desfaz mais ajustes de backup feitos em outra tela.
+
+### Segurança
+- **Rotinas**: os dados da sessão, com token e senha do banco, não são mais escritos no log do Hub ao abrir uma rotina.
+
 ## [1.125.0] - 2026-12-24
 ### Adicionado
 - **Conectar ao assistente**: em Configurações › Integrações & Tokens, um clique registra as ferramentas do Hub no VS Code, no IntelliJ (GitHub Copilot) ou no Claude Code. O Hub testa o servidor antes, guarda uma cópia do arquivo do VS Code e do IntelliJ e não mexe nos outros servidores. Dá para conectar em somente leitura.
