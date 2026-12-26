@@ -15,7 +15,7 @@ export interface BuildQuickLauncherItemsParams extends QuickLauncherActionHandle
   projects: GitProjectInfo[];
   /** Injetado para manter esta função livre de acesso direto a window/IPC. */
   launchRoutine: (fullPath: string) => Promise<RoutineLaunchResult | undefined>;
-  /** Mostra por que a rotina não abriu; sem isso a busca fecharia em silêncio. */
+  /** Mostra por que a rotina não abriu, ou que ela parou num aviso; sem isso a busca fecharia em silêncio. */
   onLaunchError: (message: string) => void;
 }
 
@@ -51,6 +51,8 @@ async function launchAndReport(
   try {
     const result = await launchRoutine(routine.fullPath);
     if (result && !result.success) fail(result.message);
+    // O pedido deu certo, mas a rotina parou num aviso ou não teve a janela confirmada
+    else if (result?.message && (result.outcome?.kind === 'notice' || result.outcome?.kind === 'loaded')) onLaunchError(result.message);
   } catch (err) {
     fail(err instanceof Error ? err.message : undefined);
   }
