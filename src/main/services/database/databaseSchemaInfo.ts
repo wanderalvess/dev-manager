@@ -62,7 +62,7 @@ async function oracleDetails(run: Run, owner: string | undefined, name: string):
     ),
     run(
       `SELECT c.COLUMN_ID, c.COLUMN_NAME, c.DATA_TYPE, c.DATA_LENGTH, c.CHAR_LENGTH, c.CHAR_USED,
-              c.DATA_PRECISION, c.DATA_SCALE, c.NULLABLE, c.DATA_DEFAULT, cc.COMMENTS
+              c.DATA_PRECISION, c.DATA_SCALE, c.NULLABLE, c.DATA_DEFAULT, c.VIRTUAL_COLUMN, cc.COMMENTS
          FROM ALL_TAB_COLS c
          LEFT JOIN ALL_COL_COMMENTS cc ON cc.OWNER = c.OWNER AND cc.TABLE_NAME = c.TABLE_NAME AND cc.COLUMN_NAME = c.COLUMN_NAME
         WHERE c.OWNER = ${ownerSql} AND c.TABLE_NAME = :t AND c.HIDDEN_COLUMN = 'NO'

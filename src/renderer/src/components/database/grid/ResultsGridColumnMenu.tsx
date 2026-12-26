@@ -7,7 +7,7 @@ interface ResultsGridColumnMenuProps {
   column: string;
   columnFilters: Record<string, string>;
   setColumnFilters: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-  onToggleSort: (column: string) => void;
+  onToggleSort: (column: string, direction?: 'asc' | 'desc') => void;
   onClose: () => void;
   hasColFilter: boolean;
   isSorted: boolean;
@@ -38,24 +38,24 @@ export const ResultsGridColumnMenu: React.FC<ResultsGridColumnMenuProps> = ({
         <button
           type="button"
           onClick={() => {
-            onToggleSort(col);
+            onToggleSort(col, 'asc');
             onClose();
           }}
           className="w-full flex items-center space-x-2 px-2 py-1.5 rounded hover:bg-accent transition text-left cursor-pointer"
         >
           <ArrowUp className="w-3.5 h-3.5 text-primary shrink-0" />
-          <span>Order by {col} ASC</span>
+          <span>Ordenar do menor para o maior</span>
         </button>
         <button
           type="button"
           onClick={() => {
-            onToggleSort(col);
+            onToggleSort(col, 'desc');
             onClose();
           }}
           className="w-full flex items-center space-x-2 px-2 py-1.5 rounded hover:bg-accent transition text-left cursor-pointer"
         >
           <ArrowDown className="w-3.5 h-3.5 text-primary shrink-0" />
-          <span>Order by {col} DESC</span>
+          <span>Ordenar do maior para o menor</span>
         </button>
       </div>
 

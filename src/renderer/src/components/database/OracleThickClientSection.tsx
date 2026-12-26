@@ -34,7 +34,9 @@ export const OracleThickClientSection: React.FC<OracleThickClientSectionProps> =
           onChange={(e) =>
             setEditingConn({
               ...editingConn,
-              oracleThickMode: e.target.checked
+              oracleThickMode: e.target.checked,
+              // Pasta preenchida liga o modo sozinha: desmarcar precisa limpar as duas coisas
+              ...(e.target.checked ? {} : { oracleClientPath: '' })
             })
           }
           className="rounded border-border text-primary focus:ring-0 cursor-pointer"

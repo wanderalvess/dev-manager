@@ -38,6 +38,7 @@ export const TRACKED_USAGE_ACTIONS: readonly TrackedUsageAction[] = [
   { module: 'database', action: 'search-code', ipc: 'db:search-code', rest: 'POST /api/db/code/search' },
   { module: 'database', action: 'recompile-object', ipc: 'db:recompile-object', rest: 'POST /api/db/code/recompile' },
   { module: 'database', action: 'compare-tables', ipc: 'db:compare-tables', rest: 'POST /api/db/compare' },
+  { module: 'database', action: 'compare-structure', ipc: 'db:compare-structure', rest: 'POST /api/db/compare-structure' },
   { module: 'database', action: 'oracle-capture-start', ipc: 'db:start-oracle-capture', rest: 'POST /api/db/oracle-capture/start' },
   { module: 'database', action: 'backup-run', ipc: 'db:run-backup', rest: 'POST /api/db/backup' },
   { module: 'database', action: 'restore', ipc: 'db:restore-backup', rest: 'POST /api/db/restore' },

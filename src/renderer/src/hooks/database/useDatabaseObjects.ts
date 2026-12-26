@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DatabaseConnectionConfig, DbObjectInfo, DbObjectType } from '../../../../shared/types';
 
 export type ExplorerObjectType = Extract<
@@ -26,26 +26,33 @@ export function useDatabaseObjects(
   nameFilter: string
 ) {
   const [objects, setObjects] = useState<DbObjectInfo[]>([]);
+  const [objectsError, setObjectsError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [isLoadingObjects, setIsLoadingObjects] = useState(false);
   const [objectType, setObjectType] = useState<ExplorerObjectType>('TABLE');
 
+  const currentId = useRef(activeConnectionId);
+  currentId.current = activeConnectionId;
+
   const fetchObjects = useCallback(async () => {
     if (!activeConnection || !window.electronAPI?.listDbObjects) return;
     setIsLoadingObjects(true);
-    try {
-      setObjects((await window.electronAPI.listDbObjects(activeConnection)) ?? []);
-      setLoaded(true);
-    } catch (err) {
-      console.error('Erro ao carregar objetos do schema:', err);
-    } finally {
-      setIsLoadingObjects(false);
-    }
+    const result = await window.electronAPI
+      .listDbObjects(activeConnection)
+      .catch((err) => ({ objects: [], error: err instanceof Error ? err.message : String(err) }));
+    setIsLoadingObjects(false);
+    // Trocou de conexão no meio: esta lista é da anterior
+    if (currentId.current !== activeConnection.id) return;
+    setObjects(result.objects);
+    setObjectsError(result.error ?? null);
+    // Falha também conta como carregado: quem tenta de novo é a pessoa
+    setLoaded(true);
   }, [activeConnection]);
 
   // Trocou de conexão: a lista e o tipo escolhido deixam de valer
   useEffect(() => {
     setObjects([]);
+    setObjectsError(null);
     setLoaded(false);
     setObjectType('TABLE');
   }, [activeConnectionId]);
@@ -68,5 +75,5 @@ export function useDatabaseObjects(
     return objects.filter((o) => o.type === objectType && (!term || o.name.toLowerCase().includes(term)));
   }, [objects, objectType, nameFilter]);
 
-  return { objectType, setObjectType, objectsOfType, counts, isLoadingObjects, loaded, fetchObjects };
+  return { objectType, setObjectType, objectsOfType, objectsError, counts, isLoadingObjects, loaded, fetchObjects };
 }

@@ -6,6 +6,7 @@ import { buildSelectSql } from '../../utils/sqlDmlBuilder';
 import { CodeModal } from './code/CodeModal';
 import { CompareModal } from './compare/CompareModal';
 import { ImportModal } from './import/ImportModal';
+import { StructureModal } from './structure/StructureModal';
 import { TableSpecModal } from './spec/TableSpecModal';
 
 interface DatabaseDialogsProps {
@@ -16,9 +17,9 @@ interface DatabaseDialogsProps {
   openSql: OpenSql;
 }
 
-/** Descrever objeto, comparar, importar e código do banco. */
+/** Descrever objeto, comparar dados e estrutura, importar e código do banco. */
 export const DatabaseDialogs: React.FC<DatabaseDialogsProps> = ({ dialogs, connection, connections, actions, openSql }) => {
-  const { spec, comparing, code, importing } = dialogs;
+  const { spec, comparing, structure, code, importing } = dialogs;
   const fromSpec = (action: (name: string) => void) => (name: string) => {
     dialogs.closeSpec();
     dialogs.closeCode();
@@ -38,6 +39,15 @@ export const DatabaseDialogs: React.FC<DatabaseDialogsProps> = ({ dialogs, conne
           connections={connections}
           onOpenSql={(connectionId, sql) => openSql(sql, false, { keepCurrent: true, connectionId })}
           onClose={dialogs.closeCompare}
+        />
+      )}
+
+      {structure && (
+        <StructureModal
+          {...structure}
+          connections={connections}
+          onOpenSql={(connectionId, sql) => openSql(sql, false, { keepCurrent: true, connectionId })}
+          onClose={dialogs.closeStructure}
         />
       )}
 

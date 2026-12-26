@@ -240,10 +240,10 @@ interior ficou para trás.
 | T139 | Documentação: modais de fontes e envio | Excluir Confluence, Jira, pasta ou destino sem confirmação | média | Corrigido na validação |
 | T140 | Documentação: modelo de busca, ajuda e envio | Textos com jargão, botão inexistente e estado do modelo errado | média | Corrigido na validação |
 | T141 | Documentação: menu e leitor | Nome cortado no menu e rótulos sem sentido no leitor | baixa | Corrigido |
-| T142 | Banco de Dados: resultados | Ordenar DESC no menu da coluna ordena ASC | média | Adiado |
-| T143 | Banco de Dados: editor SQL | Explain Plan envia o editor inteiro, não a consulta selecionada | média | Adiado |
-| T144 | Banco de Dados: modal de conexão | Modo Thick não desmarca quando há pasta informada | média | Adiado |
-| T145 | Banco de Dados: explorador lateral | Falha ao listar views e procedures aparece como lista vazia | média | Adiado |
+| T142 | Banco de Dados: resultados | Ordenar DESC no menu da coluna ordena ASC | média | Corrigido depois |
+| T143 | Banco de Dados: editor SQL | Explain Plan envia o editor inteiro, não a consulta selecionada | média | Corrigido depois |
+| T144 | Banco de Dados: modal de conexão | Modo Thick não desmarca quando há pasta informada | média | Corrigido depois |
+| T145 | Banco de Dados: explorador lateral | Falha ao listar views e procedures aparece como lista vazia | média | Corrigido depois |
 
 ### Qualidade
 

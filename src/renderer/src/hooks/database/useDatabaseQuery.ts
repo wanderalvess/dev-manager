@@ -286,17 +286,18 @@ export function useDatabaseQuery({
     }
   };
 
-  const handleExplainPlan = async () => {
+  const handleExplainPlan = async (customSql?: string) => {
+    const statement = customSql ?? sql;
     if (!activeConnection) {
       showToast('Selecione ou crie uma conexão antes de gerar o Explain Plan.', 'info');
       return;
     }
-    if (!sql.trim()) return;
+    if (!statement.trim()) return;
 
     setIsExplaining(true);
     setActiveResultTab('explain');
     try {
-      const res = await window.electronAPI.explainDbPlan(activeConnection, sql);
+      const res = await window.electronAPI.explainDbPlan(activeConnection, statement);
       setExplainResult(res);
     } catch (err: any) {
       setExplainResult({

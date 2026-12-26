@@ -9,12 +9,12 @@ e DBeaver (modo de transação auto/manual, padrão manual em conexões de produ
 
 | Fase | Estado |
 |---|---|
-| 0 Bugs | feito (B1-B5); B6 resolvido na Fase 4 (aplicar valida `rowsAffected`); B7 pendente (`listTables` engole erros) |
+| 0 Bugs | feito (B1-B5); B6 resolvido na Fase 4 (aplicar valida `rowsAffected`); B7 feito (`listTables` devolve o erro e a lateral mostra) |
 | 1 Transações | feito: sessão por conexão, auto/manual, commit/rollback, cancelar, modo produção |
 | 2 Monaco | feito: autocomplete por contexto, Ctrl+Enter (seleção/comando), F5 (script), F11/F12 |
 | 3 Spec da tabela | feito: painel, DDL, árvore de objetos por tipo, F4 |
-| 4 Resultados | feito: exportar xlsx/csv-br/csv/json, carregar mais, edição em lote, plano em árvore (Oracle/PostgreSQL). Virtualização já existia. Pendente: ROWID para tabelas sem PK |
-| 5 Opcional | não iniciada |
+| 4 Resultados | feito: exportar xlsx/csv-br/csv/json, carregar mais, edição em lote, plano em árvore (Oracle/PostgreSQL). Virtualização já existia. Tabela Oracle sem PK edita por ROWID |
+| 5 Opcional | feito: favoritas, importar CSV/Excel, comparar dados e comparar estrutura. Falta: histórico persistente com data, diagrama ER e túnel SSH |
 
 **Validação:** drivers simulados e interface com API simulada, mais o roteiro real abaixo.
 
