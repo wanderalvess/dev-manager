@@ -1,7 +1,9 @@
 import path from 'path';
-import { ipcMain } from 'electron';
+import { ipcMain, net } from 'electron';
 import { isValidIssueRunId, ISSUE_RUN_STAGES, type IssueRunPatch, type IssueRunSendInput, type IssueRunStage, type IssueRunVersion } from '../../../shared/issueRun';
+import { AzurePipelineService } from '../../services/AzurePipelineService';
 import type { EvidenceService } from '../../services/EvidenceService';
+import { IssueRunAccessService } from '../../services/issueRun/IssueRunAccessService';
 import { IssueRunPublishService } from '../../services/issueRun/IssueRunPublishService';
 import { IssueRunService } from '../../services/issueRun/IssueRunService';
 import { IssueRunStore } from '../../services/issueRun/IssueRunStore';
@@ -40,6 +42,14 @@ export function registerIssueRunHandlers(ctx: IpcContext, evidence: EvidenceServ
   const store = new IssueRunStore(path.join(path.dirname(configService.getConfigFilePath()), 'issue-runs'));
   const runs = new IssueRunService({ store, evidence });
   const publisher = new IssueRunPublishService({ store, evidence });
+  const pipelines = new AzurePipelineService(configService);
+  const access = new IssueRunAccessService({
+    getSettings: () => configService.getSettings(),
+    // `net.fetch` usa o proxy e a CA da empresa, como o resto das chamadas ao Jira
+    fetchImpl: ((input: string, init?: RequestInit) => net.fetch(input, init)) as typeof fetch,
+    readZephyrCases: (issueKey) => evidence.fetchZephyrIssueCases(issueKey),
+    findAzurePipeline: (target, name) => pipelines.findPipeline(target, name)
+  });
 
   const requireId = (id: unknown): string => {
     if (!isValidIssueRunId(id)) throw new Error('Fluxo inválido.');
@@ -57,6 +67,7 @@ export function registerIssueRunHandlers(ctx: IpcContext, evidence: EvidenceServ
     return true;
   });
   ipcMain.handle('issue-run:update', (_, id: unknown, patch: unknown) => runs.update(requireId(id), sanitizePatch(patch)));
+  ipcMain.handle('issue-run:check-access', (_, id: unknown) => access.check(runs.get(requireId(id)).issueKey));
   ipcMain.handle('issue-run:load-cases', (_, id: unknown) => runs.loadCases(requireId(id)));
   ipcMain.handle('issue-run:add-cases', (_, id: unknown, caseKeys: unknown) => runs.addCases(requireId(id), keys(caseKeys)));
   ipcMain.handle('issue-run:select-cases', (_, id: unknown, caseKeys: unknown) => runs.selectCases(requireId(id), keys(caseKeys)));

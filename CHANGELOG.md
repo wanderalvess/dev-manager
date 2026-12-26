@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 Cada versão abaixo corresponde a um commit específico em `main`, do `v1.0.0` até aqui — tags criadas retroativamente sobre o histórico já existente (sem reescrever nenhum commit).
 
+## [Não lançado]
+### Adicionado
+- **Testar pela issue confere os acessos logo no começo**: a etapa Issue mostra se o Jira, o Zephyr e o Azure DevOps estão respondendo, para um token vencido não aparecer só na hora de enviar.
+
 ## [1.126.0] - 2026-12-25
 ### Adicionado
 - **Abas**: um ponto na aba avisa quando a página está gravando a tela, executando deploy, testes ou consulta, ou com alterações pendentes, mesmo com outra tela na frente.

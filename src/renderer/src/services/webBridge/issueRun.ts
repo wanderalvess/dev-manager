@@ -10,6 +10,7 @@ export function createIssueRunApi() {
     issueRunGet: desktopOnly,
     issueRunDelete: desktopOnly,
     issueRunUpdate: desktopOnly,
+    issueRunCheckAccess: desktopOnly,
     issueRunLoadCases: desktopOnly,
     issueRunAddCases: desktopOnly,
     issueRunSelectCases: desktopOnly,

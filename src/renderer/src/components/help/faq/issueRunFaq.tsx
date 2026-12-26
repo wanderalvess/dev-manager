@@ -22,7 +22,9 @@ export function getIssueRunFaq(): FaqItem[] {
           <ol className="list-decimal pl-4 space-y-1.5">
             <li>
               {strong('Issue')}: informe a chave (ex.: {code('WIN-1234')}) ou o link e clique em {strong('Buscar')}. O Hub mostra o resumo, o status e o
-              responsável; {strong('Quem vai testar')} entra nas evidências.
+              responsável; {strong('Quem vai testar')} entra nas evidências. O quadro {strong('Acessos')} confere na hora o Jira, o Zephyr e o Azure
+              DevOps (só leitura); se um token venceu, ajuste e clique em {strong('Conferir de novo')}. Isso não impede de seguir, e a permissão de
+              escrever no Jira e no Zephyr só é testada no envio.
             </li>
             <li>
               {strong('Versão')}: lista as versões citadas na issue e nas subtarefas, agrupadas por rotina. As de issues vinculadas, de outra rotina

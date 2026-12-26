@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ExternalLink, FileText, Loader2 } from 'lucide-react';
 import type { IssueRunStepProps } from '../stepProps';
 import { StepFooter } from '../StepFooter';
+import { IssueAccessCard } from './IssueAccessCard';
 import { IssueDetails } from './IssueDetails';
 import { errorText } from '../../../utils/issueRunView';
 
@@ -116,27 +117,30 @@ export const IssueStep: React.FC<IssueRunStepProps> = ({ run, onRunChange, onBac
           </div>
         </section>
 
-        <section className={`${CARD} self-start`} aria-labelledby="issue-run-found">
-          <h2 id="issue-run-found" className="text-base font-semibold text-foreground mb-4">
-            O que o Hub achou para esta issue
-          </h2>
-          <ul className="flex flex-col gap-4">
-            {loadingCases ? (
-              <li className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="w-4 h-4 animate-spin" /> Buscando casos no Zephyr...
-              </li>
-            ) : casesError ? (
-              <li className="text-sm text-warning">Não foi possível buscar os casos: {casesError}</li>
-            ) : (
-              <Fact
-                value={casesCount}
-                title={casesCount === 1 ? 'caso de teste no Zephyr' : 'casos de teste no Zephyr'}
-                detail={casesCount === 0 ? 'Nenhum vinculado: você pode informar à mão na etapa Casos.' : 'vinculados à issue'}
-              />
-            )}
-            {run.cycleKey && <Fact value="1" title="ciclo de teste" detail={run.cycleName ? `${run.cycleKey} · ${run.cycleName}` : run.cycleKey} />}
-          </ul>
-        </section>
+        <div className="flex flex-col gap-4 self-start">
+          <section className={CARD} aria-labelledby="issue-run-found">
+            <h2 id="issue-run-found" className="text-base font-semibold text-foreground mb-4">
+              O que o Hub achou para esta issue
+            </h2>
+            <ul className="flex flex-col gap-4">
+              {loadingCases ? (
+                <li className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="w-4 h-4 animate-spin" /> Buscando casos no Zephyr...
+                </li>
+              ) : casesError ? (
+                <li className="text-sm text-warning">Não foi possível buscar os casos: {casesError}</li>
+              ) : (
+                <Fact
+                  value={casesCount}
+                  title={casesCount === 1 ? 'caso de teste no Zephyr' : 'casos de teste no Zephyr'}
+                  detail={casesCount === 0 ? 'Nenhum vinculado: você pode informar à mão na etapa Casos.' : 'vinculados à issue'}
+                />
+              )}
+              {run.cycleKey && <Fact value="1" title="ciclo de teste" detail={run.cycleName ? `${run.cycleKey} · ${run.cycleName}` : run.cycleKey} />}
+            </ul>
+          </section>
+          <IssueAccessCard runId={run.id} />
+        </div>
       </div>
       <StepFooter
         onBack={onBack}
