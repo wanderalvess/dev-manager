@@ -39,7 +39,7 @@ Compatibilidade de catálogo: PostgreSQL 10 (sem `prokind`/`indnkeyatts`) e MySQ
 Notas:
 - Cancelar PL/SQL em `DBMS_SESSION.SLEEP` (Oracle Thin): `break()` retorna na hora, mas o servidor só devolve ORA-01013 quando o sleep termina. Observado atrás do NAT do Docker Desktop; provável perda do break fora de banda, não confirmado. SELECT pesado cancela em ~1,5 s. O teste c2 exige só que o erro chegue e a sessão siga utilizável.
 - MySQL: `KILL QUERY` em `SELECT SLEEP(60)` devolve 1 sem erro (comportamento do servidor); a sessão segue utilizável.
-- Não validado: Oracle 11g/12c (exige Thick + Instant Client), `DBMS_METADATA` sem permissão no schema de outro usuário, SSL/TLS, Oracle por túnel SSH.
+- Não validado: Oracle 11g/12c (exige Thick + Instant Client), `DBMS_METADATA` sem permissão no schema de outro usuário, SSL/TLS.
 
 ## Fase 0: bugs (antes de qualquer feature)
 | # | Problema | Correção |
