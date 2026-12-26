@@ -68,6 +68,12 @@ function executeRequest(urlStr: string, options: HttpRequestOptions): Promise<Si
               }
             }
           });
+          // Conexão que cai no meio não emite `end`, e o timeout não dispara num socket já fechado: sem isto a promessa nunca terminaria
+          const dropped = () => reject(new Error(`A conexão caiu no meio da resposta (${received} de ${total ?? '?'} bytes recebidos). Tente de novo.`));
+          res.on('error', dropped);
+          res.on('close', () => {
+            if (res.complete === false) dropped();
+          });
           res.on('end', () => {
             const bodyBuffer = Buffer.concat(chunks);
             const statusCode = res.statusCode || 200;
