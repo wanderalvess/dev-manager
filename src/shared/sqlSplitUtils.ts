@@ -1,4 +1,4 @@
-import { classifySqlStatement, isPlsqlBlock, stripLeadingComments } from './sqlStatementUtils';
+import { classifySqlStatement, isPlsqlBlock, maskCommentsAndStrings, stripLeadingComments } from './sqlStatementUtils';
 
 export interface SqlStatementRange {
   /** Texto do comando, já sem espaços nas pontas (mantém o `;` final, que o PL/SQL exige). */
@@ -130,8 +130,22 @@ export function findStatementAt(sql: string, offset: number): SqlStatementRange 
   return before ?? statements[0];
 }
 
-/** Comandos que só consultam e não alteram nada, além do SELECT (`EXPLAIN`, `SHOW`, `DESCRIBE`). */
-const READ_ONLY_VERBS = /^(EXPLAIN|SHOW|DESCRIBE|DESC)\b/i;
+/** `EXPLAIN` e as opções antes do comando explicado. No MySQL, `DESCRIBE` e `DESC` são sinônimos dele. */
+const EXPLAIN_HEAD = /^(EXPLAIN|DESCRIBE|DESC)\b\s*(\([^)]*\)|((ANALY[SZ]E|VERBOSE|EXTENDED|PARTITIONS|FORMAT\s*=\s*\w+)\b\s*)*)/i;
+
+function onlyReads(statement: string): boolean {
+  const body = maskCommentsAndStrings(stripLeadingComments(statement)).trim();
+  if (/^SHOW\b/i.test(body)) return true;
+  const [head] = body.match(EXPLAIN_HEAD) ?? [];
+  if (head) {
+    // Sem ANALYZE o banco só mostra o plano. Com ele, executa o comando explicado, que então precisa ser de leitura.
+    // Opção escrita de um jeito fora do comum (`"analyze"` é aceito pelo PostgreSQL) conta como ANALYZE.
+    const showsPlanOnly = /^[\w\s=,()]*$/.test(head) && !/\bANALY[SZ]E\b/i.test(body);
+    return showsPlanOnly || onlyReads(body.slice(head.length));
+  }
+  // `SELECT ... INTO` cria tabela no PostgreSQL e grava arquivo no MySQL
+  return classifySqlStatement(statement) === 'select' && !/\bINTO\b/i.test(body.replace(/"[^"]*"|`[^`]*`/g, ' '));
+}
 
 /**
  * Verdadeiro quando TODOS os comandos do texto só leem dados. Usado para barrar escrita em conexão de produção
@@ -140,7 +154,8 @@ const READ_ONLY_VERBS = /^(EXPLAIN|SHOW|DESCRIBE|DESC)\b/i;
  * usuário de banco só com SELECT.
  */
 export function isReadOnlySql(sql: string): boolean {
+  // O MySQL executa o que está dentro de `/*! ... */`, e aqui isso seria descartado como comentário
+  if (sql.includes('/*!')) return false;
   const statements = splitSqlStatements(sql);
-  if (statements.length === 0) return false;
-  return statements.every((s) => classifySqlStatement(s.text) === 'select' || READ_ONLY_VERBS.test(stripLeadingComments(s.text).trim()));
+  return statements.length > 0 && statements.every((s) => onlyReads(s.text));
 }
