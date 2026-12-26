@@ -7,6 +7,7 @@ import type { EvidenceServiceDeps } from './dependencies';
 import { runSessionCreationTransaction } from './sessionCreationTransaction';
 import { text } from './evidenceUtils';
 import { sanitizeChecklist } from '../../../shared/evidenceDevContext';
+import { writeUserFileSync } from '../../utils/atomicWrite';
 
 const SESSION_FILE = 'session.json';
 
@@ -38,7 +39,7 @@ export class EvidenceSessionStore {
 
   write(session: EvidenceSession): EvidenceSession {
     session.updatedAt = (this.deps.now?.() ?? new Date()).toISOString();
-    fs.writeFileSync(path.join(this.dirOf(session.id), SESSION_FILE), JSON.stringify(session, null, 2), 'utf-8');
+    writeUserFileSync(path.join(this.dirOf(session.id), SESSION_FILE), JSON.stringify(session, null, 2), 'a evidência');
     return session;
   }
 

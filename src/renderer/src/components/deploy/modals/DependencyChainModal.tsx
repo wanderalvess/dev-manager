@@ -23,7 +23,7 @@ interface DependencyChainModalProps {
   isOpen: boolean;
   onClose: () => void;
   projects: GitProjectInfo[];
-  onSaveProfile: (profile: DeployProfile) => Promise<void>;
+  onSaveProfile: (profile: DeployProfile) => Promise<boolean>;
   onRunProfile?: (profile: DeployProfile) => void;
 }
 
@@ -98,8 +98,7 @@ export const DependencyChainModal: React.FC<DependencyChainModalProps> = ({
         showToast('A cadeia foi salva sem a instalação no Karaf: o pom.xml da última camada não informa a versão.', 'info');
       }
       const profile = buildProfileFromDependencyChain(chainName, nodes, createPomBackups, commands);
-      await onSaveProfile(profile);
-      return profile;
+      return (await onSaveProfile(profile)) ? profile : null;
     } catch (err: any) {
       showToast(`Não foi possível salvar a cadeia: ${err?.message || err}`, 'error');
       return null;

@@ -156,4 +156,13 @@ describe('launchAndReport', () => {
     expect(await launchAndReport(routine({}), { launchRoutine: thrown, onLaunchError })).toBe(false);
     expect(onLaunchError).toHaveBeenLastCalledWith('A rotina 801 não abriu. sem resposta');
   });
+
+  it('rotina aceita que parou num aviso, ou sem janela confirmada, avisa; aberta, não', async () => {
+    for (const [kind, calls] of [['notice', 1], ['loaded', 1], ['opened', 0]] as const) {
+      const launchRoutine = vi.fn().mockResolvedValue({ success: true, message: 'texto', outcome: { kind, detail: '' } });
+      const onLaunchError = vi.fn();
+      expect(await launchAndReport(routine({}), { launchRoutine, onLaunchError })).toBe(true);
+      expect(onLaunchError).toHaveBeenCalledTimes(calls);
+    }
+  });
 });

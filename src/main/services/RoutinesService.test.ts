@@ -212,7 +212,7 @@ describe('RoutinesService', () => {
 
       const result = await service.launchRoutine(exePath);
       expect(result.success).toBe(true);
-      expect(winthorStartSpy).toHaveBeenCalledWith('132');
+      expect(winthorStartSpy).toHaveBeenCalledWith('132', 'PCSIS132');
       expect(spawnMock).not.toHaveBeenCalled();
     });
 

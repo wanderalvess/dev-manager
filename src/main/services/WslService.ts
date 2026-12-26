@@ -7,7 +7,6 @@ import { wtArg } from '../utils/windowsTerminal';
 import {
   WslDistroInfo,
   ContainerEnvironment,
-  ContainerEnvironmentSlot,
   WslActionResult,
   WslDumpFileInfo,
   WshPrerequisiteStatus,
@@ -17,6 +16,7 @@ import {
 } from '../../shared/types';
 import { execFileAsync, isValidIdentifier, isSafeLocalPath } from '../utils/security';
 import { execWsl } from '../utils/wslExec';
+import { ContainerManagerStore, type ContainerManagerConfig } from './containers/containerManagerStore';
 import {
   buildNewVersionEnvCommand,
   wakeDbCommand,
@@ -28,6 +28,7 @@ import {
 import { scriptGaps, scriptGapsMessage } from '../../shared/infrScriptSupport';
 
 export class WslService {
+  private readonly containerManager = new ContainerManagerStore(() => this.getContainerManagerConfigPath());
   private cachedDistros: WslDistroInfo[] = [];
   private lastFetchTime = 0;
   private readonly CACHE_TTL_MS = 4000;
@@ -156,97 +157,27 @@ export class WslService {
     return path.join(os.homedir(), '.container-manager', 'environments.json');
   }
 
-  /**
-   * Lê a configuração existente do container-manager (~/.container-manager/environments.json).
-   */
-  public loadContainerManagerConfig(): { environments: ContainerEnvironment[]; snapshotsDir?: string } {
-    const cfgPath = this.getContainerManagerConfigPath();
-    if (!fs.existsSync(cfgPath)) {
-      return { environments: [] };
-    }
-
-    try {
-      const raw = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
-      const environments: ContainerEnvironment[] = [];
-      let autoIdCounter = 0;
-
-      if (Array.isArray(raw.environments)) {
-        for (const env of raw.environments) {
-          const slots: ContainerEnvironmentSlot[] = [];
-          if (Array.isArray(env.containers)) {
-            for (const item of env.containers) {
-              if (typeof item === 'string') {
-                const delay = env.delays?.[item];
-                slots.push({ id: item, name: item, ...(delay ? { delay } : {}) });
-              } else if (item && typeof item === 'object') {
-                slots.push({
-                  id: item.id || item.name,
-                  name: item.name,
-                  ...(item.delay ? { delay: item.delay } : {})
-                });
-              }
-            }
-          }
-
-          environments.push({
-            id: env.id || `${Date.now()}-${autoIdCounter++}`,
-            name: env.name || 'Sem nome',
-            color: env.color || '#0066cc',
-            wslDistro: env.wslDistro,
-            containers: slots
-          });
-        }
-      }
-
-      return {
-        environments,
-        snapshotsDir: typeof raw.snapshotsDir === 'string' ? raw.snapshotsDir : undefined
-      };
-    } catch (err) {
-      console.warn('[WslService] Erro ao carregar ~/.container-manager/environments.json:', err);
-      return { environments: [] };
-    }
+  /** Grupos de containers e pasta de snapshots. Lança se o arquivo existir e não puder ser lido. */
+  public loadContainerManagerConfig(): ContainerManagerConfig {
+    return this.containerManager.load();
   }
 
-  /**
-   * Salva um ambiente no ~/.container-manager/environments.json para interoperabilidade total.
-   */
+  /** Cria ou atualiza um grupo. Lança com o motivo se não gravar. */
   public saveContainerManagerEnvironment(env: ContainerEnvironment): boolean {
-    try {
-      const cfgPath = this.getContainerManagerConfigPath();
-      const dir = path.dirname(cfgPath);
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-
-      const current = this.loadContainerManagerConfig();
+    this.containerManager.update((current) => {
       const idx = current.environments.findIndex((e) => e.id === env.id);
-      if (idx >= 0) {
-        current.environments[idx] = env;
-      } else {
-        current.environments.push(env);
-      }
-
-      fs.writeFileSync(cfgPath, JSON.stringify(current, null, 2), 'utf-8');
-      return true;
-    } catch (err) {
-      console.error('[WslService] Erro ao salvar ambiente do container-manager:', err);
-      return false;
-    }
+      if (idx >= 0) current.environments[idx] = env;
+      else current.environments.push(env);
+    });
+    return true;
   }
 
-  /**
-   * Remove um ambiente do ~/.container-manager/environments.json
-   */
+  /** Remove um grupo. Lança com o motivo se não gravar. */
   public deleteContainerManagerEnvironment(id: string): boolean {
-    try {
-      const cfgPath = this.getContainerManagerConfigPath();
-      const current = this.loadContainerManagerConfig();
+    this.containerManager.update((current) => {
       current.environments = current.environments.filter((e) => e.id !== id);
-      fs.writeFileSync(cfgPath, JSON.stringify(current, null, 2), 'utf-8');
-      return true;
-    } catch (err) {
-      console.error('[WslService] Erro ao excluir ambiente:', err);
-      return false;
-    }
+    });
+    return true;
   }
 
   /**
@@ -736,9 +667,11 @@ export class WslService {
    * Obtém o diretório configurado de snapshots ou caminhos padrão onde snapshots .tar costumam residir.
    */
   public getSnapshotsDir(): string {
-    const cfg = this.loadContainerManagerConfig();
-    if (cfg.snapshotsDir && fs.existsSync(cfg.snapshotsDir)) {
-      return cfg.snapshotsDir;
+    try {
+      const { snapshotsDir } = this.loadContainerManagerConfig();
+      if (snapshotsDir && fs.existsSync(snapshotsDir)) return snapshotsDir;
+    } catch (err) {
+      console.warn('[WslService] A pasta de snapshots salva não pôde ser lida; usando as pastas comuns:', err);
     }
     const candidates = [...this.genericProjectRoots(), 'C:\\Docker', 'C:\\WSL', 'D:\\WSL', 'D:\\Docker'];
     for (const cand of candidates) {
@@ -764,17 +697,10 @@ export class WslService {
    */
   public setSnapshotsDir(dir: string): boolean {
     if (!isSafeLocalPath(dir)) return false;
-    try {
-      const cfgPath = this.getContainerManagerConfigPath();
-      const current = this.loadContainerManagerConfig();
+    this.containerManager.update((current) => {
       current.snapshotsDir = dir;
-      const cfgDir = path.dirname(cfgPath);
-      if (!fs.existsSync(cfgDir)) fs.mkdirSync(cfgDir, { recursive: true });
-      fs.writeFileSync(cfgPath, JSON.stringify(current, null, 2), 'utf-8');
-      return true;
-    } catch {
-      return false;
-    }
+    });
+    return true;
   }
 
   /**
@@ -928,17 +854,16 @@ export class WslService {
     try {
       await execWsl(['--unregister', distroName], { timeout: 30000 });
 
-      // Remove ambientes associados a essa distro
+      // A distro já saiu: não conseguir tirar os grupos dela não desfaz isso, mas a pessoa fica sabendo
+      let groupsWarning = '';
       try {
-        const cfgPath = this.getContainerManagerConfigPath();
-        const current = this.loadContainerManagerConfig();
-        const prevCount = current.environments.length;
-        current.environments = current.environments.filter((e) => e.wslDistro !== distroName);
-        if (current.environments.length !== prevCount) {
-          fs.writeFileSync(cfgPath, JSON.stringify(current, null, 2), 'utf-8');
-        }
-      } catch {
-        // Ignora erro de persistência
+        this.containerManager.update((current) => {
+          const kept = current.environments.filter((e) => e.wslDistro !== distroName);
+          if (kept.length === current.environments.length) return false;
+          current.environments = kept;
+        });
+      } catch (err) {
+        groupsWarning = ` Os grupos de containers dela continuam na lista. ${(err as Error).message}`;
       }
 
       this.cachedDistros = [];
@@ -947,7 +872,7 @@ export class WslService {
 
       return {
         success: true,
-        message: `Distribuição "${distroName}" desregistrada com sucesso.`
+        message: `Distribuição "${distroName}" desregistrada com sucesso.${groupsWarning}`
       };
     } catch (err: any) {
       console.error(`[WslService] Erro ao desregistrar distro WSL ${distroName}:`, err);

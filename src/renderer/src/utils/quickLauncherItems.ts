@@ -19,7 +19,7 @@ export interface BuildQuickLauncherItemsParams extends QuickLauncherActionHandle
 
 interface LaunchDeps {
   launchRoutine: (fullPath: string) => Promise<RoutineLaunchResult | undefined>;
-  /** Mostra por que a rotina não abriu; a busca já fechou, então sem isso a falha seria silenciosa. */
+  /** Mostra por que a rotina não abriu, ou que ela parou num aviso; sem isso a busca fecharia em silêncio. */
   onLaunchError: (message: string) => void;
 }
 
@@ -46,12 +46,14 @@ export function applyQuickLauncherMatch(
   };
 }
 
-/** Abre a rotina e avisa a falha, venha ela como resposta (o caso comum) ou como exceção. Devolve se abriu. */
+/** Abre a rotina e avisa a falha, venha ela como resposta (o caso comum) ou como exceção. Devolve se o pedido foi aceito. */
 export async function launchAndReport(routine: RoutineItem, { launchRoutine, onLaunchError }: LaunchDeps): Promise<boolean> {
   const fail = (reason?: string) => onLaunchError(`A rotina ${routine.id} não abriu. ${reason || 'Tente pela tela Rotinas.'}`);
   try {
     const result = await launchRoutine(routine.fullPath);
     if (result && !result.success) fail(result.message);
+    // O pedido deu certo, mas a rotina parou num aviso ou não teve a janela confirmada
+    else if (result?.message && (result.outcome?.kind === 'notice' || result.outcome?.kind === 'loaded')) onLaunchError(result.message);
     return result?.success ?? false;
   } catch (err) {
     fail(err instanceof Error ? err.message : undefined);

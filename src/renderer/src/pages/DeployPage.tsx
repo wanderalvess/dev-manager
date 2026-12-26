@@ -16,6 +16,7 @@ import { usePageRefresh } from '../hooks/app/usePageRefresh';
 import { useKarafStatus } from '../hooks/deploy/useKarafStatus';
 import { requestRoutinesArea } from '../utils/routinesDeepLink';
 import { failedStepContextPath } from '../utils/deployProfileUtils';
+import { useTabActivity } from '../hooks/app/useTabActivity';
 
 interface DeployPageProps {
   projects: GitProjectInfo[];
@@ -41,6 +42,7 @@ export const DeployPage: React.FC<DeployPageProps> = ({
     activeProfile,
     setActiveProfileId: deployProfiles.setActiveProfileId
   });
+  useTabActivity('deploy', 'running', 'Deploy em andamento', runner.isDeploying || !!runner.runningStepId);
 
   const handleSelectProfile = (id: string) => {
     void deployProfiles.selectProfile(id);

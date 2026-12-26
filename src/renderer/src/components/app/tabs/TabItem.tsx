@@ -1,11 +1,14 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import type { TabInfo } from './tabInfo';
+import { TabActivityDot } from './TabActivityDot';
+import type { TabActivityKind } from '../../../utils/tabActivity';
 
 interface TabItemProps {
   info: TabInfo;
   isActive: boolean;
   closable: boolean;
+  activity: { kind: TabActivityKind; label: string } | null;
   onSelect: () => void;
   onClose: () => void;
   onMenu: (event: React.MouseEvent) => void;
@@ -16,7 +19,7 @@ interface TabItemProps {
 const MIDDLE_BUTTON = 1;
 
 /** Uma orelha da faixa. A ativa emenda no conteúdo; rodinha fecha, botão direito abre o menu. */
-export const TabItem: React.FC<TabItemProps> = ({ info, isActive, closable, onSelect, onClose, onMenu, onDragStart, onDrop }) => {
+export const TabItem: React.FC<TabItemProps> = ({ info, isActive, closable, activity, onSelect, onClose, onMenu, onDragStart, onDrop }) => {
   const Icon = info.icon;
   return (
     <div
@@ -41,7 +44,7 @@ export const TabItem: React.FC<TabItemProps> = ({ info, isActive, closable, onSe
         type="button"
         role="tab"
         aria-selected={isActive}
-        title={info.label}
+        title={activity ? `${info.label}: ${activity.label}` : info.label}
         onClick={onSelect}
         className={`flex-1 min-w-0 h-full flex items-center gap-1.5 pl-2.5 pr-1 text-left text-xs cursor-pointer ${
           isActive ? 'text-foreground font-bold' : 'text-muted-foreground font-medium'
@@ -49,6 +52,7 @@ export const TabItem: React.FC<TabItemProps> = ({ info, isActive, closable, onSe
       >
         <Icon aria-hidden="true" className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-primary' : ''}`} />
         <span className="truncate">{info.shortLabel}</span>
+        {activity && <TabActivityDot activity={activity} />}
       </button>
       {closable && (
         <button

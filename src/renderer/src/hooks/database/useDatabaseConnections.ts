@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AppSettings, DatabaseConnectionConfig, SqlSnippet } from '../../../../shared/types';
 import { NEW_CONNECTION_DRAFT, connectionForTest, connectionToSave, duplicateDraft } from '../../utils/dbConnectionDraft';
-import { removeConnection, storeConnection } from '../../utils/dbConnectionStore';
+import { dropBackupConfig, removeConnection, storeConnection } from '../../utils/dbConnectionStore';
 import { requestConfirm, showNotice } from '../../components/ui/confirmService';
 
 interface UseDatabaseConnectionsParams {
@@ -122,12 +122,14 @@ export function useDatabaseConnections({ settingsVersion, setSql, setCustomSnipp
         return;
       }
       setConnections(updated);
-      // A config de backup/agendamento da conexão excluída ficaria órfã nas configurações
-      if (settings?.backupConfigs?.some((b) => b.connectionId === id) && window.electronAPI?.saveSettings) {
-        await window.electronAPI.saveSettings({ backupConfigs: settings.backupConfigs.filter((b) => b.connectionId !== id) });
-      }
       if (activeConnectionId === id && updated.length > 0) {
         setActiveConnectionId(updated[0].id);
+      }
+      // A config de backup/agendamento da conexão excluída ficaria órfã nas configurações
+      try {
+        await dropBackupConfig(window.electronAPI, id);
+      } catch (err) {
+        await showNotice({ title: 'O backup agendado da conexão continua gravado', message: `A conexão foi excluída, mas o agendamento dela não. ${errorText(err)}` });
       }
     }
   };

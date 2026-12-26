@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import type { WslSnapshotFileInfo } from '../../../../shared/types';
 import { requestConfirm } from '../../components/ui/confirmService';
+import { ipcErrorText } from '../../utils/ipcErrorText';
 import type { DockerDataState } from './useDockerData';
 
 type SnapshotFeedback = { success: boolean; message: string } | null;
@@ -46,11 +47,14 @@ export function useWslSnapshots(data: DockerDataState) {
   const handleSaveSnapshotsDir = async (dir: string) => {
     if (!dir.trim() || !window.electronAPI?.setWslSnapshotsDir) return;
     try {
-      await window.electronAPI.setWslSnapshotsDir(dir.trim());
+      if (!(await window.electronAPI.setWslSnapshotsDir(dir.trim()))) {
+        setSnapshotFeedback({ success: false, message: 'A pasta não foi salva. Use uma pasta deste computador, e não um caminho de rede.' });
+        return;
+      }
       setSnapshotsDirInput(dir.trim());
       await loadSnapshots(dir.trim());
     } catch (err: any) {
-      setSnapshotFeedback({ success: false, message: `Erro ao salvar diretório: ${err?.message || err}` });
+      setSnapshotFeedback({ success: false, message: `Erro ao salvar diretório: ${ipcErrorText(err)}` });
     }
   };
 

@@ -15,6 +15,7 @@ import {
 import { postWebhook } from '../utils/webhookSender';
 import { withFileLock } from '../utils/fileLock';
 import { getAppDataDir } from './ConfigService';
+import { writeUserFileSync } from '../utils/atomicWrite';
 
 const STORE_FILE = 'feedback.json';
 const LOCK_FILE = 'feedback.lock';
@@ -173,9 +174,7 @@ export class FeedbackService {
       const store = this.read();
       change(store);
       store.schemaVersion = FEEDBACK_SCHEMA_VERSION;
-      const tmp = `${this.storePath}.${process.pid}.tmp`;
-      fs.writeFileSync(tmp, JSON.stringify(store, null, 2), 'utf-8');
-      fs.renameSync(tmp, this.storePath);
+      writeUserFileSync(this.storePath, JSON.stringify(store, null, 2), 'o feedback');
     });
     if (!ok) throw new Error('Não foi possível gravar o feedback agora. Tente de novo.');
   }

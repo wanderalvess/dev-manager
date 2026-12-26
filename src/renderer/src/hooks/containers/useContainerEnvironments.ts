@@ -14,6 +14,7 @@ import type { DockerDataState } from './useDockerData';
 import type { ContainerErrorsState } from './useContainerErrors';
 import type { WslDistroControlsState } from './useWslDistroControls';
 import type { SequenceProgressState } from './useContainerSequenceProgress';
+import { ipcErrorText } from '../../utils/ipcErrorText';
 
 /** Grupos/ambientes do container-manager: CRUD, editor e sequências de start/stop. */
 export function useContainerEnvironments(
@@ -43,7 +44,7 @@ export function useContainerEnvironments(
       }
       setEnvironmentsError(null);
     } catch (err: any) {
-      setEnvironmentsError(err?.message || String(err));
+      setEnvironmentsError(ipcErrorText(err));
     }
   }, []);
 
@@ -215,7 +216,7 @@ export function useContainerEnvironments(
       closeEnvironmentEditor();
       await loadEnvironments();
     } catch (err: any) {
-      setErrorMessage(`Falha ao salvar grupo: ${err?.message || err}`);
+      setErrorMessage(`Falha ao salvar grupo: ${ipcErrorText(err)}`);
     }
   };
 
@@ -225,7 +226,7 @@ export function useContainerEnvironments(
       if (!(await window.electronAPI.deleteContainerEnvironment(id))) setErrorMessage('O grupo não foi excluído. Tente de novo.');
       await loadEnvironments();
     } catch (err: any) {
-      setErrorMessage(`Falha ao excluir grupo: ${err?.message || err}`);
+      setErrorMessage(`Falha ao excluir grupo: ${ipcErrorText(err)}`);
     }
   };
 

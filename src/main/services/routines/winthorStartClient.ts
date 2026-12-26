@@ -23,6 +23,7 @@ const DEFAULT_TIMING: WinthorStartTiming = { timeoutMs: 55_000, pollMs: 300, log
 
 export interface OpenRoutineRequest {
   routineCode: string;
+  programName?: string;
   port: number;
   /** Parâmetros da sessão (token e senha do banco): nunca vão para log nem para mensagem */
   payload: Record<string, string>;
@@ -132,7 +133,7 @@ function fromOutcome(outcome: RoutineLaunchOutcome, routineCode: string, elapsed
 
 /** Pede a abertura e acompanha o log até saber o desfecho. O pedido vai uma vez só: repetir abriria a rotina duas vezes. */
 export async function openViaWinthorStart(request: OpenRoutineRequest): Promise<RoutineLaunchResult> {
-  const { routineCode, port, logFile = WSTART_LOG, timing = DEFAULT_TIMING, watchWindow = watchRoutineWindow } = request;
+  const { routineCode, programName, port, logFile = WSTART_LOG, timing = DEFAULT_TIMING, watchWindow = watchRoutineWindow } = request;
   const from = logSize(logFile);
   const startedAt = Date.now();
   let reply: RoutineLaunchResult | undefined;
@@ -150,7 +151,7 @@ export async function openViaWinthorStart(request: OpenRoutineRequest): Promise<
     if (reading.outcome?.kind === 'loaded') {
       // O que sobra da espera inteira, já descontado o início do PowerShell
       const limitMs = Math.min(timing.windowMs, timing.timeoutMs - (Date.now() - startedAt) - WATCH_STARTUP_MS);
-      const seen = limitMs > 0 ? await watchWindow({ routineCode, since: startedAt, limitMs }) : undefined;
+      const seen = limitMs > 0 ? await watchWindow({ routineCode, programName, since: startedAt, limitMs }) : undefined;
       return fromOutcome(seen ?? reading.outcome, routineCode, Date.now() - startedAt);
     }
     if (reading.outcome) return fromOutcome(reading.outcome, routineCode, Date.now() - startedAt);

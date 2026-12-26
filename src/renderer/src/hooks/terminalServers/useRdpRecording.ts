@@ -3,6 +3,7 @@ import type { EvidenceCaptureSource, EvidenceSessionListItem } from '../../../..
 import { recordingErrorText, storeRecording } from '../../utils/recordingStorage';
 import { getRecordingPreferences } from '../../utils/recordingPreferences';
 import { useScreenRecorder } from '../recording/useScreenRecorder';
+import { useTabActivity } from '../app/useTabActivity';
 
 /** Destino do vídeo: a pasta de gravações ou uma evidência existente (vira um passo "Gravação NN"). */
 export type RdpRecordingTarget = 'folder' | string;
@@ -18,6 +19,7 @@ export type RdpRecordingNotice = { kind: 'info' | 'warning' | 'error'; text: str
  */
 export function useRdpRecording(sessionName: string | undefined) {
   const { recording, starting, paused, seconds, start: startRecorder, stop, togglePause } = useScreenRecorder();
+  useTabActivity('terminal-servers', 'recording', 'Gravando a tela', recording);
   const [target, setTarget] = useState<RdpRecordingTarget>('folder');
   const [evidences, setEvidences] = useState<EvidenceSessionListItem[]>([]);
   const [sourceId, setSourceId] = useState<string>(HUB_MONITOR);
