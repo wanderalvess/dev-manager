@@ -1,5 +1,6 @@
 import type {
   DatabaseConnectionConfig,
+  DbConnectionTestResult,
   OracleClientDetection,
   ParseTnsNamesResult,
   QueryResult,
@@ -46,7 +47,7 @@ export function createDatabaseApi({ apiFetch, wsManager }: BridgeDeps) {
       });
     },
 
-    testDbConnection: async (config: DatabaseConnectionConfig): Promise<{ success: boolean; message: string; version?: string }> => {
+    testDbConnection: async (config: DatabaseConnectionConfig): Promise<DbConnectionTestResult> => {
       return apiFetch('/api/db/test', {
         method: 'POST',
         body: JSON.stringify(config)

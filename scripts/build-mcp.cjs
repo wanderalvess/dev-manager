@@ -108,7 +108,7 @@ async function buildMcpBundle(outFile) {
     platform: 'node',
     target: 'node20',
     format: 'esm',
-    external: [...NATIVE_EXTERNALS, 'pg-native', '*.node'],
+    external: [...NATIVE_EXTERNALS, 'pg-native', 'cpu-features', '*.node'],
     define: { __DEV_MANAGER_VERSION__: JSON.stringify(version) },
     // Dependências CJS inlineadas num bundle ESM chamam require() de builtins; sem isso o
     // esbuild lança "Dynamic require of 'fs' is not supported" em runtime.

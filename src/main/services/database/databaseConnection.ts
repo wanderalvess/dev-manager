@@ -2,6 +2,8 @@ import { AsyncLocalStorage } from 'async_hooks';
 import { createHash } from 'crypto';
 import type { DatabaseConnectionConfig } from '../../../shared/types';
 import { queryTimeoutSeconds } from '../../../shared/dbQueryTimeout';
+import { sshRoute, usesSsh, withSavedSshSecrets } from '../../../shared/sshTunnel';
+import { sshKeyOf } from './sshTunnel';
 import type { CachedConnection, DatabaseContext } from './databaseContext';
 
 /**
@@ -12,7 +14,8 @@ export function resolveConnectionConfig(
   ctx: DatabaseContext,
   config: DatabaseConnectionConfig
 ): DatabaseConnectionConfig {
-  if (config.password || !ctx.configService) {
+  const sshReady = !usesSsh(config) || (config.ssh!.auth === 'key' ? !!config.ssh!.passphrase : !!config.ssh!.password);
+  if ((config.password && sshReady) || !ctx.configService) {
     return config;
   }
   const settings = ctx.configService.getSettings();
@@ -24,10 +27,10 @@ export function resolveConnectionConfig(
         c.user === config.user &&
         c.database === config.database)
   );
-  if (saved?.password) {
-    return { ...config, password: saved.password };
-  }
-  return config;
+  if (!saved) return config;
+  // Outro servidor SSH é outro destino: a senha do banco não vai para ele
+  const password = config.password || (sshRoute(saved) === sshRoute(config) ? saved.password : undefined);
+  return { ...config, password, ssh: withSavedSshSecrets(config.ssh, saved.ssh) };
 }
 
 const ownConnection = new AsyncLocalStorage<string>();
@@ -55,6 +58,7 @@ function cacheKey(config: DatabaseConnectionConfig): string {
     config.oracleThickMode ? 'thick' : '',
     config.oracleClientPath ?? '',
     config.ssl ? 'ssl' : '',
+    sshKeyOf(config),
     ownConnection.getStore() ?? ''
   ].join('|');
 }

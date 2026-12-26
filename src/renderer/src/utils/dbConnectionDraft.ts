@@ -1,4 +1,4 @@
-import type { DatabaseConnectionConfig } from '../../../shared/types';
+import type { DatabaseConnectionConfig, SshTunnelConfig } from '../../../shared/types';
 import { queryTimeoutSeconds } from '../../../shared/dbQueryTimeout';
 import { DEFAULT_PORTS } from './dbPageTypes';
 
@@ -28,6 +28,12 @@ export function withDraftType(draft: Partial<DatabaseConnectionConfig>, type: Da
   return { ...draft, type, port: DEFAULT_PORTS[type], name: suggested ? SUGGESTED_NAMES[type] : draft.name };
 }
 
+/** Túnel desligado sem nada preenchido não é gravado; desligado com dados fica guardado para religar. */
+function cleanSsh(ssh: SshTunnelConfig | undefined): SshTunnelConfig | undefined {
+  if (!ssh || (!ssh.enabled && !ssh.host.trim())) return undefined;
+  return { ...ssh, host: ssh.host.trim(), user: ssh.user.trim(), keyPath: ssh.keyPath?.trim() || undefined };
+}
+
 /** Conexão completa a partir do formulário, para testar (sem validar nada, nem gravar). */
 export function connectionForTest(draft: Partial<DatabaseConnectionConfig>): DatabaseConnectionConfig {
   const type = draft.type || 'oracle';
@@ -44,6 +50,7 @@ export function connectionForTest(draft: Partial<DatabaseConnectionConfig>): Dat
     oracleClientPath: draft.oracleClientPath,
     oracleThickMode: draft.oracleThickMode,
     ssl: draft.ssl,
+    ssh: cleanSsh(draft.ssh),
     queryTimeoutSeconds: draft.queryTimeoutSeconds,
     isProduction: draft.isProduction,
     readOnly: draft.readOnly
@@ -69,6 +76,7 @@ export function connectionToSave(draft: Partial<DatabaseConnectionConfig>): Data
     oracleClientPath: draft.oracleClientPath?.trim() || undefined,
     oracleThickMode: draft.oracleThickMode,
     ssl: draft.ssl,
+    ssh: cleanSsh(draft.ssh),
     queryTimeoutSeconds: draft.queryTimeoutSeconds ? queryTimeoutSeconds(draft) : undefined,
     isDefault: draft.isDefault || false,
     isProduction: draft.isProduction || false,

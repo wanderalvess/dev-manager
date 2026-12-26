@@ -1,5 +1,6 @@
 import React from 'react';
 import type { FaqItem } from '../helpData';
+import { getDatabaseSshFaq } from './databaseSshFaq';
 
 const CATEGORY = 'Banco de Dados & Backup';
 
@@ -300,6 +301,7 @@ export function getDatabaseFaq(onNavigate?: (tab: string) => void): FaqItem[] {
         </div>
       )
     },
+    getDatabaseSshFaq(CATEGORY, openStudio),
     {
       id: 'database-ora-02291',
       question: 'O que fazer com o erro ORA-02291 (parent key not found) e outros erros do banco?',

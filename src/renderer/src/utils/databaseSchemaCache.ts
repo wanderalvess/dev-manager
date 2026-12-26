@@ -18,7 +18,8 @@ const entries = new Map<string, TablesEntry>();
 export function connectionSignature(c: DatabaseConnectionConfig): string {
   return JSON.stringify([
     c.type, c.host, c.port, c.database, c.user, c.password ?? '', !!c.hasPassword, c.oracleMode ?? '', !!c.oracleThickMode,
-    c.oracleClientPath ?? '', c.tnsAlias ?? '', !!c.ssl
+    c.oracleClientPath ?? '', c.tnsAlias ?? '', !!c.ssl,
+    c.ssh?.enabled ? [c.ssh.host, c.ssh.port, c.ssh.user, c.ssh.auth, c.ssh.keyPath, c.ssh.hostKey, c.ssh.password, c.ssh.passphrase] : null
   ]);
 }
 

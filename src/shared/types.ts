@@ -1249,6 +1249,34 @@ export interface ParseTnsNamesResult {
   error?: string;
 }
 
+/** Servidor SSH por onde a conexão passa para chegar ao banco. */
+export interface SshTunnelConfig {
+  enabled: boolean;
+  host: string;
+  /** Ausente = 22. */
+  port?: number;
+  user: string;
+  auth: 'password' | 'key';
+  /** Segredo: criptografado em disco, nunca devolvido pela API (ver `hasPassword`). */
+  password?: string;
+  hasPassword?: boolean;
+  /** Arquivo da chave privada nesta máquina. */
+  keyPath?: string;
+  /** Segredo: frase que abre a chave privada. */
+  passphrase?: string;
+  hasPassphrase?: boolean;
+  /** Impressão digital do servidor (`SHA256:...`) que a pessoa confirmou. Sem ela o Hub não conecta. */
+  hostKey?: string;
+}
+
+export interface DbConnectionTestResult {
+  success: boolean;
+  message: string;
+  version?: string;
+  /** O servidor SSH apresentou esta chave, que ainda não foi confirmada ou mudou. */
+  sshHostKey?: string;
+}
+
 export interface DatabaseConnectionConfig {
   id: string;
   name: string;
@@ -1272,6 +1300,8 @@ export interface DatabaseConnectionConfig {
   tnsAlias?: string;
   /** Flag para SSL/TLS (PostgreSQL e MySQL) */
   ssl?: boolean;
+  /** Com o túnel ligado, `host` e `port` são vistos a partir do servidor SSH. */
+  ssh?: SshTunnelConfig;
   /**
    * Limite, em segundos, das consultas feitas fora da aba do editor (lista de tabelas, API, MCP).
    * De 10 a 1800; ausente = 60. A leitura passa por `queryTimeoutSeconds()`, em dbQueryTimeout.ts.

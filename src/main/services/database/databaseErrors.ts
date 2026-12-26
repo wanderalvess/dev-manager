@@ -1,5 +1,7 @@
 import type { DatabaseConnectionConfig } from '../../../shared/types';
 import { describeSeconds, queryTimeoutSeconds } from '../../../shared/dbQueryTimeout';
+import { usesSsh } from '../../../shared/sshTunnel';
+import { SshTunnelError } from './sshErrors';
 import { getListeningPid } from '../../utils/network';
 
 /**
@@ -9,6 +11,8 @@ import { getListeningPid } from '../../utils/network';
  */
 async function describeLocalPortConflict(config: DatabaseConnectionConfig): Promise<string> {
   const loopbackHosts = ['localhost', '127.0.0.1', '::1'];
+  // Com túnel, localhost é o servidor SSH: a porta desta máquina não diz nada
+  if (usesSsh(config)) return '';
   if (!loopbackHosts.includes((config.host || '').toLowerCase())) return '';
 
   const listener = await getListeningPid(config.port);
@@ -29,8 +33,12 @@ async function describeLocalPortConflict(config: DatabaseConnectionConfig): Prom
 }
 
 export async function formatErrorMessage(err: any, config: DatabaseConnectionConfig): Promise<string> {
+  if (err instanceof SshTunnelError) return err.message;
   const type = config.type;
   const msg = err?.message || String(err);
+  if (!config.password && /password must be a string|NJS-101|ORA-01005|using password: NO/i.test(msg)) {
+    return 'Falta a senha do banco nesta conexão. Digite a senha no cadastro: ao trocar o host, a porta ou o servidor SSH, o Hub não reaproveita a que estava salva.';
+  }
   if (msg.includes('ORA-01008')) {
     return 'Erro ORA-01008: Nem todas as variáveis foram vinculadas. Preencha os valores de todos os parâmetros (:PARAMETRO) antes de executar a consulta.';
   }

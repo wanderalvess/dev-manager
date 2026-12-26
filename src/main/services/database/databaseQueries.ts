@@ -1,7 +1,8 @@
-import type { DatabaseConnectionConfig, QueryResult } from '../../../shared/types';
+import type { DatabaseConnectionConfig, DbConnectionTestResult, QueryResult } from '../../../shared/types';
 import { normalizeSqlForExecution } from '../../../shared/sqlStatementUtils';
 import { readOnlyRefusal } from '../../../shared/connectionGuard';
 import type { DatabaseContext } from './databaseContext';
+import { SshTunnelError } from './sshErrors';
 import { testPostgres, executePostgres } from './databasePostgres';
 import { testMysql, executeMysql } from './databaseMysql';
 import { testOracle, executeOracle } from './databaseOracle';
@@ -12,7 +13,7 @@ import { testOracle, executeOracle } from './databaseOracle';
 export async function testConnection(
   ctx: DatabaseContext,
   config: DatabaseConnectionConfig
-): Promise<{ success: boolean; message: string; version?: string }> {
+): Promise<DbConnectionTestResult> {
   config = ctx.resolveConnectionConfig(config);
   try {
     if (!config.host || !config.port || !config.user) {
@@ -35,7 +36,8 @@ export async function testConnection(
   } catch (err: any) {
     return {
       success: false,
-      message: await ctx.formatErrorMessage(err, config)
+      message: await ctx.formatErrorMessage(err, config),
+      ...(err instanceof SshTunnelError && err.hostKey ? { sshHostKey: err.hostKey } : {})
     };
   }
 }

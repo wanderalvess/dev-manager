@@ -277,6 +277,7 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
         testResult={conn.testResult}
         isTesting={conn.isTesting}
         onTestConnection={conn.handleTestConnection}
+        onTrustSshHostKey={conn.handleTrustSshHostKey}
         onSaveConnection={conn.handleSaveConnection}
         isSaving={conn.isSaving}
         saveError={conn.saveError}

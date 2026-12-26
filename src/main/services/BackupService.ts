@@ -10,6 +10,9 @@ import { isReadOnlyConnection } from '../../shared/connectionGuard';
 import type { ConfigService } from './ConfigService';
 import type { DatabaseService } from './DatabaseService';
 import { buildOracleConnectEnv } from '../../shared/oracleCliConnect';
+import { sshRoute, usesSsh, withSavedSshSecrets } from '../../shared/sshTunnel';
+import { withSshRoute } from './database/sshTunnel';
+import { SshTunnelError } from './database/sshErrors';
 import { buildOracleToolEnv, isOracleTool } from './database/oracleToolEnv';
 import {
   explainOracleFailure,
@@ -306,7 +309,7 @@ export class BackupService {
    * configurações salvas em memória através do id da conexão ou da tupla (host, port, user, database).
    */
   public resolveConnectionConfig(config: DatabaseConnectionConfig): DatabaseConnectionConfig {
-    if (config.password || !this.configService) {
+    if ((config.password && !usesSsh(config)) || !this.configService) {
       return config;
     }
     const settings = this.configService.getSettings();
@@ -318,12 +321,11 @@ export class BackupService {
         String(c.port) === String(config.port) &&
         c.user === config.user &&
         c.database === config.database &&
+        sshRoute(c) === sshRoute(config) &&
         (!config.id || c.id === config.id || !settings.databaseConnections?.some((o) => o.id === config.id))
     );
-    if (saved?.password) {
-      return { ...config, password: saved.password };
-    }
-    return config;
+    if (!saved) return config;
+    return { ...config, password: config.password || saved.password, ssh: withSavedSshSecrets(config.ssh, saved.ssh) };
   }
 
   /** Conexões com backup ou restauração em andamento, para impedir execuções concorrentes na mesma conexão. */
@@ -333,12 +335,25 @@ export class BackupService {
    * Executa um backup lógico da conexão informada, salvando o arquivo em destinationFolder.
    * Suporta PostgreSQL (pg_dump), Oracle (expdp), MySQL (mysqldump) ou comando personalizado.
    */
-  public async runBackup(
+  public runBackup(config: DatabaseConnectionConfig, destinationFolder: string, options?: BackupOptions): Promise<BackupResult> {
+    return this.throughSsh(config, (routed) => this.runBackupOn(routed, destinationFolder, options));
+  }
+
+  /** As ferramentas de backup não conhecem SSH: recebem a porta local do túnel, aberta enquanto elas rodam. */
+  private async throughSsh(config: DatabaseConnectionConfig, run: (routed: DatabaseConnectionConfig) => Promise<BackupResult>): Promise<BackupResult> {
+    try {
+      return await withSshRoute(this.resolveConnectionConfig(config), run);
+    } catch (err) {
+      if (err instanceof SshTunnelError) return { success: false, message: err.message };
+      throw err;
+    }
+  }
+
+  private async runBackupOn(
     config: DatabaseConnectionConfig,
     destinationFolder: string,
     options?: BackupOptions
   ): Promise<BackupResult> {
-    config = this.resolveConnectionConfig(config);
     if (!isSafeLocalPath(destinationFolder)) {
       return { success: false, message: 'Pasta de destino inválida.' };
     }
@@ -397,7 +412,7 @@ export class BackupService {
     }
 
     try {
-      const result = await this.runCustomCommandBackupInternal(config, destinationFolder, customCommandTemplate, options);
+      const result = await this.throughSsh(config, (routed) => this.runCustomCommandBackupInternal(routed, destinationFolder, customCommandTemplate, options));
       if (result.success && result.filePath) {
         result.checksumSha256 = await this.computeChecksum(result.filePath).catch(() => undefined);
       }
@@ -618,7 +633,7 @@ export class BackupService {
           success: false,
           message: `A conexão ${config.name} está marcada como somente leitura: restaurar backup nela não é permitido.`
         }
-      : await this.runRestore(config, filePath, options);
+      : await this.throughSsh(config, (routed) => this.runRestore(routed, filePath, options));
     // Auditoria guarda só o nome do arquivo, não o caminho (pode revelar pasta do cliente ou do usuário).
     void this.databaseService?.audit?.record(config, 'restore', {
       success: result.success,
