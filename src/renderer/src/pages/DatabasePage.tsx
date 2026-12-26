@@ -150,6 +150,7 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
     setTableColumns: schema.setTableColumns,
     openSpec: dialogs.openSpec,
     openCompare: (table) => dialogs.openCompare({ table }),
+    openStructure: dialogs.openStructure,
     openCode: dialogs.openCode,
     openImport: dialogs.openImport
   });
@@ -210,6 +211,7 @@ export const DatabasePage: React.FC<DatabasePageProps> = ({ settingsVersion, onN
           objectType={objectBrowser.objectType}
           onObjectTypeChange={objectBrowser.setObjectType}
           objectsOfType={objectBrowser.objectsOfType}
+          objectsError={objectBrowser.objectsError}
           objectCounts={objectBrowser.counts}
           isLoadingObjects={objectBrowser.isLoadingObjects}
           onFetchObjects={objectBrowser.fetchObjects}

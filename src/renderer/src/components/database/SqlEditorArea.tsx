@@ -25,7 +25,7 @@ export interface SqlEditorAreaProps {
   /** Executa todos os comandos do editor em sequência (F5). */
   onExecuteScript: (script: string) => void;
   isExplaining: boolean;
-  onExplainPlan: () => void;
+  onExplainPlan: (customSql?: string) => void;
   maxRows: number;
   setMaxRows: (n: number) => void;
   onOpenBindModal: () => void;
@@ -98,8 +98,9 @@ export const SqlEditorArea: React.FC<SqlEditorAreaProps> = ({
     return cols;
   };
 
-  // O botão e o atalho executam o mesmo: a seleção ou, sem seleção, o comando sob o cursor
-  const runCurrent = () => onExecuteSql(editorRef.current?.getRunnableSql() ?? sql);
+  // Botão, atalho e Explain Plan usam o mesmo: a seleção ou, sem seleção, o comando sob o cursor
+  const currentSql = () => editorRef.current?.getRunnableSql() ?? sql;
+  const runCurrent = () => onExecuteSql(currentSql());
   const runScript = () => onExecuteScript(editorRef.current?.getAllSql() ?? sql);
 
   return (
@@ -111,7 +112,7 @@ export const SqlEditorArea: React.FC<SqlEditorAreaProps> = ({
         onExecuteSql={runCurrent}
         onExecuteScript={runScript}
         isExplaining={isExplaining}
-        onExplainPlan={onExplainPlan}
+        onExplainPlan={() => onExplainPlan(currentSql())}
         maxRows={maxRows}
         setMaxRows={setMaxRows}
         onOpenBindModal={onOpenBindModal}

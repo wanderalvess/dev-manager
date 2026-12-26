@@ -42,6 +42,7 @@ interface UseDatabaseTableActionsParams {
   setTableColumns: React.Dispatch<React.SetStateAction<Record<string, TableColumnInfo[]>>>;
   openSpec: (name: string, type: DbObjectType, tab?: 'ddl') => void;
   openCompare: (table: string) => void;
+  openStructure: (table?: string) => void;
   openCode: (target: CodeTarget) => void;
   openImport: (table: string, columns?: TableColumnInfo[]) => void;
 }
@@ -58,6 +59,7 @@ export function useDatabaseTableActions({
   setTableColumns,
   openSpec,
   openCompare,
+  openStructure,
   openCode,
   openImport
 }: UseDatabaseTableActionsParams) {
@@ -137,6 +139,7 @@ export function useDatabaseTableActions({
     },
     describe: (name: string, type: DbObjectType) => openSpec(name, type),
     compare: openCompare,
+    compareStructure: openStructure,
     importFile: (table: string) => openImport(table, tableColumns[table]),
     openCode,
     findInCode: (name: string) => openCode({ tab: 'search', text: name })

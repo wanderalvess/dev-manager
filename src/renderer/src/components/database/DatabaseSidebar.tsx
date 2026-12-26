@@ -42,6 +42,7 @@ export interface DatabaseSidebarProps {
   objectType: ExplorerObjectType;
   onObjectTypeChange: (type: ExplorerObjectType) => void;
   objectsOfType: DbObjectInfo[];
+  objectsError: string | null;
   objectCounts: Partial<Record<DbObjectType, number>>;
   isLoadingObjects: boolean;
   onFetchObjects: () => void;
@@ -78,6 +79,7 @@ export const DatabaseSidebar: React.FC<DatabaseSidebarProps> = ({
   objectType,
   onObjectTypeChange,
   objectsOfType,
+  objectsError,
   objectCounts,
   isLoadingObjects,
   onFetchObjects
@@ -132,6 +134,7 @@ export const DatabaseSidebar: React.FC<DatabaseSidebarProps> = ({
         objectType={objectType}
         onObjectTypeChange={onObjectTypeChange}
         objectsOfType={objectsOfType}
+        objectsError={objectsError}
         objectCounts={objectCounts}
         isLoadingObjects={isLoadingObjects}
         onFetchObjects={onFetchObjects}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isValidEnvName } from '../../../../shared/infrWinthorVersion';
 import { originCheckBlocks, type InfrOriginCheck } from '../../../../shared/infrOriginCheck';
+import { ipcErrorText } from '../../utils/ipcErrorText';
 
 /**
  * Conferência da origem no passo 1: assim que a origem é escolhida, o Hub confere a pasta, o WTA e o
@@ -36,7 +37,11 @@ export function useInfrOriginCheck(distro: string | undefined, infrPath: string 
     const api = window.electronAPI;
     if (!api?.saveSettings) return 'Não foi possível salvar neste modo.';
     if (!login.trim() || !password.trim()) return 'Informe o usuário e a senha.';
-    await api.saveSettings({ wtaLogin: login.trim(), wtaPassword: password });
+    try {
+      await api.saveSettings({ wtaLogin: login.trim(), wtaPassword: password });
+    } catch (err) {
+      return `O usuário e a senha não foram salvos. ${ipcErrorText(err)}`;
+    }
     await check();
     return null;
   };

@@ -11,6 +11,7 @@ import { TautConsole } from './taut/TautConsole';
 import { TautCoverageTab } from './taut/TautCoverageTab';
 import { TautSpecsTab } from './taut/TautSpecsTab';
 import { TautIntakeTab } from './taut/TautIntakeTab';
+import { useTabActivity } from '../../hooks/app/useTabActivity';
 
 interface TautAutomationPanelProps {
   settings: AppSettings | null;
@@ -23,6 +24,7 @@ export const TautAutomationPanel: React.FC<TautAutomationPanelProps> = ({
 }) => {
   const project = useTautProject(settings);
   const runner = useTautRunner();
+  useTabActivity('quality-taut', 'running', 'Testes em execução', runner.isRunning);
   const intake = useTautIntake();
   const coverageFilter = useTautCoverageFilter(project.coverageReport);
 

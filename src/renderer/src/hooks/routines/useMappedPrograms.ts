@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { MappedProgram, AppSettings } from '../../../../shared/types';
 import { requestConfirm } from '../../components/ui/confirmService';
 import { buildMappedProgramFromPath, renameMappedProgram } from '../../utils/routinesPageUtils';
+import { saveSettingsOrWarn } from '../../utils/saveSettingsOrWarn';
 
 /** Situação da pasta das rotinas, para dizer por que a lista está vazia. */
 export type RoutinesFolderState = 'loading' | 'unset' | 'missing' | 'ok' | 'error';
@@ -44,11 +45,11 @@ export function useMappedPrograms(settingsVersion?: number, loadRoutines?: () =>
     void reload();
   }, [reload, settingsVersion]);
 
-  const persistMappedPrograms = async (updated: MappedProgram[]) => {
+  /** A lista só muda depois de gravada; em falha avisa e devolve `false`. */
+  const persistMappedPrograms = async (updated: MappedProgram[], failure: string): Promise<boolean> => {
+    if (!(await saveSettingsOrWarn({ mappedPrograms: updated }, failure))) return false;
     setMappedPrograms(updated);
-    if (window.electronAPI) {
-      await window.electronAPI.saveSettings({ mappedPrograms: updated });
-    }
+    return true;
   };
 
   const handleAddMappedProgram = async () => {
@@ -59,7 +60,7 @@ export function useMappedPrograms(settingsVersion?: number, loadRoutines?: () =>
         filters: [{ name: 'Executáveis', extensions: ['exe', 'bat', 'cmd'] }]
       });
       if (!picked) return;
-      await persistMappedPrograms([...mappedPrograms, buildMappedProgramFromPath(picked)]);
+      await persistMappedPrograms([...mappedPrograms, buildMappedProgramFromPath(picked)], 'O atalho não foi adicionado.');
     } finally {
       setIsAddingProgram(false);
     }
@@ -69,8 +70,9 @@ export function useMappedPrograms(settingsVersion?: number, loadRoutines?: () =>
     setMappedPrograms((prev) => renameMappedProgram(prev, id, name));
   };
 
-  const handleRenameMappedProgramBlur = () => {
-    persistMappedPrograms(mappedPrograms);
+  const handleRenameMappedProgramBlur = async () => {
+    // O nome já mudou na tela enquanto a pessoa digitava: sem gravar, volta ao que está salvo
+    if (!(await saveSettingsOrWarn({ mappedPrograms }, 'O nome do atalho não foi salvo.'))) await loadSettingsAndPrograms();
   };
 
   const handleRemoveMappedProgram = async (id: string) => {
@@ -82,7 +84,7 @@ export function useMappedPrograms(settingsVersion?: number, loadRoutines?: () =>
       tone: 'warning'
     });
     if (!confirmed) return;
-    persistMappedPrograms(mappedPrograms.filter((p) => p.id !== id));
+    await persistMappedPrograms(mappedPrograms.filter((p) => p.id !== id), 'O atalho não foi removido.');
   };
 
   const handleLaunchMappedProgram = async (id: string) => {

@@ -1429,6 +1429,8 @@ export interface TableColumnDetail {
   defaultValue?: string;
   comment?: string;
   isPrimaryKey: boolean;
+  /** Coluna calculada (Oracle): `defaultValue` é a expressão. */
+  virtual?: boolean;
 }
 
 export interface TableConstraintDetail {
@@ -1517,6 +1519,12 @@ export interface TableColumnInfo {
 }
 
 /** Listagem de tabelas: `error` preenchido distingue falha (permissão, conexão caída) de banco legitimamente vazio. */
+/** Objetos do schema. Com `error`, a lista vazia é falha de leitura, não um schema vazio. */
+export interface DbObjectsResult {
+  objects: DbObjectInfo[];
+  error?: string;
+}
+
 export interface DbTablesResult {
   tables: string[];
   error?: string;

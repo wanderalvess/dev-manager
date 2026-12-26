@@ -3,6 +3,7 @@ import type { EvidenceSession } from '../../../../shared/evidenceTypes';
 import { getRecordingPreferences } from '../../utils/recordingPreferences';
 import { recordingErrorText, storeRecording } from '../../utils/recordingStorage';
 import { useScreenRecorder } from '../recording/useScreenRecorder';
+import { useTabActivity } from '../app/useTabActivity';
 
 export type EvidenceRecordingTarget = 'evidence' | 'folder';
 
@@ -19,6 +20,7 @@ interface Options {
 export function useEvidenceRecording({ session, sourceId, run, setMessage, onSaved }: Options) {
   const recorder = useScreenRecorder();
   const [target, setTarget] = useState<EvidenceRecordingTarget>('evidence');
+  useTabActivity('evidence', 'recording', 'Gravando a tela', recorder.recording);
 
   const start = async () => {
     if (!session || !sourceId) return;

@@ -8,7 +8,7 @@ interface DeployEditorFooterProps {
   isSaving: boolean;
   onClose: () => void;
   onSave: () => void;
-  onDelete?: (profileId: string) => Promise<void>;
+  onDelete?: (profileId: string) => Promise<boolean>;
 }
 
 export const DeployEditorFooter: React.FC<DeployEditorFooterProps> = ({
@@ -31,8 +31,7 @@ export const DeployEditorFooter: React.FC<DeployEditorFooterProps> = ({
               tone: 'danger'
             });
             if (confirmed) {
-              await onDelete(profile.id);
-              onClose();
+              if (await onDelete(profile.id)) onClose();
             }
           }}
           className="text-xs text-destructive hover:underline flex items-center gap-1 font-medium"

@@ -9,6 +9,7 @@ import {
   BackupWebhookConfig
 } from '../../../shared/types';
 import type { DbCompareRequest } from '../../../shared/databaseCompareTypes';
+import type { DbStructureRequest } from '../../../shared/databaseStructureTypes';
 import type { DbCodeSearchRequest, DbObjectRef } from '../../../shared/databaseCodeTypes';
 import type { DbImportBatch } from '../../../shared/databaseImportTypes';
 import type { IpcContext } from '../ipcContext';
@@ -43,6 +44,10 @@ export function registerDatabaseHandlers(ctx: IpcContext): void {
     return await databaseService.compareTables(request);
   });
 
+  ipcMain.handle('db:compare-structure', async (_, request: DbStructureRequest) => {
+    return await databaseService.compareStructure(request);
+  });
+
   ipcMain.handle('db:search-code', async (_, config: DatabaseConnectionConfig, request: DbCodeSearchRequest) => {
     return await databaseService.searchCode(config, request);
   });
@@ -69,9 +74,9 @@ export function registerDatabaseHandlers(ctx: IpcContext): void {
 
   ipcMain.handle('db:list-objects', async (_, config: DatabaseConnectionConfig) => {
     try {
-      return await databaseService.listObjects(config);
-    } catch {
-      return [];
+      return { objects: await databaseService.listObjects(config) };
+    } catch (err: any) {
+      return { objects: [], error: err?.message || 'Falha ao listar os objetos do banco.' };
     }
   });
 

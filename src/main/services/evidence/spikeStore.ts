@@ -4,6 +4,7 @@ import path from 'path';
 import { SPIKE_FILE, applySpikeInput, emptySpikeDocument, sanitizeSpikeInput, type SpikeDocument } from '../../../shared/spikeDocument';
 import type { EvidenceServiceDeps } from './dependencies';
 import type { EvidenceSessionStore } from './sessionStore';
+import { writeUserFileSync } from '../../utils/atomicWrite';
 
 export interface SpikeListItem {
   sessionId: string;
@@ -33,7 +34,7 @@ export class SpikeStore {
 
   private write(doc: SpikeDocument): SpikeDocument {
     doc.updatedAt = this.nowIso();
-    fs.writeFileSync(this.fileOf(doc.sessionId), JSON.stringify(doc, null, 2), 'utf-8');
+    writeUserFileSync(this.fileOf(doc.sessionId), JSON.stringify(doc, null, 2), 'o documento de Spike');
     return doc;
   }
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, FileSearch, MoreHorizontal, RotateCw, Table } from 'lucide-react';
+import { AlertTriangle, Columns3, FileSearch, MoreHorizontal, RotateCw, Table } from 'lucide-react';
 import { DatabaseConnectionConfig, DbObjectInfo, DbObjectType, TableColumnInfo } from '../../../../../shared/types';
 import { EXPLORER_TYPE_OPTIONS, type ExplorerObjectType } from '../../../hooks/database/useDatabaseObjects';
 import type { DatabaseTableActions } from '../../../hooks/database/useDatabaseTableActions';
@@ -27,6 +27,7 @@ interface DatabaseSidebarTableExplorerProps {
   objectType: ExplorerObjectType;
   onObjectTypeChange: (type: ExplorerObjectType) => void;
   objectsOfType: DbObjectInfo[];
+  objectsError: string | null;
   objectCounts: Partial<Record<DbObjectType, number>>;
   isLoadingObjects: boolean;
   onFetchObjects: () => void;
@@ -36,6 +37,15 @@ interface DatabaseSidebarTableExplorerProps {
   showMoreTables: () => void;
   handleTablesScroll: (e: React.UIEvent<HTMLDivElement>) => void;
 }
+
+const ListError: React.FC<{ error: string; onRetry: () => void }> = ({ error, onRetry }) => (
+  <div role="alert" className="p-2 text-center">
+    <p className="text-2xs text-danger break-words whitespace-pre-wrap select-text">{error}</p>
+    <button type="button" onClick={onRetry} className="mt-1.5 text-2xs text-primary font-bold hover:underline cursor-pointer">
+      Tentar de novo
+    </button>
+  </div>
+);
 
 export const DatabaseSidebarTableExplorer: React.FC<DatabaseSidebarTableExplorerProps> = ({
   tables,
@@ -55,6 +65,7 @@ export const DatabaseSidebarTableExplorer: React.FC<DatabaseSidebarTableExplorer
   objectType,
   onObjectTypeChange,
   objectsOfType,
+  objectsError,
   objectCounts,
   isLoadingObjects,
   onFetchObjects,
@@ -102,6 +113,16 @@ export const DatabaseSidebarTableExplorer: React.FC<DatabaseSidebarTableExplorer
             <FileSearch className="w-3.5 h-3.5" />
           </button>
           <button
+            type="button"
+            onClick={() => actions.compareStructure()}
+            disabled={!activeConnection}
+            title="Comparar a estrutura das tabelas com outra base"
+            aria-label="Comparar estrutura"
+            className="p-1 hover:text-foreground text-muted-foreground rounded hover:bg-muted/50 transition disabled:opacity-50 cursor-pointer"
+          >
+            <Columns3 className="w-3.5 h-3.5" />
+          </button>
+          <button
             onClick={showingTables ? onFetchTables : onFetchObjects}
             disabled={(showingTables ? isLoadingTables : isLoadingObjects) || !activeConnection}
             title={showingTables ? 'Recarregar lista de tabelas' : `Recarregar ${typeLabel.toLowerCase()}`} aria-label={showingTables ? 'Recarregar lista de tabelas' : `Recarregar ${typeLabel.toLowerCase()}`}
@@ -129,6 +150,8 @@ export const DatabaseSidebarTableExplorer: React.FC<DatabaseSidebarTableExplorer
             <div className="p-4 text-center text-xs text-primary flex items-center justify-center gap-1.5">
               <RotateCw className="w-3 h-3 animate-spin" /> Carregando {typeLabel.toLowerCase()}...
             </div>
+          ) : objectsError ? (
+            <ListError error={objectsError} onRetry={onFetchObjects} />
           ) : objectsOfType.length === 0 ? (
             <div className="p-4 text-center text-2xs text-muted-foreground">
               {tableFilter ? 'Nada encontrado com esse filtro.' : `Nenhum item em ${typeLabel.toLowerCase()}.`}
@@ -180,15 +203,7 @@ export const DatabaseSidebarTableExplorer: React.FC<DatabaseSidebarTableExplorer
                 <RotateCw className="w-3 h-3 animate-spin" /> Carregando tabelas...
               </span>
             ) : tablesError ? (
-              <div role="alert">
-                <p className="text-2xs text-danger break-words whitespace-pre-wrap select-text">{tablesError}</p>
-                <button
-                  onClick={onFetchTables}
-                  className="mt-1.5 text-2xs text-primary font-bold hover:underline cursor-pointer"
-                >
-                  Tentar de novo
-                </button>
-              </div>
+              <ListError error={tablesError} onRetry={onFetchTables} />
             ) : (
               <div>
                 <p className="text-2xs">Nenhuma tabela listada.</p>

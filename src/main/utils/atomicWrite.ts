@@ -42,3 +42,12 @@ export function writeFileAtomicSync(file: string, text: string): void {
     throw err;
   }
 }
+
+/** Gravação dos dados da pessoa: a mesma troca segura, com a falha explicada para a tela. `what` completa "Não foi possível gravar…". */
+export function writeUserFileSync(file: string, text: string, what: string): void {
+  try {
+    writeFileAtomicSync(file, text);
+  } catch (err) {
+    throw new Error(`Não foi possível gravar ${what}. ${describeWriteError(err)}`, { cause: err });
+  }
+}

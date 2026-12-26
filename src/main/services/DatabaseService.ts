@@ -42,6 +42,8 @@ import { DatabaseSessionManager } from './database/databaseSessions';
 import * as relations from './database/databaseRelations';
 import { compareTables } from './database/databaseCompare';
 import type { DbCompareRequest, DbCompareResult } from '../../shared/databaseCompareTypes';
+import { compareStructure } from './database/databaseStructure';
+import type { DbStructureRequest, DbStructureResult } from '../../shared/databaseStructureTypes';
 import { listInvalidObjects, recompileObject, searchCode } from './database/databaseCode';
 import { listLocks } from './database/databaseLocks';
 import type { DbLocksResult } from '../../shared/databaseLockTypes';
@@ -200,6 +202,11 @@ export class DatabaseService {
   /** Só leitura; a auditoria registra a consulta de dados de cada lado. */
   public compareTables(request: DbCompareRequest): Promise<DbCompareResult> {
     return internalQuery.run(true, () => compareTables(this.ctx, request, (config, result, sql) => this.auditResult(config, 'query', result, sql)));
+  }
+
+  /** Só lê o catálogo dos dois bancos. */
+  public compareStructure(request: DbStructureRequest): Promise<DbStructureResult> {
+    return internalQuery.run(true, () => compareStructure(this.ctx, request));
   }
 
   public searchCode(config: DatabaseConnectionConfig, request: DbCodeSearchRequest): Promise<DbCodeSearchResult> {

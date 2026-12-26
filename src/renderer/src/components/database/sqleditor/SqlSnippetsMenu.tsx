@@ -44,9 +44,10 @@ export const SqlSnippetsMenu: React.FC<SqlSnippetsMenuProps> = ({
             : 'bg-card hover:bg-muted border border-border/70 text-foreground'
         }`}
         title="Minhas consultas SQL salvas e modelos"
+        aria-label="Consultas salvas"
       >
         <BookmarkPlus className="w-3.5 h-3.5 text-warning" />
-        <span>Consultas Salvas</span>
+        <span className="hidden @5xl:inline">Consultas</span>
         {customSnippets.length > 0 && (
           <span className="px-1.5 py-0.2 rounded-full text-2xs font-bold bg-warning/20 text-warning">
             {customSnippets.length}
@@ -58,7 +59,7 @@ export const SqlSnippetsMenu: React.FC<SqlSnippetsMenuProps> = ({
         <>
           <div className="fixed inset-0 z-40" onClick={() => setShowSnippetsMenu(false)} />
           <EscapeToClose onEscape={() => setShowSnippetsMenu(false)} />
-          <div className="absolute right-0 mt-1 w-96 bg-card border border-border rounded-xl shadow-lg z-50 p-2.5 space-y-2 text-xs animate-fade-in font-sans">
+          <div className="absolute left-0 mt-1 w-96 bg-card border border-border rounded-xl shadow-lg z-50 p-2.5 space-y-2 text-xs animate-fade-in font-sans">
             <div className="flex items-center justify-between border-b border-border/60 pb-2">
               <div className="flex items-center space-x-1.5">
                 <BookmarkPlus className="w-4 h-4 text-warning" />

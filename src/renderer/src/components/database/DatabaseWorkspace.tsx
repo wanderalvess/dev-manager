@@ -20,6 +20,7 @@ import { useWorkspaceRecords } from '../../hooks/database/useWorkspaceRecords';
 import { useWorkspaceRequest } from '../../hooks/database/useWorkspaceRequest';
 import type { CompareSubject } from '../../hooks/database/useTableCompare';
 import type { OpenSql, WorkspaceRequest } from '../../hooks/database/useDatabaseTableActions';
+import { useTabActivity } from '../../hooks/app/useTabActivity';
 
 export interface WorkspaceStatus {
   /** Alterações do grid ainda não aplicadas. */
@@ -143,6 +144,9 @@ export const DatabaseWorkspace: React.FC<DatabaseWorkspaceProps> = ({
   useEffect(() => {
     onStatusChange(tab.id, { gridPending, txPending });
   }, [tab.id, gridPending, txPending, onStatusChange]);
+
+  useTabActivity('database', 'running', 'Consulta em execução', query.isExecuting);
+  useTabActivity('database', 'unsaved', 'Alterações pendentes no banco', gridPending > 0 || txPending > 0);
 
   const usedTable = query.editableTable;
   const onTableUsedRef = useRef(onTableUsed);
