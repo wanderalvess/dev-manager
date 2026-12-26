@@ -1,9 +1,10 @@
 import React from 'react';
 import { Database, X } from 'lucide-react';
-import { DatabaseConnectionConfig, DatabaseType, OracleTnsEntry } from '../../../../shared/types';
+import { DatabaseConnectionConfig, DatabaseType, DbConnectionTestResult, OracleTnsEntry } from '../../../../shared/types';
 import { OracleTnsSelector } from './OracleTnsSelector';
 import { OracleThickClientSection } from './OracleThickClientSection';
 import { ConnectionCredentialsSection } from './ConnectionCredentialsSection';
+import { ConnectionSshSection } from './ConnectionSshSection';
 import { ConnectionOptionsSection } from './ConnectionOptionsSection';
 import { ConnectionTimeoutField } from './ConnectionTimeoutField';
 import { ConnectionTestFeedback } from './ConnectionTestFeedback';
@@ -16,9 +17,11 @@ export interface ConnectionModalProps {
   onClose: () => void;
   editingConn: Partial<DatabaseConnectionConfig>;
   setEditingConn: React.Dispatch<React.SetStateAction<Partial<DatabaseConnectionConfig>>>;
-  testResult: { success: boolean; message: string; version?: string } | null;
+  testResult: DbConnectionTestResult | null;
   isTesting: boolean;
   onTestConnection: () => void;
+  /** Confirma a chave que o servidor SSH apresentou e testa de novo. */
+  onTrustSshHostKey: (hostKey: string) => void;
   onSaveConnection: (e: React.FormEvent) => void;
   isSaving: boolean;
   /** Por que a última tentativa de salvar falhou. */
@@ -33,6 +36,7 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
   testResult,
   isTesting,
   onTestConnection,
+  onTrustSshHostKey,
   onSaveConnection,
   isSaving,
   saveError
@@ -195,14 +199,16 @@ export const ConnectionModal: React.FC<ConnectionModalProps> = ({
             {/* Modo Thick / Suporte a Oracle 11g */}
             {editingConn.type === 'oracle' && <OracleThickClientSection editingConn={editingConn} setEditingConn={setEditingConn} />}
 
+            <ConnectionSshSection editingConn={editingConn} setEditingConn={setEditingConn} />
+
             <ConnectionOptionsSection editingConn={editingConn} setEditingConn={setEditingConn} />
           </div>
 
           {/* Fora da área que rola: resultado, erro e botões ficam sempre à vista */}
           <div className="shrink-0 border-t border-border bg-card px-5 py-3 space-y-2.5">
             {testResult && (
-              <div className="max-h-32 overflow-y-auto">
-                <ConnectionTestFeedback testResult={testResult} />
+              <div className="max-h-44 overflow-y-auto">
+                <ConnectionTestFeedback testResult={testResult} replacesKey={!!editingConn.ssh?.hostKey} onTrustSshHostKey={onTrustSshHostKey} />
               </div>
             )}
             {saveError && (

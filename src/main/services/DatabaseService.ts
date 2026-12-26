@@ -38,6 +38,7 @@ import { getPgClient } from './database/databasePostgres';
 import { getMysqlConnection } from './database/databaseMysql';
 import { getOracleConnection } from './database/databaseOracle';
 import { formatErrorMessage } from './database/databaseErrors';
+import { closeSshTunnels, withSshRoute } from './database/sshTunnel';
 import { DatabaseSessionManager } from './database/databaseSessions';
 import * as relations from './database/databaseRelations';
 import { compareTables } from './database/databaseCompare';
@@ -304,8 +305,9 @@ export class DatabaseService {
   }
 
   /** Fecha todas as sessões (com rollback do que estiver pendente). Chamado ao encerrar o app. */
-  public closeAllSessions(): Promise<void> {
-    return this.sessions.closeAll();
+  public async closeAllSessions(): Promise<void> {
+    await this.sessions.closeAll();
+    await closeSshTunnels();
   }
 
   public async insertRow(
@@ -408,15 +410,15 @@ export class DatabaseService {
   }
 
   private async getPgClient(config: DatabaseConnectionConfig) {
-    return getPgClient(config);
+    return withSshRoute(config, getPgClient);
   }
 
   private async getMysqlConnection(config: DatabaseConnectionConfig) {
-    return getMysqlConnection(config);
+    return withSshRoute(config, getMysqlConnection);
   }
 
   private async getOracleConnection(config: DatabaseConnectionConfig) {
-    return getOracleConnection(this.ctx, config);
+    return withSshRoute(config, (routed) => getOracleConnection(this.ctx, routed));
   }
 
   private async formatErrorMessage(err: any, config: DatabaseConnectionConfig): Promise<string> {

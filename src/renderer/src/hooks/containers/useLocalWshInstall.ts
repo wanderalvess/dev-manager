@@ -24,7 +24,7 @@ export function useLocalWshInstall(active: boolean, version: string, onChanged: 
     // enquanto a pessoa não tem respostas guardadas de uma instalação anterior.
     const settingsDone = api.getSettings().then((settings) => {
       setLoaded(true);
-      setConnections((settings.databaseConnections ?? []).filter((c) => c.type === 'oracle'));
+      setConnections((settings.databaseConnections ?? []).filter((c) => c.type === 'oracle' && !c.ssh?.enabled));
       if (settings.localWshInstall) setAnswers((a) => ({ ...a, ...settings.localWshInstall, dbPassword: '' }));
       // Respostas guardadas só valem como "a pessoa já escolheu o banco" se saíram do padrão: o formulário grava antes de
       // instalar, e uma tentativa recusada com o 1521 padrão não pode impedir a sugestão do banco do WTA depois.

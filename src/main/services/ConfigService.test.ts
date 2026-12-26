@@ -522,6 +522,41 @@ describe('ConfigService', () => {
     });
   });
 
+  describe('Túnel SSH da conexão de banco', () => {
+    const ssh = { enabled: true, host: 'ponte', user: 'tunel', auth: 'password' as const, password: 'senha-ssh-1', keyPath: 'C:/k/id', passphrase: 'frase-ssh-1', hostKey: 'SHA256:x' };
+    const conn = { id: 'db-1', name: 'PG', type: 'postgres' as const, host: '127.0.0.1', port: 5432, database: 'd', user: 'u', password: 'senha-db-1', ssh };
+    const blank = (over: Partial<typeof ssh> = {}) => ({ ...conn, password: '', ssh: { ...ssh, password: '', passphrase: '', ...over } });
+    const saved = (next: unknown) => {
+      const service = new ConfigService();
+      service.saveSettings({ databaseConnections: [conn] });
+      service.saveSettings({ databaseConnections: [next as typeof conn] });
+      return service.getSettings().databaseConnections![0];
+    };
+
+    it('não sai em texto plano no disco nem na versão para a tela', () => {
+      const service = new ConfigService();
+      service.saveSettings({ databaseConnections: [conn] });
+      const disk = fs.readFileSync((service as unknown as { configPath: string }).configPath, 'utf8');
+      const screen = service.sanitizeSecrets(service.getSettings());
+      for (const text of [disk, JSON.stringify(screen)]) expect(text).not.toMatch(/senha-ssh-1|frase-ssh-1|senha-db-1/);
+      expect(screen.databaseConnections![0].ssh).toMatchObject({ hasPassword: true, hasPassphrase: true, hostKey: 'SHA256:x' });
+      expect(new ConfigService().getSettings().databaseConnections![0].ssh).toMatchObject({ password: 'senha-ssh-1', passphrase: 'frase-ssh-1' });
+    });
+
+    it('campo em branco mantém o que estava salvo', () => {
+      expect(saved(blank())).toMatchObject({ password: 'senha-db-1', ssh: { password: 'senha-ssh-1', passphrase: 'frase-ssh-1' } });
+    });
+
+    it('trocar o servidor SSH não leva nenhuma senha para ele', () => {
+      expect(saved(blank({ host: 'outro' }))).toMatchObject({ password: '', ssh: { password: '', passphrase: '' } });
+      expect(saved({ ...conn, password: '', ssh: undefined }).password).toBe('');
+    });
+
+    it('trocar o arquivo da chave não leva a frase', () => {
+      expect(saved(blank({ keyPath: 'C:/k/outra' })).ssh).toMatchObject({ password: 'senha-ssh-1', passphrase: '' });
+    });
+  });
+
   describe('Criptografia de segredos em repouso', () => {
     it('grava os segredos criptografados em disco, mas getSettings() continua retornando texto plano', () => {
       const service = new ConfigService();

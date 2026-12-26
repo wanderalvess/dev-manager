@@ -12,6 +12,9 @@
     "node_modules/**/*",
     "!node_modules/esbuild/**/*",
     "!node_modules/@esbuild/**/*",
+    // Aceleração opcional do ssh2, compilada para outro runtime: a biblioteca funciona sem ela
+    "!node_modules/cpu-features/**/*",
+    "!node_modules/ssh2/lib/protocol/crypto/build/**/*",
     "package.json",
     "CHANGELOG.md",
     "docs/MCP_TOOLS.md"
@@ -22,6 +25,8 @@
     // Código do auxiliar das sessões RDP em aba: compilado na 1ª vez pelo csc do Windows (ver rdpHostBinary.ts)
     { "from": "native/rdp-host/RdpHost.cs", "to": "rdp-host/RdpHost.cs" }
   ],
+  // Os módulos nativos do app já vêm prontos (N-API); o único que pediria compilação é o cpu-features, que fica de fora
+  "npmRebuild": false,
   "asarUnpack": [
     "node_modules/onnxruntime-node/**/*",
     "node_modules/@anush008/tokenizers-*/**/*",

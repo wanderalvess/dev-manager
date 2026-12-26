@@ -116,6 +116,7 @@ import type {
   DocSyncProgress,
   DocSyncResult,
   DatabaseConnectionConfig,
+  DbConnectionTestResult,
   DbObjectsResult,
   DbObjectType,
   DbSessionQueryResult,
@@ -680,7 +681,7 @@ const electronAPI = {
   detectOracleClient: (): Promise<OracleClientDetection> => ipcRenderer.invoke('db:detect-oracle-client'),
   parseTnsNames: (filePath?: string): Promise<ParseTnsNamesResult> =>
     ipcRenderer.invoke('db:parse-tnsnames', filePath),
-  testDbConnection: (config: DatabaseConnectionConfig): Promise<{ success: boolean; message: string; version?: string }> =>
+  testDbConnection: (config: DatabaseConnectionConfig): Promise<DbConnectionTestResult> =>
     ipcRenderer.invoke('db:test-connection', config),
   executeDbQuery: (config: DatabaseConnectionConfig, sql: string, maxRows?: number, binds?: Record<string, any>): Promise<QueryResult> =>
     ipcRenderer.invoke('db:execute-query', config, sql, maxRows, binds),

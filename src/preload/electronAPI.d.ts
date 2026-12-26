@@ -81,6 +81,7 @@ import type {
   DocSyncProgress,
   DocSyncResult,
   DatabaseConnectionConfig,
+  DbConnectionTestResult,
   QueryResult,
   DbObjectsResult,
   DbObjectType,
@@ -395,7 +396,7 @@ export interface ElectronAPI {
   askDocsWithAi: (request: LlmRagQueryRequest) => Promise<LlmRagQueryResponse>;
 
   // Banco de Dados (Oracle, MySQL, Postgres)
-  testDbConnection: (config: DatabaseConnectionConfig) => Promise<{ success: boolean; message: string; version?: string }>;
+  testDbConnection: (config: DatabaseConnectionConfig) => Promise<DbConnectionTestResult>;
   executeDbQuery: (config: DatabaseConnectionConfig, sql: string, maxRows?: number, binds?: Record<string, any>) => Promise<QueryResult>;
   /** Especificação de uma tabela/view (colunas, constraints, índices, triggers), DDL e lista de objetos do schema. */
   getDbTableDetails: (config: DatabaseConnectionConfig, tableName: string) => Promise<TableDetails>;

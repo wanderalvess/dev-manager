@@ -23,6 +23,9 @@ import {
   preserveTerminalServerPasswords,
   sanitizeTerminalServers
 } from '../utils/terminalServersSecrets';
+import { decryptSshSecrets, encryptSshSecrets, sanitizeSshSecrets } from '../utils/sshTunnelSecrets';
+import { sshRoute, withSavedSshSecrets } from '../../shared/sshTunnel';
+import type { DatabaseConnectionConfig } from '../../shared/types';
 import {
   AppSettings,
   PathStatusInfo,
@@ -423,6 +426,7 @@ export class ConfigService {
     if (settings.karafPass) settings.karafPass = decryptSecret(settings.karafPass, dir)!;
     settings.databaseConnections?.forEach((c) => {
       if (c.password) c.password = decryptSecret(c.password, dir);
+      c.ssh = decryptSshSecrets(c, dir).ssh;
     });
     settings.confluenceSources?.forEach((s) => {
       if (s.authToken) s.authToken = decryptSecret(s.authToken, dir)!;
@@ -462,7 +466,7 @@ export class ConfigService {
     const clone: AppSettings = structuredClone(settings);
     if (clone.karafPass) clone.karafPass = encryptSecret(clone.karafPass, dir)!;
     clone.databaseConnections = clone.databaseConnections?.map((c) =>
-      c.password ? { ...c, password: encryptSecret(c.password, dir) } : c
+      encryptSshSecrets(c.password ? { ...c, password: encryptSecret(c.password, dir) } : c, dir)
     );
     clone.confluenceSources = clone.confluenceSources?.map((s) =>
       s.authToken ? { ...s, authToken: encryptSecret(s.authToken, dir)! } : s
@@ -614,13 +618,15 @@ export class ConfigService {
         const existing = current.databaseConnections?.find(
           (c) => c.id === newConn.id || (c.host === newConn.host && c.port === newConn.port && c.user === newConn.user && c.database === newConn.database)
         );
-        const destinationChanged = !!existing && (newConn.host !== existing.host || newConn.port !== existing.port);
+        // O servidor SSH faz parte do destino: trocá-lo levaria a senha do banco para outro lugar
+        const sameTarget = (c: DatabaseConnectionConfig) => c.host === newConn.host && c.port === newConn.port && sshRoute(c) === sshRoute(newConn);
+        const destinationChanged = !!existing && !sameTarget(existing);
         // Conexão duplicada: a senha da original só vem junto se o servidor (host e porta) for o mesmo
-        const source = !newConn.password && newConn.copyPasswordFromId ? current.databaseConnections?.find((c) => c.id === newConn.copyPasswordFromId) : undefined;
-        const copied = source && source.host === newConn.host && source.port === newConn.port ? source.password || '' : '';
+        const source = newConn.copyPasswordFromId ? current.databaseConnections?.find((c) => c.id === newConn.copyPasswordFromId) : undefined;
+        const copied = source && sameTarget(source) ? source.password || '' : '';
         const { copyPasswordFromId: _unused, ...rest } = newConn;
         void _unused;
-        return { ...rest, password: newConn.password || copied || (destinationChanged ? '' : existing?.password || '') };
+        return { ...rest, password: newConn.password || copied || (destinationChanged ? '' : existing?.password || ''), ssh: withSavedSshSecrets(newConn.ssh, (source ?? existing)?.ssh) };
       });
     }
     if (Array.isArray(merged.confluenceSources)) {
@@ -773,7 +779,7 @@ export class ConfigService {
     sanitized.karafPass = '';
     if (sanitized.databaseConnections) {
       sanitized.databaseConnections = sanitized.databaseConnections.map((conn) => ({
-        ...conn,
+        ...sanitizeSshSecrets(conn),
         password: '',
         hasPassword: Boolean(conn.password && conn.password.trim().length > 0)
       }));
@@ -928,7 +934,8 @@ export class ConfigService {
           );
           return {
             ...newConn,
-            password: newConn.password || existing?.password || ''
+            password: newConn.password || (existing && sshRoute(existing) === sshRoute(newConn) ? existing.password : '') || '',
+            ssh: withSavedSshSecrets(newConn.ssh, existing?.ssh)
           };
         });
       }

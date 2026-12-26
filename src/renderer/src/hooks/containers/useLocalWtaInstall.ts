@@ -45,7 +45,7 @@ export function useLocalWtaInstall(active: boolean, onChanged: () => void) {
     if (!active || settingsLoaded || !api?.getSettings) return;
     void api.getSettings().then((settings) => {
       setSettingsLoaded(true);
-      setConnections((settings.databaseConnections ?? []).filter((c) => c.type === 'oracle'));
+      setConnections((settings.databaseConnections ?? []).filter((c) => c.type === 'oracle' && !c.ssh?.enabled));
       const saved = settings.localWtaInstall;
       if (!saved) return;
       setAnswers((a) => ({ ...a, ...saved, dbPassword: '' }));

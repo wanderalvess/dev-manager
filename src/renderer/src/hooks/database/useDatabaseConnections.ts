@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import type { AppSettings, DatabaseConnectionConfig, SqlSnippet } from '../../../../shared/types';
+import type { AppSettings, DatabaseConnectionConfig, DbConnectionTestResult, SqlSnippet } from '../../../../shared/types';
 import { NEW_CONNECTION_DRAFT, connectionForTest, connectionToSave, duplicateDraft } from '../../utils/dbConnectionDraft';
 import { dropBackupConfig, removeConnection, storeConnection } from '../../utils/dbConnectionStore';
 import { requestConfirm, showNotice } from '../../components/ui/confirmService';
@@ -29,7 +29,7 @@ export function useDatabaseConnections({ settingsVersion, setSql, setCustomSnipp
     password: '',
     oracleMode: 'serviceName'
   });
-  const [testResult, setTestResult] = useState<{ success: boolean; message: string; version?: string } | null>(null);
+  const [testResult, setTestResult] = useState<DbConnectionTestResult | null>(null);
   const [isTesting, setIsTesting] = useState<boolean>(false);
 
   const [isSaving, setIsSaving] = useState(false);
@@ -72,12 +72,12 @@ export function useDatabaseConnections({ settingsVersion, setSql, setCustomSnipp
   }, [loadSettings, settingsVersion]);
 
   // Testar Conexão do Formulário
-  const handleTestConnection = async () => {
+  const testDraft = async (draft: Partial<DatabaseConnectionConfig>) => {
     if (!window.electronAPI?.testDbConnection) return;
     setIsTesting(true);
     setTestResult(null);
     try {
-      const fullConfig = connectionForTest(editingConn);
+      const fullConfig = connectionForTest(draft);
       const res = await window.electronAPI.testDbConnection(fullConfig);
       setTestResult(res);
     } catch (err: any) {
@@ -88,6 +88,16 @@ export function useDatabaseConnections({ settingsVersion, setSql, setCustomSnipp
     } finally {
       setIsTesting(false);
     }
+  };
+
+  const handleTestConnection = () => testDraft(editingConn);
+
+  /** A pessoa conferiu a chave do servidor SSH: guarda no formulário e repete o teste, agora até o banco. */
+  const handleTrustSshHostKey = (hostKey: string) => {
+    if (!editingConn.ssh) return;
+    const draft = { ...editingConn, ssh: { ...editingConn.ssh, hostKey } };
+    setEditingConn(draft);
+    void testDraft(draft);
   };
 
   // Salvar Conexão do Modal
@@ -171,6 +181,7 @@ export function useDatabaseConnections({ settingsVersion, setSql, setCustomSnipp
     isSaving,
     saveError,
     handleTestConnection,
+    handleTrustSshHostKey,
     handleSaveConnection,
     handleDeleteConnection,
     handleOpenCreateModal,

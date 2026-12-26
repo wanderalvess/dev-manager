@@ -1946,6 +1946,7 @@ server.registerTool(
       oracleClientPath: c.oracleClientPath,
       oracleThickMode: c.oracleThickMode,
       ssl: c.ssl,
+      sshTunnel: c.ssh?.enabled ? c.ssh.host : undefined,
       queryTimeoutSeconds: queryTimeoutSeconds(c),
       isDefault: c.isDefault
     }));
