@@ -45,6 +45,38 @@ export function getDatabaseFaq(onNavigate?: (tab: string) => void): FaqItem[] {
       )
     },
     {
+      id: 'database-grid-selection',
+      question: 'Como somar uma coluna ou copiar várias células do resultado?',
+      category: CATEGORY,
+      tags: ['somar', 'soma', 'média', 'selecionar', 'copiar', 'células', 'coluna', 'excel', 'in', 'data', 'grade', 'banco', 'sql'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>Selecione as células como numa planilha:</p>
+          <ul className="list-disc pl-4 space-y-1.5">
+            <li>
+              <strong className="text-foreground">Várias células:</strong> arraste o mouse, ou clique numa ponta e use <Code>Shift</Code>+clique na outra. <Code>Shift</Code>+setas
+              ajusta, <Code>Ctrl+A</Code> pega tudo e <Code>Esc</Code> desfaz.
+            </li>
+            <li>
+              <strong className="text-foreground">Linhas inteiras:</strong> clique ou arraste no número da linha.
+            </li>
+            <li>
+              <strong className="text-foreground">Coluna inteira:</strong> no menu ao lado do nome da coluna, escolha{' '}
+              <strong className="text-foreground">Selecionar a coluna para copiar ou somar</strong>.
+            </li>
+          </ul>
+          <p>
+            O rodapé mostra soma, média, menor e maior dos números, e copia de quatro jeitos: os valores (<Code>Ctrl+C</Code>), para o Excel com os nomes das colunas, como condição{' '}
+            <Code>IN (...)</Code> para usar num WHERE, ou como INSERTs.
+          </p>
+          <p>
+            As datas aparecem em <Code>DD/MM/AAAA</Code>, na hora que está no banco. É esse texto que a busca e os filtros procuram, e é assim que você digita ao editar uma célula.
+          </p>
+          {openStudio}
+        </div>
+      )
+    },
+    {
       id: 'database-follow-record',
       question: 'Como abrir o cliente, o produto ou o pedido a partir de uma linha da grade?',
       category: CATEGORY,

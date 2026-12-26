@@ -1,6 +1,7 @@
 import React from 'react';
-import { Copy, CopyPlus, FileCode2, Filter, GitCompareArrows, Maximize2, Pencil, SquarePen, Trash2 } from 'lucide-react';
-import { formatFilterValueLabel } from '../../../utils/resultsGridUtils';
+import { Copy, CopyPlus, FileCode2, FileSpreadsheet, Filter, GitCompareArrows, ListFilter, Maximize2, Pencil, SquarePen, Trash2 } from 'lucide-react';
+import type { GridFormat } from '../../../utils/gridCellText';
+import type { GridCopyActions } from '../../../hooks/database/useGridCopy';
 import type { GridRowActions } from '../../../hooks/database/useWorkspaceRecords';
 import type { GridLinks } from '../../../hooks/database/useRecordLinks';
 import { DbContextMenu, type DbMenuEntry } from '../DbContextMenu';
@@ -19,6 +20,9 @@ interface ResultsGridContextMenuProps {
   isEditable: boolean;
   isMutatingRow: boolean;
   processedRows: any[];
+  format: GridFormat;
+  /** Presente quando o clique foi dentro de uma seleção de várias células. */
+  selectionCopy?: GridCopyActions;
   onClose: () => void;
   onCopyCell: (text: any, cellKey?: string, columnName?: string) => void;
   onFilterByCellValue: (col: string, val: any) => void;
@@ -35,6 +39,8 @@ export const ResultsGridContextMenu: React.FC<ResultsGridContextMenuProps> = ({
   isEditable,
   isMutatingRow,
   processedRows,
+  format,
+  selectionCopy,
   onClose,
   onCopyCell,
   onFilterByCellValue,
@@ -45,10 +51,19 @@ export const ResultsGridContextMenu: React.FC<ResultsGridContextMenuProps> = ({
   links
 }) => {
   const row = processedRows[menu.rowIndex];
-  const entries: DbMenuEntry[] = [
-    { label: `Filtrar por "${formatFilterValueLabel(menu.value)}"`, icon: Filter, onSelect: () => onFilterByCellValue(menu.column, menu.value) },
+  const entries: DbMenuEntry[] = [];
+  if (selectionCopy) {
+    const { cells, excel, inCondition, inserts } = selectionCopy;
+    entries.push({ section: 'Células selecionadas' }, { label: 'Copiar seleção', icon: Copy, hint: 'Ctrl+C', onSelect: cells });
+    entries.push({ label: 'Copiar para o Excel', icon: FileSpreadsheet, hint: 'Com os nomes das colunas e vírgula decimal', onSelect: excel });
+    if (inCondition) entries.push({ label: 'Copiar como condição IN', icon: ListFilter, hint: 'COLUNA IN (...) com os valores diferentes', onSelect: inCondition });
+    entries.push({ label: 'Copiar como INSERTs', icon: FileCode2, onSelect: inserts }, { section: 'Esta célula' });
+  }
+  const label = menu.value === null || menu.value === undefined ? '[NULL]' : format.text(menu.column, menu.value);
+  entries.push(
+    { label: `Filtrar por "${label}"`, icon: Filter, onSelect: () => onFilterByCellValue(menu.column, menu.value) },
     { label: 'Copiar valor', icon: Copy, onSelect: () => onCopyCell(menu.value, undefined, menu.column) }
-  ];
+  );
   if (onOpenViewer) {
     entries.push({ label: 'Ver valor completo...', icon: Maximize2, onSelect: () => onOpenViewer(menu.column, menu.value, menu.rowIndex) });
   }

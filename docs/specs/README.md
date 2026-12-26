@@ -28,6 +28,7 @@ Spec entregue não é reescrita para acompanhar o código: mudança posterior é
 | a criar | [Cada conexão com o seu tempo limite](tempo-limite-das-consultas.md) | Banco de Dados | Entregue; falta a queda de rede num Oracle real |
 | a criar | [Rotinas, objetos de banco e serviços do WTA na mesma tela](rotinas-814-e-servicos-801.md) | Catálogo de Rotinas | Entregue; falta validar num WTA real |
 | a criar | [Comparar a estrutura das tabelas entre dois bancos](comparar-estrutura-entre-conexoes.md) | Banco de Dados | Entregue; falta validar entre duas bases do WinThor |
+| a criar | [Datas legíveis e seleção de várias células no resultado do banco](datas-e-selecao-na-grade.md) | Banco de Dados | Em andamento; falta o resultado por comando do script e o histórico com data |
 | a criar | [Comparar registros entre dois bancos](comparar-registros-entre-conexoes.md) | Banco de Dados | Entregue; falta validar entre duas bases reais |
 | a criar | [Achar e consertar o código que está dentro do banco](codigo-do-banco.md) | Banco de Dados | Entregue; falta o Oracle 11g |
 | a criar | [Ver quem está travando quem no banco](travas-do-banco.md) | Banco de Dados | Entregue; falta o Oracle 11g |

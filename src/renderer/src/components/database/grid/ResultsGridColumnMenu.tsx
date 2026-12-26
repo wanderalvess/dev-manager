@@ -1,6 +1,6 @@
 import React from 'react';
 import { EscapeToClose } from '../../ui/EscapeToClose';
-import { X, ArrowUp, ArrowDown } from 'lucide-react';
+import { X, ArrowUp, ArrowDown, Columns3 } from 'lucide-react';
 import { omitColumnFilter } from '../../../utils/resultsGridUtils';
 
 interface ResultsGridColumnMenuProps {
@@ -8,6 +8,8 @@ interface ResultsGridColumnMenuProps {
   columnFilters: Record<string, string>;
   setColumnFilters: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   onToggleSort: (column: string, direction?: 'asc' | 'desc') => void;
+  /** Seleciona a coluna inteira, para copiar ou somar. */
+  onSelectColumn?: (column: string) => void;
   onClose: () => void;
   hasColFilter: boolean;
   isSorted: boolean;
@@ -19,6 +21,7 @@ export const ResultsGridColumnMenu: React.FC<ResultsGridColumnMenuProps> = ({
   columnFilters,
   setColumnFilters,
   onToggleSort,
+  onSelectColumn,
   onClose,
   hasColFilter,
   isSorted
@@ -57,6 +60,19 @@ export const ResultsGridColumnMenu: React.FC<ResultsGridColumnMenuProps> = ({
           <ArrowDown className="w-3.5 h-3.5 text-primary shrink-0" />
           <span>Ordenar do maior para o menor</span>
         </button>
+        {onSelectColumn && (
+          <button
+            type="button"
+            onClick={() => {
+              onSelectColumn(col);
+              onClose();
+            }}
+            className="w-full flex items-center space-x-2 px-2 py-1.5 rounded hover:bg-accent transition text-left cursor-pointer"
+          >
+            <Columns3 className="w-3.5 h-3.5 text-primary shrink-0" />
+            <span>Selecionar a coluna para copiar ou somar</span>
+          </button>
+        )}
       </div>
 
       <div className="pt-1.5 border-t border-border space-y-1.5">

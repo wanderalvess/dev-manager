@@ -142,12 +142,65 @@ describe('Oracle: datas no WHERE (ORA-01861)', () => {
     );
   });
 
-  it('sem data no WHERE, por ROWID ou em outro banco não consulta metadados', async () => {
+  it('sem data nos valores ou por ROWID não consulta metadados', async () => {
     const executeQuery = vi.fn();
     const exec = vi.fn().mockResolvedValue(ok);
     await deleteRow(ctxWith(executeQuery), config, 'T', { ID: 1 }, exec);
     await deleteRow(ctxWith(executeQuery), config, 'T', { __ROWID__: 'AAAR3sAAEAAAACXAAA' }, exec);
-    await deleteRow(ctxWith(executeQuery), { ...config, type: 'postgres' } as DatabaseConnectionConfig, 'T', { D: iso }, exec);
+    await updateRow(ctxWith(executeQuery), config, 'T', { NOME: 'Ana', QTD: 3 }, { ID: 1 }, exec);
     expect(executeQuery).not.toHaveBeenCalled();
+  });
+});
+
+describe('datas gravadas pela grade', () => {
+  const pad = (n: number, w = 2) => String(n).padStart(w, '0');
+  const iso = '2026-10-22T18:32:05.123Z';
+  const d = new Date(iso);
+  const localDay = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const localIso = `${localDay} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  const oracleCols = (...rows: Array<[string, string]>): QueryResult => ({
+    ...ok,
+    isQuery: true,
+    rows: rows.map(([COLUMN_NAME, DATA_TYPE]) => ({ COLUMN_NAME, DATA_TYPE, NULLABLE: 'Y', IS_PK: 'N' }))
+  });
+  const pgCols = (...rows: Array<[string, string]>): QueryResult => ({
+    ...ok,
+    isQuery: true,
+    rows: rows.map(([column_name, data_type]) => ({ column_name, data_type, is_nullable: 'YES', is_pk: false }))
+  });
+  const pg = { ...config, type: 'postgres' } as DatabaseConnectionConfig;
+
+  it('Oracle: DATE no SET vai com TO_DATE, e o texto numa coluna VARCHAR continua texto', async () => {
+    const executeQuery = vi.fn().mockResolvedValue(oracleCols(['DTMOV', 'DATE'], ['OBS', 'VARCHAR2']));
+    const exec = vi.fn().mockResolvedValue(ok);
+    await updateRow(ctxWith(executeQuery), config, 'MOV', { DTMOV: '2026-12-25 14:30:00', OBS: '2026-12-25' }, { ID: 7 }, exec);
+    expect(exec).toHaveBeenCalledWith("UPDATE MOV SET DTMOV = TO_DATE(:p0, 'YYYY-MM-DD HH24:MI:SS'), OBS = :p1 WHERE ID = :p2", {
+      p0: '2026-12-25 14:30:00',
+      p1: '2026-12-25',
+      p2: 7
+    });
+  });
+
+  it('Oracle: TIMESTAMP no INSERT, com o ISO da grade levado para a hora local', async () => {
+    const executeQuery = vi.fn().mockResolvedValue(oracleCols(['CRIADO', 'TIMESTAMP(6)']));
+    const exec = vi.fn().mockResolvedValue(ok);
+    await insertRow(ctxWith(executeQuery), config, 'LOG', { ID: 1, CRIADO: iso }, exec);
+    expect(exec).toHaveBeenCalledWith("INSERT INTO LOG (ID, CRIADO) VALUES (:p0, TO_TIMESTAMP(:p1, 'YYYY-MM-DD HH24:MI:SS.FF3'))", { p0: 1, p1: `${localIso}.123` });
+  });
+
+  it('PostgreSQL: timestamp sem fuso recebe a hora local, porque o banco ignora o Z', async () => {
+    const executeQuery = vi.fn().mockResolvedValue(pgCols(['criado', 'timestamp without time zone'], ['dia', 'date'], ['instante', 'timestamp with time zone']));
+    const exec = vi.fn().mockResolvedValue(ok);
+    await updateRow(ctxWith(executeQuery), pg, 'mov', { criado: iso, dia: iso, instante: localIso }, { id: 7 }, exec);
+    const [sql, binds] = exec.mock.calls[0];
+    expect(sql).toBe('UPDATE mov SET criado = :p0, dia = :p1, instante = :p2 WHERE id = :p3');
+    expect(binds).toEqual({ p0: `${localIso}.123`, p1: localDay, p2: '2026-10-22T18:32:05.000Z', p3: 7 });
+  });
+
+  it('PostgreSQL: a chave com data também é comparada na hora local; com fuso, vai o instante exato', async () => {
+    const executeQuery = vi.fn().mockResolvedValue(pgCols(['criado', 'timestamp without time zone'], ['instante', 'timestamp with time zone']));
+    const exec = vi.fn().mockResolvedValue(ok);
+    await deleteRow(ctxWith(executeQuery), pg, 'mov', { criado: iso, instante: iso }, exec);
+    expect(exec).toHaveBeenCalledWith('DELETE FROM mov WHERE criado = :p0 AND instante = :p1', { p0: `${localIso}.123`, p1: iso });
   });
 });

@@ -130,6 +130,17 @@ describe('processQueryRows', () => {
   });
 });
 
+describe('busca pelo texto que aparece na grade', () => {
+  it('acha a data como a pessoa lê, na busca geral e no filtro da coluna', () => {
+    const iso = '2026-12-25T03:00:00.000Z';
+    const result = makeResult(['id', 'dt'], [{ id: 1, dt: iso }, { id: 2, dt: null }]);
+    const textOf = (_c: string, v: unknown) => (v === iso ? '25/12/2026' : String(v));
+    expect(processQueryRows(result, { searchTerm: '25/12', textOf }).map((r) => r.id)).toEqual([1]);
+    expect(processQueryRows(result, { columnFilters: { dt: '25/12/2026' }, textOf }).map((r) => r.id)).toEqual([1]);
+    expect(processQueryRows(result, { searchTerm: '25/12' })).toEqual([]);
+  });
+});
+
 describe('hasActiveQueryFilters', () => {
   it('falso quando nada está ativo', () => {
     expect(hasActiveQueryFilters('', null, {})).toBe(false);

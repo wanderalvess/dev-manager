@@ -15,6 +15,7 @@ interface ResultsGridHeaderProps {
   columnWidths?: Record<string, number>;
   onStartResize?: (column: string, e: React.MouseEvent, currentWidth?: number) => void;
   onExpandColumn?: (column: string) => void;
+  onSelectColumn?: (column: string) => void;
 }
 
 const BADGE_BASE = 'px-1 py-0.2 rounded text-2xs font-mono font-bold border';
@@ -47,7 +48,8 @@ export const ResultsGridHeader: React.FC<ResultsGridHeaderProps> = ({
   setActiveColumnMenu,
   columnWidths,
   onStartResize,
-  onExpandColumn
+  onExpandColumn,
+  onSelectColumn
 }) => (
   <thead className="bg-muted sticky top-0 z-10 border-b border-border shadow-2xs">
     <tr>
@@ -111,6 +113,7 @@ export const ResultsGridHeader: React.FC<ResultsGridHeaderProps> = ({
                 columnFilters={columnFilters}
                 setColumnFilters={setColumnFilters}
                 onToggleSort={onToggleSort}
+                onSelectColumn={onSelectColumn}
                 onClose={() => setActiveColumnMenu(null)}
                 hasColFilter={hasColFilter}
                 isSorted={isSorted}

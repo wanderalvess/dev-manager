@@ -2,7 +2,6 @@ import React, { useState, useMemo } from 'react';
 import { Copy, Check, WrapText, FileCode2, X } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { showToast } from '../ToastHost';
-import { formatCellForCopy } from '../../utils/databaseCsvUtils';
 
 export interface CellViewerModalProps {
   isOpen: boolean;
@@ -10,6 +9,8 @@ export interface CellViewerModalProps {
   columnName: string;
   rowIndex: number;
   value: any;
+  /** O valor como aparece na grade: é o que se lê e se copia. */
+  text: string;
   dataType?: string;
   onCopyCell?: (val: any, key?: string, colName?: string) => void;
 }
@@ -20,14 +21,13 @@ export const CellViewerModal: React.FC<CellViewerModalProps> = ({
   columnName,
   rowIndex,
   value,
+  text: rawString,
   dataType = 'string',
   onCopyCell
 }) => {
   const [wordWrap, setWordWrap] = useState(true);
   const [isPrettyJson, setIsPrettyJson] = useState(true);
   const [copied, setCopied] = useState(false);
-
-  const rawString = useMemo(() => formatCellForCopy(value), [value]);
 
   const { isJson, formattedContent } = useMemo(() => {
     if (value === null || value === undefined) {

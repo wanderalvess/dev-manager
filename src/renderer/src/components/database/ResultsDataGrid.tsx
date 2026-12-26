@@ -1,21 +1,25 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useMemo, useState } from 'react';
 import { DatabaseConnectionConfig, QueryResult, TableColumnInfo } from '../../../../shared/types';
 import { useVirtualScroll } from '../../hooks/useVirtualScroll';
 import { useResultsGridEditing } from '../../hooks/database/useResultsGridEditing';
 import { useResultsGridColumnResize } from '../../hooks/database/useResultsGridColumnResize';
-import { RESULTS_GRID_ROW_HEIGHT, computeBottomSpacerHeight } from '../../utils/resultsGridUtils';
+import { useGridSelection } from '../../hooks/database/useGridSelection';
+import { useGridCopy } from '../../hooks/database/useGridCopy';
+import type { GridFormat } from '../../utils/gridCellText';
+import { containsCell, summarizeSelection } from '../../utils/gridSelection';
+import { RESULTS_GRID_ROW_HEIGHT } from '../../utils/resultsGridUtils';
 import { ResultsGridStates } from './grid/ResultsGridStates';
 import { ResultsGridToolbar } from './grid/ResultsGridToolbar';
 import { ResultsGridHeader } from './grid/ResultsGridHeader';
-import { ResultsGridNewRow } from './grid/ResultsGridNewRow';
-import { ResultsGridRow } from './grid/ResultsGridRow';
+import { ResultsGridBody } from './grid/ResultsGridBody';
+import { GridSelectionBar } from './grid/GridSelectionBar';
 import { ResultsGridContextMenu, type ResultsGridContextMenuState } from './grid/ResultsGridContextMenu';
-import { ResultsGridEmptyState } from './grid/ResultsGridEmptyState';
-import { ResultsGridPendingInserts } from './grid/ResultsGridPendingInserts';
 import { CellViewerModal } from './CellViewerModal';
 import type { GridRowActions } from '../../hooks/database/useWorkspaceRecords';
 import type { GridLinks } from '../../hooks/database/useRecordLinks';
-import { EMPTY_PENDING, isRowDeleted, pendingCount as countPending, pendingValuesOf, type PendingChanges } from '../../utils/gridPendingChanges';
+import { EMPTY_PENDING, pendingCount as countPending, pendingValuesOf, type PendingChanges } from '../../utils/gridPendingChanges';
+
+const NO_COLUMNS: string[] = [];
 
 export interface ResultsDataGridProps {
   queryResult: QueryResult | null;
@@ -30,6 +34,8 @@ export interface ResultsDataGridProps {
   hasActiveFilters: boolean;
   onClearAllFilters: () => void;
   columnDataTypes: Record<string, 'number' | 'date' | 'boolean' | 'object' | 'string'>;
+  /** Como cada valor aparece e é copiado (data na hora local, em DD/MM/AAAA). */
+  format: GridFormat;
   selectedRowIndex: number | null;
   setSelectedRowIndex: (idx: number | null) => void;
   activeColumnMenu: string | null;
@@ -76,6 +82,7 @@ export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
   hasActiveFilters,
   onClearAllFilters,
   columnDataTypes,
+  format,
   selectedRowIndex,
   setSelectedRowIndex,
   activeColumnMenu,
@@ -120,18 +127,41 @@ export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
     isEditable,
     isMutatingRow,
     editableColumns,
+    format,
     onInsertRow,
     onUpdateCell
   });
 
   // Hook de Virtualização de Alta Performance (Windowing a 60 FPS)
-  const { virtualItems, totalHeight, offsetY, isVirtual, onScroll, setContainerRef, scrollToTop } = useVirtualScroll(
-    tableContainerRef,
-    {
-      itemCount: processedRows.length,
-      itemHeight: RESULTS_GRID_ROW_HEIGHT,
-      overscan: 10
-    }
+  const virtual = useVirtualScroll(tableContainerRef, { itemCount: processedRows.length, itemHeight: RESULTS_GRID_ROW_HEIGHT, overscan: 10 });
+  const { isVirtual, onScroll, setContainerRef, scrollToTop } = virtual;
+
+  const columns = queryResult?.columns ?? NO_COLUMNS;
+  const selection = useGridSelection({ rows: processedRows, columns, containerRef: tableContainerRef, onCopy: () => copy.cells() });
+  const { bounds, hasMultiple, isSelecting } = selection;
+  const isNumeric = (column: string) => columnDataTypes[column] === 'number';
+  /** Linhas e colunas selecionadas, com as alterações ainda não gravadas: é o que está à vista. */
+  const block = useMemo(() => {
+    if (!bounds) return null;
+    const rows = processedRows.slice(bounds.top, bounds.bottom + 1).map((row) => {
+      const changes = pendingValuesOf(pending, row, keyColumns);
+      return changes ? { ...row, ...changes } : row;
+    });
+    return { rows, columns: columns.slice(bounds.left, bounds.right + 1) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `bounds` é um objeto novo a cada render; o que conta são os limites
+  }, [bounds?.top, bounds?.bottom, bounds?.left, bounds?.right, processedRows, columns, pending, keyColumns]);
+  const copy = useGridCopy({
+    getBlock: () => block,
+    selectedColumns: block?.columns.length ?? 0,
+    format,
+    isNumeric,
+    tableName: editableTableName,
+    tableColumns: editableColumns,
+    dialect: connection?.type
+  });
+  const summary = useMemo(
+    () => (hasMultiple && !isSelecting && block ? summarizeSelection(block.rows, block.columns, (c) => columnDataTypes[c] === 'number') : null),
+    [hasMultiple, isSelecting, block, columnDataTypes]
   );
 
   // Reseta a rolagem para o topo quando uma nova consulta for carregada
@@ -144,12 +174,6 @@ export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
   });
   if (stateView || !queryResult) return stateView;
 
-  const rowsToRender = isVirtual
-    ? virtualItems.map((v) => ({ row: processedRows[v.index], idx: v.index }))
-    : processedRows.map((row, idx) => ({ row, idx }));
-
-  const bottomSpacerHeight = computeBottomSpacerHeight(totalHeight, offsetY, virtualItems.length);
-  const columnCount = queryResult.columns.length + 1;
   const selectedRow = selectedRowIndex !== null ? processedRows[selectedRowIndex] : undefined;
   const { edit, duplicate } = rowActions ?? {};
 
@@ -180,11 +204,15 @@ export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
       <div
         ref={setContainerRef}
         onScroll={onScroll}
-        className="flex-1 overflow-auto min-w-full relative"
+        {...selection.handlers}
+        tabIndex={0}
+        role="region"
+        aria-label="Resultado da consulta"
+        className="flex-1 overflow-auto min-w-full relative outline-hidden focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary"
       >
         <table className="min-w-full divide-y divide-border/60 text-xs font-mono border-separate border-spacing-0">
           <ResultsGridHeader
-            columns={queryResult.columns}
+            columns={columns}
             columnDataTypes={columnDataTypes}
             columnFilters={columnFilters}
             setColumnFilters={setColumnFilters}
@@ -195,82 +223,38 @@ export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
             columnWidths={columnWidths}
             onStartResize={startResize}
             onExpandColumn={expandColumn}
+            onSelectColumn={selection.selectColumn}
           />
 
-          <tbody className="divide-y divide-border/40">
-            {editing.isAddingRow && (
-              <ResultsGridNewRow
-                columns={queryResult.columns}
-                draft={editing.newRowDraft}
-                isMutatingRow={isMutatingRow}
-                onChangeField={editing.updateDraftField}
-                onConfirm={editing.confirmAddingRow}
-                onCancel={editing.cancelAddingRow}
-              />
-            )}
-            <ResultsGridPendingInserts
-              inserts={pending.inserts}
-              columns={queryResult.columns}
-              columnWidths={columnWidths}
-              onUnstageInsert={onUnstageInsert}
-            />
-            {processedRows.length === 0 ? (
-              <ResultsGridEmptyState
-                columnCount={columnCount}
-                totalRows={queryResult.rows.length}
-                tableName={editableTableName}
-                connection={connection}
-                onClearAllFilters={onClearAllFilters}
-              />
-            ) : (
-              <>
-                {/* Spacer Top para Virtualização */}
-                {isVirtual && offsetY > 0 && (
-                  <tr style={{ height: `${offsetY}px` }}>
-                    <td colSpan={columnCount} style={{ padding: 0, border: 'none' }}>
-                      <div style={{ height: `${offsetY}px` }} />
-                    </td>
-                  </tr>
-                )}
-
-                {rowsToRender.map(({ row, idx }) => (
-                  <ResultsGridRow
-                    key={idx}
-                    row={row}
-                    index={idx}
-                    columns={queryResult.columns}
-                    columnDataTypes={columnDataTypes}
-                    isSelected={selectedRowIndex === idx}
-                    isEditable={isEditable}
-                    editingCell={editing.editingCell}
-                    onSelectRow={setSelectedRowIndex}
-                    onCopyCell={onCopyCell}
-                    onStartEditing={editing.startEditingCell}
-                    onChangeEditingValue={editing.changeEditingValue}
-                    onCommitEditing={editing.commitEditingCell}
-                    onCancelEditing={editing.cancelEditingCell}
-                    onOpenContextMenu={setCellContextMenu}
-                    pendingValues={pendingValuesOf(pending, row, keyColumns)}
-                    isDeleted={isRowDeleted(pending, row, keyColumns)}
-                    columnWidths={columnWidths}
-                    onOpenViewer={handleOpenViewer}
-                    links={links}
-                  />
-                ))}
-
-                {/* Spacer Bottom para Virtualização */}
-                {isVirtual && bottomSpacerHeight > 0 && (
-                  <tr style={{ height: `${bottomSpacerHeight}px` }}>
-                    <td colSpan={columnCount} style={{ padding: 0, border: 'none' }}>
-                      <div style={{ height: `${bottomSpacerHeight}px` }} />
-                    </td>
-                  </tr>
-                )}
-              </>
-            )}
-          </tbody>
+          <ResultsGridBody
+            rows={processedRows}
+            totalRows={queryResult.rows.length}
+            columns={columns}
+            columnDataTypes={columnDataTypes}
+            format={format}
+            virtual={virtual}
+            editing={editing}
+            selection={hasMultiple ? selection.bounds : null}
+            selectedRowIndex={selectedRowIndex}
+            isEditable={isEditable}
+            isMutatingRow={isMutatingRow}
+            pending={pending}
+            keyColumns={keyColumns}
+            onUnstageInsert={onUnstageInsert}
+            tableName={editableTableName}
+            connection={connection}
+            onClearAllFilters={onClearAllFilters}
+            onSelectRow={setSelectedRowIndex}
+            onCopyCell={onCopyCell}
+            onOpenContextMenu={setCellContextMenu}
+            onOpenViewer={handleOpenViewer}
+            columnWidths={columnWidths}
+            links={links}
+          />
         </table>
       </div>
+
+      {summary && <GridSelectionBar summary={summary} copy={copy} isPartial={!!queryResult.truncated} onClear={selection.clear} />}
 
       {cellContextMenu && (
         <ResultsGridContextMenu
@@ -278,6 +262,8 @@ export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
           isEditable={isEditable}
           isMutatingRow={isMutatingRow}
           processedRows={processedRows}
+          format={format}
+          selectionCopy={hasMultiple && containsCell(bounds, cellContextMenu.rowIndex, columns.indexOf(cellContextMenu.column)) ? copy : undefined}
           onClose={() => setCellContextMenu(null)}
           onCopyCell={onCopyCell}
           onFilterByCellValue={onFilterByCellValue}
@@ -295,6 +281,7 @@ export const ResultsDataGrid: React.FC<ResultsDataGridProps> = ({
           onClose={() => setViewerCell(null)}
           columnName={viewerCell.column}
           value={viewerCell.value}
+          text={format.text(viewerCell.column, viewerCell.value)}
           rowIndex={viewerCell.rowIndex}
           dataType={viewerCell.dataType}
           onCopyCell={onCopyCell}

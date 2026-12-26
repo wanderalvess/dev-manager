@@ -3,9 +3,9 @@ export type ExportFormat = 'csv' | 'csv-br' | 'json' | 'xlsx' | 'sql';
 type Row = Record<string, any>;
 
 export const EXPORT_FORMATS: Array<{ id: ExportFormat; label: string; hint: string; extension: string; mime: string }> = [
-  { id: 'xlsx', label: 'Excel (.xlsx)', hint: 'Números como números, cabeçalho em destaque', extension: 'xlsx', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
-  { id: 'csv-br', label: 'CSV para Excel (Brasil)', hint: 'Separador ";", decimal com vírgula e acentos corretos', extension: 'csv', mime: 'text/csv;charset=utf-8;' },
-  { id: 'csv', label: 'CSV padrão', hint: 'Separador ",", UTF-8 (RFC 4180)', extension: 'csv', mime: 'text/csv;charset=utf-8;' },
+  { id: 'xlsx', label: 'Excel (.xlsx)', hint: 'Números e datas de verdade, cabeçalho em destaque', extension: 'xlsx', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+  { id: 'csv-br', label: 'CSV para Excel (Brasil)', hint: 'Separador ";", decimal com vírgula, data em DD/MM/AAAA', extension: 'csv', mime: 'text/csv;charset=utf-8;' },
+  { id: 'csv', label: 'CSV padrão', hint: 'Separador ",", UTF-8, data em AAAA-MM-DD', extension: 'csv', mime: 'text/csv;charset=utf-8;' },
   { id: 'json', label: 'JSON', hint: 'Lista de objetos, uma chave por coluna', extension: 'json', mime: 'application/json;charset=utf-8;' },
   { id: 'sql', label: 'SQL (INSERTs)', hint: 'Um INSERT por linha, pronto para rodar em outro banco', extension: 'sql', mime: 'application/sql;charset=utf-8;' }
 ];
@@ -20,6 +20,8 @@ export interface CsvOptions {
   bom?: boolean;
   /** Colunas numéricas: a vírgula vira o separador decimal (Excel em português lê "12,5" como número). */
   decimalCommaColumns?: Set<string>;
+  /** Texto da célula quando ela é uma data; null deixa o valor como está. */
+  dateText?: (column: string, value: unknown) => string | null;
 }
 
 const UTF8_BOM = String.fromCharCode(0xfeff);
@@ -49,7 +51,7 @@ export function buildCsvContent(columns: string[], rows: Row[], options: CsvOpti
           if (options.decimalCommaColumns?.has(col) && (typeof val === 'number' || (typeof val === 'string' && NUMERIC_TEXT.test(val)))) {
             val = String(val).replace('.', ',');
           }
-          return csvCell(val, delimiter, true);
+          return csvCell(options.dateText?.(col, val) ?? val, delimiter, true);
         })
         .join(delimiter)
     );
@@ -189,6 +191,26 @@ export interface XlsxOptions {
   sheetName?: string;
   /** Colunas que o app detectou como numéricas: textos numéricos viram número (valores NUMERIC do PostgreSQL chegam como texto). */
   numericColumns?: Set<string>;
+  /** Hora local da célula (`AAAA-MM-DD HH:MM:SS`) quando ela é uma data: vira data do Excel, que ordena e filtra. */
+  localDate?: (column: string, value: unknown) => string | null;
+}
+
+/** Estilos do styles.xml: 0 comum, 1 cabeçalho, 2 só o dia, 3 dia e hora. */
+const DAY_STYLE = 2;
+const DATE_TIME_STYLE = 3;
+
+/** Número de série do Excel (dias desde 30/12/1899). Antes de março de 1900 o calendário dele tem um dia a mais: fica texto. */
+export function excelSerial(local: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?$/.exec(local);
+  if (!m || Number(m[1]) < 1901) return null;
+  const [y, mo, d, h, mi, s] = m.slice(1, 7).map(Number);
+  return Date.UTC(y, mo - 1, d, h, mi, s) / 86_400_000 + 25_569;
+}
+
+function xlsxDateCell(ref: string, local: string): string {
+  const serial = excelSerial(local);
+  if (serial === null) return xlsxCell(ref, local, false);
+  return `<c r="${ref}" s="${Number.isInteger(serial) ? DAY_STYLE : DATE_TIME_STYLE}"><v>${serial}</v></c>`;
 }
 
 function xlsxCell(ref: string, value: unknown, asNumber: boolean, style?: number): string {
@@ -216,7 +238,11 @@ export function buildXlsx(columns: string[], rows: Row[], options: XlsxOptions =
   const bodyRows = rows
     .map((row, r) => {
       const cells = columns
-        .map((c, i) => xlsxCell(`${columnLetter(i)}${r + 2}`, row[c], !!options.numericColumns?.has(c)))
+        .map((c, i) => {
+          const ref = `${columnLetter(i)}${r + 2}`;
+          const date = options.localDate?.(c, row[c]);
+          return date ? xlsxDateCell(ref, date) : xlsxCell(ref, row[c], !!options.numericColumns?.has(c));
+        })
         .join('');
       return `<row r="${r + 2}">${cells}</row>`;
     })
@@ -233,13 +259,16 @@ export function buildXlsx(columns: string[], rows: Row[], options: XlsxOptions =
   const styles =
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy\\ hh:mm:ss"/></numFmts>' +
     '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
     '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
     '<fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/></patternFill></fill></fills>' +
     '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-    '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
-    '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs>' +
+    '<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+    '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
+    '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+    '<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>' +
     '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
     '</styleSheet>';
 

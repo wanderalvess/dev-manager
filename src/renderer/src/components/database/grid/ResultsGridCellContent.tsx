@@ -1,13 +1,15 @@
 import React from 'react';
-import { formatCellValue, getCellKind } from '../../../utils/resultsGridUtils';
+import { getCellKind } from '../../../utils/resultsGridUtils';
 import type { ResultsGridDataType } from '../../../utils/resultsGridUtils';
 
 interface ResultsGridCellContentProps {
   value: any;
   dataType: ResultsGridDataType;
+  /** O valor como texto de tela (ver `gridCellText`). */
+  text: string;
 }
 
-export const ResultsGridCellContent: React.FC<ResultsGridCellContentProps> = ({ value, dataType }) => {
+export const ResultsGridCellContent: React.FC<ResultsGridCellContentProps> = ({ value, dataType, text }) => {
   const kind = getCellKind(value, dataType);
 
   switch (kind) {
@@ -18,14 +20,14 @@ export const ResultsGridCellContent: React.FC<ResultsGridCellContentProps> = ({ 
         </span>
       );
     case 'number':
-      return <span className="text-info font-mono font-medium">{formatCellValue(value, kind)}</span>;
+      return <span className="text-info font-mono font-medium">{text}</span>;
     case 'date':
-      return <span className="text-primary font-mono font-medium">{formatCellValue(value, kind)}</span>;
+      return <span className="text-primary font-mono font-medium">{text}</span>;
     case 'boolean':
-      return <span className="text-warning font-mono font-semibold">{formatCellValue(value, kind)}</span>;
+      return <span className="text-warning font-mono font-semibold">{text}</span>;
     case 'object':
-      return <span className="text-success font-mono text-2xs">{formatCellValue(value, kind)}</span>;
+      return <span className="text-success font-mono text-2xs">{text}</span>;
     default:
-      return <span className="text-slate-800 dark:text-slate-100 font-mono">{formatCellValue(value, kind)}</span>;
+      return <span className="text-slate-800 dark:text-slate-100 font-mono">{text}</span>;
   }
 };
