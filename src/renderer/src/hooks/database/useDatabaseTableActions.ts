@@ -45,6 +45,7 @@ interface UseDatabaseTableActionsParams {
   openStructure: (table?: string) => void;
   openCode: (target: CodeTarget) => void;
   openImport: (table: string, columns?: TableColumnInfo[]) => void;
+  openDiagram: (table: string) => void;
 }
 
 export type DatabaseTableActions = ReturnType<typeof useDatabaseTableActions>['actions'];
@@ -61,7 +62,8 @@ export function useDatabaseTableActions({
   openCompare,
   openStructure,
   openCode,
-  openImport
+  openImport,
+  openDiagram
 }: UseDatabaseTableActionsParams) {
   const [request, setRequest] = useState<WorkspaceRequest | null>(null);
   const nextId = useRef(1);
@@ -142,6 +144,7 @@ export function useDatabaseTableActions({
     compareStructure: openStructure,
     importFile: (table: string) => openImport(table, tableColumns[table]),
     openCode,
+    openDiagram,
     findInCode: (name: string) => openCode({ tab: 'search', text: name })
   };
 

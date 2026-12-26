@@ -5,6 +5,7 @@ import type { DatabaseDialogsState } from '../../hooks/database/useDatabaseDialo
 import { buildSelectSql } from '../../utils/sqlDmlBuilder';
 import { CodeModal } from './code/CodeModal';
 import { CompareModal } from './compare/CompareModal';
+import { DiagramModal } from './diagram/DiagramModal';
 import { ImportModal } from './import/ImportModal';
 import { StructureModal } from './structure/StructureModal';
 import { TableSpecModal } from './spec/TableSpecModal';
@@ -17,12 +18,13 @@ interface DatabaseDialogsProps {
   openSql: OpenSql;
 }
 
-/** Descrever objeto, comparar dados e estrutura, importar e código do banco. */
+/** Diagrama, descrever objeto, comparar dados e estrutura, importar e código do banco. */
 export const DatabaseDialogs: React.FC<DatabaseDialogsProps> = ({ dialogs, connection, connections, actions, openSql }) => {
-  const { spec, comparing, structure, code, importing } = dialogs;
+  const { spec, comparing, structure, code, importing, diagram } = dialogs;
   const fromSpec = (action: (name: string) => void) => (name: string) => {
     dialogs.closeSpec();
     dialogs.closeCode();
+    dialogs.closeDiagram();
     action(name);
   };
 
@@ -30,8 +32,18 @@ export const DatabaseDialogs: React.FC<DatabaseDialogsProps> = ({ dialogs, conne
     <>
       {code && <CodeModal {...code} onOpenCode={(ref) => dialogs.openSpec(ref.name, ref.type, 'ddl')} onClose={dialogs.closeCode} />}
 
-      {/* Depois da janela de código, para abrir por cima dela */}
-      <TableSpecModal target={spec} connection={code?.connection ?? connection} onClose={dialogs.closeSpec} onSelectData={fromSpec(actions.viewData)} onInsertRecord={fromSpec(actions.insertRecord)} />
+      {diagram && (
+        <DiagramModal
+          {...diagram}
+          onOpenSql={(sql) => openSql(sql, false, { keepCurrent: true, connectionId: diagram.connection.id })}
+          onViewData={fromSpec(actions.viewData)}
+          onDescribe={(name) => dialogs.openSpec(name, 'TABLE')}
+          onClose={dialogs.closeDiagram}
+        />
+      )}
+
+      {/* Depois das janelas de código e do diagrama, para abrir por cima delas */}
+      <TableSpecModal target={spec} connection={code?.connection ?? diagram?.connection ?? connection} onClose={dialogs.closeSpec} onSelectData={fromSpec(actions.viewData)} onInsertRecord={fromSpec(actions.insertRecord)} />
 
       {comparing && (
         <CompareModal

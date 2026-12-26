@@ -130,6 +130,12 @@ export function usageLinks(index: RelationIndex, table: string | null, column: s
   return [...declared.sort(bySize), ...byName.sort(bySize)];
 }
 
+/** Tamanho de uma tabela, segundo as estatísticas do banco. */
+export const sizeLabel = (rows: number | null): string => {
+  if (rows === null) return 'tamanho desconhecido';
+  return rows === 0 ? 'vazia' : `${rows.toLocaleString('pt-BR')} ${rows === 1 ? 'linha' : 'linhas'}`;
+};
+
 type Row = Record<string, unknown>;
 
 const hasValue = (value: unknown): boolean => value !== null && value !== undefined && value !== '' && typeof value !== 'object' && !isBinaryPlaceholder(value);
