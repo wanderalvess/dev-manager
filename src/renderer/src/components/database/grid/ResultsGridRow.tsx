@@ -1,6 +1,8 @@
 import React from 'react';
 import { ExternalLink } from 'lucide-react';
 import { NULL_SIGIL } from '../../../utils/databaseMutationUtils';
+import type { GridFormat } from '../../../utils/gridCellText';
+import { containsCell, type GridBounds } from '../../../utils/gridSelection';
 import {
   RESULTS_GRID_ROW_HEIGHT,
   getCellTitle,
@@ -19,6 +21,9 @@ interface ResultsGridRowProps {
   index: number;
   columns: string[];
   columnDataTypes: Record<string, ResultsGridDataType>;
+  format: GridFormat;
+  /** Várias células selecionadas; null quando a seleção é de uma só. */
+  selection: GridBounds | null;
   isSelected: boolean;
   isEditable: boolean;
   editingCell: EditingCell | null;
@@ -43,6 +48,8 @@ export const ResultsGridRow: React.FC<ResultsGridRowProps> = ({
   index: idx,
   columns,
   columnDataTypes,
+  format,
+  selection,
   isSelected,
   isEditable,
   editingCell,
@@ -60,14 +67,21 @@ export const ResultsGridRow: React.FC<ResultsGridRowProps> = ({
   links
 }) => (
   <tr
+    data-row={idx}
     onClick={() => onSelectRow(idx)}
     style={{ height: `${RESULTS_GRID_ROW_HEIGHT}px` }}
     className={`transition-colors select-text cursor-pointer ${getRowClassName(isSelected, idx)} ${isDeleted ? 'bg-danger/10 line-through opacity-60' : ''}`}
   >
-    <td className="px-2 py-1.5 text-center text-muted-foreground text-2xs border-r border-border/30 w-12 min-w-[48px] max-w-[48px] select-none">
+    <td
+      data-col={-1}
+      title="Clique para selecionar a linha inteira; Shift+clique para várias"
+      className={`px-2 py-1.5 text-center text-2xs border-r border-border/30 w-12 min-w-[48px] max-w-[48px] select-none hover:bg-accent ${
+        selection && idx >= selection.top && idx <= selection.bottom ? 'bg-primary/20 text-foreground font-semibold' : 'text-muted-foreground'
+      }`}
+    >
       {idx + 1}
     </td>
-    {columns.map((col) => {
+    {columns.map((col, colIndex) => {
       const hasPending = !!pendingValues && col in pendingValues;
       const val = hasPending ? pendingValues![col] : row[col];
       const dType = columnDataTypes[col] || 'string';
@@ -107,10 +121,11 @@ export const ResultsGridRow: React.FC<ResultsGridRowProps> = ({
       return (
         <td
           key={col}
+          data-col={colIndex}
           style={style}
-          onClick={() => {
-            const selection = window.getSelection()?.toString();
-            if (selection && selection.length > 0) return;
+          onClick={(e) => {
+            // Shift+clique estende a seleção; texto marcado na célula é para o Ctrl+C
+            if (e.shiftKey || window.getSelection()?.toString()) return;
             onCopyCell(val, `cell_${idx}_${col}`, col);
           }}
           onDoubleClick={() => {
@@ -125,10 +140,10 @@ export const ResultsGridRow: React.FC<ResultsGridRowProps> = ({
             onSelectRow(idx);
             onOpenContextMenu({ x: e.clientX, y: e.clientY, column: col, value: val, rowIndex: idx });
           }}
-          title={hasPending ? `Alteração pendente (valor original: ${row[col] ?? 'NULL'})` : getCellTitle(isEditable)}
-          className={`group/cell relative px-3 py-1.5 border-r border-border/30 whitespace-nowrap truncate hover:bg-info/10 transition-colors cursor-pointer ${!width ? 'min-w-[120px] max-w-md' : ''} ${hasPending ? 'bg-warning/20 ring-1 ring-inset ring-warning/50 font-semibold' : ''}`}
+          title={hasPending ? `Alteração pendente (valor original: ${format.text(col, row[col]) || 'NULL'})` : getCellTitle(isEditable)}
+          className={`group/cell relative px-3 py-1.5 border-r border-border/30 whitespace-nowrap truncate cursor-pointer scroll-mt-10 ${containsCell(selection, idx, colIndex) ? 'bg-primary/20 select-none' : 'hover:bg-info/10 transition-colors'} ${!width ? 'min-w-[120px] max-w-md' : ''} ${hasPending ? 'bg-warning/20 ring-1 ring-inset ring-warning/50 font-semibold' : ''}`}
         >
-          <ResultsGridCellContent value={val} dataType={dType} />
+          <ResultsGridCellContent value={val} dataType={dType} text={format.text(col, val)} />
           {link && (
             <button
               type="button"

@@ -46,6 +46,7 @@ export const DatabaseResultContent: React.FC<DatabaseResultContentProps> = ({
           hasActiveFilters={view.hasActiveFilters}
           onClearAllFilters={view.handleClearAllFilters}
           columnDataTypes={view.columnDataTypes}
+          format={view.format}
           selectedRowIndex={view.selectedRowIndex}
           setSelectedRowIndex={view.setSelectedRowIndex}
           activeColumnMenu={view.activeColumnMenu}

@@ -2,31 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   clampContextMenuPosition,
   computeBottomSpacerHeight,
-  formatCellValue,
   formatFilterValueLabel,
   clampColumnWidth,
   calculateExpandedWidth,
   getCellKind,
   getCellTitle,
   getRowClassName,
-  hasCellChanged,
-  omitColumnFilter,
-  toEditableDisplay
+  omitColumnFilter
 } from './resultsGridUtils';
 
 describe('resultsGridUtils', () => {
-  it('toEditableDisplay converte nulos em vazio', () => {
-    expect(toEditableDisplay(null)).toBe('');
-    expect(toEditableDisplay(undefined)).toBe('');
-    expect(toEditableDisplay(0)).toBe('0');
-  });
-
-  it('hasCellChanged compara com o valor exibido', () => {
-    expect(hasCellChanged('', null)).toBe(false);
-    expect(hasCellChanged('5', 5)).toBe(false);
-    expect(hasCellChanged('6', 5)).toBe(true);
-  });
-
   it('getCellKind respeita a precedência', () => {
     expect(getCellKind(null, 'number')).toBe('null');
     expect(getCellKind(1, 'string')).toBe('number');
@@ -37,14 +22,10 @@ describe('resultsGridUtils', () => {
     expect(getCellKind('abc', 'string')).toBe('string');
   });
 
-  it('formatCellValue serializa objetos como JSON', () => {
-    expect(formatCellValue({ a: 1 }, 'object')).toBe('{"a":1}');
-    expect(formatCellValue(true, 'boolean')).toBe('true');
-  });
-
   it('getCellTitle varia por editabilidade', () => {
     expect(getCellTitle(true)).toContain('Duplo-clique');
-    expect(getCellTitle(false)).toContain('filtrar por valor');
+    expect(getCellTitle(false)).not.toContain('Duplo-clique');
+    expect(getCellTitle(false)).toContain('Arraste para selecionar');
   });
 
   it('getRowClassName alterna zebra e seleção', () => {

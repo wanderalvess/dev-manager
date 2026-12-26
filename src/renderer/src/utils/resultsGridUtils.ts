@@ -4,16 +4,6 @@ export type ResultsGridDataType = 'number' | 'date' | 'boolean' | 'object' | 'st
 
 export type ResultsGridCellKind = 'null' | 'number' | 'date' | 'boolean' | 'object' | 'string';
 
-/** Texto exibido/editado de uma célula: null/undefined viram string vazia. */
-export function toEditableDisplay(value: unknown): string {
-  return value === null || value === undefined ? '' : String(value);
-}
-
-/** Só grava se o texto digitado diferir do valor original exibido. */
-export function hasCellChanged(editedValue: string, originalValue: unknown): boolean {
-  return editedValue !== toEditableDisplay(originalValue);
-}
-
 /** A ordem das checagens define a precedência visual (number antes de date, etc). */
 export function getCellKind(value: any, dataType: ResultsGridDataType): ResultsGridCellKind {
   if (value === null || value === undefined) return 'null';
@@ -24,14 +14,10 @@ export function getCellKind(value: any, dataType: ResultsGridDataType): ResultsG
   return 'string';
 }
 
-export function formatCellValue(value: any, kind: ResultsGridCellKind): string {
-  return kind === 'object' ? JSON.stringify(value) : String(value);
-}
-
 export function getCellTitle(isEditable: boolean): string {
   return isEditable
-    ? 'Clique para copiar | Duplo-clique para editar | Botão direito para mais opções'
-    : 'Clique para copiar | Botão direito para filtrar por valor';
+    ? 'Clique para copiar | Arraste para selecionar várias | Duplo-clique para editar | Botão direito para mais opções'
+    : 'Clique para copiar | Arraste para selecionar várias | Botão direito para mais opções';
 }
 
 export function getRowClassName(isSelected: boolean, index: number): string {

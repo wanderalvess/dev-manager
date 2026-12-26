@@ -3,7 +3,7 @@ import type { QueryResult } from '../../../../shared/types';
 import { useCopyToClipboard } from '../useCopyToClipboard';
 import { showToast } from '../../components/ToastHost';
 import { detectColumnDataTypes, processQueryRows, hasActiveQueryFilters } from '../../utils/databaseResultsUtils';
-import { formatCellForCopy } from '../../utils/databaseCsvUtils';
+import { createGridFormat, toBrazilianDate } from '../../utils/gridCellText';
 import {
   EXPORT_FORMATS,
   buildCsvContent,
@@ -32,6 +32,12 @@ export function useDatabaseResultView(
   const [cellContextMenu, setCellContextMenu] = useState<CellContextMenuState | null>(null);
   const { copy: copyCellToClipboard, copiedKey: copyFeedback } = useCopyToClipboard();
 
+  // Como cada valor aparece na tela: a busca, a cópia e a exportação usam o mesmo texto
+  const format = useMemo(
+    () => createGridFormat(columnTypesOf(source.editableTable), literalContextFor(source.dialect).convertIsoDates),
+    [source.editableTable, source.dialect]
+  );
+
   // Detecção de tipo de dado por coluna (lógica pura em utils/databaseResultsUtils.ts)
   const columnDataTypes = useMemo<Record<string, 'number' | 'date' | 'boolean' | 'object' | 'string'>>(() => {
     if (!queryResult || !queryResult.columns || !queryResult.rows) return {};
@@ -40,8 +46,8 @@ export function useDatabaseResultView(
 
   // Linhas processadas com busca global, filtros por coluna e ordenação
   const processedRows = useMemo(
-    () => processQueryRows(queryResult, { searchTerm, columnFilters, sortConfig, columnDataTypes }),
-    [queryResult, searchTerm, columnFilters, sortConfig, columnDataTypes]
+    () => processQueryRows(queryResult, { searchTerm, columnFilters, sortConfig, columnDataTypes, textOf: format.text }),
+    [queryResult, searchTerm, columnFilters, sortConfig, columnDataTypes, format]
   );
 
   const hasActiveFilters = useMemo(
@@ -73,7 +79,7 @@ export function useDatabaseResultView(
   };
 
   const handleFilterByCellValue = (col: string, val: any) => {
-    const filterText = val === null || val === undefined ? '[null]' : String(val);
+    const filterText = val === null || val === undefined ? '[null]' : format.text(col, val);
     setColumnFilters((prev) => ({
       ...prev,
       [col]: filterText
@@ -82,29 +88,34 @@ export function useDatabaseResultView(
   };
 
   /** Exporta as linhas exibidas (já com busca, filtros e ordenação aplicados) no formato escolhido. */
-  const handleExport = (format: ExportFormat) => {
+  const handleExport = (target: ExportFormat) => {
     if (!queryResult || !queryResult.columns || processedRows.length === 0) return;
     const columns = queryResult.columns;
     const numeric = new Set(columns.filter((c) => columnDataTypes[c] === 'number'));
-    const meta = EXPORT_FORMATS.find((f) => f.id === format);
+    const meta = EXPORT_FORMATS.find((f) => f.id === target);
     if (!meta) return;
 
     let content: BlobPart;
-    if (format === 'xlsx') content = buildXlsx(columns, processedRows, { numericColumns: numeric }) as BlobPart;
-    else if (format === 'json') content = buildJsonContent(columns, processedRows);
-    else if (format === 'sql') {
+    if (target === 'xlsx') content = buildXlsx(columns, processedRows, { numericColumns: numeric, localDate: format.localDate }) as BlobPart;
+    else if (target === 'json') content = buildJsonContent(columns, processedRows);
+    else if (target === 'sql') {
       const table = source.editableTable;
       const ctx = literalContextFor(source.dialect);
       const name = table ? foldIdentifier(table.name, ctx.dialect) : UNKNOWN_TABLE;
       content = rowsToInsertScript(name, processedRows, columns, columnTypesOf(table), ctx);
-    } else if (format === 'csv-br') content = buildCsvContent(columns, processedRows, { delimiter: ';', bom: true, decimalCommaColumns: numeric });
-    else content = buildCsvContent(columns, processedRows);
+    } else if (target === 'csv-br') {
+      const dateText = (column: string, value: unknown) => {
+        const local = format.localDate(column, value);
+        return local && toBrazilianDate(local);
+      };
+      content = buildCsvContent(columns, processedRows, { delimiter: ';', bom: true, decimalCommaColumns: numeric, dateText });
+    } else content = buildCsvContent(columns, processedRows, { dateText: format.localDate });
 
     downloadBlob(content, exportFileName(meta.extension), meta.mime);
   };
 
-  const handleCopyCell = async (text: any, cellKey?: string, columnName?: string) => {
-    const formatted = formatCellForCopy(text);
+  const handleCopyCell = async (value: any, cellKey?: string, columnName?: string) => {
+    const formatted = format.text(columnName ?? '', value);
     if (!(await copyCellToClipboard(formatted, cellKey || 'Copiado!'))) return;
     const preview = formatted.length > 35 ? `${formatted.slice(0, 32)}...` : (formatted || '[vazio]');
     const label = columnName ? `Coluna [${columnName}]: ` : '';
@@ -126,6 +137,7 @@ export function useDatabaseResultView(
     copyCellToClipboard,
     copyFeedback,
     columnDataTypes,
+    format,
     processedRows,
     hasActiveFilters,
     handleClearAllFilters,

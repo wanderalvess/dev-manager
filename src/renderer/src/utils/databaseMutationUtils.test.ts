@@ -10,6 +10,7 @@ import {
   isNullSigil,
   looksNumericType,
   castEditedValue,
+  cellEditProblem,
   buildEmptyRowDraft,
   draftToInsertValues
 } from './databaseMutationUtils';
@@ -95,6 +96,23 @@ describe('isNullSigil / looksNumericType / castEditedValue', () => {
     expect(castEditedValue('30', numCol)).toBe(30);
     expect(castEditedValue('Ana', textCol)).toBe('Ana');
     expect(castEditedValue('abc', numCol)).toBe('abc');
+  });
+
+  it('data digitada no formato brasileiro vira a hora local que o banco grava; vazia é NULL', () => {
+    const dateCol = makeColumn({ type: 'DATE' });
+    expect(castEditedValue('25/12/2026', dateCol)).toBe('2026-12-25 00:00:00');
+    expect(castEditedValue('25/12/2026 14:30:00', dateCol)).toBe('2026-12-25 14:30:00');
+    expect(castEditedValue('', dateCol)).toBeNull();
+    expect(castEditedValue('25/12/2026', makeColumn({ type: 'VARCHAR2(50)' }))).toBe('25/12/2026');
+  });
+
+  it('avisa a data que não existe antes de ir ao banco', () => {
+    const dateCol = makeColumn({ type: 'TIMESTAMP(6)' });
+    expect(cellEditProblem('31/02/2026', dateCol)).toContain('não é uma data');
+    expect(cellEditProblem('amanhã', dateCol)).toContain('DD/MM/AAAA');
+    for (const fine of ['25/12/2026', '', '[NULL]', '2026-12-25T03:00:00.000Z']) expect(cellEditProblem(fine, dateCol)).toBeNull();
+    expect(cellEditProblem('amanhã', makeColumn({ type: 'VARCHAR2(50)' }))).toBeNull();
+    expect(cellEditProblem('amanhã', undefined)).toBeNull();
   });
 });
 

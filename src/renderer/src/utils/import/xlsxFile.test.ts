@@ -35,6 +35,9 @@ function deflatedZip(name: string, content: string): Uint8Array {
 
 describe('openXlsx', () => {
   it('lê o que o próprio Hub exporta', async () => {
+    const dated = await read(buildXlsx(['D'], [{ D: '2026-12-25 00:00:00' }, { D: '2026-12-31 23:59:58' }], { localDate: (_c, v) => v as string }));
+    expect(dated.rows.slice(1).map((r) => r.cells[0])).toEqual(['2026-12-25', '2026-12-31 23:59:58']);
+
     const sheet = await read(buildXlsx(['COD', 'NOME'], [{ COD: 7, NOME: 'São <b> & "x"' }, { COD: 1.5, NOME: null }]));
     expect(sheet.rows).toEqual([
       { line: 1, cells: ['COD', 'NOME'] },

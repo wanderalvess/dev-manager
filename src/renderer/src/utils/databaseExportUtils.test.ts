@@ -38,6 +38,12 @@ function readZip(bytes: Uint8Array): Record<string, string> {
 }
 
 describe('buildCsvContent', () => {
+  it('escreve a data com o texto recebido e deixa os outros valores como estão', () => {
+    const dateText = (column: string) => (column === 'D' ? '25/12/2026' : null);
+    expect(buildCsvContent(['D', 'N'], [{ D: 'iso', N: 1 }], { delimiter: ';', dateText })).toContain('25/12/2026');
+    expect(buildCsvContent(['D', 'N'], [{ D: 'iso', N: 1 }], { delimiter: ';', dateText })).not.toContain('iso');
+  });
+
   it('gera cabeçalho e linhas entre aspas, separadas por CRLF', () => {
     expect(buildCsvContent(['ID', 'NAME'], [{ ID: 1, NAME: 'Ana' }])).toBe('ID,NAME\r\n"1","Ana"');
   });
@@ -117,6 +123,15 @@ describe('XLSX', () => {
     expect(sheet).toContain('<c r="C2" t="inlineStr">');
     const text = readZip(buildXlsx(['V'], [{ V: '42' }]))['xl/worksheets/sheet1.xml'];
     expect(text).toContain('<c r="A2" t="inlineStr">');
+  });
+
+  it('data vira data do Excel: só o dia ou dia e hora; antes de 1901 fica como texto', () => {
+    const localDate = (_c: string, v: unknown) => v as string;
+    const rows = [{ D: '2026-12-25 00:00:00' }, { D: '2026-12-25 12:00:00' }, { D: '1899-12-30 00:00:00' }];
+    const sheet = readZip(buildXlsx(['D'], rows, { localDate }))['xl/worksheets/sheet1.xml'];
+    expect(sheet).toContain('<c r="A2" s="2"><v>46381</v></c>');
+    expect(sheet).toContain('<c r="A3" s="3"><v>46381.5</v></c>');
+    expect(sheet).toContain('<c r="A4" t="inlineStr">');
   });
 
   it('nome da aba é saneado e limitado a 31 caracteres', () => {

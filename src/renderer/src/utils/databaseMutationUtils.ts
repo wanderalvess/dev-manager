@@ -1,5 +1,7 @@
 import type { QueryResult, TableColumnInfo } from '../../../shared/types';
 import { ROW_ID_COLUMN } from '../../../shared/rowIdentity';
+import { isIsoUtc, parseDateText } from '../../../shared/sqlLiteral';
+import { isTemporalType } from './gridCellText';
 
 /** Sigilo usado para representar NULL ao editar uma célula — mesma convenção já usada nos filtros da grid. */
 export const NULL_SIGIL = '[NULL]';
@@ -72,12 +74,23 @@ export function looksNumericType(type: string | undefined): boolean {
   return /int|num|float|double|decimal|real/.test(t);
 }
 
+/** Problema no texto digitado numa célula, ou null. Data que não existe pararia só no banco, com um erro difícil de ler. */
+export function cellEditProblem(raw: string, column: TableColumnInfo | undefined): string | null {
+  if (!column || !isTemporalType(column.type) || isNullSigil(raw) || raw.trim() === '') return null;
+  return isIsoUtc(raw) || parseDateText(raw) ? null : `"${raw}" não é uma data. Use DD/MM/AAAA ou DD/MM/AAAA HH:MM:SS.`;
+}
+
 /**
- * Converte o texto digitado ao editar uma célula para o valor a enviar no UPDATE/INSERT:
- * `[NULL]` vira null, texto numérico em coluna de tipo numérico vira Number, o resto fica string.
+ * Converte o texto digitado ao editar uma célula para o valor a enviar no UPDATE/INSERT: `[NULL]` vira null, texto
+ * numérico em coluna de tipo numérico vira Number, data vira `AAAA-MM-DD HH:MM:SS` (vazia é NULL), o resto fica string.
  */
 export function castEditedValue(raw: string, column: TableColumnInfo | undefined): string | number | null {
   if (isNullSigil(raw)) return null;
+  if (column && isTemporalType(column.type)) {
+    if (raw.trim() === '') return null;
+    const date = parseDateText(raw);
+    return date ? `${date.day} ${date.time}${date.ms ? `.${date.ms}` : ''}` : raw;
+  }
   if (column && looksNumericType(column.type) && raw.trim() !== '' && !Number.isNaN(Number(raw))) {
     return Number(raw);
   }

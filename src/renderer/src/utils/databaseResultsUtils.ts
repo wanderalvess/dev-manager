@@ -65,10 +65,12 @@ export function processQueryRows(
     columnFilters?: Record<string, string>;
     sortConfig?: SortConfig | null;
     columnDataTypes?: Record<string, ColumnDataType>;
+    /** Texto da célula como aparece na grade: a busca procura no que a pessoa vê (data em DD/MM/AAAA). */
+    textOf?: (column: string, value: unknown) => string;
   } = {}
 ): Record<string, any>[] {
   if (!queryResult?.rows) return [];
-  const { searchTerm = '', columnFilters = {}, sortConfig = null, columnDataTypes = {} } = options;
+  const { searchTerm = '', columnFilters = {}, sortConfig = null, columnDataTypes = {}, textOf = (_column, value) => String(value) } = options;
   let list = [...queryResult.rows];
 
   if (searchTerm.trim()) {
@@ -77,7 +79,7 @@ export function processQueryRows(
       queryResult.columns.some((col) => {
         const val = row[col];
         if (val === null || val === undefined) return false;
-        return String(val).toLowerCase().includes(termLower);
+        return textOf(col, val).toLowerCase().includes(termLower);
       })
     );
   }
@@ -95,7 +97,7 @@ export function processQueryRows(
           return val !== null && val !== undefined;
         }
         if (val === null || val === undefined) return false;
-        return String(val).toLowerCase().includes(lowerFilter);
+        return textOf(col, val).toLowerCase().includes(lowerFilter);
       })
     );
   }
