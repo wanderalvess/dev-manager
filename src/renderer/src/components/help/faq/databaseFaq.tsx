@@ -77,6 +77,34 @@ export function getDatabaseFaq(onNavigate?: (tab: string) => void): FaqItem[] {
       )
     },
     {
+      id: 'database-script-history',
+      question: 'Como ver o resultado de cada comando de um script e reusar o que já executei?',
+      category: CATEGORY,
+      tags: ['script', 'f5', 'vários comandos', 'histórico', 'erro', 'continuar', 'executar', 'banco', 'sql'],
+      answer: (
+        <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+          <p>
+            <Code>F5</Code> executa todos os comandos do editor, na ordem. À esquerda do resultado aparece a lista deles, com linhas e tempo. Clique num comando para ver o resultado dele.
+          </p>
+          <ul className="list-disc pl-4 space-y-1.5">
+            <li>
+              <strong className="text-foreground">Erro no meio:</strong> o script para nesse comando e mostra o erro. O que rodou antes não é desfeito, a não ser que a transação esteja em{' '}
+              <strong className="text-foreground">Manual</strong> e você use Rollback. <strong className="text-foreground">Continuar do comando...</strong> segue a partir do seguinte.
+            </li>
+            <li>
+              <strong className="text-foreground">Variáveis:</strong> cada uma é pedida uma vez e vale para o script inteiro.
+            </li>
+            <li>
+              <strong className="text-foreground">Histórico:</strong> guarda os últimos 300 comandos por dia, com busca e filtro por conexão e por erro. Abrir ou executar de lá usa outra aba quando o
+              editor tem texto.
+            </li>
+          </ul>
+          <p>Comandos com senha no texto, como CREATE USER, não ficam no histórico.</p>
+          {openStudio}
+        </div>
+      )
+    },
+    {
       id: 'database-follow-record',
       question: 'Como abrir o cliente, o produto ou o pedido a partir de uma linha da grade?',
       category: CATEGORY,

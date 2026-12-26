@@ -196,7 +196,7 @@ export const DatabaseWorkspace: React.FC<DatabaseWorkspaceProps> = ({
                 onChangeMode: query.tx.changeMode,
                 onCommit: query.tx.commit,
                 onRollback: query.tx.rollback,
-                onCancel: query.tx.cancel
+                onCancel: query.cancelExecution
               }
             : undefined
         }
@@ -226,6 +226,7 @@ export const DatabaseWorkspace: React.FC<DatabaseWorkspaceProps> = ({
               links={links}
               onRunInOtherTab={(sql) => onOpenSql(sql, true)}
               onOpenInOtherTab={(sql) => onOpenSql(sql, false, { keepCurrent: true })}
+              onOpenFromHistory={(sql, run, connectionId) => onOpenSql(sql, run, { connectionId })}
               onInsertInto={insertInto}
               onSaveSnippet={snippets.handleOpenCreateSnippet}
             />

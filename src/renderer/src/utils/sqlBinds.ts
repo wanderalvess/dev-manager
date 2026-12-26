@@ -7,6 +7,9 @@
  *  - Placeholders de templates (${PARAMETRO} e #{PARAMETRO})
  */
 
+import { splitSqlStatements } from '../../../shared/sqlSplitUtils';
+import { isPlsqlBlock, stripLeadingComments } from '../../../shared/sqlStatementUtils';
+
 export type SqlVariablePrefix = ':' | '&' | '&&' | '@' | '${}' | '#{}';
 
 export interface SqlVariableInfo {
@@ -23,6 +26,11 @@ export interface BindInputState {
   raw?: string;
 }
 
+const STORED_CODE_HINT = /\bCREATE\b[\s\S]*?\b(TRIGGER|PROCEDURE|FUNCTION|PACKAGE|TYPE)\b/i;
+
+/** Código gravado no banco: ali `:NEW` e `:OLD` são da trigger, e o Oracle não aceita variável de quem executa. */
+const isStoredCode = (sql: string): boolean => isPlsqlBlock(sql) && /^CREATE\b/i.test(stripLeadingComments(sql.trim()));
+
 /**
  * Extrai informações detalhadas de todas as variáveis e parâmetros encontrados no SQL,
  * identificando o prefixo utilizado (:PARAM, &PARAM, &&PARAM, @PARAM, ${PARAM}, #{PARAM}).
@@ -30,8 +38,18 @@ export interface BindInputState {
 export function extractSqlVariables(sql: string): SqlVariableInfo[] {
   if (!sql || !sql.trim()) return [];
 
+  // CREATE TRIGGER/PROCEDURE no meio do texto: só o comando dele tem a regra do `:NEW`
+  if (STORED_CODE_HINT.test(sql)) {
+    const parts = splitSqlStatements(sql);
+    if (parts.length > 1) {
+      const all = parts.flatMap((p) => extractSqlVariables(p.text));
+      return all.filter((v, i) => all.findIndex((o) => o.name === v.name) === i);
+    }
+  }
+  const ignoresColon = isStoredCode(sql);
+
   // Regex que busca literais e comentários ou variáveis fora deles
-  const tokenRegex = /(\/\*[\s\S]*?\*\/|--[^\r\n]*|'(?:''|[^'])*'|(?<!:):(?!=)([a-zA-Z_][a-zA-Z0-9_]*)\b|&&([a-zA-Z_][a-zA-Z0-9_]*)\b|(?<!&)&(?!=)([a-zA-Z_][a-zA-Z0-9_]*)\b|@([a-zA-Z_][a-zA-Z0-9_]*)\b|\$\{([a-zA-Z_][a-zA-Z0-9_]*)\}|#\{([a-zA-Z_][a-zA-Z0-9_]*)\})/gi;
+  const tokenRegex = /(\/\*[\s\S]*?\*\/|--[^\r\n]*|'(?:''|[^'])*'|(?<!:):(?!=)([a-zA-Z_][a-zA-Z0-9_]*)\b|&&([a-zA-Z_][a-zA-Z0-9_]*)\b|(?<!&)&(?!=)([a-zA-Z_][a-zA-Z0-9_]*)\b|(?<![\w$#"])@([a-zA-Z_][a-zA-Z0-9_]*)\b|\$\{([a-zA-Z_][a-zA-Z0-9_]*)\}|#\{([a-zA-Z_][a-zA-Z0-9_]*)\})/gi;
 
   const seen = new Set<string>();
   const results: SqlVariableInfo[] = [];
@@ -39,7 +57,7 @@ export function extractSqlVariables(sql: string): SqlVariableInfo[] {
   let match: RegExpExecArray | null;
   while ((match = tokenRegex.exec(sql)) !== null) {
     const full = match[0];
-    if (full.startsWith('/*') || full.startsWith('--') || full.startsWith("'")) {
+    if (full.startsWith('/*') || full.startsWith('--') || full.startsWith("'") || (ignoresColon && full.startsWith(':'))) {
       continue;
     }
 
@@ -201,7 +219,7 @@ export function substituteBindVariables(
   }
 
   // Tokeniza preservando strings e comentários intactos, e capturando qualquer variável
-  const tokenRegex = /(\/\*[\s\S]*?\*\/|--[^\r\n]*|'(?:''|[^'])*'|(?<!:):(?!=)[a-zA-Z_][a-zA-Z0-9_]*\b|&&[a-zA-Z_][a-zA-Z0-9_]*\b|(?<!&)&(?!=)[a-zA-Z_][a-zA-Z0-9_]*\b|@[a-zA-Z_][a-zA-Z0-9_]*\b|\$\{[a-zA-Z_][a-zA-Z0-9_]*\}|#\{[a-zA-Z_][a-zA-Z0-9_]*\})/gi;
+  const tokenRegex = /(\/\*[\s\S]*?\*\/|--[^\r\n]*|'(?:''|[^'])*'|(?<!:):(?!=)[a-zA-Z_][a-zA-Z0-9_]*\b|&&[a-zA-Z_][a-zA-Z0-9_]*\b|(?<!&)&(?!=)[a-zA-Z_][a-zA-Z0-9_]*\b|(?<![\w$#"])@[a-zA-Z_][a-zA-Z0-9_]*\b|\$\{[a-zA-Z_][a-zA-Z0-9_]*\}|#\{[a-zA-Z_][a-zA-Z0-9_]*\})/gi;
 
   return sql.replace(tokenRegex, (match) => {
     if (match.startsWith('/*') || match.startsWith('--') || match.startsWith("'")) {
@@ -224,6 +242,26 @@ export function substituteBindVariables(
 
     return match;
   });
+}
+
+export interface PreparedStatement {
+  sql: string;
+  binds: Record<string, any>;
+}
+
+/**
+ * O comando pronto para executar com o que a pessoa informou. `:NOME` vai como bind, só os que este comando usa. Os outros
+ * formatos (`&NOME`, `@NOME`, `${NOME}`) e as listas o banco não aceita como bind: viram texto no comando.
+ */
+export function applyVariables(sql: string, inputs: BindInputState[]): PreparedStatement {
+  const used = extractSqlVariables(sql);
+  const informed = new Map(inputs.map((i) => [i.name, i]));
+  const needsText = used.some((v) => v.prefix !== ':' || informed.get(v.name)?.type === 'list') || /(?<!&)&(?!=)[a-zA-Z_]/.test(sql);
+  if (used.length > 0 && needsText) {
+    return { sql: substituteBindVariables(sql, Object.fromEntries(inputs.map((i) => [i.name, { value: i.value, type: i.type }]))), binds: {} };
+  }
+  const own = used.map((v) => informed.get(v.name)).filter((i): i is BindInputState => !!i);
+  return { sql, binds: Object.fromEntries(own.map((i) => [i.name, castBindValue(i.value, i.type)])) };
 }
 
 const BIND_CACHE_KEY = 'devManager:sqlBindCache';

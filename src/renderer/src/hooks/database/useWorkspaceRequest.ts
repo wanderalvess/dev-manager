@@ -27,7 +27,8 @@ export function useWorkspaceRequest(
       return;
     }
     handled.current = request.id;
-    if (action.kind === 'run') void query.handleExecuteSql(action.sql);
+    // Do histórico pode vir um script inteiro; com um comando só, é o mesmo que executá-lo
+    if (action.kind === 'run') void query.handleExecuteScript(action.sql);
     else if (action.kind === 'insert-text') editorRef.current?.insertText(action.text);
     else openRecord(action.target);
     // eslint-disable-next-line react-hooks/exhaustive-deps

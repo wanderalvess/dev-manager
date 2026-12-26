@@ -8,6 +8,7 @@ import { DatabaseExplainPanel } from './DatabaseExplainPanel';
 import { DatabaseHistoryPanel } from './DatabaseHistoryPanel';
 import { LocksPanel } from './locks/LocksPanel';
 import { ResultsDataGrid } from './ResultsDataGrid';
+import { ScriptResultList } from './ScriptResultList';
 import { StatementTracerPanel } from './StatementTracerPanel';
 
 interface DatabaseResultContentProps {
@@ -21,18 +22,19 @@ interface DatabaseResultContentProps {
   onRunInOtherTab: (sql: string) => void;
   /** Abre um comando em outra aba, sem executar. */
   onOpenInOtherTab: (sql: string) => void;
+  onOpenFromHistory: React.ComponentProps<typeof DatabaseHistoryPanel>['onOpenSql'];
   onInsertInto: (table: string, values: Record<string, string>) => void;
   onSaveSnippet: React.ComponentProps<typeof DatabaseHistoryPanel>['onSaveSnippet'];
 }
 
 /** Conteúdo da aba de resultado escolhida: grade, Explain Plan, Statement Tracer, travas ou histórico. */
 export const DatabaseResultContent: React.FC<DatabaseResultContentProps> = ({
-  query, connection, sql, setSql, historyState, rowActions, links, onRunInOtherTab, onOpenInOtherTab, onInsertInto, onSaveSnippet
+  query, connection, sql, setSql, historyState, rowActions, links, onRunInOtherTab, onOpenInOtherTab, onOpenFromHistory, onInsertInto, onSaveSnippet
 }) => {
-  const { view, mutations } = query;
+  const { view, mutations, script } = query;
   switch (query.activeResultTab) {
-    case 'grid':
-      return (
+    case 'grid': {
+      const grid = (
         <ResultsDataGrid
           queryResult={query.queryResult}
           isExecuting={query.isExecuting}
@@ -74,6 +76,20 @@ export const DatabaseResultContent: React.FC<DatabaseResultContentProps> = ({
           links={links}
         />
       );
+      if (!script.steps) return grid;
+      return (
+        <div className="flex h-full min-h-0">
+          <ScriptResultList
+            steps={script.steps}
+            selected={script.selected}
+            isExecuting={query.isExecuting}
+            onSelect={(index) => script.select(index, query.maxRows)}
+            onContinue={(from) => void query.handleContinueScript(from)}
+          />
+          <div className="flex-1 min-w-0 min-h-0">{grid}</div>
+        </div>
+      );
+    }
     case 'explain':
       return <DatabaseExplainPanel explainResult={query.explainResult} sql={sql} connection={connection} onRunSql={onRunInOtherTab} />;
     case 'tracer':
@@ -92,14 +108,11 @@ export const DatabaseResultContent: React.FC<DatabaseResultContentProps> = ({
       return (
         <DatabaseHistoryPanel
           history={historyState.history}
+          connection={connection}
           copyFeedback={view.copyFeedback}
           onCopySql={view.copyCellToClipboard}
           onClearHistory={historyState.handleClearHistory}
-          onUseSql={setSql}
-          onRunSql={(historySql) => {
-            setSql(historySql);
-            setTimeout(() => query.handleExecuteSql(historySql), 50);
-          }}
+          onOpenSql={onOpenFromHistory}
           onSaveSnippet={onSaveSnippet}
         />
       );

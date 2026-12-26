@@ -9,21 +9,32 @@ export const DEFAULT_PORTS: Record<DatabaseType, number> = {
 export interface ExecutionHistoryItem {
   id: string;
   sql: string;
+  /** Vazio nos itens gravados antes de o histórico guardar a conexão e a data. */
+  connectionId?: string;
   connectionName: string;
+  at?: string;
   timestamp: string;
   success: boolean;
   timeMs: number;
   rowCount?: number;
   affectedRows?: number;
   error?: string;
+  /** Quantos comandos, quando foi um script. */
+  statements?: number;
 }
 
-export function toHistoryItem(sql: string, connectionName: string, res: QueryResult, suffix = ''): ExecutionHistoryItem {
+type RunOutcome = Pick<QueryResult, 'success' | 'executionTimeMs' | 'rowCount' | 'affectedRows' | 'error'>;
+
+export function toHistoryItem(sql: string, connection: { id: string; name: string }, res: RunOutcome, statements?: number): ExecutionHistoryItem {
+  const now = new Date();
   return {
-    id: `hist_${Date.now()}${suffix}`,
+    id: `hist_${now.getTime()}_${Math.random().toString(36).slice(2, 7)}`,
     sql,
-    connectionName,
-    timestamp: new Date().toLocaleTimeString('pt-BR'),
+    connectionId: connection.id,
+    connectionName: connection.name,
+    at: now.toISOString(),
+    timestamp: now.toLocaleTimeString('pt-BR'),
+    statements,
     success: res.success,
     timeMs: res.executionTimeMs,
     rowCount: res.rowCount,
