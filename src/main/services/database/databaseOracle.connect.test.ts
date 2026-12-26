@@ -5,12 +5,20 @@ import type { DatabaseContext } from './databaseContext';
 import { getOracleConnection, oracleConnectString, setOracleCallTimeout } from './databaseOracle';
 
 describe('oracleConnectString', () => {
-  it('usa a forma curta por nome do serviço e o descritor por SID', () => {
-    expect(oracleConnectString({ host: 'h', port: 1538, database: 'FREEPDB1', oracleMode: 'serviceName' })).toBe('h:1538/FREEPDB1');
-    expect(oracleConnectString({ host: 'h', port: 0, database: 'XE' })).toBe('h:1521/XE');
-    expect(oracleConnectString({ host: 'h', port: 1521, database: 'XE', oracleMode: 'sid' })).toBe(
-      '(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=h)(PORT=1521))(CONNECT_DATA=(SID=XE)))'
+  const limits = '(CONNECT_TIMEOUT=30)(TRANSPORT_CONNECT_TIMEOUT=10)';
+
+  it('por serviço ou por SID, sai com limite para conectar', () => {
+    expect(oracleConnectString({ host: ' h ', port: 1538, database: 'orcl.empresa.com', oracleMode: 'serviceName' })).toBe(
+      `(DESCRIPTION=${limits}(ADDRESS=(PROTOCOL=TCP)(HOST=h)(PORT=1538))(CONNECT_DATA=(SERVICE_NAME=orcl.empresa.com)))`
     );
+    expect(oracleConnectString({ host: 'h', port: 0, database: 'XE' })).toContain('(PORT=1521)');
+    expect(oracleConnectString({ host: 'h', port: 1521, database: 'XE', oracleMode: 'sid' })).toBe(
+      `(DESCRIPTION=${limits}(ADDRESS=(PROTOCOL=TCP)(HOST=h)(PORT=1521))(CONNECT_DATA=(SID=XE)))`
+    );
+  });
+
+  it('serviço com extras do Easy Connect continua na forma curta', () => {
+    expect(oracleConnectString({ host: 'h', port: 1521, database: 'orcl:dedicated' })).toBe('h:1521/orcl:dedicated');
   });
 });
 
